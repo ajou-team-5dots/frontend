@@ -39,24 +39,24 @@ export const Data: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}292-289` } },
   play: async ({ canvas }) => {
     await document.fonts.ready;
-    // Figma 292:295 · 300 · 305 · 310: value widths 34 · 44 · 46 · 37 with proportional figures.
-    // Allowed error: under 1px per character.
-    const widths: [string, number][] = [
-      ['612회', 34],
-      ['1,661회', 44],
-      ['1,598회', 46],
-      ['498회', 37],
-    ];
+    // Text widths differ by 1–2px between macOS and Linux Chromium, so this checks structure,
+    // not Figma's text-derived numbers (values 34 · 44 · 46 · 37, box 214).
+    // Values use proportional figures (Figma 292:295 · 300 · 305 · 310).
     await Promise.all(
-      widths.map(async ([text, figma]) => {
-        const { width } = canvas.getByText(text).getBoundingClientRect();
-        await expect(Math.abs(width - figma)).toBeLessThan(text.length);
-      }),
+      ['612회', '1,661회', '1,598회', '498회'].map(async (text) =>
+        expect(getComputedStyle(canvas.getByText(text)).fontVariantNumeric).toBe('normal'),
+      ),
     );
-    // Figma 292:289 hugs its content: 214 wide (row 180 + padding 16 × 2 + border 1 × 2),
-    // not the width of the canvas.
-    const box = canvas.getByText('11/12 · 교전 수').parentElement?.getBoundingClientRect();
-    await expect(Math.abs((box?.width ?? 0) - 214)).toBeLessThan(1);
+    // Figma 292:289 hugs its content: box = widest child + padding 16 × 2 + border 1 × 2,
+    // and clearly narrower than its parent (not stretched).
+    const box = canvas.getByText('11/12 · 교전 수').parentElement;
+    if (!box?.parentElement) throw new Error('tooltip box not found');
+    const widest = Math.max(
+      ...[...box.children].map((child) => child.getBoundingClientRect().width),
+    );
+    const { width } = box.getBoundingClientRect();
+    await expect(Math.abs(width - (widest + 16 * 2 + 1 * 2))).toBeLessThanOrEqual(0.5);
+    await expect(width).toBeLessThan(box.parentElement.getBoundingClientRect().width - 1);
   },
 };
 

@@ -31,19 +31,27 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
+    await document.fonts.ready;
     const first = await canvas.findByText('11/10');
-    const row = first.parentElement?.getBoundingClientRect();
-    const left = (text: string) =>
-      canvas.getByText(text).getBoundingClientRect().left - (row?.left ?? 0);
-    // Figma 327:1182: frame 20 tall; labels at x 0, 88.67, …, 530 (the last ends at 560).
-    await expect(row?.height).toBe(20);
-    await expect(left('11/10')).toBe(0);
-    await expect(left('11/11')).toBeCloseTo(88.67, 0);
-    await expect(left('11/16')).toBeCloseTo(530, 0);
-    await expect(canvasElement.querySelectorAll('span')).toHaveLength(7);
-    // Figma draws chart numbers with proportional figures: "11/11" is 28 wide.
-    const label = canvas.getByText('11/11');
-    await expect(getComputedStyle(label).fontVariantNumeric).toBe('normal');
-    await expect(label.getBoundingClientRect().width).toBeCloseTo(28, 0);
+    if (!first.parentElement) throw new Error('label row not found');
+    const row = first.parentElement.getBoundingClientRect();
+    const labels = [...canvasElement.querySelectorAll('span')].map((span) =>
+      span.getBoundingClientRect(),
+    );
+    // Figma 327:1182: frame 560 × 20, seven labels spread edge to edge.
+    await expect(row.width).toBe(560);
+    await expect(row.height).toBe(20);
+    await expect(labels).toHaveLength(7);
+    // Text widths differ by 1–2px between macOS and Linux Chromium, so the label positions
+    // (Figma x 0, 88.67, …, 530) are checked as structure: first starts at the left edge, last
+    // ends at the right edge, equal gaps between (justify-between).
+    await expect(labels[0].left - row.left).toBe(0);
+    await expect(Math.abs(labels[6].right - row.right)).toBeLessThanOrEqual(0.5);
+    const gaps = labels.slice(1).map((label, i) => label.left - labels[i].right);
+    await Promise.all(
+      gaps.map(async (gap) => expect(Math.abs(gap - gaps[0])).toBeLessThanOrEqual(0.5)),
+    );
+    // Proportional figures, as Figma draws chart numbers.
+    await expect(getComputedStyle(canvas.getByText('11/11')).fontVariantNumeric).toBe('normal');
   },
 };
