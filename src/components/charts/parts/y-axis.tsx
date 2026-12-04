@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useState, type ReactElement } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
@@ -108,18 +108,17 @@ export function ChartYAxis({
   orientation,
   ...props
 }: ChartYAxisProps) {
-  const [labelWidths, setLabelWidths] = useState<ReadonlyMap<string, number>>(new Map());
+  // Label widths live in a ref; only the column width is state, so measuring labels re-renders
+  // the axis only when the column really changes. Every re-render hands recharts new axis
+  // settings (domain, formatter), which redraws the bars and replaces their label nodes.
+  const labelWidths = useRef(new Map<string, number>());
+  const [width, setWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
   const reportLabelWidth = useCallback((id: string, labelWidth: number | undefined) => {
-    setLabelWidths((current) => {
-      if (current.get(id) === labelWidth) return current;
-      const next = new Map(current);
-      if (labelWidth == null) next.delete(id);
-      else next.set(id, labelWidth);
-      return next;
-    });
+    if (labelWidth == null) labelWidths.current.delete(id);
+    else labelWidths.current.set(id, labelWidth);
+    const longest = Math.max(0, ...labelWidths.current.values());
+    setWidth(Math.max(CHART_GEOMETRY.yAxisWidth, Math.ceil(longest) + CHART_GEOMETRY.tickGap));
   }, []);
-  const longest = Math.max(0, ...labelWidths.values());
-  const width = Math.max(CHART_GEOMETRY.yAxisWidth, Math.ceil(longest) + CHART_GEOMETRY.tickGap);
   // The left column's width goes up to the ChartContainer, for the x label row and ChartScroll.
   const { setWidth: setColumnWidth } = useChartYLabelColumn();
   const isLeft = orientation !== 'right';

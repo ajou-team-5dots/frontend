@@ -67,7 +67,13 @@ export const Default: Story = {
     await expect(await canvas.findByText('미처치 795회 · 5.7% · 중앙 0.4초')).toBeInTheDocument();
     // Figma axis 0–80% (ticks 40 · 80) and labels from 3% up (3.1%), none under it.
     await expect(await canvas.findByText('80%')).toBeInTheDocument();
-    await expect(await canvas.findByText('70%')).toBeInTheDocument();
+    const label = await canvas.findByText('70%');
+    // Measuring the y labels must not redraw the bars: the found label node stays in place
+    // (a needless axis re-render replaced it, and CI lost it between find and expect).
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    await expect(label).toBeInTheDocument();
     await expect(await canvas.findByText('3.1%')).toBeInTheDocument();
     await expect(canvas.queryByText('1.9%')).toBeNull();
     const bars = (fill: string) =>
