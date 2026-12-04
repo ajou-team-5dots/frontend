@@ -209,6 +209,9 @@ export const BarAnatomy: Story = {
     // Tooltip held open on '유일': the row is named from the config, not the raw key "rate".
     await expect(await canvas.findByText('처치 비율')).toBeInTheDocument();
     await expect(canvas.queryByText('rate')).toBeNull();
+    // BarChart band cursor: recharts measures the band; it must have a width.
+    const cursor = canvasElement.querySelector<SVGRectElement>('rect.recharts-tooltip-cursor');
+    await expect(cursor?.getBBox().width ?? 0).toBeGreaterThan(0);
     // '유일' has n = 21 (< 30): the only low-sample bar, with a text/secondary label.
     // The bar label (svg text); the open tooltip shows 71.4% too.
     const barLabel = (await canvas.findAllByText('71.4%')).find((el) => el.tagName === 'text');

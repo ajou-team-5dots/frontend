@@ -1,7 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Tooltip, type TooltipContentProps, type TooltipProps } from 'recharts';
+import {
+  Tooltip,
+  useXAxisDomain,
+  useYAxisDomain,
+  type TooltipContentProps,
+  type TooltipProps,
+} from 'recharts';
 
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
@@ -99,15 +105,90 @@ function ChartTooltipAdapter({
   return <ChartTooltipContent title={formatTitle(label)} rows={rows} />;
 }
 
+interface BandCursorProps {
+  className?: string;
+  // Filled in by recharts when it clones the cursor element. BarChart passes the band rectangle
+  // (x, y, width, height); other charts (ComposedChart, LineChart) pass the plot box (top, left,
+  // width, height) and the cursor line's two points.
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  top?: number;
+  left?: number;
+  points?: readonly { x: number; y: number }[];
+}
+
+/**
+ * Band cursor: viz/track behind the hovered category. recharts only draws a band in BarChart;
+ * elsewhere it hands over a line, so the band is rebuilt around that line from the category
+ * width (plot size ÷ number of categories on the category axis).
+ */
+function BandCursor({
+  className,
+  x,
+  y,
+  width = 0,
+  height = 0,
+  top = 0,
+  left = 0,
+  points,
+}: BandCursorProps) {
+  const xDomain = useXAxisDomain();
+  const yDomain = useYAxisDomain();
+  if (x != null && y != null) {
+    // BarChart: recharts already measured the band.
+    return (
+      <rect
+        className={className}
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill={DATAVIZ.track}
+        pointerEvents="none"
+      />
+    );
+  }
+  const [from, to] = points ?? [];
+  if (!from || !to) return null;
+  const vertical = from.x === to.x; // a vertical cursor line: categories run along x
+  const count = (vertical ? xDomain : yDomain)?.length ?? 0;
+  if (count === 0) return null;
+  const band = (vertical ? width : height) / count;
+  return vertical ? (
+    <rect
+      className={className}
+      x={from.x - band / 2}
+      y={top}
+      width={band}
+      height={height}
+      fill={DATAVIZ.track}
+      pointerEvents="none"
+    />
+  ) : (
+    <rect
+      className={className}
+      x={left}
+      y={from.y - band / 2}
+      width={width}
+      height={band}
+      fill={DATAVIZ.track}
+      pointerEvents="none"
+    />
+  );
+}
+
 /**
  * Hover cursor. 'line': 1px viz/axis/grid line at the hovered x (line charts). 'band':
- * viz/track band behind the hovered category (bar charts). Both override recharts' grey #ccc.
+ * viz/track band behind the hovered category (bar and composed charts with a category axis).
+ * Both override recharts' grey #ccc.
  */
 export type ChartTooltipCursor = 'line' | 'band';
 
 const CURSOR = {
   line: { stroke: DATAVIZ.axis.grid, strokeWidth: BORDER_WIDTH.thin, fill: 'none' },
-  band: { fill: DATAVIZ.track, stroke: 'none' },
+  band: <BandCursor />,
 } as const;
 
 type ChartTooltipProps = TooltipFormatters &
@@ -115,8 +196,8 @@ type ChartTooltipProps = TooltipFormatters &
 
 /**
  * recharts Tooltip with the Figma Data tooltip as content. Labels, colors and markers come from
- * the ChartContainer config by data key; series with tooltipType="none" are left out. Opens on hover and on keyboard focus (recharts
- * accessibility layer). No animation.
+ * the ChartContainer config by data key; series with tooltipType="none" are left out. Opens on
+ * hover and on keyboard focus (recharts accessibility layer). No animation.
  */
 export function ChartTooltip({
   formatTitle,

@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Line, LineChart, XAxis, YAxis } from 'recharts';
+import { ComposedChart, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { expect } from 'storybook/test';
 
 import { STROKE } from '@/styles/tokens';
 
 import { DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
+import { ChartBar } from './bar';
 import { ChartContainer } from './chart-container';
 import { ChartTooltip, ChartTooltipContent } from './tooltip';
 
@@ -111,5 +112,38 @@ export const DataInChart: Story = {
     );
     await expect(canvas.queryByText('평균')).toBeNull();
     await expect(canvas.queryByText('1,092회')).toBeNull();
+  },
+};
+
+// Not a Figma node: the band cursor in a ComposedChart (bars + line). recharts only draws a band
+// in BarChart, so ChartTooltip rebuilds it from the category width; it must not collapse to 0.
+export const BandInComposedChart: Story = {
+  args: Data.args,
+  parameters: { design: { type: 'figma', url: `${FIGMA}292-289` } },
+  render: () => (
+    <ChartContainer config={DUNGEON_SERIES} label="던전별 교전 수" className="w-120">
+      <ComposedChart
+        responsive
+        width="100%"
+        height={240}
+        data={DAYS}
+        margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+      >
+        <XAxis dataKey="day" hide />
+        <YAxis hide domain={[0, 'auto']} />
+        <ChartBar dataKey="forest" showValue={false} />
+        <Line dataKey="rock" stroke={DUNGEON_SERIES.rock.color} {...NO_ANIMATION} />
+        <ChartTooltip cursor="band" defaultIndex={0} />
+      </ComposedChart>
+    </ChartContainer>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText('11/12');
+    const cursor = canvasElement.querySelector<SVGRectElement>('rect.recharts-tooltip-cursor');
+    if (!cursor) throw new Error('band cursor not found');
+    await expect(cursor).toHaveAttribute('fill', 'var(--ak-viz-track)');
+    // 480 wide plot, 2 categories: a 240 band.
+    await expect(cursor.getBBox().width).toBeGreaterThan(0);
+    await expect(cursor.getBBox().width).toBe(240);
   },
 };
