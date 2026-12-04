@@ -1,0 +1,258 @@
+'use client';
+
+import { useState } from 'react';
+import { Bar, ComposedChart, Line, Rectangle, XAxis } from 'recharts';
+
+import { LegendItem } from '@/components/display/legend-item';
+import { DATAVIZ } from '@/styles/tokens';
+
+import {
+  CHART_GEOMETRY,
+  NO_ANIMATION,
+  formatCount,
+  readNumber,
+  sequentialColors,
+  vizTextClass,
+  type ChartConfig,
+  type ChartSeries,
+} from '../parts/chart-config';
+import { ChartAxisTick } from '../parts/chart-axis-tick';
+import { ChartContainer } from '../parts/chart-container';
+import { ChartTooltip } from '../parts/tooltip';
+import { ChartYAxis } from '../parts/y-axis';
+import { ChartAnnouncer, ChartLiveRegion } from '../trend/chart-announcer';
+import { ChartEmpty } from '../trend/chart-empty';
+import { axisTicks } from '../trend/chart-scale';
+import { ChartScroll } from '../trend/chart-scroll';
+
+/** One stacked column per date: ordered bins, light (bottom) to dark (top). */
+export interface ColumnStack {
+  key: string;
+  /** Group name, e.g. "처치" (tooltip and totals; not shown in the Figma legend). */
+  label: string;
+  scale: 'blue' | 'gold';
+  /** Bin names, low to high. seq-blue takes 3–6 bins, seq-gold 4. */
+  bins: readonly string[];
+}
+
+/** Kill progress by stage, seq-blue 1–6 (Figma 326:1165 left column). */
+export const KILL_STACK: ColumnStack = {
+  key: 'kill',
+  label: '처치',
+  scale: 'blue',
+  bins: ['필드', '1단계', '2단계', '3단계', '4단계', '5단계'],
+};
+
+/** Gathering by rarity, seq-gold 1–4 (Figma 326:1165 right column). */
+export const GATHER_STACK: ColumnStack = {
+  key: 'gather',
+  label: '채집',
+  scale: 'gold',
+  bins: ['일반', '고급', '희귀', '유일'],
+};
+
+export interface GroupedStackDatum {
+  /** MM/DD. */
+  date: string;
+  /** Per stack key, one count per bin (same order as the stack's bins). */
+  values: Readonly<Record<string, readonly number[]>>;
+}
+
+/** Figma Plot 230, the x label row (8 + 20) inside the svg (columns are band-centered). */
+const PLOT_HEIGHT = 230;
+/** Pair gap 6 (Figma 03.3 "쌍 막대 사이 6"). */
+const BAR_GAP = 6;
+/** Each column ≈ 28% of the date width (Figma 03.5): (100% − 2 × 22%) / 2 − 3. */
+const BAR_CATEGORY_GAP = '22%';
+/** Date spacing when the chart scrolls (Figma ≈92 at 700 wide). */
+const DATE_PITCH = 92;
+
+const binKey = (stack: ColumnStack, i: number) => `${stack.key}${i}`;
+const totalKey = (stack: ColumnStack) => `${stack.key}Total`;
+
+interface SegmentShapeProps {
+  stack: ColumnStack;
+  index: number;
+  // Filled in by recharts when it clones the shape element.
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  fill?: string;
+  payload?: unknown;
+}
+
+/**
+ * One segment; only the top non-empty segment of a column gets the radius/xs top corners.
+ * parts ChartBar squares every stacked segment and leaves the top rounding to the chart.
+ */
+function SegmentShape({
+  stack,
+  index,
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  fill,
+  payload,
+}: SegmentShapeProps) {
+  const topIndex = stack.bins.reduce(
+    (top, _bin, i) => ((readNumber(payload, binKey(stack, i)) ?? 0) > 0 ? i : top),
+    -1,
+  );
+  const r = index === topIndex ? CHART_GEOMETRY.barRadius : 0;
+  return <Rectangle x={x} y={y} width={width} height={height} radius={[r, r, 0, 0]} fill={fill} />;
+}
+
+interface GroupedStackedColumnChartProps {
+  /** Accessible name of the chart, e.g. "처치 · 채집 진행 현황". */
+  label: string;
+  data: readonly GroupedStackDatum[];
+  /** Columns left to right within a date. Default kill (seq-blue) then gather (seq-gold). */
+  stacks?: readonly ColumnStack[];
+  /** Value-axis title above the plot. */
+  axisTitle?: string;
+  /** Top of the value axis (3 ticks). Default: rounded up from the column totals. */
+  max?: number;
+  formatValue?: (value: number) => string;
+  defaultTooltipIndex?: number;
+}
+
+/**
+ * Figma Chart / 구성 / 묶은 누적 세로 막대 (326:1165): per date, two stacked columns side by side
+ * (6 apart): kill stages in seq-blue 1–6 and gathering rarity in seq-gold 1–4, lightest at the
+ * bottom, no gaps between segments, radius/xs on top. Grouped legend (32 between groups), axis
+ * title above the plot, 0-based axis with 3 ticks. Hover shows every bin and each column's
+ * total (invisible carrier lines, so the parts tooltip lists them after their bins).
+ * More than 7 dates scroll sideways.
+ */
+export function GroupedStackedColumnChart({
+  label,
+  data,
+  stacks = [KILL_STACK, GATHER_STACK],
+  axisTitle = '횟수 (회)',
+  max,
+  formatValue = (value) => `${formatCount(value)}회`,
+  defaultTooltipIndex,
+}: GroupedStackedColumnChartProps) {
+  const [announcement, setAnnouncement] = useState('');
+  const seriesByStack = stacks.map((stack) => {
+    const colors = sequentialColors(stack.scale, stack.bins.length);
+    return stack.bins.map((bin, i): [string, ChartSeries] => [
+      binKey(stack, i),
+      { label: bin, color: colors[i], marker: 'bar' },
+    ]);
+  });
+  const config: ChartConfig = Object.fromEntries([
+    ...seriesByStack.flat(),
+    ...stacks.map((stack): [string, ChartSeries] => [
+      totalKey(stack),
+      { label: `${stack.label} 합계`, color: DATAVIZ.axis.label, marker: 'dash' },
+    ]),
+  ]);
+  const rows = data.map((datum) => {
+    const values = (stack: ColumnStack) => datum.values[stack.key] ?? [];
+    return {
+      date: datum.date,
+      ...Object.fromEntries(
+        stacks.flatMap((stack) => [
+          ...stack.bins.map((_bin, i) => [binKey(stack, i), values(stack)[i] ?? 0]),
+          [totalKey(stack), values(stack).reduce((sum, value) => sum + value, 0)],
+        ]),
+      ),
+    };
+  });
+  const totals = data.flatMap((datum) =>
+    stacks.map((stack) => (datum.values[stack.key] ?? []).reduce((sum, value) => sum + value, 0)),
+  );
+  const ticks = axisTicks(max, Math.max(0, ...totals), 2);
+  const describe = (date: unknown, points: readonly unknown[]) =>
+    [
+      String(date),
+      ...stacks.map((stack) => {
+        const total = stack.bins.reduce(
+          (sum, _bin, i) => sum + (readNumber(points[0], binKey(stack, i)) ?? 0),
+          0,
+        );
+        return `${stack.label} 합계 ${formatValue(total)}`;
+      }),
+    ].join(', ');
+  return (
+    <ChartContainer config={config} label={label} className="flex flex-col gap-ak-16">
+      <div className="flex flex-wrap gap-x-ak-32 gap-y-ak-8">
+        {seriesByStack.map((series) => (
+          <div key={series[0]?.[0]} className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
+            {series.map(([key, item]) => (
+              <LegendItem
+                key={key}
+                label={item.label}
+                shape="bar"
+                markerClassName={vizTextClass(item.color)}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>
+      {rows.length === 0 ? (
+        <ChartEmpty height={PLOT_HEIGHT} />
+      ) : (
+        <ChartScroll count={rows.length} pitch={DATE_PITCH} label={label}>
+          {(width) => (
+            <ComposedChart
+              responsive={width === '100%'}
+              width={width}
+              height={PLOT_HEIGHT}
+              data={rows}
+              barGap={BAR_GAP}
+              barCategoryGap={BAR_CATEGORY_GAP}
+              margin={CHART_GEOMETRY.margin}
+            >
+              <ChartYAxis tickCount={3} ticks={ticks} />
+              {/* Columns are band-centered, so this axis centers each date under its pair. */}
+              <XAxis
+                dataKey="date"
+                height={CHART_GEOMETRY.tickGap + CHART_GEOMETRY.xAxisHeight}
+                axisLine={false}
+                tickLine={false}
+                tickSize={0}
+                tickMargin={CHART_GEOMETRY.tickGap}
+                interval={0}
+                tick={<ChartAxisTick axis="x" />}
+              />
+              {stacks.map((stack) => [
+                ...stack.bins.map((_bin, i) => (
+                  <Bar
+                    key={binKey(stack, i)}
+                    dataKey={binKey(stack, i)}
+                    stackId={stack.key}
+                    fill={config[binKey(stack, i)].color}
+                    shape={<SegmentShape stack={stack} index={i} />}
+                    {...NO_ANIMATION}
+                  />
+                )),
+                // Invisible carrier: puts "처치 합계" in the tooltip right after its bins.
+                <Line
+                  key={totalKey(stack)}
+                  dataKey={totalKey(stack)}
+                  stroke="none"
+                  dot={false}
+                  activeDot={false}
+                  {...NO_ANIMATION}
+                />,
+              ])}
+              <ChartTooltip
+                cursor="band"
+                defaultIndex={defaultTooltipIndex}
+                formatTitle={(date) => String(date)}
+                formatValue={(value) => formatValue(value)}
+              />
+              <ChartAnnouncer describe={describe} onAnnounce={setAnnouncement} />
+            </ComposedChart>
+          )}
+        </ChartScroll>
+      )}
+      <ChartLiveRegion text={announcement} />
+    </ChartContainer>
+  );
+}
