@@ -84,7 +84,8 @@ function RowPlot({ row }: { row: RangeDotRow }) {
   }
   // Out of range: the row's scale grows 5% past the value so the dot sits outside a shorter
   // band (Figma 300:869–871: [39, 6,576 × 1.05]).
-  const pad = Math.abs(row.value) * OUT_OF_RANGE_PAD;
+  // A value of 0 has no size of its own, so it pads by 5% of the comparison range instead.
+  const pad = (Math.abs(row.value) || range.max - range.min) * OUT_OF_RANGE_PAD;
   const lo = row.value < range.min ? row.value - pad : range.min;
   const hi = row.value > range.max ? row.value + pad : range.max;
   const minAt = percentAt(range.min, lo, hi);

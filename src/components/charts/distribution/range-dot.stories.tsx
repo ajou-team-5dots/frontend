@@ -93,6 +93,19 @@ export const NoComparator: Story = {
   },
 };
 
+// Boundary: a value of 0 below the range (0 < min) pads the scale by 5% of the range:
+// band = (4072 − 39) / (4072 − (0 − 0.05 × 4033)) of the row.
+export const ZeroBelowRange: Story = {
+  args: { rows: [{ ...ROWS[0], value: 0 }] },
+  play: async ({ canvasElement }) => {
+    const band = canvasElement.querySelector('rect[data-part="band"]');
+    const plot = band?.closest('svg');
+    if (!band || !plot) throw new Error('band not found');
+    const ratio = band.getBoundingClientRect().width / plot.getBoundingClientRect().width;
+    await expect(ratio).toBeCloseTo((4072 - 39) / (4072 + 0.05 * (4072 - 39)), 2);
+  },
+};
+
 // Boundary: no data.
 export const Empty: Story = {
   args: { rows: [] },

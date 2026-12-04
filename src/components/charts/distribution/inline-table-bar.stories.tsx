@@ -74,6 +74,8 @@ export const Default: Story = {
     // Figma rows are 64 high.
     const rows = canvasElement.querySelectorAll('tbody tr');
     await expect(rows[0].getBoundingClientRect().height).toBe(64);
+    // Each row is named by its attack (row header).
+    await expect(await canvas.findByRole('rowheader', { name: /근접 공격/ })).toBeInTheDocument();
   },
 };
 

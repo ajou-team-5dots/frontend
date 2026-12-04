@@ -182,14 +182,16 @@ export function InlineTableBar({
             // Figma row 64 (Table Cell padding 8 + 48 content): set it so the row does not
             // shrink to the content box (63).
             <TableRow key={row.key} className="h-ak-64">
-              <TableCell>
+              {/* Row head: a th (the attack names the row) with the Table Cell box (#9 292:370:
+                  height 48, 8 top/bottom, 12 sides), since TableCell only renders td. */}
+              <th scope="row" className="h-ak-48 px-ak-12 py-ak-8 text-left font-normal">
                 <div className="flex flex-col gap-ak-4">
                   <span className="text-ak-label-l-strong text-ak-text-primary">{row.label}</span>
                   <span className="text-ak-caption text-ak-text-secondary">
                     시전 {formatCount(row.casts)}번
                   </span>
                 </div>
-              </TableCell>
+              </th>
               <TableCell>
                 <div className="flex flex-col gap-ak-4">
                   <div className="flex items-center gap-ak-8">
