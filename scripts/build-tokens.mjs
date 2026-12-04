@@ -242,6 +242,29 @@ const exported = [
   ['SHADOW', ['shadow'], cssVar, 'CSS var() for each effect style (box-shadow).'],
 ];
 
+// Utility names per Tailwind theme namespace (text-ak-body-m -> text: ['ak-body-m']), so cn() in
+// src/lib/utils.ts knows that text-ak-body-m is a font size and text-ak-text-primary a color and
+// keeps both. Without it cn() treats every text-ak-* as one group and drops all but the last.
+const NAMESPACES = [
+  'color',
+  'text',
+  'leading',
+  'font-weight',
+  'spacing',
+  'border-width',
+  'stroke-width',
+  'shadow',
+];
+const tailwindTheme = Object.fromEntries(
+  NAMESPACES.map((ns) => [
+    ns,
+    themeVars
+      .map(([name]) => name)
+      .filter((name) => name.startsWith(`--${ns}-ak-`) && !name.slice(2).includes('--'))
+      .map((name) => name.slice(ns.length + 3)),
+  ]),
+);
+
 const list = tokens.map((t) => ({
   path: t.path.join('.'),
   type: t.type,
@@ -259,6 +282,9 @@ const ts = [
     `export const ${name} = ${JSON.stringify(nest(group(prefix), prefix.length, leaf), null, 2)} as const;`,
     '',
   ]),
+  '/** Utility names per Tailwind theme namespace, for cn() (src/lib/utils.ts). */',
+  `export const TAILWIND_THEME = ${JSON.stringify(tailwindTheme, null, 2)} as const;`,
+  '',
   'export interface TokenEntry {',
   '  path: string;',
   '  type: string;',
