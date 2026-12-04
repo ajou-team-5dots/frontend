@@ -42,7 +42,7 @@
     "@storybook/addon-docs": "^11.0.2",
     "@storybook/addon-vitest": "^11.0.2",
     "@storybook/nextjs-vite": "^11.0.2",
-    "@tailwindcss/turbopack": "^4",
+    "@tailwindcss/turbopack": "^4.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "^19",
@@ -58,7 +58,7 @@
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "storybook": "^11.0.2",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.3.3",
     "typescript": "^5",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

@@ -10,6 +10,8 @@ document.documentElement.classList.add(appFont.variable, 'antialiased');
 document.documentElement.lang = 'ko';
 
 const preview: Preview = {
+  // Every component gets an auto-generated docs page next to its stories.
+  tags: ['autodocs'],
   parameters: {
     controls: {
       matchers: {

@@ -15,7 +15,7 @@ interface TokenSwatchesProps {
   className?: string;
 }
 
-// Color tokens that globals.css exposes as Tailwind colors (@theme inline).
+// A sample of the color tokens (not all of them), for checking the Storybook setup.
 const SWATCHES: Record<SwatchGroup, Swatch[]> = {
   base: [
     { name: 'brand', className: 'bg-brand' },
