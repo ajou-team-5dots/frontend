@@ -21,7 +21,7 @@ interface KpiCardProps {
 
 /**
  * Figma KPI Card (292:263): headline metric at the top of a detail page. Label → value
- * (AK/Numeric/KPI, tabular numbers) → caption. A change is an arrow + percentage colored by
+ * (AK/Numeric/KPI) → caption. A change is an arrow + percentage colored by
  * burden: up = harder (text/danger, icon viz/diverging/harder-ink), down = easier
  * (viz/diverging/easier-ink). Colors follow Figma as decided on 12/05. 3-column width.
  */
@@ -38,11 +38,9 @@ export function KpiCard({
     <Card className={cn('gap-ak-4 py-ak-16', className)}>
       <p className="text-ak-label-m whitespace-nowrap text-ak-text-secondary">{label}</p>
       <div className="flex items-baseline gap-ak-8">
-        <p className="text-ak-numeric-kpi whitespace-nowrap text-ak-text-primary tabular-nums">
-          {value}
-        </p>
+        <p className="text-ak-numeric-kpi whitespace-nowrap text-ak-text-primary">{value}</p>
         {showDelta ? (
-          <p className="flex items-center gap-ak-2 text-ak-label-s-strong whitespace-nowrap tabular-nums">
+          <p className="flex items-center gap-ak-2 text-ak-label-s-strong whitespace-nowrap">
             <Icon
               name={delta === 'up' ? 'arrow-up' : 'arrow-down'}
               label={delta === 'up' ? '증가' : '감소'}

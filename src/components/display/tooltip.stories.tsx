@@ -1,9 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen } from 'storybook/test';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+// Figma text node sizes (proportional digits, as in Figma). Font rounding is allowed under 1px
+// per character, so a group of n characters may be off by less than n px.
+async function expectNear(actual: number, figma: number, chars: number) {
+  await document.fonts.ready;
+  await expect(Math.abs(actual - figma)).toBeLessThan(chars);
+}
 
 // Figma Tooltip has Type=Value|Data. Only Value is here; Type=Data (292:289) is the chart
 // tooltip and is built with the chart parts in #11.
@@ -41,4 +49,11 @@ export const Value: Story = {
       <TooltipContent>1%</TooltipContent>
     </Tooltip>
   ),
+  play: async () => {
+    // The popup is in a portal, outside the story canvas.
+    const box = (await screen.findByText('1%')).getBoundingClientRect();
+    // Figma 292:287: 48×34.
+    await expectNear(box.width, 48, 2);
+    await expectNear(box.height, 34, 1);
+  },
 };

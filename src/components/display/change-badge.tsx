@@ -46,7 +46,7 @@ export function ChangeBadge(props: ChangeBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md px-ak-12 text-ak-label-m-strong whitespace-nowrap tabular-nums',
+        'inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md px-ak-12 text-ak-label-m-strong whitespace-nowrap',
         tone === 'harder'
           ? 'bg-ak-viz-diverging-harder-fill text-ak-viz-diverging-harder-ink'
           : 'bg-ak-viz-diverging-easier-fill text-ak-viz-diverging-easier-ink',

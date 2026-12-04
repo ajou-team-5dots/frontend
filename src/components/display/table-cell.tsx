@@ -10,7 +10,7 @@ export type TableCellType = 'text' | 'number' | 'marker' | 'badge' | 'action';
 
 const CONTENT: Record<TableCellType, string> = {
   text: 'text-ak-body-m whitespace-nowrap text-ak-text-primary',
-  number: 'justify-end text-ak-body-m whitespace-nowrap text-ak-text-primary tabular-nums',
+  number: 'justify-end text-ak-body-m whitespace-nowrap text-ak-text-primary',
   marker: 'text-ak-label-l-strong whitespace-nowrap text-ak-text-primary',
   badge: 'justify-center',
   action: 'justify-center text-ak-icon-secondary',
@@ -18,7 +18,7 @@ const CONTENT: Record<TableCellType, string> = {
 
 interface TableCellBaseProps extends ComponentProps<'td'> {
   /**
-   * Figma Type. text (AK/Body/M) · number (end-aligned, tabular) · marker (put a Marker and the
+   * Figma Type. text (AK/Body/M) · number (end-aligned) · marker (put a Marker and the
    * name in children, AK/Label/L-Strong) · badge (a ChangeBadge, centered) · action (chevron,
    * width 40).
    */

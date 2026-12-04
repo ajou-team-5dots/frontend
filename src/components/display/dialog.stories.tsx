@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen } from 'storybook/test';
 
 import { Dialog, DialogContent, DialogDescription, DialogRow, DialogTrigger } from './dialog';
 import { InfoTrigger } from './info-trigger';
+
+// Figma text node sizes (proportional digits, as in Figma). Font rounding is allowed under 1px
+// per character, so a group of n characters may be off by less than n px.
+async function expectNear(actual: number, figma: number, chars: number) {
+  await document.fonts.ready;
+  await expect(Math.abs(actual - figma)).toBeLessThan(chars);
+}
 
 // Dialog is a single Figma component (no variants), so there is one story. It starts open so
 // the story shows the Figma frame; the Info Trigger behind the scrim reopens it after closing.
@@ -37,4 +45,9 @@ export const Default: Story = {
       </DialogContent>
     </Dialog>
   ),
+  play: async () => {
+    // The dialog is in a portal, outside the story canvas. Figma 292:328: "1,957런" is 55 wide.
+    const value = await screen.findByText('1,957런');
+    await expectNear(value.getBoundingClientRect().width, 55, 6);
+  },
 };

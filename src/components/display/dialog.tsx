@@ -84,7 +84,7 @@ export function DialogDescription({ className, ...props }: DialogDescriptionProp
 interface DialogRowProps extends Omit<ComponentProps<'div'>, 'children'> {
   /** Key (AK/Body/M, text/secondary). */
   label: ReactNode;
-  /** Value on the right (AK/Label/L-Strong, tabular numbers). */
+  /** Value on the right (AK/Label/L-Strong). */
   value: ReactNode;
 }
 
@@ -99,9 +99,7 @@ export function DialogRow({ label, value, className, ...props }: DialogRowProps)
       {...props}
     >
       <span className="min-w-0 flex-1 text-ak-body-m text-ak-text-secondary">{label}</span>
-      <span className="text-ak-label-l-strong whitespace-nowrap text-ak-text-primary tabular-nums">
-        {value}
-      </span>
+      <span className="text-ak-label-l-strong whitespace-nowrap text-ak-text-primary">{value}</span>
     </div>
   );
 }
