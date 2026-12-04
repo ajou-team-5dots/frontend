@@ -4,7 +4,7 @@ import { configs, plugins } from 'eslint-config-airbnb-extended';
 import prettierConfig from 'eslint-config-prettier';
 
 export default defineConfig([
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'storybook-static/**', 'next-env.d.ts']),
 
   // Airbnb style guide (JS + React + Next.js + TypeScript).
   // airbnb-extended bundles the Next.js plugin, so eslint-config-next is not used.

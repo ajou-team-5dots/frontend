@@ -40,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# storybook
+/storybook-static
+*storybook.log
+
+# vitest browser mode
+/.vitest
+__screenshots__/
