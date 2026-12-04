@@ -21,7 +21,10 @@ export const Tooltip = TooltipPrimitive.Root;
  */
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
-interface TooltipContentProps extends TooltipPrimitive.Popup.Props {
+// Base UI also accepts className as a function of state; cn() cannot merge that, so this
+// wrapper takes a plain string.
+interface TooltipContentProps extends Omit<TooltipPrimitive.Popup.Props, 'className'> {
+  className?: string;
   side?: TooltipPrimitive.Positioner.Props['side'];
   sideOffset?: number;
 }

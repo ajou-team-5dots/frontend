@@ -17,7 +17,10 @@ export const Dialog = DialogPrimitive.Root;
 /** Opens the dialog. Usually `<DialogTrigger render={<InfoTrigger label="판정 기준" />} />`. */
 export const DialogTrigger = DialogPrimitive.Trigger;
 
-interface DialogContentProps extends Omit<DialogPrimitive.Popup.Props, 'title'> {
+// Base UI also accepts className as a function of state; cn() cannot merge that, so these
+// wrappers take a plain string.
+interface DialogContentProps extends Omit<DialogPrimitive.Popup.Props, 'title' | 'className'> {
+  className?: string;
   /** Figma title (AK/Title/Dialog). */
   title: ReactNode;
   /** Accessible name of the close button. */
@@ -65,7 +68,11 @@ export function DialogContent({
 }
 
 /** Explanation paragraph under the title (AK/Body/M, text/primary). */
-export function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
+interface DialogDescriptionProps extends Omit<DialogPrimitive.Description.Props, 'className'> {
+  className?: string;
+}
+
+export function DialogDescription({ className, ...props }: DialogDescriptionProps) {
   return (
     <DialogPrimitive.Description
       className={cn('text-ak-body-m text-ak-text-primary', className)}
