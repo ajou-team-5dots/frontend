@@ -58,7 +58,7 @@ export function SearchResultItem({
     <Link
       data-active={active ? '' : undefined}
       className={cn(
-        'flex w-full min-w-0 items-center gap-ak-8 rounded-md px-ak-12 py-ak-8 transition-colors duration-150 ease-out outline-none hover:bg-ak-action-secondary-hover focus-visible:shadow-ak-focus-ring motion-reduce:transition-none data-active:bg-ak-action-secondary-hover',
+        'flex w-full min-w-0 items-center gap-ak-8 rounded-md px-ak-12 py-ak-8 outline-hidden transition-colors duration-150 ease-out hover:bg-ak-action-secondary-hover focus-visible:shadow-ak-focus-ring motion-reduce:transition-none data-active:bg-ak-action-secondary-hover',
         className,
       )}
       {...props}

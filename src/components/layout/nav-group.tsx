@@ -22,12 +22,12 @@ interface NavGroupProps extends Omit<Collapsible.Root.Props, 'className' | 'chil
 export function NavGroup({ label, children, className, ...props }: NavGroupProps) {
   return (
     <Collapsible.Root className={cn('flex w-full min-w-0 flex-col', className)} {...props}>
-      <Collapsible.Trigger className="group flex h-(--ak-size-control-lg) w-full min-w-0 cursor-pointer items-center gap-ak-8 rounded-lg px-ak-12 text-left text-ak-label-l text-ak-text-primary outline-none focus-visible:shadow-ak-focus-ring">
+      <Collapsible.Trigger className="group/nav-group flex h-(--ak-size-control-lg) w-full min-w-0 cursor-pointer items-center gap-ak-8 rounded-lg px-ak-12 text-left text-ak-label-l text-ak-text-primary outline-hidden focus-visible:shadow-ak-focus-ring">
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <Icon
           name="chevron-right"
           size={16}
-          className="shrink-0 text-ak-icon-secondary transition-transform duration-150 ease-out group-data-panel-open:rotate-90 motion-reduce:transition-none"
+          className="shrink-0 text-ak-icon-secondary transition-transform duration-150 ease-out group-data-panel-open/nav-group:rotate-90 motion-reduce:transition-none"
         />
       </Collapsible.Trigger>
       <Collapsible.Panel className="flex w-full flex-col">{children}</Collapsible.Panel>

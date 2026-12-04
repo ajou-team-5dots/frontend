@@ -45,7 +45,7 @@ export function Breadcrumb({ items, className, ...props }: BreadcrumbProps) {
               {index !== last && item.href ? (
                 <Link
                   href={item.href}
-                  className="rounded-sm text-ak-text-action outline-none focus-visible:shadow-ak-focus-ring"
+                  className="rounded-sm text-ak-text-action outline-hidden focus-visible:shadow-ak-focus-ring"
                 >
                   {item.label}
                 </Link>
