@@ -7,8 +7,17 @@ import { DATAVIZ, STROKE } from '@/styles/tokens';
 
 import { CHART_GEOMETRY, NO_ANIMATION, inkFor, readNumber, type ChartInk } from './chart-config';
 
-/** Outside label for segments under 32 wide: connector 10 long, label 4 after it (326:1330). */
+/**
+ * Outside label for segments under 32 wide: connector 10 long (Figma 326:1330 hard value, no
+ * token), label 4 after it.
+ */
 const CONNECTOR_LENGTH = 10;
+
+/** The full row (recharts background rect), to tell whether a segment is the rightmost one. */
+interface SegmentBackground {
+  x?: number;
+  width?: number;
+}
 
 interface StackSegmentStyle {
   dataKey?: string;
@@ -27,6 +36,7 @@ interface StackSegmentShapeProps extends StackSegmentStyle {
   fill?: string;
   value?: number | [number, number];
   payload?: unknown;
+  background?: SegmentBackground;
 }
 
 function StackSegmentShape({
@@ -37,6 +47,7 @@ function StackSegmentShape({
   fill,
   value,
   payload,
+  background,
   dataKey,
   ink,
   showValue,
@@ -48,6 +59,10 @@ function StackSegmentShape({
   const shown = raw ?? (Array.isArray(value) ? value[1] - value[0] : value);
   const cy = y + height / 2;
   const fits = width >= CHART_GEOMETRY.stackLabelMinWidth;
+  // Only the rightmost segment has free space past its end; a narrow middle segment's outside
+  // label would sit on the next segment, so it gets no label.
+  const rowEnd = (background?.x ?? 0) + (background?.width ?? 0);
+  const isRightmost = background?.width == null || x + width >= rowEnd - 0.5;
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} fill={fill} />
@@ -65,7 +80,7 @@ function StackSegmentShape({
           {formatValue(shown)}
         </text>
       )}
-      {showValue && shown != null && !fits && narrowLabel === 'outside' && (
+      {showValue && shown != null && !fits && narrowLabel === 'outside' && isRightmost && (
         <>
           <line
             x1={x + width}
@@ -101,8 +116,10 @@ interface ChartStackSegmentProps extends Omit<
   /** Figma Show value: label centered in the segment (AK/Label/M-Strong). */
   showValue?: boolean;
   /**
-   * Segments under 32 wide: 'outside' draws the label past the segment's right end with a
-   * connector (categorical, 326:1330; meant for the last segment), 'none' drops it (sequential).
+   * Segments under 32 wide: 'outside' draws the label past the row's right end with a connector
+   * (categorical, 326:1330), only when the segment is the rightmost one; narrow middle segments
+   * get no label. Leave margin.right ≥ 14 (connector 10 + gap 4) + label width. 'none' drops
+   * every narrow label (sequential, 326:1417).
    */
   narrowLabel?: 'outside' | 'none';
   formatValue?: (value: number) => string;
