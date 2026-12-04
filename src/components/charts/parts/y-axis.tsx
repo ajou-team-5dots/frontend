@@ -1,11 +1,11 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
-import { ChartAxisTick } from './chart-axis-tick';
+import { ChartAxisTick, TickWidthContext } from './chart-axis-tick';
 import { CHART_GEOMETRY, formatCount } from './chart-config';
 
 interface PixelLineProps {
@@ -88,6 +88,11 @@ interface ChartYAxisProps extends Omit<
  * cartesian chart with CHART_GEOMETRY.margin (plot inset 4 top and bottom, grid to the right
  * edge, as the component). Labels right-aligned 8 left of the plot in a 48 column, grid lines
  * 1px viz/axis/grid, and the 0 baseline 1px viz/axis/baseline (darker than the grid).
+ *
+ * A label longer than the column's 40 (e.g. "20,000") widens the column to the longest label
+ * + 8, as the Figma document rule says ("y레이블 영역 48, 레이블 길이에 맞춰 늘림"); the plot
+ * narrows by the difference. Labels never run past the chart's left edge, where a scrolling
+ * plot would clip them.
  */
 export function ChartYAxis({
   tickCount = 5,
@@ -100,6 +105,18 @@ export function ChartYAxis({
   yAxisId,
   ...props
 }: ChartYAxisProps) {
+  const [labelWidths, setLabelWidths] = useState<ReadonlyMap<string, number>>(new Map());
+  const reportLabelWidth = useCallback((id: string, labelWidth: number | undefined) => {
+    setLabelWidths((current) => {
+      if (current.get(id) === labelWidth) return current;
+      const next = new Map(current);
+      if (labelWidth == null) next.delete(id);
+      else next.set(id, labelWidth);
+      return next;
+    });
+  }, []);
+  const longest = Math.max(0, ...labelWidths.values());
+  const width = Math.max(CHART_GEOMETRY.yAxisWidth, Math.ceil(longest) + CHART_GEOMETRY.tickGap);
   return (
     <>
       {grid && (
@@ -111,23 +128,25 @@ export function ChartYAxis({
           yAxisId={yAxisId}
         />
       )}
-      <YAxis
-        yAxisId={yAxisId}
-        width={CHART_GEOMETRY.yAxisWidth}
-        tickCount={tickCount}
-        ticks={ticks}
-        interval={0}
-        domain={[0, max ?? ticks?.at(-1) ?? 'auto']}
-        axisLine={false}
-        tickLine={false}
-        tickSize={0}
-        tickMargin={CHART_GEOMETRY.tickGap}
-        tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
-        tickFormatter={(value: unknown) =>
-          typeof value === 'number' ? formatValue(value) : String(value)
-        }
-        {...props}
-      />
+      <TickWidthContext value={reportLabelWidth}>
+        <YAxis
+          yAxisId={yAxisId}
+          width={width}
+          tickCount={tickCount}
+          ticks={ticks}
+          interval={0}
+          domain={[0, max ?? ticks?.at(-1) ?? 'auto']}
+          axisLine={false}
+          tickLine={false}
+          tickSize={0}
+          tickMargin={CHART_GEOMETRY.tickGap}
+          tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
+          tickFormatter={(value: unknown) =>
+            typeof value === 'number' ? formatValue(value) : String(value)
+          }
+          {...props}
+        />
+      </TickWidthContext>
       {grid && (
         <ReferenceLine
           y={0}

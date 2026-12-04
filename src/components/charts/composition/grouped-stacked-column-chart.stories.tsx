@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fireEvent, waitFor } from 'storybook/test';
 
-import { probeBandCursor, probeTooltip } from '../parts/chart-probes';
+import { probeBandCursor, probeTooltip, probeYTicks } from '../parts/chart-probes';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
 import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
 
@@ -152,6 +152,13 @@ export const TooltipLargeValues: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('처치 합계')).toBeInTheDocument();
     await expect(await canvas.findByText('20,000')).toBeInTheDocument();
+    // Five-digit labels widen the 48 label column instead of running past the svg's left edge
+    // (the scrolling plot clipped "20,000" to "0,000").
+    await waitFor(() => {
+      const probe = probeYTicks(canvasElement);
+      expect(probe?.ticks.map((tick) => tick.text)).toEqual(['0', '10,000', '20,000']);
+      probe?.ticks.forEach((tick) => expect(tick.box.left).toBeGreaterThanOrEqual(probe.svg.left));
+    });
     await waitFor(() => {
       const probe = probeBandCursor(canvasElement);
       expect(probe).not.toBeNull();

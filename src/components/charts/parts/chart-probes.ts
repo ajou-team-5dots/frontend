@@ -57,3 +57,22 @@ export function probeTooltip(root: Element): TooltipProbe | null {
     clippedBy,
   };
 }
+
+/** y tick labels (every value axis) with the svg box they must stay inside. */
+export interface YTickProbe {
+  svg: DOMRect;
+  ticks: { text: string; box: DOMRect }[];
+}
+
+export function probeYTicks(root: Element): YTickProbe | null {
+  const svg = root.querySelector('svg.recharts-surface');
+  if (!svg) return null;
+  const texts = [...svg.querySelectorAll('.recharts-yAxis-tick-labels text')];
+  return {
+    svg: svg.getBoundingClientRect(),
+    ticks: texts.map((text) => ({
+      text: text.textContent ?? '',
+      box: text.getBoundingClientRect(),
+    })),
+  };
+}

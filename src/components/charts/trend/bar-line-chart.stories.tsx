@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
-import { probeBandCursor, probeTooltip } from '../parts/chart-probes';
+import { probeBandCursor, probeTooltip, probeYTicks } from '../parts/chart-probes';
 import { BarLineChart, type BarLineDatum } from './bar-line-chart';
 
 const FIGMA =
@@ -122,6 +122,23 @@ export const Tooltip: Story = {
       // Beside the hovered band, not over its bar.
       const band = probe.band ?? probe.tooltip;
       expect(probe.tooltip.right <= band.left || probe.tooltip.left >= band.right).toBe(true);
+    });
+  },
+};
+
+// Five-digit counts (not a Figma variant): the left label column widens past 48 so the top
+// label stays inside the chart; the right (rate) labels stay inside on their side.
+export const LargeCounts: Story = {
+  args: { data: DATA.map((datum) => ({ ...datum, count: datum.count * 20 })) },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const probe = probeYTicks(canvasElement);
+      if (!probe) throw new Error('chart not rendered');
+      expect(probe.ticks.some(({ text }) => /^\d{2},\d{3}$/.test(text))).toBe(true);
+      probe.ticks.forEach(({ box }) => {
+        expect(box.left).toBeGreaterThanOrEqual(probe.svg.left);
+        expect(box.right).toBeLessThanOrEqual(probe.svg.right);
+      });
     });
   },
 };
