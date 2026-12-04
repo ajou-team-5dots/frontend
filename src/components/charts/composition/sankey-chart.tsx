@@ -340,10 +340,16 @@ interface SankeyChartProps {
  * text/primary nodes in time order left to right, flows as bands whose thickness is runs, in
  * the source state's category color at 55% (from a neutral state, the target's). Labels sit on
  * white boxes; hover shows from → to, runs, share and daily average. Flows of 0 runs and states
- * left without flows are not drawn. A screen-reader list repeats every flow.
+ * left without flows are not drawn, nor flows naming a state missing from `nodes`. A
+ * screen-reader list repeats every flow.
  */
 export function SankeyChart({ label, nodes, links, legend, unit = '런', days }: SankeyChartProps) {
-  const shownLinks = links.filter((link) => link.value > 0);
+  // Draw only flows with runs between two given states. A flow naming an unknown state would
+  // otherwise fall back to index 0 (the start) and skew its totals and tooltip shares.
+  const knownKeys = new Set(nodes.map((node) => node.key));
+  const shownLinks = links.filter(
+    (link) => link.value > 0 && knownKeys.has(link.source) && knownKeys.has(link.target),
+  );
   const usedKeys = new Set(shownLinks.flatMap((link) => [link.source, link.target]));
   const sum = (key: string, end: 'source' | 'target') =>
     shownLinks.reduce((total, link) => total + (link[end] === key ? link.value : 0), 0);
@@ -368,11 +374,11 @@ export function SankeyChart({ label, nodes, links, legend, unit = '런', days }:
   const maxDepth = Math.max(0, ...depth.values());
   const data = {
     nodes: shownNodes.map((node) => ({ ...node, name: node.label })),
-    links: shownLinks.map((link) => ({
-      source: indexOf.get(link.source) ?? 0,
-      target: indexOf.get(link.target) ?? 0,
-      value: link.value,
-    })),
+    links: shownLinks.flatMap((link) => {
+      const source = indexOf.get(link.source);
+      const target = indexOf.get(link.target);
+      return source == null || target == null ? [] : [{ source, target, value: link.value }];
+    }),
   };
   return (
     <ChartContainer config={{}} label={label} className="flex flex-col gap-ak-16">

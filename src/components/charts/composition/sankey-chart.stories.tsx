@@ -131,6 +131,25 @@ export const ZeroFlowHidden: Story = {
   },
 };
 
+// Flows naming states missing from `nodes` are dropped, not drawn from the start state.
+export const UnknownStateIgnored: Story = {
+  args: {
+    links: [
+      ...LINKS,
+      { source: 'ghost', target: 'first', value: 999 },
+      { source: 'first', target: 'nowhere', value: 50 },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('입장 857런')).toBeInTheDocument();
+    await expect(await canvas.findByText('첫 교전 821')).toBeInTheDocument();
+    await expect(canvasElement.querySelectorAll('.recharts-sankey-links path')).toHaveLength(
+      LINKS.length,
+    );
+    await expect(canvasElement.querySelectorAll('ul.sr-only li')).toHaveLength(LINKS.length);
+  },
+};
+
 export const Empty: Story = {
   args: { links: [] },
   play: async ({ canvas }) => {
