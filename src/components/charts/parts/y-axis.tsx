@@ -16,7 +16,13 @@ interface ChartYAxisProps extends Omit<
 > {
   /** Figma Ticks. */
   tickCount?: ChartYAxisTicks;
-  /** Top of the value axis. The axis always starts at 0 (no log scale, no cropped baseline). */
+  /**
+   * Top of the value axis. The axis always starts at 0 (no log scale, no cropped baseline).
+   * Pick a round value that divides evenly by tickCount − 1 (5 ticks: 2,000 → 500 steps; 3
+   * ticks: 100 → 50 steps), or recharts rounds the steps and the top tick moves past max.
+   * Data (or a reference line) above max stretches the axis to fit. Omit it to let recharts
+   * pick a round top from the data.
+   */
   max?: number;
   /** Tick label text, default thousands separators (1,500). */
   formatValue?: (value: number) => string;
