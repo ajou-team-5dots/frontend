@@ -53,6 +53,8 @@ Airbnb 원칙과 Next.js/shadcn 관례가 충돌하는 곳만 끈다. 새 예외
 | `src/components/ui/**` 일부 규칙                                             | off  | shadcn이 생성한 코드는 원본과 가깝게 유지                            |
 | `@typescript-eslint/no-use-before-define` (`src/components/ui/select.tsx`만) | off  | shadcn 원본이 스크롤 버튼을 `SelectContent` 아래에 정의              |
 | `shadcn/no-restyle` (`src/components/ui/**`만)                               | off  | 컴포넌트 자신의 스타일을 정의하는 곳이라 덮어쓰기 검사 대상이 아님   |
+| `import-x/no-extraneous-dependencies` (`.storybook/**`, `*.stories.tsx`만)   | 완화 | devDependency import 허용. Storybook·Vitest에서만 실행, 앱 번들 밖   |
+| 스토리 파일(`*.stories.tsx`)의 `export default meta`                         | 허용 | Storybook CSF 형식. named export 원칙의 예외 (막는 규칙은 없음)      |
 
 ## 4. 폴더 구조
 
