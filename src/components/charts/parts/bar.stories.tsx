@@ -54,6 +54,9 @@ function expectBar(fill: string, labelClass: string): Story['play'] {
   return async ({ canvas, canvasElement }) => {
     const label = await canvas.findByText('94.3%');
     await expect(label).toHaveClass(labelClass);
+    // Figma label node: y 0–18 in the 40×160 frame, so its middle is at 9.
+    const box = (label as unknown as SVGTextElement).getBBox();
+    await expect(box.y + box.height / 2).toBeCloseTo(9, 0);
     const bar = canvasElement.querySelector('path.recharts-rectangle');
     await expect(bar).toHaveAttribute('fill', fill);
   };

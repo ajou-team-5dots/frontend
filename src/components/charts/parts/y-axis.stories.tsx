@@ -87,6 +87,13 @@ export const Ticks3: Story = {
     );
     // Figma 327:1159: Grid y 4 · 100, Baseline y 196 (96 apart).
     await expectLines([4, 100], 196)?.(context);
+    // Figma labels "100" (top −5) and "0" (top 187) are 18 tall: middles at 4 and 196.
+    const middle = async (text: string) => {
+      const box = ((await context.canvas.findByText(text)) as unknown as SVGTextElement).getBBox();
+      return box.y + box.height / 2;
+    };
+    await expect(await middle('100')).toBeCloseTo(4, 0);
+    await expect(await middle('0')).toBeCloseTo(196, 0);
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1159` } },
 };

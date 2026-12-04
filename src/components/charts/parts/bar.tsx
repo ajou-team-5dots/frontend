@@ -72,9 +72,9 @@ function ChartBarShape({
       {style.showValue && shown != null && (
         <text
           x={x + width / 2}
-          y={y - CHART_GEOMETRY.barLabelGap}
+          y={y - CHART_GEOMETRY.barLabelGap - CHART_GEOMETRY.captionHalfLine}
           textAnchor="middle"
-          dominantBaseline="text-after-edge"
+          dominantBaseline="central"
           className={cn(
             'text-ak-caption',
             type === 'low-sample' ? 'fill-ak-text-secondary' : 'fill-ak-text-primary',

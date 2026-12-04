@@ -1,5 +1,7 @@
 'use client';
 
+import { CHART_GEOMETRY } from './chart-config';
+
 interface ChartAxisTickProps {
   /** y axis: right-aligned and centered on the grid line. x axis: centered below the axis. */
   axis: 'x' | 'y';
@@ -25,12 +27,15 @@ export function ChartAxisTick({
 }: ChartAxisTickProps) {
   if (x == null || y == null) return null;
   const value = payload?.value;
+  // y labels: the 18 line box is centered on the grid line. x labels: the line box top sits at
+  // y, so its middle is half a line lower. Both center the text (see captionHalfLine).
+  const centerY = axis === 'y' ? Number(y) : Number(y) + CHART_GEOMETRY.captionHalfLine;
   return (
     <text
       x={x}
-      y={y}
+      y={centerY}
       textAnchor={axis === 'y' ? 'end' : 'middle'}
-      dominantBaseline={axis === 'y' ? 'central' : 'text-before-edge'}
+      dominantBaseline="central"
       className="fill-ak-viz-axis-label text-ak-caption"
     >
       {tickFormatter ? tickFormatter(value, index) : String(value)}

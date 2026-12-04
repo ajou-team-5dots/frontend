@@ -18,8 +18,8 @@ function PatchLabel({ text, viewBox }: PatchLabelProps) {
   return (
     <text
       x={viewBox.x}
-      y={viewBox.y - CHART_GEOMETRY.patchLabelGap}
-      dominantBaseline="text-after-edge"
+      y={viewBox.y - CHART_GEOMETRY.patchLabelGap - CHART_GEOMETRY.captionHalfLine}
+      dominantBaseline="central"
       className="fill-ak-text-secondary text-ak-caption"
     >
       {text}

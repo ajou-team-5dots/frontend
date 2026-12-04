@@ -217,6 +217,12 @@ export const CHART_GEOMETRY = {
   stackLabelMinWidth: SPACE['32'],
   /** Patch line: label above the line, 4 apart. */
   patchLabelGap: SPACE['4'],
+  /**
+   * Half the AK/Caption line box (9). SVG labels are centered (dominant-baseline central) on
+   * the middle of the 18 line box Figma draws, so the half-leading lands as in Figma instead of
+   * the glyphs sinking 1.25 with an edge baseline.
+   */
+  captionHalfLine: TYPOGRAPHY.caption.lineHeight / 2,
   /** margin.top a chart needs for patch labels: AK/Caption line height + 4 (= 22). */
   patchMarginTop: TYPOGRAPHY.caption.lineHeight + SPACE['4'],
   /** Reference line: label right of the line, 6 apart. */

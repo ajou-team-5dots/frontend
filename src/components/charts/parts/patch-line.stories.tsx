@@ -46,7 +46,9 @@ const meta = {
     const label = await canvas.findByText('패치 10/14');
     // Label starts at the line (left: 1 keeps the 1px line inside the frame) and ends 4 above it.
     await expect(Number(label.getAttribute('x'))).toBe(1);
-    await expect(Number(label.getAttribute('y'))).toBe(18);
+    // Figma label node 327:1153: y 0–18 in the 120×200 frame, so its middle is at 9.
+    const box = (label as unknown as SVGTextElement).getBBox();
+    await expect(box.y + box.height / 2).toBeCloseTo(9, 0);
   },
 } satisfies Meta<typeof ChartPatchLine>;
 
