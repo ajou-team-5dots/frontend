@@ -52,7 +52,7 @@ export function TableCell({
           <Link
             href={href}
             aria-label={actionLabel}
-            className="flex items-center justify-center outline-none after:absolute after:inset-0"
+            className="flex items-center justify-center outline-hidden after:absolute after:inset-0"
           >
             <Icon name="chevron-right" />
           </Link>

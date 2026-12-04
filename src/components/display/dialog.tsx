@@ -42,7 +42,7 @@ export function DialogContent({
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ak-overlay-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
       <DialogPrimitive.Popup
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col gap-ak-16 rounded-xl bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 transition duration-200 ease-out outline-none data-ending-style:opacity-0 data-starting-style:opacity-0',
+          'fixed top-1/2 left-1/2 z-50 flex w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col gap-ak-16 rounded-xl bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
           className,
         )}
         {...props}
@@ -53,7 +53,7 @@ export function DialogContent({
           </DialogPrimitive.Title>
           <DialogPrimitive.Close
             aria-label={closeLabel}
-            className="flex size-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center rounded-lg bg-ak-bg-surface-subtle text-ak-icon-primary transition-colors duration-150 ease-out outline-none hover:bg-ak-action-secondary-pressed focus-visible:shadow-ak-focus-ring"
+            className="flex size-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center rounded-lg bg-ak-bg-surface-subtle text-ak-icon-primary outline-hidden transition-colors duration-150 ease-out hover:bg-ak-action-secondary-pressed focus-visible:shadow-ak-focus-ring"
           >
             <Icon name="close" />
           </DialogPrimitive.Close>

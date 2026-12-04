@@ -18,7 +18,7 @@ export function InfoTrigger({ label, className, ...props }: InfoTriggerProps) {
     <button
       type="button"
       className={cn(
-        'group inline-flex h-(--ak-size-target-min) shrink-0 cursor-pointer items-center gap-ak-4 rounded-sm text-ak-body-s whitespace-nowrap text-ak-text-secondary transition-colors duration-150 ease-out outline-none hover:text-ak-text-primary focus-visible:shadow-ak-focus-ring',
+        'group/info-trigger inline-flex h-(--ak-size-target-min) shrink-0 cursor-pointer items-center gap-ak-4 rounded-sm text-ak-body-s whitespace-nowrap text-ak-text-secondary outline-hidden transition-colors duration-150 ease-out hover:text-ak-text-primary focus-visible:shadow-ak-focus-ring',
         className,
       )}
       {...props}
@@ -26,7 +26,7 @@ export function InfoTrigger({ label, className, ...props }: InfoTriggerProps) {
       {label}
       <Icon
         name="info"
-        className="text-ak-icon-secondary transition-colors duration-150 ease-out group-hover:text-ak-icon-primary"
+        className="text-ak-icon-secondary transition-colors duration-150 ease-out group-hover/info-trigger:text-ak-icon-primary"
       />
     </button>
   );

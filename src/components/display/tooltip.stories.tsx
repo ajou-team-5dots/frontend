@@ -35,7 +35,7 @@ export const Value: Story = {
     <Tooltip {...args}>
       <TooltipTrigger
         aria-label="숲 · 사망률"
-        className="block size-ak-12 rounded-xs bg-ak-viz-dungeon-forest outline-none focus-visible:shadow-ak-focus-ring"
+        className="block size-ak-12 rounded-xs bg-ak-viz-dungeon-forest outline-hidden focus-visible:shadow-ak-focus-ring"
       />
       <TooltipContent>1%</TooltipContent>
     </Tooltip>
