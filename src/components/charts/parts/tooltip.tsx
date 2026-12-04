@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  useLayoutEffect,
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-} from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   DefaultZIndexes,
   Tooltip,
@@ -106,14 +99,14 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
  * Puts the tooltip inside the tooltip layer (the whole ChartContainer): right of the hovered
  * band or line, or left of it when the right side has no room, and below the pointer, or above
  * it. A tooltip taller (or wider) than the container keeps its top (left) edge at the
- * container's and runs past the other edge; nothing in the chart clips it. Returns the CSS
- * transform for the content (layer pixels).
+ * container's and runs past the other edge; nothing in the chart clips it. Returns the offset
+ * of the content in layer pixels.
  */
 function placeTooltip(
   content: HTMLElement,
   { layer, anchor, halfBand }: TooltipPlacement,
   coordinate: { x: number; y: number },
-): string | undefined {
+): { x: number; y: number } | undefined {
   const svg = anchor.current?.ownerSVGElement;
   if (!svg) return undefined;
   const box = layer.getBoundingClientRect();
@@ -129,7 +122,7 @@ function placeTooltip(
   let ty = y + TOOLTIP_GAP;
   if (ty + height > box.height) ty = y - TOOLTIP_GAP - height;
   ty = height > box.height ? 0 : clamp(ty, 0, box.height - height);
-  return `translate(${tx}px, ${ty}px)`;
+  return { x: tx, y: ty };
 }
 
 type ChartTooltipAdapterProps = TooltipFormatters &
@@ -153,9 +146,12 @@ function ChartTooltipAdapter({
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !placement || x == null || y == null) return undefined;
+    // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      const transform = placeTooltip(content, placement, { x, y });
-      if (transform) content.style.transform = transform;
+      const offset = placeTooltip(content, placement, { x, y });
+      if (!offset) return;
+      content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
+      content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
     };
     place();
     const root = placement.layer.parentElement;
@@ -178,7 +174,16 @@ function ChartTooltipAdapter({
       },
     ];
   });
-  return <ChartTooltipContent ref={contentRef} title={formatTitle(label)} rows={rows} />;
+  return (
+    <ChartTooltipContent
+      ref={contentRef}
+      title={formatTitle(label)}
+      rows={rows}
+      className={
+        placement ? 'translate-x-(--ak-tooltip-x) translate-y-(--ak-tooltip-y)' : undefined
+      }
+    />
+  );
 }
 
 interface BandCursorProps {
@@ -283,14 +288,6 @@ const CURSOR = {
 type ChartTooltipProps = TooltipFormatters &
   Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & { cursor?: ChartTooltipCursor | false };
 
-/** The wrapper recharts puts around the content; ChartTooltip moves the content inside it. */
-const LAYER_WRAPPER_STYLE: CSSProperties = {
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  pointerEvents: 'none',
-};
-
 /** Width of one category band along x (vertical bars), 0 for other layouts. */
 function useBandWidth(): number {
   const layout = useChartLayout();
@@ -328,7 +325,6 @@ export function ChartTooltip({
         isAnimationActive={false}
         cursor={cursor === false ? false : CURSOR[cursor]}
         portal={layer ?? undefined}
-        wrapperStyle={layer ? LAYER_WRAPPER_STYLE : undefined}
         content={
           <ChartTooltipAdapter
             formatTitle={formatTitle}

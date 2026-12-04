@@ -99,10 +99,12 @@ export function ChartContainer({
             {...props}
           >
             {children}
+            {/* recharts' tooltip wrapper (the layer's child) sits at its top left; the tooltip
+                content moves itself from there with translate classes. */}
             <div
               ref={setTooltipLayer}
               data-slot="chart-tooltip-layer"
-              className="pointer-events-none absolute inset-0"
+              className="pointer-events-none absolute inset-0 *:absolute *:top-0 *:left-0"
             />
           </div>
         </ChartTooltipLayerContext>
