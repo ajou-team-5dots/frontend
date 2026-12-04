@@ -53,6 +53,10 @@ export const Data: Story = {
         await expect(Math.abs(width - figma)).toBeLessThan(text.length);
       }),
     );
+    // Figma 292:289 hugs its content: 214 wide (row 180 + padding 16 × 2 + border 1 × 2),
+    // not the width of the canvas.
+    const box = canvas.getByText('11/12 · 교전 수').parentElement?.getBoundingClientRect();
+    await expect(Math.abs((box?.width ?? 0) - 214)).toBeLessThan(1);
   },
 };
 

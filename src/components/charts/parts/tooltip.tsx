@@ -37,7 +37,7 @@ export function ChartTooltipContent({ title, rows, className }: ChartTooltipCont
   return (
     <div
       className={cn(
-        'flex flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
+        'flex w-fit flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
         className,
       )}
     >
