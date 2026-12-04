@@ -23,7 +23,6 @@ pnpm tokens         # design-tokens/tokens.json → src/styles/tokens.{css,ts}, 
 pnpm build          # 프로덕션 빌드
 pnpm lint:fix       # ESLint 자동 수정
 pnpm format         # Prettier 적용
-pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
 pnpm storybook      # Storybook 개발 서버 (http://localhost:6006)
 pnpm build-storybook   # Storybook 정적 빌드 → storybook-static/
 pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트 (처음 한 번 pnpm exec playwright install chromium)
@@ -64,7 +63,7 @@ pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트
 
 ```
 src/app/              라우트 파일만
-src/components/ui/    shadcn 생성 코드
+src/components/ui/    쓰지 않음 (부품은 @base-ui/react를 묶음 폴더에서 감싼다)
 src/components/<기능>/ 기능 컴포넌트
 src/server/data/      데이터 읽기 ('server-only')
 src/server/actions/   데이터 쓰기 ('use server')
