@@ -38,6 +38,7 @@ pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
 8. 클래스 조합은 `cn()`, 색은 CSS 변수 토큰만 (`bg-[#hex]` 금지). 디자인 변경(색, 불투명도, 글자 크기, 선 두께 등)은 `design-tokens/AGENTS.md`를 따른다
 9. **`any` 금지** (`unknown` + 좁히기), **객체 타입은 `interface`**, `type`은 유니온/유틸리티에만. `@ts-ignore` 금지
 10. zod 등 런타임 검증은 Server Action/Route Handler의 외부 입력에만. 계층은 components → server/actions → server/data, 별도 service/repository 계층을 만들지 않는다
+11. Tailwind 클래스는 `@shadcn/lint`가 검사한다 (`src/**`, 모두 error): `no-restyle`(className으로 컴포넌트 모양 덮어쓰기 금지, variant/size 사용. 레이아웃 클래스(`mt-*`, `w-full`, `h-*` 등)도 컴포넌트가 아니라 부모 요소에 둔다), `no-raw-colors`(`bg-red-500` 같은 기본 팔레트 금지, 테마 토큰 사용), `no-arbitrary-values`(`p-[13px]` 같은 임의 값 금지), `no-inline-styles`(`style={{}}`, `<style>` 금지), `no-unknown-classes`(Tailwind가 만들 수 없는 클래스 금지), `require-static-classes`(shadcn 컴포넌트의 className은 정적 문자열만. 일반 요소의 `` `bg-${color}` `` 같은 동적 클래스는 lint가 못 막지만 팀 규칙으로 쓰지 않는다). `src/components/ui/**`에서는 `no-restyle`만 끈다
 
 ## 데이터 가져오기 (상세: `docs/CONVENTION.md` 8장)
 
