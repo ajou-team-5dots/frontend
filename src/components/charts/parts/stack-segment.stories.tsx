@@ -11,7 +11,9 @@ import { ChartStackSegment } from './stack-segment';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-const DATA = [{ row: '숲', share: 63 }];
+// share: the single segment of the variant stories. mixed/combat: the extra segments of
+// ZeroLastSegment (63 + 37 + 0 = 100).
+const DATA = [{ row: '숲', share: 63, mixed: 37, combat: 0 }];
 
 // One story per Figma variant (Ink=Dark|Light). Figma frame 160×36: one segment filling a
 // single-row horizontal bar chart. The fill is overridden per use, as in Figma.
@@ -90,5 +92,23 @@ export const LowSample: Story = {
     if (!segment) throw new Error('segment not found');
     await expect(getComputedStyle(segment).opacity).toBe('0.4');
     await expect(getComputedStyle(label).opacity).toBe('1');
+  },
+};
+
+// Not a Figma variant: a row whose last series is 0%. The empty segment draws nothing (no
+// connector, no "0%" label); the label of the real last segment stays inside it.
+export const ZeroLastSegment: Story = {
+  render: (args) => (
+    <>
+      <ChartStackSegment {...args} />
+      <ChartStackSegment dataKey="mixed" fill={DATAVIZ.activity.mixed} />
+      <ChartStackSegment dataKey="combat" fill={DATAVIZ.activity.combat} />
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('37%')).toBeInTheDocument();
+    await expect(canvas.queryByText('0%')).toBeNull();
+    await expect(canvasElement.querySelectorAll('.recharts-bar-rectangle line')).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll('.recharts-bar-rectangle rect')).toHaveLength(2);
   },
 };

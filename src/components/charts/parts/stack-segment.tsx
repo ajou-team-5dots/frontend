@@ -69,6 +69,9 @@ function StackSegmentShape({
   narrowLabel,
   formatValue,
 }: StackSegmentShapeProps) {
+  // recharts 3 does not drop zero-width bars when a custom shape is set. A 0% segment at the
+  // row end would otherwise count as the rightmost narrow one and draw a connector and "0%".
+  if (width <= 0) return null;
   // The raw datum value, so labels read 63% even when the chart stacks with stackOffset="expand".
   const raw = dataKey ? readNumber(payload, dataKey) : undefined;
   const shown = raw ?? (Array.isArray(value) ? value[1] - value[0] : value);
