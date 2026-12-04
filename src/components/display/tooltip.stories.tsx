@@ -33,8 +33,9 @@ export const Value: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}292-287` } },
   render: (args) => (
     <Tooltip {...args}>
+      {/* The value is in the trigger's name: Base UI does not announce the tooltip itself. */}
       <TooltipTrigger
-        aria-label="숲 · 사망률"
+        aria-label="숲 · 사망률 1%"
         className="block size-ak-12 rounded-xs bg-ak-viz-dungeon-forest outline-hidden focus-visible:shadow-ak-focus-ring"
       />
       <TooltipContent>1%</TooltipContent>

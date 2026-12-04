@@ -13,7 +13,12 @@ export const TooltipProvider = TooltipPrimitive.Provider;
 /** Root. Opens on pointer hover and on keyboard focus of the trigger. */
 export const Tooltip = TooltipPrimitive.Root;
 
-/** The element the tooltip describes. Use `render` to put it on a chart mark or a button. */
+/**
+ * The element the tooltip describes. Use `render` to put it on a chart mark or a button.
+ * Base UI does not tie the popup to the trigger (no aria-describedby or role="tooltip"), so
+ * screen readers never read the tooltip text. Rule: put the value in the trigger's own
+ * accessible name too, e.g. aria-label="숲 · 사망률 1%". The tooltip is a visual repeat of it.
+ */
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
 interface TooltipContentProps extends TooltipPrimitive.Popup.Props {
