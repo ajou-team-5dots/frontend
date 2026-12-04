@@ -89,7 +89,8 @@ const walk = (node, path) => {
 });
 const known = new Set([...byVar.values()].filter(Boolean));
 
-const HEX = /#[0-9a-fA-F]{6}\b/g;
+// 8 digits first, so a color with alpha (overlay/scrim #192d3a52) is read whole, not as 6 + 2.
+const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b/g;
 const VAR = /`(--[a-z0-9-]+)`/g;
 const rows = [];
 let failed = 0;
