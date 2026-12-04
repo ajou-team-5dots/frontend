@@ -1,0 +1,65 @@
+import type { ComponentProps } from 'react';
+
+import Link from 'next/link';
+
+import { Icon } from '@/components/foundation/icon';
+import { cn } from '@/lib/utils';
+
+/** Figma Type. */
+export type TableCellType = 'text' | 'number' | 'marker' | 'badge' | 'action';
+
+const CONTENT: Record<TableCellType, string> = {
+  text: 'text-ak-body-m whitespace-nowrap text-ak-text-primary',
+  number: 'justify-end text-ak-body-m whitespace-nowrap text-ak-text-primary tabular-nums',
+  marker: 'text-ak-label-l-strong whitespace-nowrap text-ak-text-primary',
+  badge: 'justify-center',
+  action: 'justify-center text-ak-icon-secondary',
+};
+
+interface TableCellProps extends ComponentProps<'td'> {
+  /**
+   * Figma Type. text (AK/Body/M) · number (end-aligned, tabular) · marker (put a Marker and the
+   * name in children, AK/Label/L-Strong) · badge (a ChangeBadge, centered) · action (chevron,
+   * width 40).
+   */
+  type?: TableCellType;
+  /** action only: where the row goes. The link covers the whole row (inside a TableRow). */
+  href?: string;
+  /** action only: accessible name of the link, e.g. "고대의 균열 추적자 상세". */
+  actionLabel?: string;
+}
+
+/**
+ * Figma Table Cell (292:370): body cell, height 48, 12 sides (0 for action), 8 inside.
+ * Background and lines come from the row.
+ */
+export function TableCell({
+  type = 'text',
+  href,
+  actionLabel,
+  className,
+  children,
+  ...props
+}: TableCellProps) {
+  const isAction = type === 'action';
+  return (
+    <td
+      className={cn('h-ak-48 py-ak-8', isAction ? 'w-ak-40 px-ak-0' : 'px-ak-12', className)}
+      {...props}
+    >
+      <div className={cn('flex items-center gap-ak-8', CONTENT[type])}>
+        {isAction && href ? (
+          <Link
+            href={href}
+            aria-label={actionLabel}
+            className="flex items-center justify-center outline-none after:absolute after:inset-0"
+          >
+            <Icon name="chevron-right" />
+          </Link>
+        ) : null}
+        {isAction && !href ? <Icon name="chevron-right" /> : null}
+        {isAction ? null : children}
+      </div>
+    </td>
+  );
+}
