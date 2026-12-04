@@ -5,7 +5,7 @@ import { BarChart, XAxis, YAxis } from 'recharts';
 import { LegendItem } from '@/components/display/legend-item';
 import { Icon } from '@/components/foundation/icon';
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
-import { SIZE } from '@/styles/tokens';
+import { SIZE, SPACE } from '@/styles/tokens';
 
 import {
   ACTIVITY_SERIES,
@@ -40,9 +40,9 @@ export interface CategoricalShareRow {
 const BAR_HEIGHT = SIZE.control.md;
 /**
  * Room right of the bar for an outside label on a segment under 32 (connector 10 + gap 4 +
- * label ≈ 26): Figma's 1% label runs past the bar end into the count column.
+ * label ≈ 26): Figma's 1% label runs past the bar end (526) into the count column.
  */
-const OUTSIDE_LABEL_ROOM = 40;
+const OUTSIDE_LABEL_ROOM = SPACE['48'];
 
 interface ShareBarProps {
   row: CategoricalShareRow;
@@ -137,7 +137,10 @@ export function CategoricalShareBarChart({
           <caption className="sr-only">{label}</caption>
           <thead>
             <tr>
-              <th scope="col" className="text-left text-ak-label-s-strong text-ak-text-secondary">
+              <th
+                scope="col"
+                className="p-ak-0 text-left text-ak-label-s-strong text-ak-text-secondary"
+              >
                 {rowHeader}
               </th>
               <th scope="col">
@@ -161,8 +164,13 @@ export function CategoricalShareBarChart({
               const low = isLowSample(row.classified);
               return (
                 <tr key={row.key}>
-                  <th scope="row" className="pt-ak-12 pr-ak-24 text-left">
-                    <span className="flex items-center gap-ak-6">
+                  <th scope="row" className="pt-ak-12 text-left">
+                    {/*
+                      Figma 326:1330: bars start at 96 = space/48 × 2. The head is 48 wide plus
+                      48 after it, so the column is 96 whatever the name; names overflow into
+                      the 48 gap.
+                    */}
+                    <span className="mr-ak-48 flex w-ak-48 items-center gap-ak-6 whitespace-nowrap">
                       {row.marker && (
                         <Marker
                           shape={row.marker}

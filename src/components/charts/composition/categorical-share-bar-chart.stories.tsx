@@ -72,11 +72,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     await expect(await canvas.findByText('63%')).toBeInTheDocument();
     // The 1% segment is under 32 wide: the label sits outside the bar.
     await expect(await canvas.findByText('1%')).toBeInTheDocument();
     await expect(canvas.getByText('1,957 / 93')).toBeInTheDocument();
+    // Figma 326:1330: bars start 96 from the chart's left; 48 is left for the outside label.
+    const figure = canvas.getByRole('figure').getBoundingClientRect();
+    const segments = [...canvasElement.querySelectorAll('rect[fill^="var(--ak-viz-activity"]')].map(
+      (rect) => rect.getBoundingClientRect(),
+    );
+    await expect(Math.min(...segments.map((rect) => rect.left)) - figure.left).toBeCloseTo(96, 0);
+    const barCell = canvasElement.querySelector('td.w-full > div');
+    const barEnd = Math.max(...segments.map((rect) => rect.right));
+    await expect(barCell).not.toBeNull();
+    if (barCell) await expect(barCell.getBoundingClientRect().right - barEnd).toBeCloseTo(48, 0);
     await userEvent.click(canvas.getByRole('button', { name: '숲 상세' }));
     await expect(args.onSelectRow).toHaveBeenCalledWith('forest');
   },
