@@ -1,0 +1,71 @@
+'use client';
+
+import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
+
+import { DATAVIZ } from '@/styles/tokens';
+
+import { ChartAxisTick } from './chart-axis-tick';
+import { CHART_GEOMETRY, formatCount } from './chart-config';
+
+/** Figma Y Axis Ticks property. 5 is the document default (4–6 ticks); 3 is for small multiples. */
+export type ChartYAxisTicks = 3 | 5;
+
+interface ChartYAxisProps extends Omit<
+  YAxisProps,
+  'tick' | 'tickCount' | 'domain' | 'tickFormatter' | 'ref'
+> {
+  /** Figma Ticks. */
+  tickCount?: ChartYAxisTicks;
+  /** Top of the value axis. The axis always starts at 0 (no log scale, no cropped baseline). */
+  max?: number;
+  /** Tick label text, default thousands separators (1,500). */
+  formatValue?: (value: number) => string;
+  /** Horizontal grid lines at each tick (viz/axis/grid). Turn off for a second (right) axis. */
+  grid?: boolean;
+}
+
+/**
+ * Figma Chart Part / Y Axis (327:1177): value axis + horizontal grid. Put it inside a recharts
+ * cartesian chart. Labels right-aligned 8 left of the plot in a 48 column, grid lines 1px
+ * viz/axis/grid, and the 0 baseline 1px viz/axis/baseline (darker than the grid).
+ */
+export function ChartYAxis({
+  tickCount = 5,
+  max,
+  formatValue = formatCount,
+  grid = true,
+  yAxisId,
+  ...props
+}: ChartYAxisProps) {
+  return (
+    <>
+      {grid && (
+        <CartesianGrid
+          vertical={false}
+          stroke={DATAVIZ.axis.grid}
+          strokeWidth={1}
+          yAxisId={yAxisId}
+        />
+      )}
+      <YAxis
+        yAxisId={yAxisId}
+        width={CHART_GEOMETRY.yAxisWidth}
+        tickCount={tickCount}
+        interval={0}
+        domain={[0, max ?? 'auto']}
+        axisLine={false}
+        tickLine={false}
+        tickSize={0}
+        tickMargin={CHART_GEOMETRY.tickGap}
+        tick={<ChartAxisTick axis="y" />}
+        tickFormatter={(value: unknown) =>
+          typeof value === 'number' ? formatValue(value) : String(value)
+        }
+        {...props}
+      />
+      {grid && (
+        <ReferenceLine y={0} yAxisId={yAxisId} stroke={DATAVIZ.axis.baseline} strokeWidth={1} />
+      )}
+    </>
+  );
+}
