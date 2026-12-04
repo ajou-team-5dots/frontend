@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
+import { probeXLabelRows } from '../parts/chart-probes';
 import { SmallMultiplesChart, type SmallMultiplePanel } from './small-multiples-chart';
 
 const FIGMA =
@@ -104,5 +105,35 @@ export const Empty: Story = {
   args: { dates: [], panels: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('표시할 데이터가 없습니다.')).toBeInTheDocument();
+  },
+};
+
+// Five-digit values in every panel (not a Figma variant): each panel's y label column widens
+// past 48 and its x label row follows, so the first and last dates sit on the line ends.
+export const LargeValues: Story = {
+  args: {
+    // Tops: 60,000 · 80,000 · 20,000.
+    panels: PANELS.map((panel, i) => {
+      const factor = [10, 1000, 10000][i];
+      return {
+        ...panel,
+        values: panel.values.map((value) => (value == null ? null : value * factor)),
+        max: (panel.max ?? 0) * factor,
+        formatValue: undefined,
+      };
+    }),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('80,000')).toBeInTheDocument();
+    await waitFor(() => {
+      const rows = probeXLabelRows(canvasElement);
+      expect(rows).toHaveLength(3);
+      rows.forEach((row) => {
+        // Wider than the Figma 48 (a 48 column measures 48 ± 0.1 here).
+        expect(row.yColumn).toBeGreaterThan(49);
+        expect(Math.abs(row.firstLabel.left - row.firstPoint)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(row.lastLabel.right - row.lastPoint)).toBeLessThanOrEqual(0.5);
+      });
+    });
   },
 };

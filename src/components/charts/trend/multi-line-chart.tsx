@@ -159,7 +159,10 @@ export function MultiLineChart({
                 <ChartAnnouncer describe={describe} onAnnounce={setAnnouncement} />
               </LineChart>
               {/* 4 under the plot inset (4) = 8 below the baseline, inset by the y label column. */}
-              <ChartXAxisLabels labels={rows.map((row) => row.date)} className="mt-ak-4 pl-ak-48" />
+              <ChartXAxisLabels
+                labels={rows.map((row) => row.date)}
+                className="mt-ak-4 pl-(--ak-chart-y-label-width,var(--ak-space-48))"
+              />
             </>
           )}
         </ChartScroll>

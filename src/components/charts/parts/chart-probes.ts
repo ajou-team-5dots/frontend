@@ -76,3 +76,37 @@ export function probeYTicks(root: Element): YTickProbe | null {
     })),
   };
 }
+
+/** Each chart's line ends, y label column and HTML x label row (ChartXAxisLabels). */
+export interface XLabelRowProbe {
+  /** Plot left − svg left: the y label column width. */
+  yColumn: number;
+  /** x of the first and last points (the line curves' outer ends). */
+  firstPoint: number;
+  lastPoint: number;
+  firstLabel: DOMRect;
+  lastLabel: DOMRect;
+}
+
+export function probeXLabelRows(root: Element): XLabelRowProbe[] {
+  return [...root.querySelectorAll('[data-slot="chart"]')].flatMap((chart) => {
+    const svg = chart.querySelector('svg.recharts-surface');
+    const curves = [...chart.querySelectorAll('.recharts-line-curve')].map((curve) =>
+      curve.getBoundingClientRect(),
+    );
+    const labels = [...chart.querySelectorAll('[data-slot="chart-x-labels"] > *')];
+    const first = labels.at(0);
+    const last = labels.at(-1);
+    if (!svg || curves.length === 0 || !first || !last) return [];
+    const firstPoint = Math.min(...curves.map((box) => box.left));
+    return [
+      {
+        yColumn: firstPoint - svg.getBoundingClientRect().left,
+        firstPoint,
+        lastPoint: Math.max(...curves.map((box) => box.right)),
+        firstLabel: first.getBoundingClientRect(),
+        lastLabel: last.getBoundingClientRect(),
+      },
+    ];
+  });
+}

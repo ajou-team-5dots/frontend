@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useState, type ReactElement } from 'react';
+import { useCallback, useLayoutEffect, useState, type ReactElement } from 'react';
 import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { ChartAxisTick, TickWidthContext } from './chart-axis-tick';
 import { CHART_GEOMETRY, formatCount } from './chart-config';
+import { useChartYLabelColumn } from './chart-container';
 
 interface PixelLineProps {
   /** Which line, for tests and Design Mode. */
@@ -91,7 +92,8 @@ interface ChartYAxisProps extends Omit<
  *
  * A label longer than the column's 40 (e.g. "20,000") widens the column to the longest label
  * + 8, as the Figma document rule says ("y레이블 영역 48, 레이블 길이에 맞춰 늘림"); the plot
- * narrows by the difference. Labels never run past the chart's left edge, where a scrolling
+ * narrows by the difference. The left column's width goes to the ChartContainer, so the HTML
+ * x label row and ChartScroll follow it. Labels never run past the chart's left edge, where a scrolling
  * plot would clip them.
  */
 export function ChartYAxis({
@@ -103,6 +105,7 @@ export function ChartYAxis({
   formatValue = formatCount,
   grid = true,
   yAxisId,
+  orientation,
   ...props
 }: ChartYAxisProps) {
   const [labelWidths, setLabelWidths] = useState<ReadonlyMap<string, number>>(new Map());
@@ -117,6 +120,12 @@ export function ChartYAxis({
   }, []);
   const longest = Math.max(0, ...labelWidths.values());
   const width = Math.max(CHART_GEOMETRY.yAxisWidth, Math.ceil(longest) + CHART_GEOMETRY.tickGap);
+  // The left column's width goes up to the ChartContainer, for the x label row and ChartScroll.
+  const { setWidth: setColumnWidth } = useChartYLabelColumn();
+  const isLeft = orientation !== 'right';
+  useLayoutEffect(() => {
+    if (isLeft) setColumnWidth(width);
+  }, [isLeft, setColumnWidth, width]);
   return (
     <>
       {grid && (
@@ -131,6 +140,7 @@ export function ChartYAxis({
       <TickWidthContext value={reportLabelWidth}>
         <YAxis
           yAxisId={yAxisId}
+          orientation={orientation}
           width={width}
           tickCount={tickCount}
           ticks={ticks}

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { formatCount } from '../parts/chart-config';
-import { probeTooltip } from '../parts/chart-probes';
+import { probeTooltip, probeXLabelRows } from '../parts/chart-probes';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
 
 const FIGMA =
@@ -182,5 +182,32 @@ export const Tooltip: Story = {
         '11/12 · 교전 수, 숲 612회, 바위산 1,661회, 광산 1,598회, 네더 498회',
       ),
     ).toBeInTheDocument();
+  },
+};
+
+// Five-digit counts over 14 days (not a Figma variant): the y label column widens past 48, and
+// the x label row and the scrolling width follow it, so the first and last dates still sit on
+// the line ends (the row's edges are the plot's edges).
+export const LargeValuesLongPeriod: Story = {
+  args: {
+    data: TWO_WEEKS.map((datum) => ({
+      ...datum,
+      values: Object.fromEntries(
+        Object.entries(datum.values).map(([key, value]) => [key, value * 10]),
+      ),
+    })),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('20,000')).toBeInTheDocument();
+    await waitFor(() => {
+      const rows = probeXLabelRows(canvasElement);
+      expect(rows).toHaveLength(1);
+      rows.forEach((row) => {
+        // Wider than the Figma 48 (a 48 column measures 48 ± 0.1 here).
+        expect(row.yColumn).toBeGreaterThan(49);
+        expect(Math.abs(row.firstLabel.left - row.firstPoint)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(row.lastLabel.right - row.lastPoint)).toBeLessThanOrEqual(0.5);
+      });
+    });
   },
 };

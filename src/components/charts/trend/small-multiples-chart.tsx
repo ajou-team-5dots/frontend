@@ -137,7 +137,10 @@ export function SmallMultiplesChart({
                       onAnnounce={setAnnouncement}
                     />
                   </LineChart>
-                  <ChartXAxisLabels labels={edgeLabels} className="mt-ak-4 pl-ak-48" />
+                  <ChartXAxisLabels
+                    labels={edgeLabels}
+                    className="mt-ak-4 pl-(--ak-chart-y-label-width,var(--ak-space-48))"
+                  />
                 </ChartContainer>
               </div>
             );

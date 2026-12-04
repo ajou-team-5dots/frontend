@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { CHART_GEOMETRY } from '../parts/chart-config';
+import { useChartYLabelColumn } from '../parts/chart-container';
 
 /** Up to this many dates fit the card; more scroll sideways (issue #12: 8 days or more). */
 export const MAX_UNSCROLLED_POINTS = 7;
@@ -33,10 +34,12 @@ interface ChartScrollProps {
  * scroll it with ← →; the focus ring shows on the region.
  */
 export function ChartScroll({ count, pitch, scale = 'band', label, children }: ChartScrollProps) {
+  // The y label column is 48, or wider when ChartYAxis widened it for long labels.
+  const yLabelWidth = useChartYLabelColumn().width;
   // One flex item either way, so a parent's gap does not split the chart from its label row.
   if (count <= MAX_UNSCROLLED_POINTS) return <div>{children('100%')}</div>;
   const steps = scale === 'point' ? count - 1 : count;
-  const width = CHART_GEOMETRY.yAxisWidth + CHART_GEOMETRY.margin.right + steps * pitch;
+  const width = yLabelWidth + CHART_GEOMETRY.margin.right + steps * pitch;
   return (
     <div
       role="region"
