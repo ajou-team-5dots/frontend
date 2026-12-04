@@ -34,6 +34,7 @@ interface StackSegmentStyle {
   dataKey?: string;
   ink: ChartInk;
   labelText: ChartStackLabelText;
+  lowSample: boolean;
   showValue: boolean;
   narrowLabel: 'outside' | 'none';
   formatValue: (value: number) => string;
@@ -63,6 +64,7 @@ function StackSegmentShape({
   dataKey,
   ink,
   labelText,
+  lowSample,
   showValue,
   narrowLabel,
   formatValue,
@@ -78,7 +80,14 @@ function StackSegmentShape({
   const isRightmost = background?.width == null || x + width >= rowEnd - 0.5;
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} fill={fill} />
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill={fill}
+        className={cn(lowSample && 'opacity-(--ak-opacity-low-sample)')}
+      />
       {showValue && shown != null && fits && (
         <text
           x={x + width / 2}
@@ -131,6 +140,11 @@ interface ChartStackSegmentProps extends Omit<
   /** Inside label style, default 'label-m-strong' (Figma); 'caption' for sequential bars. */
   labelText?: ChartStackLabelText;
   /**
+   * Under 30 samples: the segment fill fades to opacity/low-sample (0.4); the label stays fully
+   * opaque so it remains readable. Use this instead of restyling the rect from outside.
+   */
+  lowSample?: boolean;
+  /**
    * Segments under 32 wide: 'outside' draws the label past the row's right end with a connector
    * (categorical, 326:1330), only when the segment is the rightmost one; narrow middle segments
    * get no label. Leave margin.right ≥ 14 (connector 10 + gap 4) + label width. 'none' drops
@@ -149,6 +163,7 @@ export function ChartStackSegment({
   fill,
   ink = inkFor(fill),
   labelText = 'label-m-strong',
+  lowSample = false,
   showValue = true,
   narrowLabel = 'outside',
   formatValue = (value: number) => `${value}%`,
@@ -165,6 +180,7 @@ export function ChartStackSegment({
           dataKey={dataKey}
           ink={ink}
           labelText={labelText}
+          lowSample={lowSample}
           showValue={showValue}
           narrowLabel={narrowLabel}
           formatValue={formatValue}

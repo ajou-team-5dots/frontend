@@ -79,3 +79,16 @@ export const CaptionLabel: Story = {
     await expect(getComputedStyle(label).fontWeight).toBe('400');
   },
 };
+
+// Not a Figma variant: a segment with fewer than 30 samples. Only the fill fades to
+// opacity/low-sample (0.4); the label keeps full opacity.
+export const LowSample: Story = {
+  args: { fill: DATAVIZ.activity.gather, lowSample: true },
+  play: async ({ canvas, canvasElement }) => {
+    const label = await canvas.findByText('63%');
+    const segment = canvasElement.querySelector('.recharts-bar-rectangle rect');
+    if (!segment) throw new Error('segment not found');
+    await expect(getComputedStyle(segment).opacity).toBe('0.4');
+    await expect(getComputedStyle(label).opacity).toBe('1');
+  },
+};
