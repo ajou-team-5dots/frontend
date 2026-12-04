@@ -36,7 +36,7 @@ export function ChartTooltipContent({ title, rows, className }: ChartTooltipCont
   return (
     <div
       className={cn(
-        'flex flex-col items-start gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
+        'flex flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
         className,
       )}
     >
@@ -49,7 +49,9 @@ export function ChartTooltipContent({ title, rows, className }: ChartTooltipCont
             shape={row.marker ?? 'circle'}
             className={row.color ? vizTextClass(row.color) : undefined}
           />
-          <span className="flex-1 text-ak-body-s text-ak-text-secondary">{row.label}</span>
+          <span className="flex-1 text-ak-body-s whitespace-nowrap text-ak-text-secondary">
+            {row.label}
+          </span>
           <span className="text-right text-ak-label-s-strong whitespace-nowrap text-ak-text-primary tabular-nums">
             {row.value}
           </span>
