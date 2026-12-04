@@ -68,13 +68,9 @@ const resolve = (path) => {
   return rgbToHex(fromOklab(p.map((v, i) => v * mix.amount + q[i] * (1 - mix.amount))));
 };
 
-/** CSS variable name of a color token, as scripts/build-tokens.mjs names it. */
-const varName = (path) => {
-  if (path[0] !== 'legacy')
-    return `--ak-${[...(path[0] === 'dataviz' ? ['viz'] : []), ...path.slice(1)].join('-')}`;
-  const rest = path.slice(2);
-  return `--${(rest[0] === 'base' ? rest.slice(1) : rest).join('-')}`;
-};
+/** CSS variable name of a color token, as scripts/build-tokens.mjs names it (--ak-text-action, --ak-viz-track). */
+const varName = (path) =>
+  `--ak-${[...(path[0] === 'dataviz' ? ['viz'] : []), ...path.slice(1)].join('-')}`;
 
 /** CSS variable name -> painted hex, for every color token (same names as src/styles/tokens.css). */
 const byVar = new Map();
@@ -88,9 +84,8 @@ const walk = (node, path) => {
     .forEach(([k, v]) => walk(v, [...path, k]));
 };
 // Primitive, semantic (color) and data viz colors (Figma AK · 01–03).
-[['primitive'], ['color'], ['dataviz'], ['legacy', 'color']].forEach((path) => {
-  const node = lookup(path.join('.'));
-  if (node) walk(node, path);
+['primitive', 'color', 'dataviz'].forEach((head) => {
+  if (tree[head]) walk(tree[head], [head]);
 });
 const known = new Set([...byVar.values()].filter(Boolean));
 

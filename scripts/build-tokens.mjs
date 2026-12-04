@@ -8,8 +8,6 @@
 //   color.<group>.<name>       -> --ak-<group>-<name>   (e.g. --ak-text-action)
 //   dataviz.<group>.<name>     -> --ak-viz-<group>-<name> (e.g. --ak-viz-dungeon-forest)
 //   anything else              -> --ak-<path>           (e.g. --ak-space-16, --ak-font-size-15)
-//   legacy.*                   -> the old front-demo names (--ink, --chart-death, --corner-panel …)
-//                                 until globals.css stops using them
 //
 // Tailwind utilities (theme.css, an `@theme inline` block imported by src/app/globals.css). The
 // utility repeats the CSS variable name after an `ak-` prefix, so a class always names its token:
@@ -64,17 +62,8 @@ const byPath = new Map(tokens.map((t) => [t.path.join('.'), t]));
  * Data Viz (Figma code syntax --ak-viz-dungeon-forest). Other groups keep their full path. */
 const PREFIX = { primitive: [], color: [], dataviz: ['viz'] };
 
-const legacyName = (path) => {
-  const [head, ...rest] = path;
-  if (head === 'color') return `--${(rest[0] === 'base' ? rest.slice(1) : rest).join('-')}`;
-  if (head === 'motion') return `--${rest.join('-')}`;
-  if (head === 'radius') return `--corner-${rest.join('-')}`;
-  return `--${path.join('-')}`;
-};
-
 const cssName = (path) => {
   const [head, ...rest] = path;
-  if (head === 'legacy') return legacyName(rest);
   return `--ak-${(Object.hasOwn(PREFIX, head) ? [...PREFIX[head], ...rest] : path).join('-')}`;
 };
 
