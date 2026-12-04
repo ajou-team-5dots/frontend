@@ -28,7 +28,10 @@ export interface CategoricalShareRow {
   color?: string;
   /** Percent per series key (sums to 100). 0 draws no segment. */
   values: Readonly<Record<string, number>>;
-  /** Classified runs (the denominator). Under 30 dims the bar (low-sample). */
+  /**
+   * Classified runs (the denominator). Under 30 the bar segments dim to opacity/low-sample and
+   * the row reads "표본 부족" (text/secondary); labels stay at full contrast.
+   */
   classified: number;
   /** Runs left out of the classification. */
   excluded: number;
@@ -97,7 +100,8 @@ interface CategoricalShareBarChartProps {
  * each category in one 100% bar (height 36, rows 12 apart, no radius, no gaps). Percent inside
  * each segment (AK/Label/M-Strong); a segment under 32 wide gets an outside label with a
  * connector. Row head = marker + name (AK/Label/L-Strong), right = "분류 / 제외" counts
- * (AK/Body/M) and a chevron to the detail. Rows under 30 classified runs are dimmed.
+ * (AK/Body/M) and a chevron to the detail. Rows under 30 classified runs dim their segments
+ * and read "표본 부족".
  */
 export function CategoricalShareBarChart({
   label,
@@ -169,15 +173,22 @@ export function CategoricalShareBarChart({
                     </span>
                   </th>
                   <td className="w-full pt-ak-12">
-                    <div aria-hidden className={cn(low && 'opacity-(--ak-opacity-low-sample)')}>
+                    {/* Only the segment rects dim; the % labels keep their 4.5:1 contrast. */}
+                    <div
+                      aria-hidden
+                      data-low-sample={low || undefined}
+                      className={cn(low && '[&_rect]:opacity-(--ak-opacity-low-sample)')}
+                    >
                       <ShareBar row={row} series={series} formatShare={formatShare} />
                     </div>
-                    <span className="sr-only">
-                      {describe(row)}
-                      {low ? ', 표본 부족' : ''}
-                    </span>
+                    <span className="sr-only">{describe(row)}</span>
                   </td>
                   <td className="pt-ak-12 text-right text-ak-body-m whitespace-nowrap text-ak-text-primary">
+                    {low && (
+                      <span className="mr-ak-8 text-ak-body-s text-ak-text-secondary">
+                        표본 부족
+                      </span>
+                    )}
                     {`${formatCount(row.classified)} / ${formatCount(row.excluded)}`}
                   </td>
                   {onSelectRow && (

@@ -84,6 +84,22 @@ export const Default: Story = {
 
 export const LowSample: Story = {
   args: { rows: WITH_LOW_SAMPLE },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText('표본 부족')).toBeInTheDocument();
+    // Only the nether bar's segments dim to opacity/low-sample (0.4); its labels stay at 1.
+    const dimmed = canvasElement.querySelector('[data-low-sample]');
+    await expect(dimmed).not.toBeNull();
+    if (!dimmed) return;
+    await expect(getComputedStyle(dimmed).opacity).toBe('1');
+    const rects = [...dimmed.querySelectorAll('rect')];
+    await expect(rects.length).toBeGreaterThan(0);
+    rects.forEach((rect) => expect(getComputedStyle(rect).opacity).toBe('0.4'));
+    const label = await canvas.findByText('40%');
+    await expect(getComputedStyle(label).opacity).toBe('1');
+    await expect(dimmed.contains(label)).toBe(true);
+    // Rows with 30 or more runs are not dimmed.
+    await expect(canvasElement.querySelectorAll('[data-low-sample]')).toHaveLength(1);
+  },
 };
 
 // Dungeon detail use (312:374): no link out of the rows.
