@@ -57,5 +57,5 @@ Figma 파일 `Akkadia-Dashboard-v3-new`의 컬렉션과 1:1로 대응한다(단�
 - `src/components/**`, `src/app/**`에 색 리터럴(`#hex`, `rgb()`, `color-mix(...)`)이나 임의 치수(`h-[28px]`)를 쓰지 않는다.
 - `src/styles/tokens.css`, `src/styles/theme.css`, `src/styles/tokens.ts`를 직접 고치지 않는다.
 - Figma 값과 다르게 임의로 색을 조정하거나 대비 규칙을 삭제하지 않는다.
-- 다크 모드(`.dark`, `dark:`)를 추가하지 않는다.
+- 다크 모드(`.dark`, `dark:`)를 추가하지 않는다. shadcn 원본에 들어 있는 `dark:` 클래스는 `globals.css`의 `@custom-variant dark`(.dark 아래에서만 켜짐)로 항상 꺼져 있다.
 - 커밋·push·PR은 사람이 요청할 때만 한다.

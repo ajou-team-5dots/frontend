@@ -7,6 +7,11 @@
 @import '../styles/tokens.css';
 @import '../styles/theme.css';
 
+/* No dark mode: nothing adds .dark, so dark: classes (also in shadcn originals under
+   src/components/ui/) never apply. Without this line Tailwind v4 would compile dark: to
+   @media (prefers-color-scheme: dark) and switch those styles for OS dark-mode users. */
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   /* Pretendard (src/lib/fonts.ts), Figma font/family/base. */
   --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
