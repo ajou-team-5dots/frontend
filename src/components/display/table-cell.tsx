@@ -28,7 +28,8 @@ interface TableCellBaseProps extends ComponentProps<'td'> {
 interface TableCellLinkProps extends TableCellBaseProps {
   /**
    * action only: where the row goes. The link's ::after covers the whole row (inside a
-   * TableRow) and draws AK/Focus/Ring on keyboard focus.
+   * TableRow) and draws AK/Focus/Ring on keyboard focus. Any other interactive element in the
+   * same row (button, checkbox, link) sits under that cover, so give it `relative z-10`.
    */
   href: string;
   /** Accessible name of the link, e.g. "고대의 균열 추적자 상세". Required with href. */

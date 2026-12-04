@@ -3,7 +3,10 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 interface TableRowProps extends ComponentProps<'tr'> {
-  /** Figma State=Selected: bg/selected. Hover (bg/surface-subtle) comes from the pointer. */
+  /**
+   * Figma State=Selected: bg/selected, and aria-current="true" so screen readers hear it.
+   * Hover (bg/surface-subtle) comes from the pointer.
+   */
   selected?: boolean;
 }
 
@@ -18,6 +21,7 @@ export function TableRow({ selected = false, className, ...props }: TableRowProp
   return (
     <tr
       data-selected={selected ? '' : undefined}
+      aria-current={selected ? 'true' : undefined}
       className={cn(
         'relative border-b-(length:--ak-border-width-thin) border-ak-border-subtle transition-colors duration-150 ease-out',
         selected ? 'bg-ak-bg-selected' : 'hover:bg-ak-bg-surface-subtle',
