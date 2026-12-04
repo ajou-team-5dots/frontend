@@ -35,11 +35,13 @@ export function PageHeader({
   return (
     <header className={cn('w-full', !breadcrumb && 'pt-ak-4', className)} {...props}>
       <div className={cn('flex items-end gap-ak-24', !breadcrumb && 'min-h-ak-64')}>
-        <div className="flex min-w-0 flex-1 flex-col gap-ak-4">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-ak-4">
           {breadcrumb ? <Breadcrumb items={breadcrumb} /> : null}
-          <h1 className="truncate text-ak-headline-page text-ak-text-primary">{title}</h1>
+          <h1 className="max-w-full truncate text-ak-headline-page text-ak-text-primary">
+            {title}
+          </h1>
           {caption ? (
-            <p className="truncate text-ak-body-s text-ak-text-secondary">{caption}</p>
+            <p className="max-w-full truncate text-ak-body-s text-ak-text-secondary">{caption}</p>
           ) : null}
         </div>
         {filters ? (

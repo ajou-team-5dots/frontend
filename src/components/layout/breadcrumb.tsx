@@ -3,6 +3,7 @@ import { Fragment, type ComponentProps } from 'react';
 import Link from 'next/link';
 
 import { Icon } from '@/components/foundation/icon';
+import { cn } from '@/lib/utils';
 
 export interface BreadcrumbItem {
   label: string;
@@ -27,7 +28,7 @@ export function Breadcrumb({ items, className, ...props }: BreadcrumbProps) {
   const last = items.length - 1;
 
   return (
-    <nav aria-label="현재 위치" className={className} {...props}>
+    <nav aria-label="현재 위치" className={cn('w-fit', className)} {...props}>
       <ol className="flex items-center gap-ak-4 text-ak-label-s whitespace-nowrap">
         {items.map((item, index) => (
           <Fragment key={`${item.href ?? ''}|${item.label}`}>

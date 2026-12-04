@@ -130,7 +130,7 @@ export function Sidebar({
       )}
       {...props}
     >
-      <div className="flex flex-col gap-ak-2 px-ak-12 pb-ak-20 whitespace-nowrap">
+      <div className="flex flex-col items-start gap-ak-2 px-ak-12 pb-ak-20 whitespace-nowrap">
         {/* WCAG 1.4.3 logotype exception: text/brand stays as in Figma (1.9:1 on white, a hold in
             DESIGN_TOKENS.md), so story a11y settings skip color-contrast on [data-logotype]. */}
         <p data-logotype className="text-ak-title-card text-ak-text-brand">
@@ -206,7 +206,7 @@ export function Sidebar({
           >
             <p
               aria-live="polite"
-              className="flex gap-ak-4 pb-ak-4 pl-ak-12 text-ak-caption whitespace-nowrap"
+              className="flex gap-ak-4 self-start pb-ak-4 pl-ak-12 text-ak-caption whitespace-nowrap"
             >
               <span className="text-ak-text-secondary">검색 결과</span>
               <span className="text-ak-text-action tabular-nums">{results.length}</span>

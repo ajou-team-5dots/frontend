@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 
 import { Sidebar } from './sidebar';
 
@@ -11,6 +12,18 @@ const figma = (nodeId: string) => ({
 const OVERVIEW = '/';
 const FOREST = '/dungeons/forest';
 const ANCIENT_RIFT_STALKER = '/monsters/ancient-rift-stalker';
+
+// Figma rounds each text node's hug width up to a whole pixel (e.g. "메인" 25 vs 24.2 rendered),
+// so each text may differ by under 1px and a box holding n texts by under n px.
+const expectFigmaWidth = async (
+  element: Element | null | undefined,
+  figmaWidth: number,
+  textCount = 1,
+) => {
+  await document.fonts.ready;
+  const width = element?.getBoundingClientRect().width ?? Number.NaN;
+  await expect(Math.abs(width - figmaWidth)).toBeLessThan(textCount);
+};
 
 // One story per Figma variant: Page=Overview|Dungeon|Monster × Search=Off|On (03 · 컴포넌트 >
 // 10 레이아웃). Page is the current href; Search=On is the search text "균열". The 중간 보스·보스
@@ -48,6 +61,19 @@ const meta = {
     a11y: {
       config: { rules: [{ id: 'color-contrast', selector: '*:not([data-logotype])' }] },
     },
+  },
+  // Figma 328:1014 AKKADIA 121, 328:1015 subtitle 128 and, with Search=On, 399:1999 Result
+  // count 74 hug their text.
+  play: async ({ canvasElement }) => {
+    const logotype = canvasElement.querySelector('[data-logotype]');
+    await expectFigmaWidth(logotype, 121);
+    await expectFigmaWidth(logotype?.nextElementSibling, 128);
+    // Result count 399:1999: 12 padding + "검색 결과" 49 + 4 + count 9 = 74.
+    const resultCount = canvasElement.querySelector('[aria-live]');
+    if (resultCount) {
+      await expectFigmaWidth(resultCount, 74, 2);
+      await expectFigmaWidth(resultCount.firstElementChild, 49);
+    }
   },
   decorators: [
     (Story) => (
