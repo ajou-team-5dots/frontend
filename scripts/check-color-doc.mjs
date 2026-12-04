@@ -2,7 +2,7 @@
 // (the only mode). Run with `pnpm tokens:doc` (also part of `pnpm check`).
 //
 // Per table row of the document:
-//   - a row naming a token (`--chart-death`) must contain that token's hex. Fails otherwise.
+//   - a row naming a token (`--ak-text-danger`) must contain that token's hex. Fails otherwise.
 //   - a hex in a row without a token name must equal some token's painted value (mixes included,
 //     e.g. the light pink of the focus zone). If no token has it, only a warning is printed.
 // Case is ignored. The document is the user's own writing: when this fails, fix the hex in the

@@ -10,7 +10,7 @@
 | husky + lint-staged                      | 커밋 전 변경 파일 자동 lint/format                           | `.husky/pre-commit`           |
 | commitlint                               | 커밋 메시지 형식 검사                                        | `commitlint.config.mjs`       |
 | `pnpm tokens:check`                      | 디자인 토큰 생성 파일이 `design-tokens/tokens.json`과 같은지 | `scripts/build-tokens.mjs`    |
-| `pnpm tokens:contrast`                   | 토큰 색 대비(글자 4.5:1, 그래픽 3:1)와 흐름도 열 안 색 구분  | `scripts/check-contrast.mjs`  |
+| `pnpm tokens:contrast`                   | 대비(글자 4.5:1, 그래픽 3:1, hold 기록)와 범주 색 구분 경고  | `scripts/check-contrast.mjs`  |
 | `pnpm tokens:doc`                        | `docs/COLOR_RATIONALE.md`의 hex가 토큰 값과 같은지           | `scripts/check-color-doc.mjs` |
 
 PR 올리기 전에 로컬에서 `pnpm check`와 `pnpm build`를 통과시킨다. PR마다 CI(`check`, `.github/workflows/ci.yml`)가 같은 검사와 Storybook 빌드·스토리 테스트를 다시 돌린다.

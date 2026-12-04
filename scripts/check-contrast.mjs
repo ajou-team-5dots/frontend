@@ -178,7 +178,7 @@ nodes
     });
   });
 
-/** The color groups a distinct rule covers: each child group (e.g. one sankey column), or the
+/** The color groups a distinct rule covers: each child group of a nested color group, or the
  * group itself when it holds only colors (e.g. dataviz.dungeon). */
 const colorGroups = (path, node) => {
   const groups = Object.entries(node).filter(
