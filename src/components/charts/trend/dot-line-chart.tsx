@@ -1,0 +1,246 @@
+'use client';
+
+import { useState } from 'react';
+import { LabelList, Line, LineChart, XAxis, type DotItemDotProps } from 'recharts';
+
+import { cn } from '@/lib/utils';
+import { DATAVIZ, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+
+import {
+  CHART_GEOMETRY,
+  NO_ANIMATION,
+  isLowSample,
+  readNumber,
+  type ChartConfig,
+} from '../parts/chart-config';
+import { ChartContainer } from '../parts/chart-container';
+import { ChartDot } from '../parts/chart-dot';
+import { ChartTooltip } from '../parts/tooltip';
+import { ChartYAxis } from '../parts/y-axis';
+import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
+import { ChartEmpty } from './chart-empty';
+
+/** One ordered category (stage): `count` of `total` runs, drawn as count / total. */
+export interface StageRateDatum {
+  stage: string;
+  count: number;
+  total: number;
+}
+
+/** Plot height (Figma 326:1120, 700×240, stage and denominator rows included). */
+const PLOT_HEIGHT = 240;
+/** Figma: stage label 8 below the axis (20 tall), denominator row right under it. */
+const STAGE_ROW = 20;
+const X_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + STAGE_ROW + TYPOGRAPHY.caption.lineHeight;
+/** Value label line box ends 4 above the 12 marker frame: 6 + 4 above the point. */
+const VALUE_LABEL_OFFSET = 6 + CHART_GEOMETRY.barLabelGap + CHART_GEOMETRY.captionHalfLine;
+/** Axis step in percent (Figma 0–25% by 5). */
+const STEP = 5;
+
+const formatRateDefault = (value: number) => `${value.toFixed(1)}%`;
+
+interface StageTickProps {
+  rows: readonly (StageRateDatum & { rate: number })[];
+  unit: string;
+  // Filled in by recharts when it clones the tick element.
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+}
+
+/**
+ * Two-line x label: the stage (AK/Caption axis label) and "count/total unit" below it. Line
+ * boxes are centered like the parts' ChartAxisTick (captionHalfLine).
+ */
+function StageTick({ rows, unit, x, y, index = 0 }: StageTickProps) {
+  const row = rows[index];
+  if (x == null || y == null || !row) return null;
+  const top = Number(y) + CHART_GEOMETRY.captionHalfLine;
+  return (
+    <g>
+      <text
+        x={x}
+        y={top}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-viz-axis-label text-ak-caption"
+      >
+        {row.stage}
+      </text>
+      <text
+        x={x}
+        y={top + STAGE_ROW}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-text-secondary text-ak-caption"
+      >
+        {`${row.count.toLocaleString('ko-KR')}/${row.total.toLocaleString('ko-KR')}${unit}`}
+      </text>
+    </g>
+  );
+}
+
+interface ValueLabelProps {
+  rows: readonly (StageRateDatum & { rate: number })[];
+  formatRate: (value: number) => string;
+  // Filled in by recharts when it clones the label element.
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+}
+
+/** Value above each point: AK/Label/S-Strong text/primary (text/secondary when low-sample). */
+function ValueLabel({ x, y, index = 0, rows, formatRate }: ValueLabelProps) {
+  const row = rows[index];
+  if (x == null || y == null || !row) return null;
+  return (
+    <text
+      x={x}
+      y={Number(y) - VALUE_LABEL_OFFSET}
+      textAnchor="middle"
+      dominantBaseline="central"
+      className={cn(
+        'text-ak-label-s-strong',
+        isLowSample(row.total) ? 'fill-ak-text-secondary' : 'fill-ak-text-primary',
+      )}
+    >
+      {formatRate(row.rate)}
+    </text>
+  );
+}
+
+interface DotLineChartProps {
+  /** Accessible name of the chart, e.g. "단계별 사망 경험 비율". */
+  label: string;
+  data: readonly StageRateDatum[];
+  /** Series name in the tooltip. */
+  metricLabel?: string;
+  /** Unit after the denominator, "43/337명". */
+  unit?: string;
+  /** Top of the value axis in percent (steps of 5). Default: rounded up with room for labels. */
+  max?: number;
+  defaultTooltipIndex?: number;
+}
+
+/**
+ * Figma Chart / 추이 / 점 선 그래프(값 라벨) (326:1120): a rate over ordered stages (≤8). One
+ * 2.5 viz/emphasis/value line with circle markers, the value above each point, the stage and
+ * its denominator under the axis. A stage with fewer than 30 runs gets a hollow marker and the
+ * line segments touching it are drawn in viz/low-sample.
+ */
+export function DotLineChart({
+  label,
+  data,
+  metricLabel = '사망 경험 비율',
+  unit = '명',
+  max,
+  defaultTooltipIndex,
+}: DotLineChartProps) {
+  const [announcement, setAnnouncement] = useState('');
+  const rows = data.map((datum) => ({
+    ...datum,
+    rate: datum.total > 0 ? (datum.count / datum.total) * 100 : 0,
+  }));
+  const top = max ?? STEP * Math.ceil(Math.max(0, ...rows.map((row) => row.rate)) / STEP + 0.5);
+  const ticks = Array.from({ length: Math.floor(top / STEP) + 1 }, (_, i) => i * STEP);
+  // Segments touching a low-sample stage: one two-point overlay line each.
+  const lowSegments = rows.flatMap((row, i) =>
+    i > 0 && (isLowSample(row.total) || isLowSample(rows[i - 1].total)) ? [i] : [],
+  );
+  const chartRows = rows.map((row, i) => ({
+    ...row,
+    ...Object.fromEntries(
+      lowSegments.flatMap((end) => (i === end || i === end - 1 ? [[`low${end}`, row.rate]] : [])),
+    ),
+  }));
+  const config: ChartConfig = {
+    rate: { label: metricLabel, color: DATAVIZ.emphasis.value, marker: 'circle' },
+  };
+  const describeRow = (row: (typeof rows)[number]) =>
+    `${row.stage} ${metricLabel} ${formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
+  const renderDot = ({ cx, cy, payload, index }: DotItemDotProps) => (
+    <ChartDot
+      key={index}
+      cx={cx}
+      cy={cy}
+      color={DATAVIZ.emphasis.value}
+      sampleSize={readNumber(payload, 'total')}
+    />
+  );
+  return (
+    <ChartContainer config={config} label={label}>
+      {rows.length === 0 ? (
+        <ChartEmpty height={PLOT_HEIGHT} />
+      ) : (
+        <LineChart
+          responsive
+          width="100%"
+          height={PLOT_HEIGHT}
+          data={chartRows}
+          margin={CHART_GEOMETRY.margin}
+        >
+          <ChartYAxis ticks={ticks} formatValue={(value) => `${value}%`} />
+          {/* Points sit in the middle of equal stage bands (Figma 124 for the first at 700). */}
+          <XAxis
+            dataKey="stage"
+            scale="band"
+            height={X_AXIS_HEIGHT}
+            axisLine={false}
+            tickLine={false}
+            tickSize={0}
+            tickMargin={CHART_GEOMETRY.tickGap}
+            interval={0}
+            tick={<StageTick rows={rows} unit={unit} />}
+          />
+          <Line
+            dataKey="rate"
+            stroke={DATAVIZ.emphasis.value}
+            strokeWidth={STROKE.chartLine}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            dot={false}
+            activeDot={false}
+            tooltipType="none"
+            {...NO_ANIMATION}
+          />
+          {lowSegments.map((end) => (
+            <Line
+              key={end}
+              dataKey={`low${end}`}
+              stroke={DATAVIZ.lowSample}
+              strokeWidth={STROKE.chartLine}
+              strokeLinecap="round"
+              dot={false}
+              activeDot={false}
+              tooltipType="none"
+              {...NO_ANIMATION}
+            />
+          ))}
+          {/* Dots and value labels on top of the dimmed segments; carries the tooltip row. */}
+          <Line dataKey="rate" stroke="none" dot={renderDot} activeDot={false} {...NO_ANIMATION}>
+            <LabelList
+              dataKey="rate"
+              content={<ValueLabel rows={rows} formatRate={formatRateDefault} />}
+            />
+          </Line>
+          <ChartTooltip
+            cursor={false}
+            defaultIndex={defaultTooltipIndex}
+            formatTitle={(stage) => String(stage)}
+            formatValue={(value, _key, datum) =>
+              `${formatRateDefault(value)} · ${readNumber(datum, 'count') ?? 0}/${readNumber(datum, 'total') ?? 0}${unit}`
+            }
+          />
+          <ChartAnnouncer
+            describe={(stage) => {
+              const row = rows.find((item) => item.stage === stage);
+              return row ? describeRow(row) : '';
+            }}
+            onAnnounce={setAnnouncement}
+          />
+        </LineChart>
+      )}
+      <ChartLiveRegion text={announcement} />
+    </ChartContainer>
+  );
+}
