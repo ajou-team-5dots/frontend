@@ -1,5 +1,57 @@
 /* Generated from design-tokens/tokens.json by `pnpm tokens`. Do not edit by hand. */
 :root {
+  --ak-neutral-0: #ffffff;
+  --ak-neutral-25: #fbfbfb;
+  --ak-neutral-50: #f0f4f9;
+  --ak-neutral-75: #e8eff5;
+  --ak-neutral-100: #dce4ed;
+  --ak-neutral-200: #becad5;
+  --ak-neutral-300: #a1b1bd;
+  --ak-neutral-400: #8598a6;
+  --ak-neutral-500: #6a808f;
+  --ak-neutral-600: #4c6271;
+  --ak-neutral-700: #3a505e;
+  --ak-neutral-800: #293e4c;
+  --ak-neutral-900: #192d3a;
+  --ak-neutral-950: #0f1c25;
+  --ak-blue-50: #e7effc;
+  --ak-blue-100: #dceafe;
+  --ak-blue-200: #c2d8f5;
+  --ak-blue-300: #a9c6eb;
+  --ak-blue-400: #7ea4d5;
+  --ak-blue-500: #5382be;
+  --ak-blue-600: #2c6baf;
+  --ak-blue-700: #2457a6;
+  --ak-blue-800: #1c478a;
+  --ak-blue-900: #16376c;
+  --ak-steel-100: #cedff5;
+  --ak-steel-200: #a9c6eb;
+  --ak-steel-300: #7da3d7;
+  --ak-steel-400: #5382be;
+  --ak-steel-500: #2f609a;
+  --ak-steel-600: #234679;
+  --ak-amber-50: #fae4ad;
+  --ak-amber-100: #f7dc78;
+  --ak-amber-200: #f3c861;
+  --ak-amber-400: #dc9a22;
+  --ak-amber-600: #a76415;
+  --ak-amber-700: #956008;
+  --ak-red-50: #ffddd5;
+  --ak-red-300: #de866b;
+  --ak-red-600: #be4028;
+  --ak-red-700: #a33729;
+  --ak-green-300: #91c867;
+  --ak-green-600: #35852e;
+  --ak-green-700: #24715b;
+  --ak-teal-50: #cef0f3;
+  --ak-teal-600: #00849b;
+  --ak-teal-800: #086574;
+  --ak-slate-600: #475c77;
+  --ak-slate-800: #363b47;
+  --ak-sand-300: #d3b881;
+  --ak-berry-700: #87304e;
+  /* neutral/900 #192d3a에 불투명도 32% */
+  --ak-alpha-scrim: #192d3a52;
   /* 머리글 AKKADIA 로고 글자(20px 굵게). 제약: 큰 글자라 패널·gray-3 바탕 3:1 이상 (검사). 디자이너 원안 #c3ab6a 는 대비 부족 */
   --brand: #a97b1e;
   /* 모든 본문 글자, 차트 이름표, 키보드 초점 고리, 산점도 1배 기준 점선. 제약: 패널(흰)·gray-3 바탕 모두 글자 대비 4.5:1 이상 (tokens:contrast 검사) */
