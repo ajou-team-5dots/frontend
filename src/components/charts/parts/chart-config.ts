@@ -57,15 +57,39 @@ const SEQ_GOLD_STEPS: Record<number, readonly number[]> = {
   4: [1, 2, 3, 4],
 };
 
+/** The rule with the closest bin count (ties go to the larger count). */
+function nearestRule(rules: Record<number, readonly number[]>, count: number): readonly number[] {
+  const counts = Object.keys(rules).map(Number);
+  const best = counts.reduce((a, b) => {
+    const da = Math.abs(a - count);
+    const db = Math.abs(b - count);
+    return db < da || (db === da && b > a) ? b : a;
+  });
+  return rules[best];
+}
+
+/** count steps spread evenly over a rule, keeping its lightest and darkest ends. */
+function spreadSteps(steps: readonly number[], count: number): number[] {
+  if (count === 1) return [steps[steps.length - 1]];
+  return Array.from(
+    { length: count },
+    (_, i) => steps[Math.round((i * (steps.length - 1)) / (count - 1))],
+  );
+}
+
 /**
  * Colors for n ordered bins, light to dark (low to high). seq-blue skips step 4 when it can,
  * because labels inside a step-4 segment are short of contrast (Figma 03.5 note).
+ *
+ * Each chart fixes its bin count, so call it with a documented count: seq-blue 3–6, seq-gold 4.
+ * Any other count does not throw (a chart must still render); it spreads the nearest rule's
+ * steps evenly, which can repeat colors above 6. A dev-only throw is not possible here because
+ * process.env is only allowed under src/server (lint rule n/no-process-env).
  */
 export function sequentialColors(scale: 'blue' | 'gold', count: number): string[] {
-  const steps = scale === 'blue' ? SEQ_BLUE_STEPS[count] : SEQ_GOLD_STEPS[count];
-  if (!steps) {
-    throw new RangeError(`sequentialColors: ${scale} has no rule for ${count} bins`);
-  }
+  if (count <= 0) return [];
+  const rules = scale === 'blue' ? SEQ_BLUE_STEPS : SEQ_GOLD_STEPS;
+  const steps = rules[count] ?? spreadSteps(nearestRule(rules, count), count);
   const palette = scale === 'blue' ? DATAVIZ.seqBlue : DATAVIZ.seqGold;
   return steps.map((step) => palette[step - 1]);
 }
@@ -93,11 +117,22 @@ export function inkFor(fill: string): ChartInk {
   return LIGHT_INK_FILLS.includes(fill) ? 'light' : 'dark';
 }
 
+/** Every string leaf of a nested const object or tuple. */
+type LeafValues<T> = T extends string
+  ? T
+  : T extends readonly (infer U)[]
+    ? LeafValues<U>
+    : { [K in keyof T]: LeafValues<T[K]> }[keyof T];
+
+/** Any Data Viz color var, e.g. 'var(--ak-viz-dungeon-forest)'. */
+export type DataVizColor = LeafValues<typeof DATAVIZ>;
+
 /**
  * Tailwind text color class for each Data Viz color, for parts drawn in currentColor (Marker).
- * Literal strings so Tailwind generates them; look up with vizTextClass(DATAVIZ.dungeon.forest).
+ * Literal strings so Tailwind generates them. Typed by DataVizColor, so a Data Viz token added
+ * or renamed in tokens.json without a row here fails typecheck (pnpm check).
  */
-const VIZ_TEXT_CLASS: Record<string, string> = {
+const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-dungeon-forest)': 'text-ak-viz-dungeon-forest',
   'var(--ak-viz-dungeon-rock)': 'text-ak-viz-dungeon-rock',
   'var(--ak-viz-dungeon-mine)': 'text-ak-viz-dungeon-mine',
@@ -138,8 +173,13 @@ const VIZ_TEXT_CLASS: Record<string, string> = {
   'var(--ak-viz-low-sample)': 'text-ak-viz-low-sample',
 };
 
+function isDataVizColor(color: string): color is DataVizColor {
+  return Object.hasOwn(VIZ_TEXT_CLASS, color);
+}
+
+/** Text color class for a Data Viz color; undefined for any other color (no class applied). */
 export function vizTextClass(color: string): string | undefined {
-  return VIZ_TEXT_CLASS[color];
+  return isDataVizColor(color) ? VIZ_TEXT_CLASS[color] : undefined;
 }
 
 /** Below this many encounters (or runs) a value is low-sample: low-sample color or hollow dot. */
