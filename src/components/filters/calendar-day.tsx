@@ -61,7 +61,7 @@ export function CalendarDay({
       <span
         aria-hidden
         className={cn(
-          'absolute top-ak-2 left-ak-4 size-ak-32 rounded-full transition-colors duration-150 ease-out group-focus-visible/day:shadow-ak-focus-ring motion-reduce:transition-none',
+          'absolute top-ak-2 left-ak-4 size-ak-32 rounded-(--ak-radius-full) transition-colors duration-150 ease-out group-focus-visible/day:shadow-ak-focus-ring motion-reduce:transition-none',
           filled && 'bg-ak-action-primary',
           !filled && today && 'border-(length:--ak-stroke-icon) border-ak-border-selected',
           !filled &&

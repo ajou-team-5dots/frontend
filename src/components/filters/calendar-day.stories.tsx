@@ -72,4 +72,14 @@ export const RangeEnd: Story = {
 export const Single: Story = {
   args: { selection: 'single' },
   parameters: figma('392-1837'),
+  play: async ({ canvasElement }) => {
+    // Figma 392:1838: dot 32×32, radius/full (999).
+    const dot = within(canvasElement).getByRole('button').children[0];
+    const { width, height } = dot.getBoundingClientRect();
+    await expect({ width, height, radius: getComputedStyle(dot).borderTopLeftRadius }).toEqual({
+      width: 32,
+      height: 32,
+      radius: '999px',
+    });
+  },
 };
