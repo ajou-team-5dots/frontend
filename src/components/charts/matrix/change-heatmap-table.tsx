@@ -1,5 +1,3 @@
-'use client';
-
 import type { ReactNode } from 'react';
 
 import {
@@ -104,6 +102,10 @@ function CellContent({ cell }: { cell: ChangeCell | undefined }) {
  * a viz/axis/grid line, a 112 row-head column, metric columns sharing the rest. Cells with under
  * 30 encounters read "표본 부족", cells without a comparison value read "–", and with onCellClick each
  * cell is a button that opens the detail.
+ *
+ * Not a client module (no hooks), so it renders in a Server Component and its exports (such as
+ * CHANGE_HEATMAP_COLUMNS) stay plain values. onCellClick is a function, so pass it from a Client
+ * Component.
  */
 export function ChangeHeatmapTable({
   label,

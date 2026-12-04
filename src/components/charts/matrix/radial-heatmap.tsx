@@ -97,14 +97,27 @@ interface HoveredCell {
   sector: number;
 }
 
+/**
+ * Which side the tooltip opens on. The first map opens right and the last opens left so the
+ * tooltip stays inside the chart; a middle (or only) map opens away from the hovered side.
+ */
+type TooltipSide = 'right' | 'left' | 'auto';
+
+function tooltipSideOf(index: number, count: number): TooltipSide {
+  if (count < 2) return 'auto';
+  if (index === 0) return 'right';
+  return index === count - 1 ? 'left' : 'auto';
+}
+
 interface HeatmapMapProps {
   map: RadialHeatmapMap;
+  tooltipSide: TooltipSide;
   bins: readonly number[];
   hovered: HoveredCell | null;
   onHover: (cell: HoveredCell | null) => void;
 }
 
-function HeatmapMap({ map, bins, hovered, onHover }: HeatmapMapProps) {
+function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProps) {
   const sectors = map.cells[0]?.length ?? 0;
   const max = Math.max(0, ...map.cells.flat());
   const title = `${map.label} · ${formatCount(map.total)}건`;
@@ -124,7 +137,7 @@ function HeatmapMap({ map, bins, hovered, onHover }: HeatmapMapProps) {
     const inner = hovered.ring === 0 ? 0 : RING_RADII[hovered.ring - 1];
     const step = (2 * Math.PI) / sectors;
     const [cx, cy] = polar((inner + RING_RADII[hovered.ring]) / 2, hovered.sector * step);
-    const onLeft = cx > 0;
+    const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
     const color = LEVEL_COLORS[levelOf(count, max)];
     const share = map.total > 0 ? (count / map.total) * 100 : 0;
     return (
@@ -286,10 +299,11 @@ export function RadialHeatmap({
       className={cn('flex w-full flex-col gap-ak-16 font-sans', className)}
     >
       <div className="flex gap-ak-16">
-        {maps.map((map) => (
+        {maps.map((map, i) => (
           <HeatmapMap
             key={map.key}
             map={map}
+            tooltipSide={tooltipSideOf(i, maps.length)}
             bins={bins}
             hovered={hovered?.map === map.key ? hovered.cell : null}
             onHover={(cell) => setHovered(cell ? { map: map.key, cell } : null)}

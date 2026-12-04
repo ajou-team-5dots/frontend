@@ -100,6 +100,27 @@ export const Default: Story = {
   },
 };
 
+// The tooltip stays inside the chart: the first map's east cell opens right, the last map's
+// west cell opens left (outer ring, Figma sectors 동 = 2, 서 = 6).
+export const TooltipInsideChart: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const chart = canvasElement.querySelector('[role="figure"]');
+    const maps = canvasElement.querySelectorAll('svg[viewBox]');
+    if (!chart) throw new Error('chart not found');
+    const bounds = chart.getBoundingClientRect();
+    const opensInside = async (map: Element, sector: number, title: string) => {
+      const cell = map.querySelectorAll('path')[3 * 8 + sector];
+      await userEvent.hover(cell);
+      const box = (await canvas.findByText(title)).parentElement?.getBoundingClientRect();
+      await expect(box?.left).toBeGreaterThanOrEqual(bounds.left);
+      await expect(box?.right).toBeLessThanOrEqual(bounds.right);
+      await userEvent.unhover(cell);
+    };
+    await opensInside(maps[0], 2, '동 · 256–384블록');
+    await opensInside(maps[2], 6, '서 · 256–384블록');
+  },
+};
+
 // Boundary: a map with no records is all viz/track (no division by zero).
 export const EmptyMap: Story = {
   args: {
