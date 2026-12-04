@@ -98,6 +98,17 @@ export const Ticks3: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1159` } },
 };
 
+// Not a Figma variant: Ticks=5 (327:1166) built from exact tick values with a different label
+// color, to check the tick props. Lines must land where Figma draws Ticks=5.
+export const TicksArray: Story = {
+  args: { ticks: [0, 500, 1000, 1500, 2000], labelClassName: 'fill-ak-text-secondary' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}327-1166` } },
+  play: async (context) => {
+    await expect(await context.canvas.findByText('1,500')).toHaveClass('fill-ak-text-secondary');
+    await expectLines([4, 52, 100, 148], 196)?.(context);
+  },
+};
+
 export const Ticks5: Story = {
   args: { tickCount: 5, max: 2000 },
   play: async (context) => {

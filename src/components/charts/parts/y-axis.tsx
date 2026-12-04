@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactElement } from 'react';
 import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
@@ -47,15 +48,27 @@ function PixelLine({
   );
 }
 
-/** Figma Y Axis Ticks property. 5 is the document default (4–6 ticks); 3 is for small multiples. */
+/**
+ * Figma Y Axis Ticks property (3 | 5): 5 is the document default (4–6 ticks), 3 is for small
+ * multiples. tickCount also takes any other count, and `ticks` takes exact values.
+ */
 export type ChartYAxisTicks = 3 | 5;
 
 interface ChartYAxisProps extends Omit<
   YAxisProps,
-  'tick' | 'tickCount' | 'domain' | 'tickFormatter' | 'ref'
+  'tick' | 'tickCount' | 'ticks' | 'domain' | 'tickFormatter' | 'ref'
 > {
-  /** Figma Ticks. */
-  tickCount?: ChartYAxisTicks;
+  /** Figma Ticks (3 | 5, default 5) or any other count. Ignored when `ticks` is given. */
+  tickCount?: ChartYAxisTicks | number;
+  /** Exact tick values, e.g. [0, 4000, 8000]. Without max, the axis tops out at the last one. */
+  ticks?: readonly number[];
+  /**
+   * Tick label element; recharts clones it with each tick's position and value. Default
+   * <ChartAxisTick axis="y" /> (AK/Caption, right-aligned).
+   */
+  tick?: ReactElement;
+  /** Label color class for the default tick (fill-*). Default fill-ak-viz-axis-label. */
+  labelClassName?: string;
   /**
    * Top of the value axis. The axis always starts at 0 (no log scale, no cropped baseline).
    * Pick a round value that divides evenly by tickCount − 1 (5 ticks: 2,000 → 500 steps; 3
@@ -78,6 +91,9 @@ interface ChartYAxisProps extends Omit<
  */
 export function ChartYAxis({
   tickCount = 5,
+  ticks,
+  tick,
+  labelClassName,
   max,
   formatValue = formatCount,
   grid = true,
@@ -99,13 +115,14 @@ export function ChartYAxis({
         yAxisId={yAxisId}
         width={CHART_GEOMETRY.yAxisWidth}
         tickCount={tickCount}
+        ticks={ticks}
         interval={0}
-        domain={[0, max ?? 'auto']}
+        domain={[0, max ?? ticks?.at(-1) ?? 'auto']}
         axisLine={false}
         tickLine={false}
         tickSize={0}
         tickMargin={CHART_GEOMETRY.tickGap}
-        tick={<ChartAxisTick axis="y" />}
+        tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
         tickFormatter={(value: unknown) =>
           typeof value === 'number' ? formatValue(value) : String(value)
         }

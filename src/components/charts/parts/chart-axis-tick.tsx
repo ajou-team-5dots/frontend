@@ -1,10 +1,14 @@
 'use client';
 
+import { cn } from '@/lib/utils';
+
 import { CHART_GEOMETRY } from './chart-config';
 
 interface ChartAxisTickProps {
   /** y axis: right-aligned and centered on the grid line. x axis: centered below the axis. */
   axis: 'x' | 'y';
+  /** Label color class (fill-*). Default fill-ak-viz-axis-label (Figma viz/axis/label). */
+  labelClassName?: string;
   // The props below are filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
@@ -19,6 +23,7 @@ interface ChartAxisTickProps {
  */
 export function ChartAxisTick({
   axis,
+  labelClassName = 'fill-ak-viz-axis-label',
   x,
   y,
   index = 0,
@@ -36,7 +41,7 @@ export function ChartAxisTick({
       y={centerY}
       textAnchor={axis === 'y' ? 'end' : 'middle'}
       dominantBaseline="central"
-      className="fill-ak-viz-axis-label text-ak-caption"
+      className={cn('text-ak-caption', labelClassName)}
     >
       {tickFormatter ? tickFormatter(value, index) : String(value)}
     </text>
