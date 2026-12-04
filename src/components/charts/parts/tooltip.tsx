@@ -44,7 +44,7 @@ export function ChartTooltipContent({ title, rows, className }: ChartTooltipCont
         <p className="text-ak-label-s-strong whitespace-nowrap text-ak-text-secondary">{title}</p>
       )}
       {rows.map((row) => (
-        <div key={row.key} className="flex h-5 min-w-45 items-center gap-ak-6">
+        <div key={row.key} className="flex h-ak-20 min-w-45 items-center gap-ak-6">
           <Marker
             shape={row.marker ?? 'circle'}
             className={row.color ? vizTextClass(row.color) : undefined}

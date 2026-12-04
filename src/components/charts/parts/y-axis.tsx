@@ -2,7 +2,7 @@
 
 import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
-import { DATAVIZ } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { ChartAxisTick } from './chart-axis-tick';
 import { CHART_GEOMETRY, formatCount } from './chart-config';
@@ -43,7 +43,7 @@ export function ChartYAxis({
         <CartesianGrid
           vertical={false}
           stroke={DATAVIZ.axis.grid}
-          strokeWidth={1}
+          strokeWidth={BORDER_WIDTH.thin}
           yAxisId={yAxisId}
         />
       )}
@@ -64,7 +64,12 @@ export function ChartYAxis({
         {...props}
       />
       {grid && (
-        <ReferenceLine y={0} yAxisId={yAxisId} stroke={DATAVIZ.axis.baseline} strokeWidth={1} />
+        <ReferenceLine
+          y={0}
+          yAxisId={yAxisId}
+          stroke={DATAVIZ.axis.baseline}
+          strokeWidth={BORDER_WIDTH.thin}
+        />
       )}
     </>
   );

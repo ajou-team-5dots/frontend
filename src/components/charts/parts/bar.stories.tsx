@@ -12,7 +12,7 @@ const FIGMA =
 const DATA = [{ name: '전체', rate: 94.3 }];
 
 // One story per Figma variant (Type=Value|Muted|Low-sample|Death). Figma frame 40×160: the bar
-// fills the plot under an 18 label + 4 gap, so the value axis tops out at the value here.
+// fills the plot under the label row (AK/Caption 18 + gap 4), so the value axis tops out at the value here.
 const meta = {
   title: 'ChartParts/Bar',
   component: ChartBar,
@@ -34,12 +34,7 @@ const meta = {
           height={160}
           data={DATA}
           barCategoryGap={0}
-          margin={{
-            top: 18 + CHART_GEOMETRY.barLabelGap,
-            right: 0,
-            bottom: 0,
-            left: 0,
-          }}
+          margin={{ top: CHART_GEOMETRY.barLabelMarginTop, right: 0, bottom: 0, left: 0 }}
         >
           <XAxis dataKey="name" hide />
           <YAxis hide domain={[0, 'dataMax']} />

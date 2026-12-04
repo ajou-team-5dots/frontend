@@ -1,5 +1,5 @@
 import type { MarkerShape } from '@/components/foundation/marker';
-import { DATAVIZ, RADIUS, SPACE } from '@/styles/tokens';
+import { DATAVIZ, RADIUS, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
 /** One series (or category) in a chart: legend/tooltip label, fill/stroke color, legend marker. */
 export interface ChartSeries {
@@ -169,17 +169,21 @@ export const CHART_GEOMETRY = {
   margin: { top: SPACE['8'], right: SPACE['8'], bottom: 0, left: 0 },
   yAxisWidth: SPACE['48'],
   tickGap: SPACE['8'],
-  /** x label row: 8 gap + AK/Caption line height 18. */
-  xAxisHeight: SPACE['8'] + 18,
+  /** x label row: 8 gap + AK/Caption line height (18). */
+  xAxisHeight: SPACE['8'] + TYPOGRAPHY.caption.lineHeight,
   barRadius: RADIUS.xs,
   /** Minimum segment width that fits an inside label (100% stacked bars). */
   stackLabelMinWidth: SPACE['32'],
-  /** Patch line: label above the line, 4 apart (AK/Caption 18 + 4 = 22 above the plot). */
+  /** Patch line: label above the line, 4 apart. */
   patchLabelGap: SPACE['4'],
+  /** margin.top a chart needs for patch labels: AK/Caption line height + 4 (= 22). */
+  patchMarginTop: TYPOGRAPHY.caption.lineHeight + SPACE['4'],
   /** Reference line: label right of the line, 6 apart. */
   referenceLabelGap: SPACE['6'],
   /** Bar value label sits 4 above the bar. */
   barLabelGap: SPACE['4'],
+  /** margin.top a bar chart needs for value labels over the tallest bar (= 22). */
+  barLabelMarginTop: TYPOGRAPHY.caption.lineHeight + SPACE['4'],
 } as const;
 
 /** Reference and patch lines are dashed 4/3 (Figma 298:561). */

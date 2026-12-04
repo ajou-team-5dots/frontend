@@ -77,7 +77,7 @@ export const LineAnatomy: Story = {
           width="100%"
           height={240}
           data={DATA}
-          margin={{ ...CHART_GEOMETRY.margin, top: 22 }}
+          margin={{ ...CHART_GEOMETRY.margin, top: CHART_GEOMETRY.patchMarginTop }}
         >
           <ChartYAxis tickCount={5} max={2000} />
           <ChartXAxisLabels dataKey="day" padding={{ left: 24, right: 24 }} />
@@ -129,7 +129,7 @@ export const BarAnatomy: Story = {
           height={240}
           data={RATES}
           barCategoryGap="45%"
-          margin={{ ...CHART_GEOMETRY.margin, top: 22, right: 72 }}
+          margin={{ ...CHART_GEOMETRY.margin, top: CHART_GEOMETRY.barLabelMarginTop, right: 72 }}
         >
           <ChartYAxis tickCount={5} max={100} />
           <ChartXAxisLabels dataKey="tier" />

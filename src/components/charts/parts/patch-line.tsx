@@ -2,13 +2,10 @@
 
 import { ReferenceLine, type ReferenceLineProps } from 'recharts';
 
-import { DATAVIZ } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { CHART_GEOMETRY, DASH_PATTERN } from './chart-config';
 import type { ChartLineViewBox } from './reference-line';
-
-/** Figma 298:561: patch annotation line is 1px (hard value; no stroke token for it). */
-const PATCH_STROKE_WIDTH = 1;
 
 interface PatchLabelProps {
   text: string;
@@ -36,7 +33,8 @@ interface ChartPatchLineProps extends Omit<
 > {
   /** Category (date) or value on the x axis where the patch landed, e.g. "10/14". */
   x: number | string;
-  /** Figma Label, e.g. "패치 10/14". Drawn above the plot, so leave 22 in margin.top. */
+  /** Figma Label, e.g. "패치 10/14". Drawn above the plot: set margin.top to
+   * CHART_GEOMETRY.patchMarginTop. */
   label?: string;
 }
 
@@ -50,7 +48,7 @@ export function ChartPatchLine({ x, label, ...props }: ChartPatchLineProps) {
     <ReferenceLine
       x={x}
       stroke={DATAVIZ.annotation.patch}
-      strokeWidth={PATCH_STROKE_WIDTH}
+      strokeWidth={BORDER_WIDTH.thin}
       strokeDasharray={DASH_PATTERN}
       label={label ? <PatchLabel text={label} /> : undefined}
       {...props}

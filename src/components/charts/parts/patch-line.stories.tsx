@@ -32,7 +32,7 @@ const meta = {
           width="100%"
           height={200}
           data={DATA}
-          margin={{ top: 18 + CHART_GEOMETRY.patchLabelGap, right: 0, bottom: 0, left: 1 }}
+          margin={{ top: CHART_GEOMETRY.patchMarginTop, right: 0, bottom: 0, left: 1 }}
         >
           <XAxis dataKey="x" type="number" domain={[0, 1]} hide />
           <YAxis hide />
