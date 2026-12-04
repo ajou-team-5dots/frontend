@@ -1,5 +1,5 @@
 // Checks that the hex colors written in docs/COLOR_RATIONALE.md still match design-tokens/tokens.json
-// (light values). Run with `pnpm tokens:doc` (also part of `pnpm check`).
+// (the only mode). Run with `pnpm tokens:doc` (also part of `pnpm check`).
 //
 // Per table row of the document:
 //   - a row naming a token (`--chart-death`) must contain that token's hex. Fails otherwise.
@@ -68,20 +68,30 @@ const resolve = (path) => {
   return rgbToHex(fromOklab(p.map((v, i) => v * mix.amount + q[i] * (1 - mix.amount))));
 };
 
+/** CSS variable name of a color token, as scripts/build-tokens.mjs names it. */
+const varName = (path) => {
+  if (path[0] !== 'legacy')
+    return `--ak-${[...(path[0] === 'dataviz' ? ['viz'] : []), ...path.slice(1)].join('-')}`;
+  const rest = path.slice(2);
+  return `--${(rest[0] === 'base' ? rest.slice(1) : rest).join('-')}`;
+};
+
 /** CSS variable name -> painted hex, for every color token (same names as src/styles/tokens.css). */
 const byVar = new Map();
 const walk = (node, path) => {
   if ('$value' in node) {
-    const rest = path.slice(1);
-    const name = `--${(rest[0] === 'base' ? rest.slice(1) : rest).join('-')}`;
-    byVar.set(name, resolve(path.join('.')));
+    byVar.set(varName(path), resolve(path.join('.')));
     return;
   }
   Object.entries(node)
     .filter(([k, v]) => !k.startsWith('$') && typeof v === 'object')
     .forEach(([k, v]) => walk(v, [...path, k]));
 };
-walk(tree.color, ['color']);
+// Primitive, semantic (color) and data viz colors (Figma AK · 01–03).
+[['primitive'], ['color'], ['dataviz'], ['legacy', 'color']].forEach((path) => {
+  const node = lookup(path.join('.'));
+  if (node) walk(node, path);
+});
 const known = new Set([...byVar.values()].filter(Boolean));
 
 const HEX = /#[0-9a-fA-F]{6}\b/g;

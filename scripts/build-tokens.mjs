@@ -1,12 +1,14 @@
 // Builds src/styles/tokens.css and src/styles/tokens.ts from design-tokens/tokens.json (DTCG).
 // Run with `pnpm tokens`; `pnpm tokens --check` fails when the generated files are stale.
 //
-// CSS variable names (docs/DESIGN_TOKENS.md):
-//   color.base.<n>      -> --<n>            (e.g. --ink, --gray-1)
-//   color.<group>.<n>   -> --<group>-<n>    (e.g. --chart-death, --sankey-lv-1)
-//   motion.<group>.<n>  -> --<group>-<n>    (e.g. --ease-board, --duration-fast)
-//   radius.<n>          -> --corner-<n>     (--radius-* belongs to Tailwind's @theme)
-//   anything else       -> --<path>         (e.g. --opacity-band-default, --font-size-label)
+// CSS variable names follow the Figma rule --ak-{group}-{role}-{variant} (docs/DESIGN_TOKENS.md):
+//   primitive.<family>.<step>  -> --ak-<family>-<step>  (e.g. --ak-neutral-25. Hidden in Figma:
+//                                 components use color.* and dataviz.* instead)
+//   color.<group>.<name>       -> --ak-<group>-<name>   (e.g. --ak-text-action)
+//   dataviz.<group>.<name>     -> --ak-viz-<group>-<name> (e.g. --ak-viz-dungeon-forest)
+//   anything else              -> --ak-<path>           (e.g. --ak-space-16, --ak-font-size-15)
+//   legacy.*                   -> the old front-demo names (--ink, --chart-death, --corner-panel …)
+//                                 until globals.css stops using them
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,13 +39,33 @@ const collect = (node, path, type, out) => {
 const tokens = collect(tree, [], undefined, []);
 const byPath = new Map(tokens.map((t) => [t.path.join('.'), t]));
 
-const cssName = (path) => {
+/** What stands for the Figma collection in CSS names: nothing for primitive and color, `viz` for
+ * Data Viz (Figma code syntax --ak-viz-dungeon-forest). Other groups keep their full path. */
+const PREFIX = { primitive: [], color: [], dataviz: ['viz'] };
+
+const legacyName = (path) => {
   const [head, ...rest] = path;
   if (head === 'color') return `--${(rest[0] === 'base' ? rest.slice(1) : rest).join('-')}`;
   if (head === 'motion') return `--${rest.join('-')}`;
   if (head === 'radius') return `--corner-${rest.join('-')}`;
   return `--${path.join('-')}`;
 };
+
+const cssName = (path) => {
+  const [head, ...rest] = path;
+  if (head === 'legacy') return legacyName(rest);
+  return `--ak-${(Object.hasOwn(PREFIX, head) ? [...PREFIX[head], ...rest] : path).join('-')}`;
+};
+
+// Two tokens must never write the same CSS variable (e.g. a primitive and a semantic color).
+const owners = new Map();
+tokens.forEach((t) => {
+  const name = cssName(t.path);
+  if (owners.has(name)) {
+    throw new Error(`${name} comes from both ${owners.get(name)} and ${t.path.join('.')}`);
+  }
+  owners.set(name, t.path.join('.'));
+});
 
 const ALIAS = /^\{([^}]+)\}$/;
 const target = (ref) => {
@@ -88,12 +110,12 @@ const resolved = (t) => {
 
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 
-/** Nested object for TS; groups keyed 1..n become arrays (sankey columns). */
-const nest = (list, leaf) => {
+/** Nested object for TS below a group prefix; groups keyed 1..n become arrays (seq-blue steps). */
+const nest = (list, depth, leaf) => {
   const root = {};
   list.forEach((t) => {
     let cur = root;
-    t.path.slice(1, -1).forEach((k) => {
+    t.path.slice(depth, -1).forEach((k) => {
       cur[k] ??= {};
       cur = cur[k];
     });
@@ -108,7 +130,8 @@ const nest = (list, leaf) => {
   return arrays(root);
 };
 
-const group = (name) => tokens.filter((t) => t.path[0] === name);
+/** Tokens under a group prefix such as ['color'] or ['font', 'size']. */
+const group = (prefix) => tokens.filter((t) => prefix.every((k, i) => t.path[i] === k));
 const desc = (t) => t.node.$description ?? '';
 
 const css = [
@@ -124,17 +147,9 @@ const css = [
   '',
 ].join('\n');
 
-const exported = [
-  ['COLOR', 'color', (t) => `var(${cssName(t.path)})`, 'CSS var() for each color.'],
-  ['OPACITY', 'opacity', resolved, 'Opacity, 0–1.'],
-  ['RADIUS', 'radius', resolved, 'Corner radius, px.'],
-  ['SPACE', 'space', resolved, 'Spacing, px.'],
-  ['FONT_SIZE', 'font-size', resolved, 'Font size, px.'],
-  ['FONT_WEIGHT', 'font-weight', resolved, 'Font weight, 100–900.'],
-  ['STROKE', 'stroke', resolved, 'Stroke width and point radius, px.'],
-  ['SIZE', 'size', resolved, 'Bar heights and mark sizes, px.'],
-  ['MOTION', 'motion', resolved, 'Easing control points [x1, y1, x2, y2] and durations (ms).'],
-];
+// [export name, group prefix, leaf, doc]. Primitive colors are left out on purpose: components use
+// the semantic and data viz colors, as in Figma (TOKEN_LIST still lists them).
+const exported = [];
 
 const list = tokens.map((t) => ({
   path: t.path.join('.'),
@@ -148,9 +163,9 @@ const list = tokens.map((t) => ({
 const ts = [
   `// ${HEADER}`,
   '',
-  ...exported.flatMap(([name, key, leaf, doc]) => [
+  ...exported.flatMap(([name, prefix, leaf, doc]) => [
     `/** ${doc} */`,
-    `export const ${name} = ${JSON.stringify(nest(group(key), leaf), null, 2)} as const;`,
+    `export const ${name} = ${JSON.stringify(nest(group(prefix), prefix.length, leaf), null, 2)} as const;`,
     '',
   ]),
   'export interface TokenEntry {',
@@ -162,7 +177,7 @@ const ts = [
   '  description: string;',
   '}',
   '',
-  '/** Every token, in file order (the /dev/tokens preview page lists these). */',
+  '/** Every token, in file order. */',
   `export const TOKEN_LIST: TokenEntry[] = ${JSON.stringify(list, null, 2)};`,
   '',
 ].join('\n');
