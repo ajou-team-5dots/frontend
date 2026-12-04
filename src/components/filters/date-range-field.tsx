@@ -12,9 +12,10 @@ import { DateRangePicker } from './date-range-picker';
 
 // Figma Date Range Field (291:186). Height 36, hugs its text, padding left 12 · right 16, gap 8,
 // radius 12, 1px border/subtle (Select uses border/control; kept as in Figma), AK/Label/M,
-// calendar 16 in icon/secondary. Open has no look of its own in Figma, so none here.
+// calendar 16 in icon/secondary. Open (399:3166) keeps AK/Focus/Ring on the field while the picker
+// is open (Select Open has no ring in Figma, so only this field shows it).
 const TRIGGER_CLASS =
-  'inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface pr-ak-16 pl-ak-12 text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-popup-open:hover:bg-ak-action-secondary-hover';
+  'inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface pr-ak-16 pl-ak-12 text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring data-popup-open:shadow-ak-focus-ring motion-reduce:transition-none not-data-popup-open:hover:bg-ak-action-secondary-hover';
 
 // Popover motion (Figma doc rule): 120ms in, 80ms out, moving 4px up; none with reduced motion.
 const POPUP_CLASS =

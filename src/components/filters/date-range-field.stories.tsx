@@ -57,7 +57,13 @@ export const Open: Story = {
   // The open picker is portaled to <body>; keep it off the docs page so it does not cover it.
   tags: ['!autodocs'],
   play: async ({ canvasElement }) => {
-    const field = within(canvasElement).getByRole('button').getBoundingClientRect();
+    const trigger = within(canvasElement).getByRole('button');
+    // Figma 399:3166: AK/Focus/Ring on the field while open.
+    // Tailwind adds empty shadow layers before it, so check the ring part.
+    await expect(getComputedStyle(trigger).boxShadow).toContain(
+      'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(44, 107, 175) 0px 0px 0px 4px',
+    );
+    const field = trigger.getBoundingClientRect();
     const picker = (await screen.findByRole('dialog')).getBoundingClientRect();
     // Figma: 8px below the field, right edges aligned.
     await expect({ gap: picker.top - field.bottom, right: picker.right - field.right }).toEqual({
