@@ -5,7 +5,6 @@ import { BarChart, XAxis, YAxis } from 'recharts';
 import { LegendItem } from '@/components/display/legend-item';
 import { Icon } from '@/components/foundation/icon';
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
-import { cn } from '@/lib/utils';
 import { SIZE } from '@/styles/tokens';
 
 import {
@@ -47,12 +46,14 @@ const OUTSIDE_LABEL_ROOM = 40;
 
 interface ShareBarProps {
   row: CategoricalShareRow;
+  /** Under 30 classified runs: segments fade to opacity/low-sample, labels stay opaque. */
+  lowSample: boolean;
   series: ChartConfig;
   formatShare: (value: number) => string;
 }
 
 /** One 100% bar: segments in series order, label inside (or outside with a connector if narrow). */
-function ShareBar({ row, series, formatShare }: ShareBarProps) {
+function ShareBar({ row, lowSample, series, formatShare }: ShareBarProps) {
   const keys = Object.keys(series).filter((key) => (row.values[key] ?? 0) > 0);
   return (
     <BarChart
@@ -74,6 +75,7 @@ function ShareBar({ row, series, formatShare }: ShareBarProps) {
           dataKey={key}
           fill={series[key].color}
           narrowLabel="outside"
+          lowSample={lowSample}
           formatValue={formatShare}
         />
       ))}
@@ -173,13 +175,13 @@ export function CategoricalShareBarChart({
                     </span>
                   </th>
                   <td className="w-full pt-ak-12">
-                    {/* Only the segment rects dim; the % labels keep their 4.5:1 contrast. */}
-                    <div
-                      aria-hidden
-                      data-low-sample={low || undefined}
-                      className={cn(low && '[&_rect]:opacity-(--ak-opacity-low-sample)')}
-                    >
-                      <ShareBar row={row} series={series} formatShare={formatShare} />
+                    <div aria-hidden data-low-sample={low || undefined}>
+                      <ShareBar
+                        row={row}
+                        lowSample={low}
+                        series={series}
+                        formatShare={formatShare}
+                      />
                     </div>
                     <span className="sr-only">{describe(row)}</span>
                   </td>

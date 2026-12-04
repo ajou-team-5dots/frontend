@@ -91,7 +91,8 @@ export const LowSample: Story = {
     await expect(dimmed).not.toBeNull();
     if (!dimmed) return;
     await expect(getComputedStyle(dimmed).opacity).toBe('1');
-    const rects = [...dimmed.querySelectorAll('rect')];
+    // Segment rects (activity fills), not recharts' own clip rect.
+    const rects = [...dimmed.querySelectorAll('rect[fill^="var(--ak-viz-activity"]')];
     await expect(rects.length).toBeGreaterThan(0);
     rects.forEach((rect) => expect(getComputedStyle(rect).opacity).toBe('0.4'));
     const label = await canvas.findByText('40%');
