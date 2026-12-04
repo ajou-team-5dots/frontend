@@ -49,7 +49,7 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `size.*`, `layout.*`, `opacity.*`            | `h-(--ak-size-control-md)`, `w-(--ak-layout-sidebar-width)`, `opacity-(--ak-opacity-disabled)`                                                                                            | 유틸리티를 만들지 않고 CSS 변수 단축형 사용. 반투명 색은 `bg-ak-action-primary/8`처럼 숫자 수식어 사용                                         |
 
 - `body` 기본 글자는 `text-ak-body-m`(15/20 Regular)이다.
-- KPI 수치·표 숫자 칸·Change Badge 숫자는 `tabular-nums`를 함께 붙인다.
+- 숫자는 비례폭(Figma 텍스트 노드 기준)으로 두고 `tabular-nums`를 쓰지 않는다.
 - 브레이크포인트와 모션은 Figma 변수가 아니라 `tokens.json`에 넣지 않았다.
 
 ## 3. shadcn `:root` 매핑 (`src/app/globals.css`)
@@ -203,7 +203,7 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `typography.title.card`                                             | `text-ak-title-card`                                             | 27px / 36px · 700                                         |
 | `typography.title.dialog`                                           | `text-ak-title-dialog`                                           | 22px / 30px · 700                                         |
 | `typography.title.nav`                                              | `text-ak-title-nav`                                              | 17px / 24px · 700                                         |
-| `typography.numeric.kpi`                                            | `text-ak-numeric-kpi`                                            | 32px / 40px · 700 (`tabular-nums` 함께 사용)              |
+| `typography.numeric.kpi`                                            | `text-ak-numeric-kpi`                                            | 32px / 40px · 700                                         |
 | `typography.body.l` / `m` / `s`                                     | `text-ak-body-l` / `m` / `s`                                     | 16/22 · 15/20 · 14/20 · 400                               |
 | `typography.caption`                                                | `text-ak-caption`                                                | 13px / 18px · 400                                         |
 | `typography.label.l` / `m` / `s`                                    | `text-ak-label-l` / `m` / `s`                                    | 16/22 · 15/20 · 14/20 · 500                               |
