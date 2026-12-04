@@ -6,15 +6,10 @@ import '../src/app/globals.css';
 // Same as src/app/layout.tsx: put the next/font class on <html> so --font-app (Pretendard)
 // reaches everything, including portals rendered outside the story root.
 document.documentElement.classList.add(appFont.variable, 'antialiased');
+// Same lang as the app, so screen readers and the a11y checks read Korean text correctly.
+document.documentElement.lang = 'ko';
 
 const preview: Preview = {
-  decorators: [
-    (Story) => (
-      <div className={`${appFont.variable} font-sans text-foreground`}>
-        <Story />
-      </div>
-    ),
-  ],
   parameters: {
     controls: {
       matchers: {
