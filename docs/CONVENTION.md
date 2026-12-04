@@ -38,7 +38,7 @@ PR 올리기 전에 로컬에서 `pnpm check`와 `pnpm build`를 통과시킨다
 - `shadcn/no-arbitrary-values`: `p-[13px]`, `bg-[#hex]` 같은 임의 값을 쓰지 않는다
 - `shadcn/no-inline-styles`: `style={{}}`와 `<style>`을 쓰지 않는다
 - `shadcn/no-unknown-classes`: Tailwind가 만들 수 없는 클래스(오타 등)를 쓰지 않는다
-- `shadcn/require-static-classes`: `` `bg-${color}` `` 같은 동적 클래스 대신 정적 문자열을 쓴다
+- `shadcn/require-static-classes`: shadcn 컴포넌트의 className은 정적 문자열만 쓴다. 일반 요소의 `` `bg-${color}` `` 같은 동적 클래스는 lint가 못 막지만 팀 규칙으로 쓰지 않는다
 
 ## 3. 팀 예외 규칙
 
