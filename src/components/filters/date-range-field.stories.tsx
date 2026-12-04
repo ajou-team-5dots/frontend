@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { DateRangeField } from './date-range-field';
 
@@ -79,5 +79,23 @@ export const Open: Story = {
       gap: 8,
       right: 0,
     });
+  },
+};
+
+// Behavior check, not a Figma variant (no node): opened from the keyboard, focus goes to the start
+// day and its dot shows AK/Focus/Ring (opened by pointer or on load it has no ring).
+export const KeyboardOpen: Story = {
+  name: 'Keyboard open (behavior)',
+  parameters: { design: undefined },
+  tags: ['!autodocs'],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button');
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const start = await screen.findByRole('button', { name: '2026년 11월 10일' });
+    await waitFor(() => expect(start).toHaveFocus());
+    await expect(getComputedStyle(start.children[1]).boxShadow).toContain(
+      'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(44, 107, 175) 0px 0px 0px 4px',
+    );
   },
 };

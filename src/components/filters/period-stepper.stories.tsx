@@ -46,11 +46,21 @@ export const None: Story = {
 export const Start: Story = {
   args: { boundary: 'start' },
   parameters: figma('291-202'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: '이전 기간' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '다음 기간' })).toBeEnabled();
+  },
 };
 
 export const End: Story = {
   args: { boundary: 'end' },
   parameters: figma('291-217'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: '다음 기간' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '이전 기간' })).toBeEnabled();
+  },
 };
 
 // Behavior check, not a Figma variant (no node): previous moves the period back by 7 days.
