@@ -250,6 +250,12 @@
   --ak-typography-label-xs-strong-font-size: var(--ak-font-size-12);
   --ak-typography-label-xs-strong-line-height: var(--ak-font-line-height-16);
   --ak-typography-label-xs-strong-font-weight: var(--ak-font-weight-bold);
+  /* AK/Elevation/1 · Popover. 툴팁, 셀렉트 목록, 기간 선택. 색 #192d3a 12% */
+  --ak-shadow-elevation-1: 0px 4px 16px 0px #192d3a1f;
+  /* AK/Elevation/2 · Dialog. 모달(+ overlay/scrim). 색 #192d3a 8%, 18% */
+  --ak-shadow-elevation-2: 0px 2px 6px 0px #192d3a14, 0px 16px 40px 0px #192d3a2e;
+  /* AK/Focus/Ring. 모든 인터랙티브 요소 포커스. 안쪽 흰 2px + 바깥 #2c6baf(blue/600) 4px */
+  --ak-shadow-focus-ring: 0px 0px 0px 2px #ffffff, 0px 0px 0px 4px #2c6baf;
   /* 머리글 AKKADIA 로고 글자(20px 굵게). 제약: 큰 글자라 패널·gray-3 바탕 3:1 이상 (검사). 디자이너 원안 #c3ab6a 는 대비 부족 */
   --brand: #a97b1e;
   /* 모든 본문 글자, 차트 이름표, 키보드 초점 고리, 산점도 1배 기준 점선. 제약: 패널(흰)·gray-3 바탕 모두 글자 대비 4.5:1 이상 (tokens:contrast 검사) */

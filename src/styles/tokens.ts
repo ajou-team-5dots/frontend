@@ -325,6 +325,14 @@ export const TYPOGRAPHY = {
   },
 } as const;
 
+/** CSS var() for each effect style (box-shadow). */
+export const SHADOW = {
+  elevation: ['var(--ak-shadow-elevation-1)', 'var(--ak-shadow-elevation-2)'],
+  focus: {
+    ring: 'var(--ak-shadow-focus-ring)',
+  },
+} as const;
+
 export interface TokenEntry {
   path: string;
   type: string;
@@ -2271,6 +2279,31 @@ export const TOKEN_LIST: TokenEntry[] = [
     css: 'var(--ak-font-weight-bold)',
     value: 700,
     description: '',
+  },
+  {
+    path: 'shadow.elevation.1',
+    type: 'shadow',
+    cssVar: '--ak-shadow-elevation-1',
+    css: '0px 4px 16px 0px #192d3a1f',
+    value: '0px 4px 16px 0px #192d3a1f',
+    description: 'AK/Elevation/1 · Popover. 툴팁, 셀렉트 목록, 기간 선택. 색 #192d3a 12%',
+  },
+  {
+    path: 'shadow.elevation.2',
+    type: 'shadow',
+    cssVar: '--ak-shadow-elevation-2',
+    css: '0px 2px 6px 0px #192d3a14, 0px 16px 40px 0px #192d3a2e',
+    value: '0px 2px 6px 0px #192d3a14, 0px 16px 40px 0px #192d3a2e',
+    description: 'AK/Elevation/2 · Dialog. 모달(+ overlay/scrim). 색 #192d3a 8%, 18%',
+  },
+  {
+    path: 'shadow.focus.ring',
+    type: 'shadow',
+    cssVar: '--ak-shadow-focus-ring',
+    css: '0px 0px 0px 2px #ffffff, 0px 0px 0px 4px #2c6baf',
+    value: '0px 0px 0px 2px #ffffff, 0px 0px 0px 4px #2c6baf',
+    description:
+      'AK/Focus/Ring. 모든 인터랙티브 요소 포커스. 안쪽 흰 2px + 바깥 #2c6baf(blue/600) 4px',
   },
   {
     path: 'legacy.color.base.brand',

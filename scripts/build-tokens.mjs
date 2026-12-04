@@ -81,10 +81,23 @@ const family = (v) =>
     .map((n) => (/^[a-z-]+$/i.test(n) ? n : `'${n}'`))
     .join(', ');
 
-/** A plain value: number, "12px", "120ms", [x1, y1, x2, y2], a font family or a color string. */
+/** CSS box-shadow from one DTCG shadow layer or a list of them (first layer on top). */
+const shadow = (v) =>
+  [v]
+    .flat()
+    .map((l) => {
+      const color = typeof l.color === 'string' && l.color.match(ALIAS);
+      const paint = color ? `var(${cssName(target(color[1]).path)})` : l.color;
+      const parts = [l.offsetX, l.offsetY, l.blur, l.spread, paint];
+      return (l.inset ? ['inset', ...parts] : parts).join(' ');
+    })
+    .join(', ');
+
+/** A plain value: number, "12px", "120ms", [x1, y1, x2, y2], a font family, a shadow or a color. */
 const plain = (type, v) => {
   if (type === 'cubicBezier') return `cubic-bezier(${v.join(', ')})`;
   if (type === 'fontFamily') return family(v);
+  if (type === 'shadow') return shadow(v);
   if (typeof v === 'object' && v !== null && 'value' in v) return `${v.value}${v.unit}`;
   return String(v);
 };
@@ -180,6 +193,7 @@ const exported = [
     resolved,
     'Text styles AK/* (Figma): font size and line height in px, weight 100–900.',
   ],
+  ['SHADOW', ['shadow'], cssVar, 'CSS var() for each effect style (box-shadow).'],
 ];
 
 const list = tokens.map((t) => ({
