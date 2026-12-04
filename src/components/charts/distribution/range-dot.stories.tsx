@@ -69,8 +69,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('최대 4,072')).toBeInTheDocument();
+    // Figma bands: 360×16 in range; 교전 수 is out of range, so its scale is [39, 6,576 × 1.05].
+    const bands = [...canvasElement.querySelectorAll('rect[data-part="band"]')].map((band) =>
+      band.getBoundingClientRect(),
+    );
+    await expect(bands[1].width).toBeCloseTo(360, 0);
+    await expect(bands[1].height).toBeCloseTo(16, 0);
+    await expect(bands[0].width / bands[1].width).toBeCloseTo((4072 - 39) / (6576 * 1.05 - 39), 2);
     await expect(await canvas.findByText('평균보다 ▲458%')).toBeInTheDocument();
     await expect(await canvas.findByText('평균보다 ▼17%')).toBeInTheDocument();
   },

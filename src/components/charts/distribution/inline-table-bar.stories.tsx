@@ -64,13 +64,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('시전 19,171번')).toBeInTheDocument();
     await expect(await canvas.findByText('사용 53.2%')).toBeInTheDocument();
     await expect(await canvas.findByText('피해 93.4%')).toHaveClass('text-ak-label-s-strong');
     // Each row's own comparison median (Figma drew 순간이동's tick at the 근접 value).
     await expect(await canvas.findByText('보통 27.8%')).toBeInTheDocument();
     await expect(canvas.queryByText('적음')).toBeNull();
+    // Figma rows are 64 high.
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows[0].getBoundingClientRect().height).toBe(64);
   },
 };
 

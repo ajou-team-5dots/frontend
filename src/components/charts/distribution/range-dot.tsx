@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
@@ -45,6 +47,8 @@ const TICK_WIDTH = 2;
 const DOT_RADIUS = 5;
 const DOT_RING = 2;
 /** Min/max labels: 18 line box from y 30, centered like ChartAxisTick. */
+/** Out-of-range values get 5% room past the dot (Figma 300:869–871). */
+const OUT_OF_RANGE_PAD = 0.05;
 const SCALE_LABEL_MIDDLE = BAND_TOP + BAND_HEIGHT + SPACE['4'] + CHART_GEOMETRY.captionHalfLine;
 
 function percentAt(value: number, lo: number, hi: number): number {
@@ -60,6 +64,7 @@ function differenceText(value: number, mean: number): string | null {
 }
 
 function RowPlot({ row }: { row: RangeDotRow }) {
+  const clipId = `range-band-${useId().replace(/[^\w-]/g, '')}`;
   const format = row.formatValue ?? formatCount;
   const formatScale = row.formatScale ?? formatCount;
   const { range } = row;
@@ -77,9 +82,11 @@ function RowPlot({ row }: { row: RangeDotRow }) {
       </svg>
     );
   }
-  // Out of range: the row's scale grows so the dot sits outside a shorter band.
-  const lo = Math.min(range.min, row.value);
-  const hi = Math.max(range.max, row.value);
+  // Out of range: the row's scale grows 5% past the value so the dot sits outside a shorter
+  // band (Figma 300:869–871: [39, 6,576 × 1.05]).
+  const pad = Math.abs(row.value) * OUT_OF_RANGE_PAD;
+  const lo = row.value < range.min ? row.value - pad : range.min;
+  const hi = row.value > range.max ? row.value + pad : range.max;
   const minAt = percentAt(range.min, lo, hi);
   const maxAt = percentAt(range.max, lo, hi);
   const meanAt = `${percentAt(range.mean, lo, hi)}%`;
@@ -92,6 +99,19 @@ function RowPlot({ row }: { row: RangeDotRow }) {
       aria-label={summary}
       className="min-w-0 flex-1 overflow-visible"
     >
+      {/* Figma strokes the band inside (360×16 overall): a 2× stroke clipped to the band leaves
+          1px inside, so the outer edge stays 360×16 with radius 4. */}
+      <defs>
+        <clipPath id={clipId}>
+          <rect
+            x={`${minAt}%`}
+            y={BAND_TOP}
+            width={`${maxAt - minAt}%`}
+            height={BAND_HEIGHT}
+            rx={RADIUS.sm}
+          />
+        </clipPath>
+      </defs>
       <rect
         x={`${minAt}%`}
         y={BAND_TOP}
@@ -100,7 +120,9 @@ function RowPlot({ row }: { row: RangeDotRow }) {
         rx={RADIUS.sm}
         fill={DATAVIZ.emphasis.band}
         stroke={COLOR.border.subtle}
-        strokeWidth={BORDER_WIDTH.thin}
+        strokeWidth={BORDER_WIDTH.thin * 2}
+        clipPath={`url(#${clipId})`}
+        data-part="band"
       />
       <line
         x1={meanAt}

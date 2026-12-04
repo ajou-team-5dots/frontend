@@ -179,7 +179,9 @@ export function InlineTableBar({
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={row.key}>
+            // Figma row 64 (Table Cell padding 8 + 48 content): set it so the row does not
+            // shrink to the content box (63).
+            <TableRow key={row.key} className="h-ak-64">
               <TableCell>
                 <div className="flex flex-col gap-ak-4">
                   <span className="text-ak-label-l-strong text-ak-text-primary">{row.label}</span>
