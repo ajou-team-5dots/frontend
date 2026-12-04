@@ -153,6 +153,13 @@ const cssVar = (t) => `var(${cssName(t.path)})`;
 const exported = [
   ['COLOR', ['color'], cssVar, 'CSS var() for each semantic color (Figma AK · 02 Color).'],
   ['DATAVIZ', ['dataviz'], cssVar, 'CSS var() for each chart color (Figma AK · 03 Data Viz).'],
+  ['SPACE', ['space'], resolved, 'Spacing, px (Figma AK · 04 Dimension).'],
+  ['RADIUS', ['radius'], resolved, 'Corner radius, px.'],
+  ['BORDER_WIDTH', ['border-width'], resolved, 'Border width, px.'],
+  ['SIZE', ['size'], resolved, 'Icon, control and target sizes, px.'],
+  ['STROKE', ['stroke'], resolved, 'Stroke width for icons, chart lines and the focus ring, px.'],
+  ['LAYOUT', ['layout'], resolved, 'Page layout, px (columns is a count).'],
+  ['OPACITY', ['opacity'], resolved, 'Opacity, 0–1 (Figma stores 0–100).'],
 ];
 
 const list = tokens.map((t) => ({

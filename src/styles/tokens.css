@@ -126,6 +126,58 @@
   --ak-viz-axis-label: var(--ak-neutral-600);
   --ak-viz-track: var(--ak-neutral-75);
   --ak-viz-low-sample: var(--ak-neutral-200);
+  --ak-space-0: 0px;
+  --ak-space-2: 2px;
+  --ak-space-4: 4px;
+  --ak-space-6: 6px;
+  --ak-space-8: 8px;
+  --ak-space-12: 12px;
+  --ak-space-16: 16px;
+  --ak-space-20: 20px;
+  --ak-space-24: 24px;
+  --ak-space-32: 32px;
+  --ak-space-40: 40px;
+  --ak-space-48: 48px;
+  --ak-space-64: 64px;
+  --ak-radius-none: 0px;
+  /* 차트 막대 끝, 범례 마커 */
+  --ak-radius-xs: 2px;
+  /* 체크박스, 작은 칩 */
+  --ak-radius-sm: 4px;
+  /* 세그먼트 항목, 목록 항목, 툴팁 */
+  --ak-radius-md: 8px;
+  /* 버튼, 입력, 셀렉트, 카드, 팝오버, 내비 선택 */
+  --ak-radius-lg: 12px;
+  /* 모달 */
+  --ak-radius-xl: 18px;
+  /* 필터 칩, 기간 이동 */
+  --ak-radius-full: 999px;
+  --ak-border-width-thin: 1px;
+  --ak-border-width-thick: 2px;
+  --ak-size-icon-sm: 16px;
+  --ak-size-icon-md: 20px;
+  --ak-size-control-sm: 28px;
+  --ak-size-control-md: 36px;
+  --ak-size-control-lg: 40px;
+  --ak-size-control-xl: 44px;
+  --ak-size-target-min: 24px;
+  --ak-stroke-icon: 1.5px;
+  --ak-stroke-chart-line: 2.5px;
+  --ak-stroke-chart-reference: 1.5px;
+  --ak-stroke-focus-ring: 2px;
+  --ak-layout-sidebar-width: 244px;
+  --ak-layout-sidebar-gap: 16px;
+  --ak-layout-gutter: 12px;
+  --ak-layout-margin: 12px;
+  /* 그리드 열 수(단위 없음) */
+  --ak-layout-columns: 12;
+  --ak-layout-card-padding: 20px;
+  --ak-opacity-hover: 0.08;
+  --ak-opacity-focus: 0.1;
+  --ak-opacity-pressed: 0.1;
+  --ak-opacity-dragged: 0.16;
+  --ak-opacity-disabled: 0.38;
+  --ak-opacity-low-sample: 0.4;
   /* 머리글 AKKADIA 로고 글자(20px 굵게). 제약: 큰 글자라 패널·gray-3 바탕 3:1 이상 (검사). 디자이너 원안 #c3ab6a 는 대비 부족 */
   --brand: #a97b1e;
   /* 모든 본문 글자, 차트 이름표, 키보드 초점 고리, 산점도 1배 기준 점선. 제약: 패널(흰)·gray-3 바탕 모두 글자 대비 4.5:1 이상 (tokens:contrast 검사) */
