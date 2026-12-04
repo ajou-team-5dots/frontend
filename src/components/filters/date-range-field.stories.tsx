@@ -38,8 +38,10 @@ export const Default: Story = {
   parameters: figma('291-165'),
   play: async ({ canvasElement }) => {
     // Figma height 36. The width hugs the text (165 in Figma), so it depends on the font.
-    const { height } = within(canvasElement).getByRole('button').getBoundingClientRect();
-    await expect(height).toBe(36);
+    const button = within(canvasElement).getByRole('button');
+    await expect(button.getBoundingClientRect().height).toBe(36);
+    // Figma 291:171: range text left-aligned.
+    await expect(getComputedStyle(button).textAlign).toBe('left');
   },
 };
 
