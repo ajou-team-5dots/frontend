@@ -120,12 +120,12 @@ export const LongPeriod: Story = {
     // Scrolls inside ChartContainer (whose overflow-visible reaches only the svg).
     await expect(getComputedStyle(region).overflowX).toBe('auto');
     await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
-    // Dates keep the Figma spacing (103.3 at 700 wide → 103) while scrolling.
+    // Dates keep the Figma spacing (620 / 6 = 103.33 at 700 wide) while scrolling.
     const forestX = [
       ...canvasElement.querySelectorAll('path[fill="var(--ak-viz-dungeon-forest)"]'),
     ].map((dot) => dot.getBoundingClientRect().left);
     await expect(forestX).toHaveLength(TWO_WEEKS.length);
-    await expect(forestX[1] - forestX[0]).toBeCloseTo(103, 0);
+    await expect(forestX[1] - forestX[0]).toBeCloseTo(620 / 6, 2);
     // Keyboard users scroll the dates with ← → once the region has focus.
     region.focus();
     await expect(region).toHaveFocus();

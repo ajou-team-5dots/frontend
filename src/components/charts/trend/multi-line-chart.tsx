@@ -42,8 +42,8 @@ export interface DungeonTrendDatum {
 /** Figma 326:842 Plot 230 = svg (plot inset 4 + plot + 4) + 4 + x label row 20. */
 const PLOT_HEIGHT = 230;
 const SVG_HEIGHT = PLOT_HEIGHT - SPACE['4'] - CHART_GEOMETRY.xAxisHeight;
-/** Date spacing when the chart scrolls (Figma 103.3 at 700 wide). */
-const DATE_PITCH = 103;
+/** Date spacing when the chart scrolls: Figma 326:842 spreads 7 dates over 620 (620 / 6). */
+const DATE_PITCH = 620 / 6;
 
 const sampleKey = (key: DungeonKey) => `${key}N`;
 
