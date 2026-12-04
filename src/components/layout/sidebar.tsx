@@ -62,6 +62,10 @@ interface SearchResult extends SidebarLink {
  * padding 40 top · 24 bottom · 12 sides, blocks 4 apart. Brand, divider, 전체 대시보드, the dungeon
  * list, then the monster search. Typing in the search (Figma Search=On) swaps the monster groups
  * for the matching monsters; × or Esc clears it. ↑↓ move the active result and Enter opens it.
+ *
+ * Any story that renders the Sidebar (including screen assembly stories) needs the same a11y
+ * setting as sidebar.stories.tsx: `a11y.config.rules: [{ id: 'color-contrast', selector:
+ * '*:not([data-logotype])' }]`, so the AKKADIA logotype is the only element skipped.
  */
 export function Sidebar({
   overview,
@@ -127,8 +131,8 @@ export function Sidebar({
       {...props}
     >
       <div className="flex flex-col gap-ak-2 px-ak-12 pb-ak-20 whitespace-nowrap">
-        {/* Logotype in text/brand as in Figma. Its contrast on white (1.9:1) is a recorded hold in
-            DESIGN_TOKENS.md; logotypes are exempt from WCAG 1.4.3. */}
+        {/* WCAG 1.4.3 logotype exception: text/brand stays as in Figma (1.9:1 on white, a hold in
+            DESIGN_TOKENS.md), so story a11y settings skip color-contrast on [data-logotype]. */}
         <p data-logotype className="text-ak-title-card text-ak-text-brand">
           AKKADIA
         </p>
