@@ -185,7 +185,7 @@ export default async function BlueprintsPage() {
 
 ## 9. shadcn/ui 와 스타일
 
-- UI 기본 부품은 직접 만들지 말고 먼저 shadcn에서 찾는다: `pnpm dlx shadcn@latest add <component>`
+- UI 기본 부품은 `@base-ui/react` 부품(또는 네이티브 요소)을 감싸서 각 묶음 폴더(`src/components/<묶음>/`)에서 Figma 모양으로 만든다. shadcn 원본(`pnpm dlx shadcn@latest add`)은 쓰지 않는다. 원본은 `src/components/ui/**`에서 `no-arbitrary-values`에 걸리고, 밖에서 감싸면 `no-restyle` 때문에 className으로 Figma 모양을 입힐 수 없다
 - `src/components/ui/` 파일은 가능한 한 수정하지 않는다. 변형이 필요하면 감싸는 컴포넌트를 `components/<feature>/`에 만든다
 - 조건부 클래스는 `cn()` 사용, 문자열 이어붙이기 금지
 - 색은 토큰 유틸리티(`bg-ak-bg-canvas`, `text-ak-text-secondary`, `bg-background`, `text-muted-foreground` 등)만 사용. `bg-[#123456]`이나 기본 팔레트 색 하드코딩 금지
