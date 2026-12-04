@@ -120,7 +120,8 @@ export const LineAnatomy: Story = {
   },
 };
 
-// Kill rate by weapon tier: bars on a 0-based axis, the overall value as a reference line, and a
+// Kill rate by weapon tier: bars 55% of their category (barCategoryGap 22.5% each side, Figma
+// 298:587 "50–60%"), on a 0-based axis, the overall value as a reference line, and a
 // tier with fewer than 30 encounters drawn as low-sample.
 const RATES = [
   { tier: '일반', rate: 96.1, n: 1204 },
@@ -140,7 +141,7 @@ export const BarAnatomy: Story = {
           width="100%"
           height={240}
           data={RATES}
-          barCategoryGap="45%"
+          barCategoryGap="22.5%"
           margin={{ ...CHART_GEOMETRY.margin, top: CHART_GEOMETRY.barLabelMarginTop, right: 72 }}
         >
           <ChartYAxis tickCount={5} max={100} />
@@ -170,6 +171,12 @@ export const BarAnatomy: Story = {
       'path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
     );
     await expect(lowSample).toHaveLength(1);
-    await expect(canvasElement.querySelectorAll('path.recharts-rectangle')).toHaveLength(4);
+    const bars = canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle');
+    await expect(bars).toHaveLength(4);
+    // Figma 298:587: a bar takes 50–60% of its category. Plot = 480 − 48 (y labels) − 72
+    // (reference label room) = 360 wide, 4 categories of 90.
+    const share = bars[0].getBBox().width / 90;
+    await expect(share).toBeGreaterThanOrEqual(0.5);
+    await expect(share).toBeLessThanOrEqual(0.6);
   },
 };
