@@ -70,7 +70,7 @@ const meta = {
     await expectHug(logotype?.nextElementSibling);
     // Result count 399:1999: left padding 12 + "검색 결과" + gap 4 + count.
     const resultCount = canvasElement.querySelector('[aria-live]');
-    if (resultCount) {
+    if (resultCount?.firstElementChild) {
       await expectHug(resultCount, { paddingX: 12, gap: 4 });
       await expectHug(resultCount.firstElementChild);
     }

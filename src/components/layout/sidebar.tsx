@@ -203,30 +203,40 @@ export function Sidebar({
             </NavGroup>
           ))}
         </div>
-        {searching ? (
-          <div
-            ref={resultsRef}
-            className="flex min-h-0 flex-1 flex-col gap-ak-2 overflow-y-auto pt-ak-8"
+        {/* Always rendered so the live region exists before the first search; it is empty (and
+            takes no space) while not searching. */}
+        <div
+          ref={resultsRef}
+          className={cn(
+            'flex min-h-0 flex-col gap-ak-2 overflow-y-auto',
+            searching && 'flex-1 pt-ak-8',
+          )}
+        >
+          <p
+            aria-live="polite"
+            className={cn(
+              'flex gap-ak-4 self-start pl-ak-12 text-ak-caption whitespace-nowrap',
+              searching && 'pb-ak-4',
+            )}
           >
-            <p
-              aria-live="polite"
-              className="flex gap-ak-4 self-start pb-ak-4 pl-ak-12 text-ak-caption whitespace-nowrap"
-            >
-              <span className="text-ak-text-secondary">검색 결과</span>
-              <span className="text-ak-text-action">{results.length}</span>
-            </p>
-            {results.map((result, index) => (
-              <SearchResultItem
-                key={result.href}
-                href={result.href}
-                name={result.label}
-                roleLabel={result.roleLabel}
-                query={query.trim()}
-                active={index === activeIndex}
-              />
-            ))}
-          </div>
-        ) : null}
+            {searching ? (
+              <>
+                <span className="text-ak-text-secondary">검색 결과</span>
+                <span className="text-ak-text-action">{results.length}</span>
+              </>
+            ) : null}
+          </p>
+          {results.map((result, index) => (
+            <SearchResultItem
+              key={result.href}
+              href={result.href}
+              name={result.label}
+              roleLabel={result.roleLabel}
+              query={query.trim()}
+              active={index === activeIndex}
+            />
+          ))}
+        </div>
       </nav>
     </aside>
   );
