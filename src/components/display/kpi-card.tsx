@@ -59,6 +59,8 @@ export function KpiCard({
             >
               {deltaValue}
             </span>
+            {/* Same wording as ChangeBadge: Figma ties up to harder (red), down to easier (teal). */}
+            <span className="sr-only">{delta === 'up' ? ', 어려워짐' : ', 쉬워짐'}</span>
           </p>
         ) : null}
       </div>
