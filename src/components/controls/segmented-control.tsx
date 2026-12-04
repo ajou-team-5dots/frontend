@@ -59,8 +59,10 @@ export function SegmentedControl({
         onValueChange?.(next);
       }}
       className={cn(
-        // Figma keeps the height at 36 with the border inside, so only the sides get padding
-        // and the 28px items sit centered (4px from the top and bottom edges).
+        // Figma (290:94/99) sets padding 4 on all four sides, but its numbers do not add up:
+        // height 36 − border 1×2 − padding 4×2 = 26, while a Segment is 28 tall, so Figma lets
+        // the item overflow. Here only the sides get padding (px-ak-4) and items-center keeps
+        // the 28px items 4px from the top and bottom edges, the same place Figma draws them.
         'inline-flex h-(--ak-size-control-md) items-center gap-ak-4 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-4',
         className,
       )}
