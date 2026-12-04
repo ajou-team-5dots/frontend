@@ -1,0 +1,192 @@
+'use client';
+
+import { BarChart, XAxis, YAxis } from 'recharts';
+
+import { LegendItem } from '@/components/display/legend-item';
+import { cn } from '@/lib/utils';
+import { DATAVIZ, SIZE } from '@/styles/tokens';
+
+import {
+  formatCount,
+  sequentialSeries,
+  vizTextClass,
+  type ChartConfig,
+} from '../parts/chart-config';
+import { ChartContainer } from '../parts/chart-container';
+import { ChartStackSegment } from '../parts/stack-segment';
+import { ChartEmpty } from '../trend/chart-empty';
+
+/** An ordered bin (level range, armor slots, encounter count, time) or a non-ordered extra. */
+export interface ShareBin {
+  key: string;
+  label: string;
+}
+
+/** One stage (row): percent per bin key (sums to 100) and the runs behind it. */
+export interface SequentialShareRow {
+  key: string;
+  label: string;
+  values: Readonly<Record<string, number>>;
+  total: number;
+}
+
+/** Bar height 24 (Figma 03.5 Spec 299:844, dense detail bars) = size/target/min. */
+const BAR_HEIGHT = SIZE.target.min;
+
+interface ShareBarProps {
+  row: SequentialShareRow;
+  config: ChartConfig;
+  formatShare: (value: number) => string;
+}
+
+function ShareBar({ row, config, formatShare }: ShareBarProps) {
+  const keys = Object.keys(config).filter((key) => (row.values[key] ?? 0) > 0);
+  return (
+    <BarChart
+      responsive
+      width="100%"
+      height={BAR_HEIGHT}
+      data={[{ label: row.label, ...row.values }]}
+      layout="vertical"
+      stackOffset="expand"
+      barCategoryGap={0}
+      margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+      accessibilityLayer={false}
+    >
+      <XAxis type="number" hide domain={[0, 1]} />
+      <YAxis type="category" dataKey="label" hide />
+      {/* AK/Caption inside (light on seq-blue 5–6); no label under 32 wide (326:1417). */}
+      {keys.map((key) => (
+        <ChartStackSegment
+          key={key}
+          dataKey={key}
+          fill={config[key].color}
+          labelText="caption"
+          narrowLabel="none"
+          formatValue={formatShare}
+        />
+      ))}
+    </BarChart>
+  );
+}
+
+interface SequentialShareBarChartProps {
+  /** Accessible name of the chart (also the table caption), e.g. "입장 시 레벨". */
+  label: string;
+  /** Ordered bins, low to high: seq-blue 2·3·6 (3), 2·3·5·6 (4), 1·2·3·5·6 (5). */
+  bins: readonly ShareBin[];
+  /** Non-ordered bins after them (e.g. "다음 없음"), in viz/emphasis/muted. */
+  extraBins?: readonly ShareBin[];
+  /** Rows top to bottom; the first is the overall row ("전체") with a divider under it. */
+  rows: readonly SequentialShareRow[];
+  /** Line above the plot, e.g. "입장 시 레벨 · 입장 시점 기준 · 단계별 분포". */
+  title?: string;
+  /** Unit after the run count, "855런". */
+  unit?: string;
+  /** The stage picked elsewhere on the page gets a highlight outline (issue #12; 확인 필요). */
+  selectedRowKey?: string;
+  formatShare?: (value: number) => string;
+}
+
+/**
+ * Figma Chart / 구성 / 100% 누적 가로 막대 · 순차형 (326:1417): per stage, the share of each
+ * ordered bin in one 100% bar (height 24, no radius, no gaps), seq-blue light → dark = low →
+ * high; non-ordered extras in viz/emphasis/muted. Percent inside (AK/Caption, white on seq-blue
+ * 5–6), no label under 32 wide. Overall row first with a divider, run count on the right.
+ */
+export function SequentialShareBarChart({
+  label,
+  bins,
+  extraBins = [],
+  rows,
+  title,
+  unit = '런',
+  selectedRowKey,
+  formatShare = (value) => `${value}%`,
+}: SequentialShareBarChartProps) {
+  const config: ChartConfig = {
+    ...sequentialSeries('blue', bins),
+    ...Object.fromEntries(
+      extraBins.map((bin) => [
+        bin.key,
+        { label: bin.label, color: DATAVIZ.emphasis.muted, marker: 'bar' },
+      ]),
+    ),
+  };
+  const describe = (row: SequentialShareRow) =>
+    Object.entries(config)
+      .map(([key, item]) => `${item.label} ${formatShare(row.values[key] ?? 0)}`)
+      .join(', ');
+  return (
+    <ChartContainer config={config} label={label} className="flex flex-col gap-ak-16">
+      <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
+        {Object.entries(config).map(([key, item]) => (
+          <LegendItem
+            key={key}
+            label={item.label}
+            shape="bar"
+            markerClassName={vizTextClass(item.color)}
+          />
+        ))}
+      </div>
+      {title && <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>}
+      {rows.length === 0 ? (
+        <ChartEmpty height={BAR_HEIGHT * 5} />
+      ) : (
+        <table className="w-full border-collapse">
+          <caption className="sr-only">{label}</caption>
+          <tbody>
+            {rows.map((row, i) => {
+              const isTotal = i === 0;
+              const cell = cn(
+                // Figma 오타 판단: Figma 10 has no token, so rows are 8 apart (space/8) and the
+                // overall row's divider sits in 4 + 1 + 4.
+                i === 1 ? 'pt-ak-4' : i > 1 && 'pt-ak-8',
+                isTotal &&
+                  rows.length > 1 &&
+                  'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-ak-4',
+              );
+              return (
+                <tr key={row.key}>
+                  <th
+                    scope="row"
+                    className={cn(
+                      'pr-ak-32 text-left whitespace-nowrap text-ak-text-primary',
+                      isTotal ? 'text-ak-label-s-strong' : 'text-ak-body-s',
+                      cell,
+                    )}
+                  >
+                    {row.label}
+                  </th>
+                  <td className={cn('w-full', cell)}>
+                    <div
+                      aria-hidden
+                      className={cn(
+                        row.key === selectedRowKey &&
+                          'outline-(length:--ak-border-width-thick) outline-ak-border-selected',
+                      )}
+                    >
+                      <ShareBar row={row} config={config} formatShare={formatShare} />
+                    </div>
+                    <span className="sr-only">
+                      {describe(row)}
+                      {row.key === selectedRowKey ? ', 선택한 단계' : ''}
+                    </span>
+                  </td>
+                  <td
+                    className={cn(
+                      'pl-ak-64 text-right text-ak-caption whitespace-nowrap text-ak-text-secondary',
+                      cell,
+                    )}
+                  >
+                    {`${formatCount(row.total)}${unit}`}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </ChartContainer>
+  );
+}
