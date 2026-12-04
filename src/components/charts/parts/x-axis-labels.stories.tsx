@@ -28,7 +28,7 @@ const meta = {
   decorators: [
     (Story) => (
       <div className="w-140">
-        <ChartContainer config={DUNGEON_SERIES}>
+        <ChartContainer config={DUNGEON_SERIES} label="날짜 축">
           <BarChart
             responsive
             width="100%"

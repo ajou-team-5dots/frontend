@@ -26,7 +26,7 @@ const meta = {
   decorators: [
     (Story) => (
       <div className="w-120">
-        <ChartContainer config={DUNGEON_SERIES}>
+        <ChartContainer config={DUNGEON_SERIES} label="값 축">
           <LineChart
             responsive
             width="100%"

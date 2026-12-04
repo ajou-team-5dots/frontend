@@ -27,7 +27,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <ChartContainer config={DUNGEON_SERIES} className="w-10">
+      <ChartContainer config={DUNGEON_SERIES} label="처치 비율" className="w-10">
         <BarChart
           responsive
           width="100%"

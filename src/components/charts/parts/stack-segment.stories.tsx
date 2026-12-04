@@ -24,7 +24,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <ChartContainer config={ACTIVITY_SERIES} className="w-40">
+      <ChartContainer config={ACTIVITY_SERIES} label="플레이 양상 비율" className="w-40">
         <BarChart
           responsive
           width="100%"

@@ -35,7 +35,7 @@ const meta = {
   parameters: {
     design: { type: 'figma', url: `${FIGMA}327-967` },
   },
-  args: { config: DUNGEON_SERIES },
+  args: { config: DUNGEON_SERIES, label: '던전별 일별 교전 수' },
 } satisfies Meta<typeof ChartContainer>;
 
 export default meta;
@@ -118,6 +118,7 @@ const RATES = [
 ];
 
 export const BarAnatomy: Story = {
+  args: { label: '무기 등급별 처치 비율' },
   parameters: { design: { type: 'figma', url: `${FIGMA}298-376` } },
   render: (args) => (
     <div className="w-120">
