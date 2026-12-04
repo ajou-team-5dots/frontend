@@ -19,8 +19,10 @@
 //   font.weight.<name>     -> --font-weight-ak-<name> font-ak-bold
 //   space.<n>              -> --spacing-ak-<n>        p-ak-16, gap-ak-12, mt-ak-4 (n = px)
 //   radius.<xs…xl>         -> --radius-<name>         rounded-lg (replaces Tailwind's scale, so
-//                                                     shadcn/ui components get the Figma radii)
-//   border-width.<name>    -> --border-width-ak-<name> border-ak-thin
+//                                                     rounded-* means the Figma radii)
+//   border-width.<name>    -> --border-width-ak-<name> border-(length:--ak-border-width-thin)
+//                                                     (border-ak-thin exists, but @shadcn/lint
+//                                                     reads it as a color)
 //   stroke.<name>          -> --stroke-width-ak-<name> stroke-ak-chart-line
 //   shadow.<name>          -> --shadow-ak-<name>      shadow-ak-elevation-1, shadow-ak-focus-ring
 // Primitive colors, size.*, layout.* and opacity.* get no utility; use var(--ak-…) or the

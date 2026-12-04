@@ -27,7 +27,7 @@ export default defineConfig([
       'import-x/prefer-default-export': 'off',
       // React 17+ JSX transform: no need to import React.
       'react/react-in-jsx-scope': 'off',
-      // Props spreading is the shadcn/ui component pattern.
+      // Components that wrap @base-ui/react parts pass the rest of their props through.
       'react/jsx-props-no-spreading': 'off',
       // TypeScript types replace runtime prop-types.
       'react/require-default-props': 'off',
@@ -53,24 +53,6 @@ export default defineConfig([
       'shadcn/no-unknown-classes': 'error',
       // Classes must be static strings so the linter (and Tailwind) can read them.
       'shadcn/require-static-classes': 'error',
-    },
-  },
-  {
-    // shadcn/ui generated components are vendored code; keep them close to upstream.
-    files: ['src/components/ui/**'],
-    rules: {
-      'import-x/no-extraneous-dependencies': 'off',
-      'react/function-component-definition': 'off',
-      'no-restricted-exports': 'off',
-      // These files define the components' own styles, so restyling is their job.
-      'shadcn/no-restyle': 'off',
-    },
-  },
-  {
-    // select.tsx defines its scroll buttons below SelectContent, as upstream does.
-    files: ['src/components/ui/select.tsx'],
-    rules: {
-      '@typescript-eslint/no-use-before-define': 'off',
     },
   },
 

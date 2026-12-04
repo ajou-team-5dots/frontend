@@ -23,7 +23,6 @@ pnpm tokens         # design-tokens/tokens.json → src/styles/tokens.{css,ts}, 
 pnpm build          # 프로덕션 빌드
 pnpm lint:fix       # ESLint 자동 수정
 pnpm format         # Prettier 적용
-pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
 pnpm storybook      # Storybook 개발 서버 (http://localhost:6006)
 pnpm build-storybook   # Storybook 정적 빌드 → storybook-static/
 pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트 (처음 한 번 pnpm exec playwright install chromium)
@@ -37,11 +36,11 @@ pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트
 4. named export 사용. default export는 `page.tsx`, `layout.tsx` 등 Next.js 특수 파일과 스토리 파일(`*.stories.tsx`)의 meta만
 5. 파일명 kebab-case, 컴포넌트 PascalCase, 훅 `useXxx`, 상수 UPPER_SNAKE_CASE
 6. 기본은 Server Component. 필요할 때만 `'use client'`
-7. UI 부품은 먼저 shadcn/ui에서 가져온다. `src/components/ui/`는 직접 수정하지 말고 감싸서 확장. 아이콘은 `src/components/foundation/icon`의 Figma 15종(`<Icon name size />`, currentColor)을 쓰고, 15종에 없는 것만 `lucide-react`를 `strokeWidth={1.5} absoluteStrokeWidth`로 쓴다
+7. UI 부품은 `@base-ui/react` 부품(또는 네이티브 요소)을 감싸서 각 묶음 폴더(`src/components/<묶음>/`)에서 Figma 모양으로 만든다. shadcn 원본(`shadcn add`)은 `@shadcn/lint` 규칙과 충돌해 쓰지 않는다. 아이콘은 `src/components/foundation/icon`의 Figma 15종(`<Icon name size />`, currentColor)을 쓰고, 15종에 없는 것만 `lucide-react`를 `strokeWidth={1.5} absoluteStrokeWidth`로 쓴다
 8. 클래스 조합은 `cn()`, 색은 CSS 변수 토큰만 (`bg-[#hex]` 금지). 디자인 변경(색, 불투명도, 글자 크기, 선 두께 등)은 `design-tokens/AGENTS.md`를 따른다
 9. **`any` 금지** (`unknown` + 좁히기), **객체 타입은 `interface`**, `type`은 유니온/유틸리티에만. `@ts-ignore` 금지
 10. zod 등 런타임 검증은 Server Action/Route Handler의 외부 입력에만. 계층은 components → server/actions → server/data, 별도 service/repository 계층을 만들지 않는다
-11. Tailwind 클래스는 `@shadcn/lint`가 검사한다 (`src/**`, 모두 error): `no-restyle`(className으로 컴포넌트 모양 덮어쓰기 금지, variant/size 사용. 레이아웃 클래스(`mt-*`, `w-full`, `h-*` 등)도 컴포넌트가 아니라 부모 요소에 둔다), `no-raw-colors`(`bg-red-500` 같은 기본 팔레트 금지, 테마 토큰 사용), `no-arbitrary-values`(`p-[13px]` 같은 임의 값 금지), `no-inline-styles`(`style={{}}`, `<style>` 금지), `no-unknown-classes`(Tailwind가 만들 수 없는 클래스 금지), `require-static-classes`(shadcn 컴포넌트의 className은 정적 문자열만. 일반 요소의 `` `bg-${color}` `` 같은 동적 클래스는 lint가 못 막지만 팀 규칙으로 쓰지 않는다). `src/components/ui/**`에서는 `no-restyle`만 끈다
+11. Tailwind 클래스는 `@shadcn/lint`가 검사한다 (`src/**`, 모두 error): `no-restyle`(className으로 컴포넌트 모양 덮어쓰기 금지, variant/size 사용. 레이아웃 클래스(`mt-*`, `w-full`, `h-*` 등)도 컴포넌트가 아니라 부모 요소에 둔다), `no-raw-colors`(`bg-red-500` 같은 기본 팔레트 금지, 테마 토큰 사용), `no-arbitrary-values`(`p-[13px]` 같은 임의 값 금지), `no-inline-styles`(`style={{}}`, `<style>` 금지), `no-unknown-classes`(Tailwind가 만들 수 없는 클래스 금지), `require-static-classes`(shadcn 컴포넌트의 className은 정적 문자열만. 일반 요소의 `` `bg-${color}` `` 같은 동적 클래스는 lint가 못 막지만 팀 규칙으로 쓰지 않는다)
 
 ## 스토리 규칙 (Storybook)
 
@@ -64,7 +63,7 @@ pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트
 
 ```
 src/app/              라우트 파일만
-src/components/ui/    shadcn 생성 코드
+src/components/ui/    쓰지 않음 (부품은 @base-ui/react를 묶음 폴더에서 감싼다)
 src/components/<기능>/ 기능 컴포넌트
 src/server/data/      데이터 읽기 ('server-only')
 src/server/actions/   데이터 쓰기 ('use server')
