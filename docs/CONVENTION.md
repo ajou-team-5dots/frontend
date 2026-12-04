@@ -183,10 +183,9 @@ export default async function BlueprintsPage() {
 }
 ```
 
-## 9. shadcn/ui 와 스타일
+## 9. UI 부품과 스타일
 
-- UI 기본 부품은 `@base-ui/react` 부품(또는 네이티브 요소)을 감싸서 각 묶음 폴더(`src/components/<묶음>/`)에서 Figma 모양으로 만든다. shadcn 원본(`pnpm dlx shadcn@latest add`)은 쓰지 않는다. 원본은 `src/components/ui/**`에서 `no-arbitrary-values`에 걸리고, 밖에서 감싸면 `no-restyle` 때문에 className으로 Figma 모양을 입힐 수 없다
-- `src/components/ui/`는 쓰지 않는다. 부품은 `@base-ui/react`를 묶음 폴더(`src/components/<묶음>/`)에서 감싸 만든다
+- UI 기본 부품은 `@base-ui/react` 부품(또는 네이티브 요소)을 감싸서 각 묶음 폴더(`src/components/<묶음>/`)에서 Figma 모양으로 만든다. shadcn 원본(`pnpm dlx shadcn@latest add`)은 쓰지 않는다. 원본은 `src/components/ui/**`에서 `no-arbitrary-values`에 걸리고, 밖에서 감싸면 `no-restyle` 때문에 className으로 Figma 모양을 입힐 수 없다. 그래서 `src/components/ui/` 폴더는 쓰지 않는다
 - 조건부 클래스는 `cn()` 사용, 문자열 이어붙이기 금지
 - 색은 토큰 유틸리티(`bg-ak-bg-canvas`, `text-ak-text-secondary`, `bg-background`, `text-muted-foreground` 등)만 사용. `bg-[#123456]`이나 기본 팔레트 색 하드코딩 금지
 - 색, 불투명도, 글자 크기, 선 두께, 반경, 간격, 그림자 값의 원본은 `design-tokens/tokens.json` 하나다. 컴포넌트에 숫자나 `color-mix(...)`를 새로 적지 말고 토큰을 추가한 뒤 `pnpm tokens`로 생성한다. 텍스트 스타일은 `text-ak-body-m` 등, 크기는 `h-(--ak-size-control-md)`, SVG는 `@/styles/tokens`의 `DATAVIZ`, `STROKE`, `OPACITY` 등을 쓴다. 자세한 것은 `docs/DESIGN_TOKENS.md`
