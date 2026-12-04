@@ -26,7 +26,10 @@ interface TableCellBaseProps extends ComponentProps<'td'> {
 }
 
 interface TableCellLinkProps extends TableCellBaseProps {
-  /** action only: where the row goes. The link covers the whole row (inside a TableRow). */
+  /**
+   * action only: where the row goes. The link's ::after covers the whole row (inside a
+   * TableRow) and draws AK/Focus/Ring on keyboard focus.
+   */
   href: string;
   /** Accessible name of the link, e.g. "고대의 균열 추적자 상세". Required with href. */
   actionLabel: string;
@@ -63,7 +66,7 @@ export function TableCell({
           <Link
             href={href}
             aria-label={actionLabel}
-            className="flex items-center justify-center outline-hidden after:absolute after:inset-0"
+            className="flex items-center justify-center outline-hidden after:absolute after:inset-0 focus-visible:after:z-10 focus-visible:after:shadow-ak-focus-ring"
           >
             <Icon name="chevron-right" />
           </Link>
