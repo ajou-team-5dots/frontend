@@ -17,14 +17,20 @@ type Story = StoryObj<typeof meta>;
 
 export const All: Story = {};
 
-export const Chart: Story = {
+export const Background: Story = {
   args: {
-    group: 'chart',
+    group: 'bg',
   },
 };
 
 export const Status: Story = {
   args: {
     group: 'status',
+  },
+};
+
+export const VizDungeon: Story = {
+  args: {
+    group: 'viz-dungeon',
   },
 };

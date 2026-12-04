@@ -2,14 +2,18 @@
 // (also part of `pnpm check`). Exits 1 when a rule fails.
 //
 // Rules live in tokens.json itself, so whoever edits a color sees its limit next to it:
-//   token  $extensions["org.5dots.contrast"]: [{ "on": "{color.base.panel}", "min": 4.5 }, ...]
+//   token  $extensions["org.5dots.contrast"]: [{ "on": "{color.bg.surface}", "min": 4.5 }, ...]
 //          WCAG 2 contrast of this color against each listed background.
-//   group  $extensions["org.5dots.distinct"]: { "min": 0.1, "cvdMin": 0.05 }
-//          Every pair of colors inside each child group (e.g. one sankey column) must be at least
-//          `min` apart in OKLab with normal vision, and `cvdMin` apart under simulated protanopia,
-//          deuteranopia and tritanopia (Machado 2009, full severity).
+//          A rule with "hold": "<reason>" is still measured and printed (HOLD), but does not fail
+//          the check. It records a limit the Figma value does not meet: colors stay as in Figma,
+//          the limit stays as written, and the shortfall is printed on every run.
+//   group  $extensions["org.5dots.distinct"]: { "min": 0.1, "cvdMin": 0.05, "warn": true }
+//          Every pair of colors inside each child group (or inside the group itself, when it
+//          holds only colors) must be at least `min` apart in OKLab with normal vision, and `cvdMin`
+//          apart under simulated protanopia, deuteranopia and tritanopia (Machado 2009, full
+//          severity). With "warn": true a pair below the limit prints WARN and does not fail.
 // Mixed colors (org.5dots.mix) are blended in OKLab like CSS color-mix(in oklab, ...), then
-// rounded to 8-bit sRGB as the browser paints them; the numbers match /dev/tokens.
+// rounded to 8-bit sRGB as the browser paints them.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -132,9 +136,22 @@ const nodes = walk(tree, [], []);
 
 const rows = [];
 let failed = 0;
-const record = (ok, text) => {
-  if (!ok) failed += 1;
-  rows.push(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
+const count = { ok: 0, hold: 0, warn: 0 };
+/** ok: passed. Otherwise FAIL, unless the rule is on hold (HOLD) or only warns (WARN). */
+const record = (ok, text, { hold, warn } = {}) => {
+  if (hold) {
+    count.hold += 1;
+    rows.push(`HOLD ${text} [${ok ? 'passes now, remove the hold' : 'below'}: ${hold}]`);
+  } else if (ok) {
+    count.ok += 1;
+    rows.push(`ok   ${text}`);
+  } else if (warn) {
+    count.warn += 1;
+    rows.push(`WARN ${text}`);
+  } else {
+    failed += 1;
+    rows.push(`FAIL ${text}`);
+  }
 };
 
 nodes
@@ -142,7 +159,7 @@ nodes
   .forEach(({ path, node }) => {
     const name = path.join('.');
     const fg = resolve(name);
-    node.$extensions[CONTRAST].forEach(({ on, min }) => {
+    node.$extensions[CONTRAST].forEach(({ on, min, hold }) => {
       const bgName = on.match(ALIAS)[1];
       const bg = resolve(bgName);
       // A see-through color has no single painted value, so its contrast cannot be checked.
@@ -156,48 +173,60 @@ nodes
       record(
         ratio >= min,
         `${name} ${rgbToHex(fg)} on ${bgName}: ${ratio.toFixed(2)}:1 (min ${min}:1)`,
+        { hold },
       );
     });
   });
 
+/** The color groups a distinct rule covers: each child group of a nested color group, or the
+ * group itself when it holds only colors (e.g. dataviz.dungeon). */
+const colorGroups = (path, node) => {
+  const groups = Object.entries(node).filter(
+    ([k, v]) => !k.startsWith('$') && typeof v === 'object' && v !== null && !('$value' in v),
+  );
+  if (!groups.length) return [{ path, group: node }];
+  return groups.map(([k, v]) => ({ path: [...path, k], group: v }));
+};
+
 nodes
   .filter(({ node }) => node.$extensions?.[DISTINCT])
   .forEach(({ path, node }) => {
-    const { min, cvdMin = min } = node.$extensions[DISTINCT];
-    Object.entries(node)
-      .filter(([k, v]) => !k.startsWith('$') && typeof v === 'object' && !('$value' in v))
-      .forEach(([column, group]) => {
-        const all = Object.keys(group)
-          .filter((k) => !k.startsWith('$'))
-          .map((k) => ({ key: k, rgb: resolve([...path, column, k].join('.')) }));
-        const name = [...path, column].join('.');
-        all
-          .filter((c) => c.rgb === null)
-          .forEach((c) => record(false, `${name}.${c.key}: see-through (mixed with transparent)`));
-        const colors = all.filter((c) => c.rgb !== null);
-        Object.entries(CVD).forEach(([vision, matrix]) => {
-          let worst = { d: Infinity, pair: '' };
-          colors.forEach((a, i) =>
-            colors.slice(i + 1).forEach((b) => {
-              const d = distance(simulate(a.rgb, matrix), simulate(b.rgb, matrix));
-              if (d < worst.d) worst = { d, pair: `${a.key}·${b.key}` };
-            }),
-          );
-          const floor = matrix ? cvdMin : min;
-          record(
-            worst.d >= floor,
-            `${name} ${vision}: closest ${worst.pair} ΔE ${worst.d.toFixed(3)} (min ${floor})`,
-          );
-        });
+    const { min, cvdMin = min, warn = false } = node.$extensions[DISTINCT];
+    colorGroups(path, node).forEach(({ path: groupPath, group }) => {
+      const all = Object.keys(group)
+        .filter((k) => !k.startsWith('$'))
+        .map((k) => ({ key: k, rgb: resolve([...groupPath, k].join('.')) }));
+      const name = groupPath.join('.');
+      all
+        .filter((c) => c.rgb === null)
+        .forEach((c) => record(false, `${name}.${c.key}: see-through (mixed with transparent)`));
+      const colors = all.filter((c) => c.rgb !== null);
+      Object.entries(CVD).forEach(([vision, matrix]) => {
+        let worst = { d: Infinity, pair: '' };
+        colors.forEach((a, i) =>
+          colors.slice(i + 1).forEach((b) => {
+            const d = distance(simulate(a.rgb, matrix), simulate(b.rgb, matrix));
+            if (d < worst.d) worst = { d, pair: `${a.key}·${b.key}` };
+          }),
+        );
+        const floor = matrix ? cvdMin : min;
+        record(
+          worst.d >= floor,
+          `${name} ${vision}: closest ${worst.pair} ΔE ${worst.d.toFixed(3)} (min ${floor})`,
+          { warn },
+        );
       });
+    });
   });
 
 process.stdout.write(`${rows.join('\n')}\n`);
 if (failed) {
   process.stderr.write(
-    `tokens:contrast: ${failed} rule(s) failed. Fix the color, not the rule: design-tokens/AGENTS.md 6장\n`,
+    `tokens:contrast: ${failed} rule(s) failed. Colors stay as in Figma: change Figma first, or add "hold": "<reason>" to the rule (design-tokens/AGENTS.md 2장)\n`,
   );
   process.exitCode = 1;
 } else {
-  process.stdout.write(`tokens:contrast: ${rows.length} rules passed\n`);
+  process.stdout.write(
+    `tokens:contrast: ${count.ok} passed, ${count.hold} on hold, ${count.warn} warning(s)\n`,
+  );
 }

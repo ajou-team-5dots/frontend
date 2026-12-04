@@ -1,8 +1,8 @@
 // Checks that the hex colors written in docs/COLOR_RATIONALE.md still match design-tokens/tokens.json
-// (light values). Run with `pnpm tokens:doc` (also part of `pnpm check`).
+// (the only mode). Run with `pnpm tokens:doc` (also part of `pnpm check`).
 //
 // Per table row of the document:
-//   - a row naming a token (`--chart-death`) must contain that token's hex. Fails otherwise.
+//   - a row naming a token (`--ak-text-danger`) must contain that token's hex. Fails otherwise.
 //   - a hex in a row without a token name must equal some token's painted value (mixes included,
 //     e.g. the light pink of the focus zone). If no token has it, only a warning is printed.
 // Case is ignored. The document is the user's own writing: when this fails, fix the hex in the
@@ -68,23 +68,29 @@ const resolve = (path) => {
   return rgbToHex(fromOklab(p.map((v, i) => v * mix.amount + q[i] * (1 - mix.amount))));
 };
 
+/** CSS variable name of a color token, as scripts/build-tokens.mjs names it (--ak-text-action, --ak-viz-track). */
+const varName = (path) =>
+  `--ak-${[...(path[0] === 'dataviz' ? ['viz'] : []), ...path.slice(1)].join('-')}`;
+
 /** CSS variable name -> painted hex, for every color token (same names as src/styles/tokens.css). */
 const byVar = new Map();
 const walk = (node, path) => {
   if ('$value' in node) {
-    const rest = path.slice(1);
-    const name = `--${(rest[0] === 'base' ? rest.slice(1) : rest).join('-')}`;
-    byVar.set(name, resolve(path.join('.')));
+    byVar.set(varName(path), resolve(path.join('.')));
     return;
   }
   Object.entries(node)
     .filter(([k, v]) => !k.startsWith('$') && typeof v === 'object')
     .forEach(([k, v]) => walk(v, [...path, k]));
 };
-walk(tree.color, ['color']);
+// Primitive, semantic (color) and data viz colors (Figma AK · 01–03).
+['primitive', 'color', 'dataviz'].forEach((head) => {
+  if (tree[head]) walk(tree[head], [head]);
+});
 const known = new Set([...byVar.values()].filter(Boolean));
 
-const HEX = /#[0-9a-fA-F]{6}\b/g;
+// 8 digits first, so a color with alpha (overlay/scrim #192d3a52) is read whole, not as 6 + 2.
+const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b/g;
 const VAR = /`(--[a-z0-9-]+)`/g;
 const rows = [];
 let failed = 0;

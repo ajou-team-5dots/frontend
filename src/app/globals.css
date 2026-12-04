@@ -1,162 +1,82 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-/* Design tokens, generated from design-tokens/tokens.json (pnpm tokens). */
+/* Design tokens, generated from design-tokens/tokens.json (pnpm tokens).
+   tokens.css: the --ak-* variables. theme.css: Tailwind utilities for them (bg-ak-bg-canvas,
+   text-ak-body-m, p-ak-16, rounded-lg, shadow-ak-elevation-1 …). */
 @import '../styles/tokens.css';
+@import '../styles/theme.css';
 
+/* No dark mode: nothing adds .dark, so dark: classes (also in shadcn originals under
+   src/components/ui/) never apply. Without this line Tailwind v4 would compile dark: to
+   @media (prefers-color-scheme: dark) and switch those styles for OS dark-mode users. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Pretendard (src/lib/fonts.ts), Figma font/family/base. */
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+  /* Figma font/family/mono. The app does not load it yet, so it shows only where installed. */
+  --font-mono: var(--ak-font-family-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-sans);
+  /* shadcn/ui color names. Their values are set in :root below. */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Pretendard (src/lib/fonts.ts). The design system names Roboto, which has no Hangul. */
-  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-sans);
-  --color-primary-strong: var(--primary-strong);
-  --color-primary-soft: var(--primary-soft);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  /* Figma frame width (info-design, Desktop - 1). Wider screens center it. */
-  --container-page: 1440px;
-  --color-brand: var(--brand);
-  --color-ink: var(--ink);
-  --color-gray-1: var(--gray-1);
-  --color-gray-2: var(--gray-2);
-  --color-gray-3: var(--gray-3);
-  --color-panel: var(--panel);
-  --color-chart-actual: var(--chart-actual);
-  --color-chart-comparison: var(--chart-comparison);
-  --color-chart-death: var(--chart-death);
-  --color-chart-survival: var(--chart-survival);
-  --color-chart-track: var(--chart-track);
-  --color-chart-track-bar: var(--chart-track-bar);
-  --color-chart-guide: var(--chart-guide);
-  --color-chart-dumbbell-line: var(--chart-dumbbell-line);
-  --color-status-warning: var(--status-warning);
-  --color-status-danger: var(--status-danger);
-  --color-status-supported: var(--status-supported);
-  --color-status-warning-soft: var(--status-warning-soft);
-  --color-status-danger-soft: var(--status-danger-soft);
-  --color-status-supported-soft: var(--status-supported-soft);
-  --color-state-row-hover: var(--state-row-hover);
-  --color-state-chip-hover: var(--state-chip-hover);
-  --color-state-chip-close: var(--state-chip-close);
-  --radius-panel: var(--corner-panel);
-  --radius-control: var(--corner-control);
-  --radius-pill: var(--corner-pill);
-  --radius-mark: var(--corner-mark);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 :root {
-  /* Raw values live in src/styles/tokens.css. Below: shadcn names mapped onto them. */
-  --background: var(--gray-3);
-  --foreground: var(--ink);
-  --card: var(--panel);
-  --card-foreground: var(--ink);
-  --popover: var(--panel);
-  --popover-foreground: var(--ink);
-  --primary: var(--brand);
-  --primary-foreground: var(--ink);
-  --secondary: var(--gray-3);
-  --secondary-foreground: var(--ink);
-  --muted: var(--gray-3);
-  --muted-foreground: var(--gray-1);
-  --accent: var(--gray-3);
-  --accent-foreground: var(--ink);
-  --destructive: var(--status-danger);
-  --success: var(--chart-survival);
-  --border: var(--gray-2);
-  --input: var(--gray-2);
-  --ring: var(--ink);
-  --chart-1: var(--chart-actual);
-  --chart-2: var(--chart-comparison);
-  --chart-3: var(--chart-death);
-  --chart-4: var(--chart-survival);
-  --chart-5: var(--chart-track);
-  --radius: 0.625rem;
-  --sidebar: var(--panel);
-  --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: var(--ink);
-  --sidebar-accent: var(--gray-3);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--gray-2);
-  --sidebar-ring: var(--ink);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-  --primary-strong: oklch(0.8 0 0);
-  --primary-soft: oklch(0.269 0 0);
-  --success: oklch(0.72 0.17 150);
-  --success-soft: oklch(0.3 0.05 150);
+  /* shadcn/ui names mapped onto Figma semantic tokens (src/styles/tokens.css).
+     Figma has one mode, so there is no dark theme. */
+  --background: var(--ak-bg-canvas);
+  --foreground: var(--ak-text-primary);
+  --card: var(--ak-bg-surface);
+  --card-foreground: var(--ak-text-primary);
+  --popover: var(--ak-bg-surface);
+  --popover-foreground: var(--ak-text-primary);
+  --primary: var(--ak-action-primary);
+  --primary-foreground: var(--ak-text-on-action);
+  --secondary: var(--ak-bg-surface);
+  --secondary-foreground: var(--ak-text-primary);
+  --muted: var(--ak-bg-surface-muted);
+  --muted-foreground: var(--ak-text-secondary);
+  --accent: var(--ak-action-secondary-hover);
+  --accent-foreground: var(--ak-text-primary);
+  --destructive: var(--ak-status-negative);
+  --border: var(--ak-border-subtle);
+  --input: var(--ak-border-control);
+  --ring: var(--ak-border-focus);
+  --radius: var(--ak-radius-lg);
+  --sidebar: var(--ak-bg-surface);
+  --sidebar-foreground: var(--ak-text-primary);
+  --sidebar-primary: var(--ak-action-primary);
+  --sidebar-primary-foreground: var(--ak-text-on-action);
+  --sidebar-accent: var(--ak-action-secondary-hover);
+  --sidebar-accent-foreground: var(--ak-text-primary);
+  --sidebar-border: var(--ak-border-subtle);
+  --sidebar-ring: var(--ak-border-focus);
 }
 
 @layer base {
@@ -164,7 +84,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background leading-relaxed text-foreground;
+    /* AK/Body/M is the default text style (Figma: 기본/표 값). */
+    @apply bg-background text-ak-body-m text-foreground;
   }
   html {
     @apply font-sans;
