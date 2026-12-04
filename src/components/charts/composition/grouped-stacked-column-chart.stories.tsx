@@ -72,7 +72,9 @@ export const Default: Story = {
 export const LongPeriod: Story = {
   args: { data: TWO_WEEKS },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('region', { name: '처치 · 채집 진행 현황' })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole('region', { name: '처치 · 채집 진행 현황, 가로로 스크롤' }),
+    ).toBeInTheDocument();
   },
 };
 
