@@ -43,31 +43,42 @@ const meta = {
       </ChartContainer>
     ),
   ],
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('94.3%')).toBeInTheDocument();
-  },
 } satisfies Meta<typeof ChartBar>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// Checks the bar fill (Figma variable) and the value label color class for one Type.
+function expectBar(fill: string, labelClass: string): Story['play'] {
+  return async ({ canvas, canvasElement }) => {
+    const label = await canvas.findByText('94.3%');
+    await expect(label).toHaveClass(labelClass);
+    const bar = canvasElement.querySelector('path.recharts-rectangle');
+    await expect(bar).toHaveAttribute('fill', fill);
+  };
+}
+
 export const Value: Story = {
   args: { barType: 'value' },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-973` } },
+  play: expectBar('var(--ak-viz-emphasis-value)', 'fill-ak-text-primary'),
 };
 
 export const Muted: Story = {
   args: { barType: 'muted' },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-976` } },
+  play: expectBar('var(--ak-viz-emphasis-muted)', 'fill-ak-text-primary'),
 };
 
 export const LowSample: Story = {
   args: { barType: 'low-sample' },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-979` } },
+  play: expectBar('var(--ak-viz-low-sample)', 'fill-ak-text-secondary'),
 };
 
 export const Death: Story = {
   args: { barType: 'death' },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-982` } },
+  play: expectBar('var(--ak-viz-outcome-death)', 'fill-ak-text-primary'),
 };

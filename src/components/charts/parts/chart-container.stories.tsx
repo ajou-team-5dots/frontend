@@ -102,9 +102,18 @@ export const LineAnatomy: Story = {
       </ChartContainer>
     </div>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('11/12 · 교전 수')).toBeInTheDocument();
     await expect(await canvas.findByText('1,622회')).toBeInTheDocument();
+    // nether on 11/11 has n = 23 (< 30): the only hollow dot, at the second day's x.
+    const hollow = canvasElement.querySelectorAll(
+      'circle[fill="var(--ak-bg-surface)"][stroke="var(--ak-viz-dungeon-nether)"]',
+    );
+    await expect(hollow).toHaveLength(1);
+    const forestDots = [
+      ...canvasElement.querySelectorAll('circle[fill="var(--ak-viz-dungeon-forest)"]'),
+    ].map((dot) => Number(dot.getAttribute('cx')));
+    await expect(Number(hollow[0].getAttribute('cx'))).toBe(forestDots.sort((a, b) => a - b)[1]);
   },
 };
 
@@ -140,8 +149,14 @@ export const BarAnatomy: Story = {
       </ChartContainer>
     </div>
   ),
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('71.4%')).toBeInTheDocument();
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('전체 94.3%')).toBeInTheDocument();
+    // '유일' has n = 21 (< 30): the only low-sample bar, with a text/secondary label.
+    await expect(await canvas.findByText('71.4%')).toHaveClass('fill-ak-text-secondary');
+    const lowSample = canvasElement.querySelectorAll(
+      'path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
+    );
+    await expect(lowSample).toHaveLength(1);
+    await expect(canvasElement.querySelectorAll('path.recharts-rectangle')).toHaveLength(4);
   },
 };

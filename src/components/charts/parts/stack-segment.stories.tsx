@@ -41,9 +41,6 @@ const meta = {
       </ChartContainer>
     ),
   ],
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('63%')).toBeInTheDocument();
-  },
 } satisfies Meta<typeof ChartStackSegment>;
 
 export default meta;
@@ -53,9 +50,15 @@ type Story = StoryObj<typeof meta>;
 export const Dark: Story = {
   args: { fill: DATAVIZ.activity.gather },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1136` } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('63%')).toHaveClass('fill-ak-text-primary');
+  },
 };
 
 export const Light: Story = {
   args: { fill: DATAVIZ.seqBlue[5] },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1138` } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('63%')).toHaveClass('fill-ak-text-on-action');
+  },
 };
