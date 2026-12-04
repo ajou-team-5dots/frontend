@@ -27,7 +27,7 @@ fnm은 셸 설정에 한 줄을 더해야 한다 (PowerShell, bash, zsh별 방�
 
 ## 브랜치
 
-`dev`(기본)로 PR → Claude가 PR 코멘트로 리뷰 → 모아서 `dev` → `main` 릴리스 PR로 배포. 자세한 내용은 [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md)
+`dev`(기본)로 PR → CI(`check`) 통과 + Claude가 PR 코멘트로 리뷰 → 모아서 `dev` → `main` 릴리스 PR로 배포. 자세한 내용은 [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md)
 
 ## 스택
 
@@ -46,11 +46,11 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/u
 
 ## 주요 명령어
 
-| 명령                                | 설명                                                           |
-| ----------------------------------- | -------------------------------------------------------------- |
-| `pnpm check`                        | lint + 포맷 검사 + 타입 검사 + 토큰 검사 (PR 전 필수, CI 없음) |
-| `pnpm build`                        | 프로덕션 빌드                                                  |
-| `pnpm dlx shadcn@latest add <name>` | shadcn 컴포넌트 추가                                           |
-| `pnpm storybook`                    | Storybook 개발 서버 (localhost:6006)                           |
-| `pnpm build-storybook`              | Storybook 정적 빌드 (`storybook-static/`)                      |
-| `pnpm test:stories`                 | 스토리 렌더링·접근성 테스트 (Chromium, Vitest)                 |
+| 명령                                | 설명                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| `pnpm check`                        | lint + 포맷 검사 + 타입 검사 + 토큰 검사 (PR 전 필수, CI에서도 실행) |
+| `pnpm build`                        | 프로덕션 빌드                                                        |
+| `pnpm dlx shadcn@latest add <name>` | shadcn 컴포넌트 추가                                                 |
+| `pnpm storybook`                    | Storybook 개발 서버 (localhost:6006)                                 |
+| `pnpm build-storybook`              | Storybook 정적 빌드 (`storybook-static/`)                            |
+| `pnpm test:stories`                 | 스토리 렌더링·접근성 테스트 (Chromium, Vitest)                       |

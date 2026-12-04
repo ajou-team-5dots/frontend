@@ -9,7 +9,7 @@
 3. **`dev`에서 브랜치 만들기** — `<type>/<이슈번호>-<설명>`
 4. 작업, `pnpm check`
 5. **`dev`로 PR 올리기** — `main`으로 바로 가는 PR은 만들지 않는다. 리뷰어는 지정하지 않는다
-6. Claude가 PR 코멘트로 리뷰 → 수정 → Squash merge. 필수 승인 0명, CI 없음 (`pnpm check`·`pnpm build`는 로컬에서 통과)
+6. CI(`check`) 통과 + Claude가 PR 코멘트로 리뷰 → 수정 → Squash merge. 필수 승인 0명
 7. 배포는 `dev` → `main` 릴리스 PR로 따로 한다 (`GIT_WORKFLOW.md` 1장)
 
 ## 1. 이슈
@@ -151,6 +151,7 @@ Closes #12
 
 - [x] `pnpm check` 로컬에서 통과 (lint, format, typecheck)
 - [x] `pnpm build` 로컬에서 통과
+- [x] CI(`check`) 통과
 - [x] PR 제목이 커밋 메시지 형식 (`feat(scope): 제목`)
 - [x] 운영자 계정 제외, 채팅 원문/지갑 주소 미노출
 - [x] Claude 리뷰 통과(PR 코멘트)

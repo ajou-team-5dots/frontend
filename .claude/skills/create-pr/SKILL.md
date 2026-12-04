@@ -12,6 +12,6 @@ description: 이 저장소(ajou-team-5dots/frontend) 규칙에 맞게 PR을 작�
 5. 리뷰어는 지정하지 않는다. 리뷰는 Claude가 PR 코멘트로 단다
 6. 제목과 본문을 사용자에게 보여 주고 확인받는다
 7. `git push -u origin <브랜치>` 후 `gh pr create --base dev --title ... --body-file ... --assignee @me --label <라벨>`. hotfix만 `--base main`
-8. PR URL을 보고한다 (CI 없음)
+8. PR URL과 CI(`check`) 결과를 보고한다
 
 릴리스(`dev` → `main`)를 요청받으면 `docs/ISSUE_PR_GUIDE.md` 4장 순서를 따른다. 병합은 merge commit

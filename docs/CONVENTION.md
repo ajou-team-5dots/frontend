@@ -13,7 +13,7 @@
 | `pnpm tokens:contrast`                   | 토큰 색 대비(글자 4.5:1, 그래픽 3:1)와 흐름도 열 안 색 구분  | `scripts/check-contrast.mjs`  |
 | `pnpm tokens:doc`                        | `docs/COLOR_RATIONALE.md`의 hex가 토큰 값과 같은지           | `scripts/check-color-doc.mjs` |
 
-PR 올리기 전에 로컬에서 `pnpm check`와 `pnpm build`를 통과시킨다. 지금은 CI가 없다 (`GIT_WORKFLOW.md` 5장).
+PR 올리기 전에 로컬에서 `pnpm check`와 `pnpm build`를 통과시킨다. PR마다 CI(`check`, `.github/workflows/ci.yml`)가 같은 검사와 Storybook 빌드·스토리 테스트를 다시 돌린다.
 
 ## 1. 포맷 (Prettier가 처리)
 

@@ -30,6 +30,7 @@ Closes #
 
 - [ ] `pnpm check` 로컬에서 통과 (lint, format, typecheck)
 - [ ] `pnpm build` 로컬에서 통과
+- [ ] CI(`check`) 통과
 - [ ] PR 제목이 커밋 메시지 형식 (`feat(scope): 제목`)
 - [ ] 운영자 계정 제외, 채팅 원문/지갑 주소 미노출
 - [ ] Claude 리뷰 통과(PR 코멘트)
