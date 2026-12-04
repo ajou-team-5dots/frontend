@@ -16,7 +16,10 @@
     "tokens": "node scripts/build-tokens.mjs",
     "tokens:check": "node scripts/build-tokens.mjs --check",
     "tokens:contrast": "node scripts/check-contrast.mjs",
-    "tokens:doc": "node scripts/check-color-doc.mjs"
+    "tokens:doc": "node scripts/check-color-doc.mjs",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "test:stories": "vitest --project=storybook --run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
