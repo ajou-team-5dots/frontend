@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 // Figma Icon Button (288:242). 36×36, radius 12, 16px icon in icon/primary (icon/disabled when off).
 // Tonal Hover (action/secondary-pressed) and Pressed (bg/surface-muted) share one value in Figma.
 const iconButtonVariants = cva(
-  'inline-flex size-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center rounded-lg text-ak-icon-primary transition-colors duration-150 ease-out outline-none focus-visible:shadow-ak-focus-ring disabled:cursor-not-allowed disabled:text-ak-icon-disabled motion-reduce:transition-none',
+  'inline-flex size-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center rounded-lg text-ak-icon-primary outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring disabled:cursor-not-allowed disabled:text-ak-icon-disabled motion-reduce:transition-none',
   {
     variants: {
       variant: {

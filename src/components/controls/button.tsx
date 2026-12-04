@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 // Figma Button (288:181). Height 36, radius 12, padding 16, icon–label gap 8, AK/Label/M.
 // Hover and pressed use enabled: so a disabled button keeps its disabled colors.
 const buttonVariants = cva(
-  'inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-8 rounded-lg px-ak-16 text-ak-label-m whitespace-nowrap transition-colors duration-150 ease-out outline-none focus-visible:shadow-ak-focus-ring disabled:cursor-not-allowed motion-reduce:transition-none',
+  'inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-8 rounded-lg px-ak-16 text-ak-label-m whitespace-nowrap outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring disabled:cursor-not-allowed motion-reduce:transition-none',
   {
     variants: {
       variant: {
