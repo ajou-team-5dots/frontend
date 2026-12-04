@@ -117,7 +117,7 @@ export const LongPeriod: Story = {
     const region = canvas.getByRole('region', { name: '던전별 전투 추이, 가로로 스크롤' });
     const legend = canvas.getByText('숲');
     await expect(region).toHaveAttribute('tabindex', '0');
-    // Scrolls even inside ChartContainer, whose descendants default to overflow visible.
+    // Scrolls inside ChartContainer (whose overflow-visible reaches only the svg).
     await expect(getComputedStyle(region).overflowX).toBe('auto');
     await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
     // Dates keep the Figma spacing (103.3 at 700 wide → 103) while scrolling.

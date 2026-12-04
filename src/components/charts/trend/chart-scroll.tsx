@@ -42,9 +42,7 @@ export function ChartScroll({ count, pitch, scale = 'band', label, children }: C
       role="region"
       aria-label={`${label}, 가로로 스크롤`}
       tabIndex={0}
-      // overflow-x-auto! wins over ChartContainer's **:overflow-visible (svg labels may
-      // overflow the plot), which would otherwise stop this region from scrolling.
-      className="overflow-x-auto! rounded-md outline-hidden focus-visible:shadow-ak-focus-ring"
+      className="overflow-x-auto rounded-md outline-hidden focus-visible:shadow-ak-focus-ring"
     >
       <div className="w-max">{children(width)}</div>
     </div>
