@@ -23,6 +23,7 @@ import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from '../trend/chart-announcer';
 import { ChartEmpty } from '../trend/chart-empty';
 import { axisTicks } from '../trend/chart-scale';
+import { ChartPlotWidth, bandBarSize } from '../trend/chart-band';
 import { ChartScroll } from '../trend/chart-scroll';
 
 /** One stacked column per date: ordered bins, light (bottom) to dark (top). */
@@ -62,9 +63,11 @@ export interface GroupedStackDatum {
 const PLOT_HEIGHT = 230;
 /** Pair gap 6 (Figma 03.3 "쌍 막대 사이 6"). */
 const BAR_GAP = 6;
+/** Each column 28% of the date width (Figma 326:1165: 25.76 of ≈92), pair 6 apart. */
+const BAR_SHARE = 0.28;
 /**
- * Each column 28% of the date width (Figma 326:1165: 25.76 of ≈92). recharts puts the gap on
- * both sides and the 6 pair gap between: (100% − 2 × 18.8%) / 2 − 3 ≈ 28% at 700 wide.
+ * Before the plot is measured: (100% − 2 × 18.8%) / 2 − 3 ≈ 28% at 700 wide, rounded to whole
+ * pixels by recharts.
  */
 const BAR_CATEGORY_GAP = '18.8%';
 /** Date spacing when the chart scrolls (Figma ≈92 at 700 wide). */
@@ -139,6 +142,7 @@ export function GroupedStackedColumnChart({
   defaultTooltipIndex,
 }: GroupedStackedColumnChartProps) {
   const [announcement, setAnnouncement] = useState('');
+  const [plotWidth, setPlotWidth] = useState<number>();
   const seriesByStack = stacks.map((stack) => {
     const colors = sequentialColors(stack.scale, stack.bins.length);
     return stack.bins.map((bin, i): [string, ChartSeries] => [
@@ -208,6 +212,7 @@ export function GroupedStackedColumnChart({
               height={PLOT_HEIGHT}
               data={rows}
               barGap={BAR_GAP}
+              barSize={bandBarSize(plotWidth, rows.length, BAR_SHARE)}
               barCategoryGap={BAR_CATEGORY_GAP}
               margin={CHART_GEOMETRY.margin}
             >
@@ -250,6 +255,7 @@ export function GroupedStackedColumnChart({
                 formatTitle={(date) => String(date)}
                 formatValue={(value) => formatValue(value)}
               />
+              <ChartPlotWidth onChange={setPlotWidth} />
               <ChartAnnouncer describe={describe} onAnnounce={setAnnouncement} />
             </ComposedChart>
           )}
