@@ -30,7 +30,7 @@ export function ChartAxisTick({
       x={x}
       y={y}
       textAnchor={axis === 'y' ? 'end' : 'middle'}
-      dominantBaseline={axis === 'y' ? 'central' : 'hanging'}
+      dominantBaseline={axis === 'y' ? 'central' : 'text-before-edge'}
       className="fill-ak-viz-axis-label text-ak-caption tabular-nums"
     >
       {tickFormatter ? tickFormatter(value, index) : String(value)}
