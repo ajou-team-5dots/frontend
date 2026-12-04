@@ -20,7 +20,7 @@ export function AnchorTab({ href, active = false, className, children, ...props 
       href={href}
       aria-current={active ? 'location' : undefined}
       className={cn(
-        'group inline-flex shrink-0 flex-col items-center gap-ak-8 px-ak-4 pt-ak-12 whitespace-nowrap outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring motion-reduce:transition-none',
+        'group/anchor-tab inline-flex shrink-0 flex-col items-center gap-ak-8 px-ak-4 pt-ak-12 whitespace-nowrap outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring motion-reduce:transition-none',
         active
           ? 'text-ak-label-m-strong text-ak-text-primary'
           : 'text-ak-label-m text-ak-text-secondary hover:text-ak-text-primary',
@@ -35,7 +35,7 @@ export function AnchorTab({ href, active = false, className, children, ...props 
           'w-full border-b-(length:--ak-border-width-thick) transition-colors duration-150 ease-out motion-reduce:transition-none',
           active
             ? 'border-ak-action-primary'
-            : 'border-transparent group-hover:border-ak-border-subtle',
+            : 'border-transparent group-hover/anchor-tab:border-ak-border-subtle',
         )}
       />
     </a>

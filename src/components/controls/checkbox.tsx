@@ -24,14 +24,14 @@ export function Checkbox({ label, id, indeterminate, className, ...props }: Chec
     <label
       htmlFor={checkboxId}
       className={cn(
-        'group inline-flex cursor-pointer items-center gap-ak-8 text-ak-label-s whitespace-nowrap text-ak-text-primary has-data-disabled:cursor-not-allowed has-data-disabled:text-ak-text-disabled',
+        'group/checkbox inline-flex cursor-pointer items-center gap-ak-8 text-ak-label-s whitespace-nowrap text-ak-text-primary has-data-disabled:cursor-not-allowed has-data-disabled:text-ak-text-disabled',
         className,
       )}
     >
       <CheckboxPrimitive.Root
         id={checkboxId}
         indeterminate={indeterminate}
-        className="flex size-(--ak-size-icon-sm) shrink-0 items-center justify-center rounded-sm text-ak-icon-on-action outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring data-indeterminate:bg-ak-action-primary group-hover:data-indeterminate:not-data-disabled:bg-ak-action-primary-hover motion-reduce:transition-none data-checked:bg-ak-action-primary group-hover:data-checked:not-data-disabled:bg-ak-action-primary-hover data-unchecked:border-(length:--ak-stroke-icon) data-unchecked:border-ak-border-control data-unchecked:bg-ak-bg-surface group-hover:data-unchecked:not-data-disabled:bg-ak-action-secondary-hover data-disabled:text-ak-icon-disabled data-indeterminate:data-disabled:bg-ak-action-disabled data-checked:data-disabled:bg-ak-action-disabled data-unchecked:data-disabled:border-ak-border-subtle data-unchecked:data-disabled:bg-ak-bg-surface-subtle"
+        className="flex size-(--ak-size-icon-sm) shrink-0 items-center justify-center rounded-sm text-ak-icon-on-action outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring data-indeterminate:bg-ak-action-primary group-hover/checkbox:data-indeterminate:not-data-disabled:bg-ak-action-primary-hover motion-reduce:transition-none data-checked:bg-ak-action-primary group-hover/checkbox:data-checked:not-data-disabled:bg-ak-action-primary-hover data-unchecked:border-(length:--ak-stroke-icon) data-unchecked:border-ak-border-control data-unchecked:bg-ak-bg-surface group-hover/checkbox:data-unchecked:not-data-disabled:bg-ak-action-secondary-hover data-disabled:text-ak-icon-disabled data-indeterminate:data-disabled:bg-ak-action-disabled data-checked:data-disabled:bg-ak-action-disabled data-unchecked:data-disabled:border-ak-border-subtle data-unchecked:data-disabled:bg-ak-bg-surface-subtle"
         {...props}
       >
         <CheckboxPrimitive.Indicator className="flex">
