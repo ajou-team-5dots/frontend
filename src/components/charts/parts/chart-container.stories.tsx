@@ -66,6 +66,42 @@ export const DungeonSeries: Story = {
   ),
 };
 
+// Not a Figma node: a chart wider than its card scrolls sideways inside the container. The
+// container only unclips the svg (axis labels may overflow the plot inset, as in Figma); a
+// scroll wrapper below it keeps its own overflow-x-auto.
+export const ScrollRegion: Story = {
+  render: (args) => (
+    <div className="w-120">
+      <ChartContainer {...args}>
+        {/* A scrollable region must be focusable for keyboard users (axe; lint allows region). */}
+        <div role="region" aria-label="가로 스크롤" tabIndex={0} className="overflow-x-auto">
+          <LineChart width={800} height={200} data={DATA} margin={CHART_GEOMETRY.margin}>
+            <ChartYAxis tickCount={5} max={2000} />
+            <XAxis dataKey="day" hide />
+            {KEYS.map((key) => (
+              <Line
+                key={key}
+                dataKey={key}
+                stroke={DUNGEON_SERIES[key].color}
+                strokeWidth={STROKE.chartLine}
+                dot={false}
+                {...NO_ANIMATION}
+              />
+            ))}
+          </LineChart>
+        </div>
+      </ChartContainer>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const region = await canvas.findByRole('region', { name: '가로 스크롤' });
+    await expect(getComputedStyle(region).overflowX).toBe('auto');
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart svg not found');
+    await expect(getComputedStyle(svg).overflow).toBe('visible');
+  },
+};
+
 // The parts together, as in the Figma anatomy (03 · 데이터 시각화 해부도 298:376): y axis with
 // grid and baseline, x labels, a patch line, and the data tooltip held open on 11/12.
 export const LineAnatomy: Story = {

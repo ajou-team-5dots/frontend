@@ -45,7 +45,7 @@ export function ChartContainer({
         role="figure"
         aria-label={label}
         className={cn(
-          'w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:overflow-visible **:outline-hidden has-focus-visible:shadow-ak-focus-ring',
+          'w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:outline-hidden has-focus-visible:shadow-ak-focus-ring [&_svg]:overflow-visible',
           className,
         )}
         {...props}
