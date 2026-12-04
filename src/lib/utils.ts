@@ -17,6 +17,20 @@ export const cn = createCn({
     },
     classGroups: {
       'border-w': [{ border: [...TAILWIND_THEME['border-width']] }],
+      // One-side widths (border-b-ak-thick for a tab underline) and divide widths, so they are
+      // not taken for colors and dropped next to border-ak-border-selected.
+      'border-w-x': [{ 'border-x': [...TAILWIND_THEME['border-width']] }],
+      'border-w-y': [{ 'border-y': [...TAILWIND_THEME['border-width']] }],
+      'border-w-s': [{ 'border-s': [...TAILWIND_THEME['border-width']] }],
+      'border-w-e': [{ 'border-e': [...TAILWIND_THEME['border-width']] }],
+      'border-w-bs': [{ 'border-bs': [...TAILWIND_THEME['border-width']] }],
+      'border-w-be': [{ 'border-be': [...TAILWIND_THEME['border-width']] }],
+      'border-w-t': [{ 'border-t': [...TAILWIND_THEME['border-width']] }],
+      'border-w-r': [{ 'border-r': [...TAILWIND_THEME['border-width']] }],
+      'border-w-b': [{ 'border-b': [...TAILWIND_THEME['border-width']] }],
+      'border-w-l': [{ 'border-l': [...TAILWIND_THEME['border-width']] }],
+      'divide-x': [{ 'divide-x': [...TAILWIND_THEME['border-width']] }],
+      'divide-y': [{ 'divide-y': [...TAILWIND_THEME['border-width']] }],
       'stroke-w': [{ stroke: [...TAILWIND_THEME['stroke-width']] }],
     },
   },
