@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ComposedChart, Line, LineChart, XAxis, YAxis } from 'recharts';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { STROKE } from '@/styles/tokens';
 
 import { DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
 import { ChartBar } from './bar';
 import { ChartContainer } from './chart-container';
+import { probeBandCursor } from './chart-probes';
 import { ChartTooltip, ChartTooltipContent } from './tooltip';
 
 const FIGMA =
@@ -145,5 +146,11 @@ export const BandInComposedChart: Story = {
     // 480 wide plot, 2 categories: a 240 band.
     await expect(cursor.getBBox().width).toBeGreaterThan(0);
     await expect(cursor.getBBox().width).toBe(240);
+    // recharts puts a ComposedChart cursor above the bars; the band must stay under them.
+    await waitFor(() => {
+      const probe = probeBandCursor(canvasElement);
+      expect(probe?.barsInBand).toHaveLength(1);
+      expect(probe?.barsUnderCursor).toBe(0);
+    });
   },
 };

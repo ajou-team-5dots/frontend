@@ -1,12 +1,13 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
-import { ChartAxisTick } from './chart-axis-tick';
+import { ChartAxisTick, TickWidthContext } from './chart-axis-tick';
 import { CHART_GEOMETRY, formatCount } from './chart-config';
+import { useChartYLabelColumn } from './chart-container';
 
 interface PixelLineProps {
   /** Which line, for tests and Design Mode. */
@@ -88,6 +89,12 @@ interface ChartYAxisProps extends Omit<
  * cartesian chart with CHART_GEOMETRY.margin (plot inset 4 top and bottom, grid to the right
  * edge, as the component). Labels right-aligned 8 left of the plot in a 48 column, grid lines
  * 1px viz/axis/grid, and the 0 baseline 1px viz/axis/baseline (darker than the grid).
+ *
+ * A label longer than the column's 40 (e.g. "20,000") widens the column to the longest label
+ * + 8, as the Figma document rule says ("y레이블 영역 48, 레이블 길이에 맞춰 늘림"); the plot
+ * narrows by the difference. The left column's width goes to the ChartContainer, so the HTML
+ * x label row and ChartScroll follow it. Labels never run past the chart's left edge, where a scrolling
+ * plot would clip them.
  */
 export function ChartYAxis({
   tickCount = 5,
@@ -98,8 +105,26 @@ export function ChartYAxis({
   formatValue = formatCount,
   grid = true,
   yAxisId,
+  orientation,
   ...props
 }: ChartYAxisProps) {
+  // Label widths live in a ref; only the column width is state, so measuring labels re-renders
+  // the axis only when the column really changes. Every re-render hands recharts new axis
+  // settings (domain, formatter), which redraws the bars and replaces their label nodes.
+  const labelWidths = useRef(new Map<string, number>());
+  const [width, setWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
+  const reportLabelWidth = useCallback((id: string, labelWidth: number | undefined) => {
+    if (labelWidth == null) labelWidths.current.delete(id);
+    else labelWidths.current.set(id, labelWidth);
+    const longest = Math.max(0, ...labelWidths.current.values());
+    setWidth(Math.max(CHART_GEOMETRY.yAxisWidth, Math.ceil(longest) + CHART_GEOMETRY.tickGap));
+  }, []);
+  // The left column's width goes up to the ChartContainer, for the x label row and ChartScroll.
+  const { setWidth: setColumnWidth } = useChartYLabelColumn();
+  const isLeft = orientation !== 'right';
+  useLayoutEffect(() => {
+    if (isLeft) setColumnWidth(width);
+  }, [isLeft, setColumnWidth, width]);
   return (
     <>
       {grid && (
@@ -111,23 +136,26 @@ export function ChartYAxis({
           yAxisId={yAxisId}
         />
       )}
-      <YAxis
-        yAxisId={yAxisId}
-        width={CHART_GEOMETRY.yAxisWidth}
-        tickCount={tickCount}
-        ticks={ticks}
-        interval={0}
-        domain={[0, max ?? ticks?.at(-1) ?? 'auto']}
-        axisLine={false}
-        tickLine={false}
-        tickSize={0}
-        tickMargin={CHART_GEOMETRY.tickGap}
-        tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
-        tickFormatter={(value: unknown) =>
-          typeof value === 'number' ? formatValue(value) : String(value)
-        }
-        {...props}
-      />
+      <TickWidthContext value={reportLabelWidth}>
+        <YAxis
+          yAxisId={yAxisId}
+          orientation={orientation}
+          width={width}
+          tickCount={tickCount}
+          ticks={ticks}
+          interval={0}
+          domain={[0, max ?? ticks?.at(-1) ?? 'auto']}
+          axisLine={false}
+          tickLine={false}
+          tickSize={0}
+          tickMargin={CHART_GEOMETRY.tickGap}
+          tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
+          tickFormatter={(value: unknown) =>
+            typeof value === 'number' ? formatValue(value) : String(value)
+          }
+          {...props}
+        />
+      </TickWidthContext>
       {grid && (
         <ReferenceLine
           y={0}

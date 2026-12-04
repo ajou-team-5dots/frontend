@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ComposedChart, Line, ReferenceArea, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
@@ -13,7 +13,7 @@ import {
   readNumber,
   type ChartConfig,
 } from '../parts/chart-config';
-import { ChartAxisTick } from '../parts/chart-axis-tick';
+import { ChartAxisTick, useReportTickWidth } from '../parts/chart-axis-tick';
 import { ChartBar } from '../parts/bar';
 import { ChartContainer } from '../parts/chart-container';
 import { chartActiveDot } from '../parts/chart-dot';
@@ -55,18 +55,23 @@ interface RateTickProps {
 /**
  * Right-axis tick: AK/Caption in the line color (viz/outcome/death), left-aligned 8 right of the
  * plot. ChartAxisTick right-aligns (left axis), so the right axis passes this as ChartYAxis tick.
+ * Reports its width, so a long rate widens the right label column too.
  */
 function RateTick({ x, y, payload, formatRate }: RateTickProps) {
+  const ref = useRef<SVGTextElement>(null);
+  const text = typeof payload?.value === 'number' ? formatRate(payload.value) : '';
+  useReportTickWidth(ref, text);
   if (x == null || y == null || typeof payload?.value !== 'number') return null;
   return (
     <text
+      ref={ref}
       x={x}
       y={y}
       textAnchor="start"
       dominantBaseline="central"
       className="fill-ak-viz-outcome-death text-ak-caption"
     >
-      {formatRate(payload.value)}
+      {text}
     </text>
   );
 }

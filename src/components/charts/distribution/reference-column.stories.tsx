@@ -55,7 +55,12 @@ export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('전체 94.3%', { selector: 'text' })).toBeInTheDocument();
     await expect(await canvas.findByText('표본 부족(교전 30회 미만)')).toBeInTheDocument();
-    await expect(await canvas.findByText('5명')).toBeInTheDocument();
+    const label = await canvas.findByText('5명');
+    // Measuring the y labels must not redraw the bars: the found label node stays in place.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    await expect(label).toBeInTheDocument();
     // 맨손 (19 encounters) is the only low-sample bar; its label stays visible.
     await expect(await canvas.findByText('100%')).toBeInTheDocument();
     const lowSample = canvasElement.querySelectorAll(

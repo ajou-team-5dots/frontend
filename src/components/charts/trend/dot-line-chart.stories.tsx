@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
+import { probeTooltip } from '../parts/chart-probes';
 import { DotLineChart, type StageRateDatum } from './dot-line-chart';
 
 const FIGMA =
@@ -68,7 +69,17 @@ export const Empty: Story = {
 
 export const Tooltip: Story = {
   args: { defaultTooltipIndex: 3 },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('18.9% · 32/169명')).toBeInTheDocument();
+    // The tooltip stays inside the chart box, unclipped.
+    await waitFor(() => {
+      const probe = probeTooltip(canvasElement);
+      if (!probe) throw new Error('tooltip not found');
+      expect(probe.clippedBy).toBeNull();
+      expect(probe.tooltip.left).toBeGreaterThanOrEqual(probe.chart.left);
+      expect(probe.tooltip.right).toBeLessThanOrEqual(probe.chart.right);
+      expect(probe.tooltip.top).toBeGreaterThanOrEqual(probe.chart.top);
+      expect(probe.tooltip.bottom).toBeLessThanOrEqual(probe.chart.bottom);
+    });
   },
 };
