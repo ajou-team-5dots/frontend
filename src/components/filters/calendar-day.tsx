@@ -23,6 +23,8 @@ interface CalendarDayProps extends Omit<ComponentProps<'button'>, 'children' | '
   today?: boolean;
   /** Figma Type=Outside. A day of the previous or next month. */
   outside?: boolean;
+  /** Full date read by screen readers instead of the bare number (e.g. "2026년 11월 10일"). */
+  dateLabel?: string;
 }
 
 /**
@@ -34,6 +36,7 @@ export function CalendarDay({
   selection = 'none',
   today = false,
   outside = false,
+  dateLabel,
   disabled,
   className,
   ...props
@@ -64,7 +67,9 @@ export function CalendarDay({
           !filled && selection === 'none' && !muted && 'group-hover:bg-ak-action-secondary-hover',
         )}
       />
+      {dateLabel ? <span className="sr-only">{dateLabel}</span> : null}
       <span
+        aria-hidden={dateLabel ? true : undefined}
         className={cn(
           'relative',
           filled ? 'text-ak-label-s-strong text-ak-text-on-action' : 'text-ak-label-s',
