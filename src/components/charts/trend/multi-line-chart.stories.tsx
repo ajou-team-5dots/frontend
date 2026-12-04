@@ -80,9 +80,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('바위산')).toBeInTheDocument();
     await expect(await canvas.findByText('2,000')).toBeInTheDocument();
+    // Figma 326:842 is 700×266: legend 20 + 16 + plot 230 (x labels included).
+    await expect(canvas.getByRole('figure').getBoundingClientRect().height).toBe(266);
+    // The x label row starts 8 below the baseline.
+    const baseline = canvasElement.querySelector('[data-chart-line="baseline"]');
+    const labelRow = canvas.getByText('11/10').parentElement;
+    await expect(baseline).not.toBeNull();
+    if (!baseline || !labelRow) return;
+    // The 1px baseline is a line centered half a pixel into its pixel row; its top edge is 0.5 up.
+    const baselineTop = baseline.getBoundingClientRect().top - 0.5;
+    await expect(labelRow.getBoundingClientRect().top - baselineTop).toBe(8);
   },
 };
 
@@ -103,17 +113,25 @@ export const WithPatch: Story = {
 // 8 days or more: the plot keeps the Figma date spacing and scrolls (issue #12 rule).
 export const LongPeriod: Story = {
   args: { data: TWO_WEEKS },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     const region = canvas.getByRole('region', { name: '던전별 전투 추이, 가로로 스크롤' });
     const legend = canvas.getByText('숲');
     await expect(region).toHaveAttribute('tabindex', '0');
     // Scrolls even inside ChartContainer, whose descendants default to overflow visible.
     await expect(getComputedStyle(region).overflowX).toBe('auto');
     await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+    // Dates keep the Figma spacing (103.3 at 700 wide → 103) while scrolling.
+    const forestX = [
+      ...canvasElement.querySelectorAll('path[fill="var(--ak-viz-dungeon-forest)"]'),
+    ].map((dot) => dot.getBoundingClientRect().left);
+    await expect(forestX).toHaveLength(TWO_WEEKS.length);
+    await expect(forestX[1] - forestX[0]).toBeCloseTo(103, 0);
     // Keyboard users scroll the dates with ← → once the region has focus.
     region.focus();
     await expect(region).toHaveFocus();
     const keysPressed = await pressRealKeys(legend, region, '{ArrowRight}{ArrowRight}{ArrowRight}');
+    // Skipped in the Storybook UI: vitest/browser only loads under `pnpm test:stories`
+    // (Vitest browser mode), and synthetic key events cannot drive the browser's own scroll.
     if (!keysPressed) return;
     await expect(region).toHaveFocus();
     // Keyboard scrolling is animated, so wait for it to settle.

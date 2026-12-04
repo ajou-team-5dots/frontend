@@ -118,7 +118,7 @@ export function MultiLineChart({
       {rows.length === 0 ? (
         <ChartEmpty height={PLOT_HEIGHT} />
       ) : (
-        <ChartScroll count={rows.length} pitch={DATE_PITCH} label={label}>
+        <ChartScroll count={rows.length} pitch={DATE_PITCH} scale="point" label={label}>
           {(width) => (
             <>
               <LineChart

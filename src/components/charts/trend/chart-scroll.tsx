@@ -15,6 +15,11 @@ interface ChartScrollProps {
   count: number;
   /** Width per date when scrolling, px (the Figma spacing at 700 wide). */
   pitch: number;
+  /**
+   * 'point' (line charts): dates sit on the plot edges, so the plot is (count − 1) × pitch.
+   * 'band' (bar charts, default): each date owns a band, so the plot is count × pitch.
+   */
+  scale?: 'point' | 'band';
   /** Chart name for the scroll region, e.g. "던전별 전투 추이" → "던전별 전투 추이, 가로로 스크롤". */
   label: string;
   children: (width: ChartWidth) => ReactNode;
@@ -27,9 +32,11 @@ interface ChartScrollProps {
  * scrollable-region-focusable; eslint allows tabIndex on role="region"), so keyboard users
  * scroll it with ← →; the focus ring shows on the region.
  */
-export function ChartScroll({ count, pitch, label, children }: ChartScrollProps) {
-  if (count <= MAX_UNSCROLLED_POINTS) return children('100%');
-  const width = CHART_GEOMETRY.yAxisWidth + CHART_GEOMETRY.margin.right + count * pitch;
+export function ChartScroll({ count, pitch, scale = 'band', label, children }: ChartScrollProps) {
+  // One flex item either way, so a parent's gap does not split the chart from its label row.
+  if (count <= MAX_UNSCROLLED_POINTS) return <div>{children('100%')}</div>;
+  const steps = scale === 'point' ? count - 1 : count;
+  const width = CHART_GEOMETRY.yAxisWidth + CHART_GEOMETRY.margin.right + steps * pitch;
   return (
     <div
       role="region"
