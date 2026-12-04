@@ -64,10 +64,11 @@ interface GroupedHistogramProps {
 // area ends 8 from the right. x label row = tickGap 8 + X Axis Labels frame 20.
 const X_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + CHART_GEOMETRY.xAxisHeight;
 const PLOT_MARGIN = { top: SPACE['6'], right: SPACE['8'], bottom: SPACE['12'], left: 0 };
-// Bars 32% of the bin with 4 between (26.08 at 700): 15% each side leaves 70% − 4 for the pair,
-// with the 48 y column narrowing the bins.
+// Bars 26.08 wide at 700 with 4 between. Figma's 26.08 is 32% of its 81.5 bin (40 y column);
+// with the 48 y column the bin is 80.5, so the bar is 32.4% of it (Figma 오타 판단). recharts
+// rounds a size it derives from barCategoryGap, so the size is a % of the plot width instead.
 const BAR_GAP = SPACE['4'];
-const BIN_GAP = '15%';
+const BAR_SHARE_OF_BIN = 32.4;
 
 function legendLabel(group: HistogramGroup, unit: string): string {
   return `${group.label} ${formatCount(group.count)}회 · ${formatPercent(group.share)} · 중앙 ${group.median}${unit}`;
@@ -129,7 +130,7 @@ export function GroupedHistogram({
         height={height}
         data={[...bins]}
         barGap={BAR_GAP}
-        barCategoryGap={BIN_GAP}
+        barSize={`${BAR_SHARE_OF_BIN / bins.length}%`}
         margin={PLOT_MARGIN}
       >
         {/* Figma draws no 0 label on the % axis, only the baseline. */}

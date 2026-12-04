@@ -39,10 +39,12 @@ interface ReferenceColumnProps {
   reference?: { value: number; label: string };
   /** Top of the value axis (ticks 0 · half · max). Default: a nice number above the largest. */
   max?: number;
-  /** Bar value label, e.g. 93.7 → "93.7%". */
-  formatValue?: (value: number) => string;
-  /** Axis tick label. Default thousands separators without a unit (0 · 50 · 100). */
-  formatTick?: (value: number) => string;
+  /**
+   * Unit after each bar value: '%' → "93.7%", '회' → "6,124회", '초' → "2.1초", '' → "0.81".
+   * A string, not a formatter, so a Server Component can pass it (no function props). Axis
+   * ticks are plain numbers with thousands separators (0 · 50 · 100).
+   */
+  valueSuffix?: string;
   /** Hide the legend when a section shows one legend for a 2×2 small multiple. */
   showLegend?: boolean;
   /** Plot height, px (Figma Plot 220). */
@@ -117,8 +119,7 @@ export function ReferenceColumn({
   seriesLabel,
   reference,
   max,
-  formatValue = formatCount,
-  formatTick = formatCount,
+  valueSuffix = '',
   showLegend = true,
   height = 220,
   className,
@@ -161,7 +162,7 @@ export function ReferenceColumn({
           left: 0,
         }}
       >
-        <ChartYAxis max={top} ticks={ticksTo(top)} formatValue={formatTick} />
+        <ChartYAxis max={top} ticks={ticksTo(top)} />
         <XAxis
           dataKey="group"
           height={X_AXIS_HEIGHT}
@@ -178,7 +179,7 @@ export function ReferenceColumn({
           sampleKey="encounters"
           // Figma screen frames (315:626, 315:587) draw 0 and tiny values as a 1px bar.
           minPointSize={BORDER_WIDTH.thin}
-          formatValue={formatValue}
+          formatValue={(value) => `${formatCount(value)}${valueSuffix}`}
         />
         {reference && <ChartReferenceLine y={reference.value} label={reference.label} />}
       </BarChart>

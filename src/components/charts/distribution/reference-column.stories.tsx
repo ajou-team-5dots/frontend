@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { formatCount } from '@/components/charts/parts/chart-config';
-
 import { ReferenceColumn, type ReferenceColumnDatum } from './reference-column';
 
 const FIGMA =
@@ -23,8 +21,6 @@ function byWeapon(values: readonly number[], players = PLAYERS): ReferenceColumn
   }));
 }
 
-const percent = (value: number) => `${value}%`;
-
 // One story per Figma node: the component (326:1692) and the four small-multiple frames on the
 // monster detail screen that use it, plus an empty-state boundary.
 const meta = {
@@ -37,7 +33,7 @@ const meta = {
     data: byWeapon([100, 55.7, 93.7, 95.3, 95.4, 94.9, 92.2], [5, 19, 12, 23, 15, 12, 3]),
     reference: { value: 94.3, label: '전체 94.3%' },
     max: 100,
-    formatValue: percent,
+    valueSuffix: '%',
   },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-1692` },
@@ -79,7 +75,7 @@ export const EncounterCount: Story = {
     data: byWeapon(ENCOUNTERS),
     reference: undefined,
     max: 8000,
-    formatValue: (value: number) => `${formatCount(value)}회`,
+    valueSuffix: '회',
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}315-587` } },
   play: async ({ canvas }) => {
@@ -95,11 +91,12 @@ export const DeathRate: Story = {
     data: byWeapon([0, 21.25, 1.27, 0.57, 0.32, 0.16, 0]),
     reference: { value: 0.81, label: '전체 0.81' },
     max: 30,
-    formatValue: (value: number) => String(value),
+    valueSuffix: '',
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}315-626` } },
   // Figma draws 맨손 and 네더 (0) as 1px bars on the baseline.
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('21.25')).toBeInTheDocument();
     const bars = canvasElement.querySelectorAll('path.recharts-rectangle');
     await expect(bars).toHaveLength(7);
     await expect(bars[0].getBoundingClientRect().height).toBeCloseTo(1, 0);
@@ -121,7 +118,7 @@ export const Duration: Story = {
     data: byWeapon([14.3, 4.4, 3.2, 2.5, 1.5, 1.3, 0.5]),
     reference: { value: 2.1, label: '전체 2.1초' },
     max: 16,
-    formatValue: (value: number) => `${value}초`,
+    valueSuffix: '초',
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}315-708` } },
 };

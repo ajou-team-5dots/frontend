@@ -99,6 +99,14 @@ export const ZeroCategory: Story = {
   },
 };
 
+// Boundary: max={0} cannot be a scale end (it would divide by zero); the data's 0/30/60 is used.
+export const MaxZero: Story = {
+  args: { max: 0 },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('60%')).toBeInTheDocument();
+  },
+};
+
 // Boundary: no data at all.
 export const Empty: Story = {
   args: { rows: [], footnote: undefined },

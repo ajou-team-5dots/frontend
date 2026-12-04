@@ -104,7 +104,8 @@ export function AnnotatedBar({
   if (rows.length === 0) {
     return <ChartEmpty label={label} height={TICK_ROW_HEIGHT + ROW_HEIGHT} className={className} />;
   }
-  const top = max ?? niceMax(Math.max(0, ...rows.map((row) => row.share)));
+  // A max of 0 (or less) would divide by zero, so it falls back to the data's nice top.
+  const top = max != null && max > 0 ? max : niceMax(Math.max(0, ...rows.map((row) => row.share)));
   const ticks = ticksTo(top);
   return (
     <div
