@@ -93,6 +93,55 @@ export function inkFor(fill: string): ChartInk {
   return LIGHT_INK_FILLS.includes(fill) ? 'light' : 'dark';
 }
 
+/**
+ * Tailwind text color class for each Data Viz color, for parts drawn in currentColor (Marker).
+ * Literal strings so Tailwind generates them; look up with vizTextClass(DATAVIZ.dungeon.forest).
+ */
+const VIZ_TEXT_CLASS: Record<string, string> = {
+  'var(--ak-viz-dungeon-forest)': 'text-ak-viz-dungeon-forest',
+  'var(--ak-viz-dungeon-rock)': 'text-ak-viz-dungeon-rock',
+  'var(--ak-viz-dungeon-mine)': 'text-ak-viz-dungeon-mine',
+  'var(--ak-viz-dungeon-nether)': 'text-ak-viz-dungeon-nether',
+  'var(--ak-viz-activity-gather)': 'text-ak-viz-activity-gather',
+  'var(--ak-viz-activity-mixed)': 'text-ak-viz-activity-mixed',
+  'var(--ak-viz-activity-combat)': 'text-ak-viz-activity-combat',
+  'var(--ak-viz-role-normal)': 'text-ak-viz-role-normal',
+  'var(--ak-viz-role-mid)': 'text-ak-viz-role-mid',
+  'var(--ak-viz-role-boss)': 'text-ak-viz-role-boss',
+  'var(--ak-viz-outcome-kill)': 'text-ak-viz-outcome-kill',
+  'var(--ak-viz-outcome-death)': 'text-ak-viz-outcome-death',
+  'var(--ak-viz-outcome-unresolved)': 'text-ak-viz-outcome-unresolved',
+  'var(--ak-viz-seq-blue-1)': 'text-ak-viz-seq-blue-1',
+  'var(--ak-viz-seq-blue-2)': 'text-ak-viz-seq-blue-2',
+  'var(--ak-viz-seq-blue-3)': 'text-ak-viz-seq-blue-3',
+  'var(--ak-viz-seq-blue-4)': 'text-ak-viz-seq-blue-4',
+  'var(--ak-viz-seq-blue-5)': 'text-ak-viz-seq-blue-5',
+  'var(--ak-viz-seq-blue-6)': 'text-ak-viz-seq-blue-6',
+  'var(--ak-viz-seq-gold-1)': 'text-ak-viz-seq-gold-1',
+  'var(--ak-viz-seq-gold-2)': 'text-ak-viz-seq-gold-2',
+  'var(--ak-viz-seq-gold-3)': 'text-ak-viz-seq-gold-3',
+  'var(--ak-viz-seq-gold-4)': 'text-ak-viz-seq-gold-4',
+  'var(--ak-viz-diverging-harder-fill)': 'text-ak-viz-diverging-harder-fill',
+  'var(--ak-viz-diverging-harder-ink)': 'text-ak-viz-diverging-harder-ink',
+  'var(--ak-viz-diverging-easier-fill)': 'text-ak-viz-diverging-easier-fill',
+  'var(--ak-viz-diverging-easier-ink)': 'text-ak-viz-diverging-easier-ink',
+  'var(--ak-viz-diverging-neutral-ink)': 'text-ak-viz-diverging-neutral-ink',
+  'var(--ak-viz-emphasis-value)': 'text-ak-viz-emphasis-value',
+  'var(--ak-viz-emphasis-reference)': 'text-ak-viz-emphasis-reference',
+  'var(--ak-viz-emphasis-band)': 'text-ak-viz-emphasis-band',
+  'var(--ak-viz-emphasis-muted)': 'text-ak-viz-emphasis-muted',
+  'var(--ak-viz-annotation-patch)': 'text-ak-viz-annotation-patch',
+  'var(--ak-viz-axis-grid)': 'text-ak-viz-axis-grid',
+  'var(--ak-viz-axis-baseline)': 'text-ak-viz-axis-baseline',
+  'var(--ak-viz-axis-label)': 'text-ak-viz-axis-label',
+  'var(--ak-viz-track)': 'text-ak-viz-track',
+  'var(--ak-viz-low-sample)': 'text-ak-viz-low-sample',
+};
+
+export function vizTextClass(color: string): string | undefined {
+  return VIZ_TEXT_CLASS[color];
+}
+
 /** Below this many encounters (or runs) a value is low-sample: low-sample color or hollow dot. */
 export const LOW_SAMPLE_MIN = 30;
 

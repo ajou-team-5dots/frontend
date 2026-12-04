@@ -1,11 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Line, LineChart, XAxis, YAxis } from 'recharts';
+import { BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { expect } from 'storybook/test';
 
 import { STROKE } from '@/styles/tokens';
 
 import { CHART_GEOMETRY, DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
 import { ChartContainer } from './chart-container';
+import { ChartBar } from './bar';
 import { chartDot } from './chart-dot';
+import { ChartPatchLine } from './patch-line';
+import { ChartReferenceLine } from './reference-line';
+import { ChartTooltip } from './tooltip';
+import { ChartXAxisLabels } from './x-axis-labels';
+import { ChartYAxis } from './y-axis';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -56,4 +63,82 @@ export const DungeonSeries: Story = {
       </ChartContainer>
     </div>
   ),
+};
+
+// The parts together, as in the Figma anatomy (03 · 데이터 시각화 해부도 298:376): y axis with
+// grid and baseline, x labels, a patch line, and the data tooltip held open on 11/12.
+export const LineAnatomy: Story = {
+  parameters: { design: { type: 'figma', url: `${FIGMA}298-376` } },
+  render: (args) => (
+    <div className="w-175">
+      <ChartContainer {...args}>
+        <LineChart
+          responsive
+          width="100%"
+          height={240}
+          data={DATA}
+          margin={{ ...CHART_GEOMETRY.margin, top: 22 }}
+        >
+          <ChartYAxis tickCount={5} max={2000} />
+          <ChartXAxisLabels dataKey="day" padding={{ left: 24, right: 24 }} />
+          <ChartPatchLine x="11/11" label="패치 11/11" />
+          {KEYS.map((key) => (
+            <Line
+              key={key}
+              dataKey={key}
+              stroke={DUNGEON_SERIES[key].color}
+              strokeWidth={STROKE.chartLine}
+              dot={chartDot({ sampleKey: key === 'nether' ? 'n' : undefined })}
+              {...NO_ANIMATION}
+            />
+          ))}
+          <ChartTooltip
+            defaultIndex={2}
+            formatTitle={(day) => `${String(day)} · 교전 수`}
+            formatValue={(value) => `${value.toLocaleString('ko-KR')}회`}
+          />
+        </LineChart>
+      </ChartContainer>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('11/12 · 교전 수')).toBeInTheDocument();
+    await expect(await canvas.findByText('1,622회')).toBeInTheDocument();
+  },
+};
+
+// Kill rate by weapon tier: bars on a 0-based axis, the overall value as a reference line, and a
+// tier with fewer than 30 encounters drawn as low-sample.
+const RATES = [
+  { tier: '일반', rate: 96.1, n: 1204 },
+  { tier: '고급', rate: 93.8, n: 811 },
+  { tier: '희귀', rate: 88.5, n: 142 },
+  { tier: '유일', rate: 71.4, n: 21 },
+];
+
+export const BarAnatomy: Story = {
+  parameters: { design: { type: 'figma', url: `${FIGMA}298-376` } },
+  render: (args) => (
+    <div className="w-120">
+      <ChartContainer {...args}>
+        <BarChart
+          responsive
+          width="100%"
+          height={240}
+          data={RATES}
+          barCategoryGap="45%"
+          margin={{ ...CHART_GEOMETRY.margin, top: 22, right: 72 }}
+        >
+          <ChartYAxis tickCount={5} max={100} />
+          <ChartXAxisLabels dataKey="tier" />
+          <ChartBar dataKey="rate" sampleKey="n" formatValue={(value) => `${value}%`} />
+          <ChartReferenceLine y={94.3} label="전체 94.3%" />
+        </BarChart>
+      </ChartContainer>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('71.4%')).toBeInTheDocument();
+    await expect(await canvas.findByText('전체 94.3%')).toBeInTheDocument();
+  },
 };
