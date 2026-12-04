@@ -38,7 +38,7 @@ export function TooltipContent({
       <TooltipPrimitive.Positioner side={side} sideOffset={sideOffset} className="isolate z-50">
         <TooltipPrimitive.Popup
           className={cn(
-            'flex items-center justify-center rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-12 py-ak-6 text-ak-label-m-strong whitespace-nowrap text-ak-text-primary tabular-nums shadow-ak-elevation-1 transition duration-120 ease-out data-ending-style:translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:translate-y-ak-4 data-starting-style:opacity-0',
+            'flex items-center justify-center rounded-md border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-12 py-ak-6 text-ak-label-m-strong whitespace-nowrap text-ak-text-primary tabular-nums shadow-ak-elevation-1 transition duration-120 ease-out data-ending-style:translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:translate-y-ak-4 data-starting-style:opacity-0',
             className,
           )}
           {...props}

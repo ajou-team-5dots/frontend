@@ -10,7 +10,7 @@ const FIGMA =
 // Stand-in for the Figma Slot / Content placeholder (327:1194). In the app a chart goes here.
 function ContentSlot() {
   return (
-    <div className="flex h-60 items-center justify-center rounded-md border border-dashed border-ak-border-subtle bg-ak-bg-surface-subtle text-ak-body-s text-ak-text-secondary">
+    <div className="flex h-60 items-center justify-center rounded-md border-(length:--ak-border-width-thin) border-dashed border-ak-border-subtle bg-ak-bg-surface-subtle text-ak-body-s text-ak-text-secondary">
       콘텐츠 슬롯 · 차트 컴포넌트 자리
     </div>
   );

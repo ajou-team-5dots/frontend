@@ -86,7 +86,7 @@ export function DialogRow({ label, value, className, ...props }: DialogRowProps)
   return (
     <div
       className={cn(
-        'flex h-(--ak-size-control-xl) items-center border-t border-ak-border-subtle',
+        'flex h-(--ak-size-control-xl) items-center border-t-(length:--ak-border-width-thin) border-ak-border-subtle',
         className,
       )}
       {...props}
