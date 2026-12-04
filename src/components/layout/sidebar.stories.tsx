@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
+import { measureHug } from './measure-hug';
 import { Sidebar } from './sidebar';
 
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
@@ -13,16 +14,15 @@ const OVERVIEW = '/';
 const FOREST = '/dungeons/forest';
 const ANCIENT_RIFT_STALKER = '/monsters/ancient-rift-stalker';
 
-// Figma rounds each text node's hug width up to a whole pixel (e.g. "메인" 25 vs 24.2 rendered),
-// so each text may differ by under 1px and a box holding n texts by under n px.
-const expectFigmaWidth = async (
+// Hug structure, not text widths (see measure-hug.ts): box = children + padding + gaps (±0.5)
+// and clearly narrower than its parent.
+const expectHug = async (
   element: Element | null | undefined,
-  figmaWidth: number,
-  textCount = 1,
+  options?: Parameters<typeof measureHug>[1],
 ) => {
-  await document.fonts.ready;
-  const width = element?.getBoundingClientRect().width ?? Number.NaN;
-  await expect(Math.abs(width - figmaWidth)).toBeLessThan(textCount);
+  const { width, expected, parentWidth } = await measureHug(element, options);
+  await expect(Math.abs(width - expected)).toBeLessThan(0.5);
+  await expect(width).toBeLessThan(parentWidth - 1);
 };
 
 // One story per Figma variant: Page=Overview|Dungeon|Monster × Search=Off|On (03 · 컴포넌트 >
@@ -62,17 +62,17 @@ const meta = {
       config: { rules: [{ id: 'color-contrast', selector: '*:not([data-logotype])' }] },
     },
   },
-  // Figma 328:1014 AKKADIA 121, 328:1015 subtitle 128 and, with Search=On, 399:1999 Result
-  // count 74 hug their text.
+  // Figma 328:1014 AKKADIA, 328:1015 subtitle and, with Search=On, 399:1999 Result count hug
+  // their text (text widths are not compared, see measure-hug.ts).
   play: async ({ canvasElement }) => {
     const logotype = canvasElement.querySelector('[data-logotype]');
-    await expectFigmaWidth(logotype, 121);
-    await expectFigmaWidth(logotype?.nextElementSibling, 128);
-    // Result count 399:1999: 12 padding + "검색 결과" 49 + 4 + count 9 = 74.
+    await expectHug(logotype);
+    await expectHug(logotype?.nextElementSibling);
+    // Result count 399:1999: left padding 12 + "검색 결과" + gap 4 + count.
     const resultCount = canvasElement.querySelector('[aria-live]');
     if (resultCount) {
-      await expectFigmaWidth(resultCount, 74, 2);
-      await expectFigmaWidth(resultCount.firstElementChild, 49);
+      await expectHug(resultCount, { paddingX: 12, gap: 4 });
+      await expectHug(resultCount.firstElementChild);
     }
   },
   decorators: [

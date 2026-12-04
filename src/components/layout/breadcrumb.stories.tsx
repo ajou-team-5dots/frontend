@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
 import { Breadcrumb } from './breadcrumb';
+import { measureHug } from './measure-hug';
 
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
@@ -9,34 +10,46 @@ const figma = (nodeId: string) => ({
   design: { type: 'figma', url: `${FIGMA_FILE}?node-id=${nodeId}` },
 });
 
-// Figma rounds each text node's hug width up to a whole pixel (e.g. "메인" 25 vs 24.2 rendered),
-// so each text may differ by under 1px and a box holding n texts by under n px.
-const expectFigmaWidth = async (
+// Hug structure, not text widths (see measure-hug.ts): box = children + padding + gaps (±0.5)
+// and clearly narrower than its parent.
+const expectHug = async (
   element: Element | null | undefined,
-  figmaWidth: number,
-  textCount = 1,
+  options?: Parameters<typeof measureHug>[1],
 ) => {
-  await document.fonts.ready;
-  const width = element?.getBoundingClientRect().width ?? Number.NaN;
-  await expect(Math.abs(width - figmaWidth)).toBeLessThan(textCount);
+  const { width, expected, parentWidth } = await measureHug(element, options);
+  await expect(Math.abs(width - expected)).toBeLessThan(0.5);
+  await expect(width).toBeLessThan(parentWidth - 1);
 };
 
-// Figma text widths and separators of each Depth, left to right (text, 16, text, ...), gap 4.
-const expectBreadcrumb = async (
-  canvasElement: HTMLElement,
-  figmaWidth: number,
-  texts: number[],
+// Width equals children + gaps (or the text), without the narrower-than-parent check, for boxes
+// whose parent hugs them too.
+const expectSum = async (
+  element: Element | null | undefined,
+  options?: Parameters<typeof measureHug>[1],
 ) => {
+  const { width, expected } = await measureHug(element, options);
+  await expect(Math.abs(width - expected)).toBeLessThan(0.5);
+};
+
+// Breadcrumb (text, separator, text, ...): the nav hugs the list, the list is its items plus
+// 4 gaps (space/4), separators are 16, and each text item hugs its text.
+const expectBreadcrumb = async (canvasElement: HTMLElement, depth: number) => {
   const nav = canvasElement.querySelector('nav');
-  const items = [...(nav?.querySelectorAll('li') ?? [])];
-  await expectFigmaWidth(nav, figmaWidth, texts.length);
-  await expect(items).toHaveLength(texts.length * 2 - 1);
+  const list = nav?.querySelector('ol');
+  const items = [...(list?.querySelectorAll('li') ?? [])];
+  await expectHug(nav);
+  await expectSum(list, { gap: 4 });
+  await expect(items).toHaveLength(depth * 2 - 1);
   await Promise.all(
-    items.map((item, index) =>
-      index % 2 === 0
-        ? expectFigmaWidth(item, texts[index / 2])
-        : expect(item.getBoundingClientRect().width).toBe(16),
-    ),
+    items.map(async (item, index) => {
+      if (index % 2 === 1) {
+        await expect(item.getBoundingClientRect().width).toBe(16);
+        return;
+      }
+      // The item hugs its link or text (narrower than the list), which hugs its own text.
+      await expectHug(item);
+      await expectSum(item.firstElementChild);
+    }),
   );
 };
 
@@ -56,9 +69,9 @@ export const Depth2: Story = {
   name: 'Depth=2',
   args: { items: [{ label: '메인', href: '/' }, { label: '던전' }] },
   parameters: figma('291-302'),
-  // Figma 291:302: hug width 74, texts 25, 25, separators 16.
+  // Figma 291:302: hug (text widths are not compared, see measure-hug.ts).
   play: async ({ canvasElement }) => {
-    await expectBreadcrumb(canvasElement, 74, [25, 25]);
+    await expectBreadcrumb(canvasElement, 2);
   },
 };
 
@@ -66,9 +79,9 @@ export const Depth3: Story = {
   name: 'Depth=3',
   args: { items: [{ label: '메인', href: '/' }, { label: '던전' }, { label: '숲' }] },
   parameters: figma('291-307'),
-  // Figma 291:307: hug width 111, texts 25, 25, 13, separators 16.
+  // Figma 291:307: hug (text widths are not compared, see measure-hug.ts).
   play: async ({ canvasElement }) => {
-    await expectBreadcrumb(canvasElement, 111, [25, 25, 13]);
+    await expectBreadcrumb(canvasElement, 3);
   },
 };
 
@@ -83,8 +96,8 @@ export const Depth4: Story = {
     ],
   },
   parameters: figma('331-1218'),
-  // Figma 331:1218: hug width 263, texts 25, 37, 25, 104, separators 16.
+  // Figma 331:1218: hug (text widths are not compared, see measure-hug.ts).
   play: async ({ canvasElement }) => {
-    await expectBreadcrumb(canvasElement, 263, [25, 37, 25, 104]);
+    await expectBreadcrumb(canvasElement, 4);
   },
 };

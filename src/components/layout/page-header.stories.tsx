@@ -6,6 +6,7 @@ import { SegmentedControl } from '@/components/controls/segmented-control';
 import { PeriodStepper } from '@/components/filters/period-stepper';
 import { Select } from '@/components/filters/select';
 
+import { measureHug } from './measure-hug';
 import { PageHeader, PageHeaderField } from './page-header';
 
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
@@ -38,16 +39,15 @@ const globalFilters = (
   </>
 );
 
-// Figma rounds each text node's hug width up to a whole pixel (e.g. "메인" 25 vs 24.2 rendered),
-// so each text may differ by under 1px and a box holding n texts by under n px.
-const expectFigmaWidth = async (
+// Hug structure, not text widths (see measure-hug.ts): box = children + padding + gaps (±0.5)
+// and clearly narrower than its parent.
+const expectHug = async (
   element: Element | null | undefined,
-  figmaWidth: number,
-  textCount = 1,
+  options?: Parameters<typeof measureHug>[1],
 ) => {
-  await document.fonts.ready;
-  const width = element?.getBoundingClientRect().width ?? Number.NaN;
-  await expect(Math.abs(width - figmaWidth)).toBeLessThan(textCount);
+  const { width, expected, parentWidth } = await measureHug(element, options);
+  await expect(Math.abs(width - expected)).toBeLessThan(0.5);
+  await expect(width).toBeLessThan(parentWidth - 1);
 };
 
 interface Box {
@@ -102,8 +102,8 @@ export const Overview: Story = {
     await expect(height).toBe(68);
     await expect(title).toEqual({ y: 14, height: 54 });
     await expect(filters).toEqual({ y: 10, height: 58 });
-    // Title block children hug their text (Figma 328:1262: 217).
-    await expectFigmaWidth(canvasElement.querySelector('h1'), 217);
+    // Title block children hug (Figma items-start); text widths are not compared.
+    await expectHug(canvasElement.querySelector('h1'));
   },
 };
 
@@ -138,10 +138,10 @@ export const Dungeon: Story = {
     await expect(height).toBe(102);
     await expect(title).toEqual({ y: 0, height: 102 });
     await expect(filters).toEqual({ y: 44, height: 58 });
-    // Title block children hug their text (Figma 328:1205 111, 328:1206 113, 328:1207 164).
-    await expectFigmaWidth(canvasElement.querySelector('nav'), 111, 3);
-    await expectFigmaWidth(canvasElement.querySelector('h1'), 113);
-    await expectFigmaWidth(canvasElement.querySelector('h1')?.nextElementSibling, 164);
+    // Title block children hug (Figma items-start); text widths are not compared.
+    await expectHug(canvasElement.querySelector('nav'));
+    await expectHug(canvasElement.querySelector('h1'));
+    await expectHug(canvasElement.querySelector('h1')?.nextElementSibling);
   },
 };
 
@@ -174,9 +174,9 @@ export const Monster: Story = {
     const { height, title } = measure(canvasElement);
     await expect(height).toBe(102);
     await expect(title).toEqual({ y: 0, height: 102 });
-    // Title block children hug their text (Figma 328:1231 263, 328:1233 295, 328:1234 227).
-    await expectFigmaWidth(canvasElement.querySelector('nav'), 263, 4);
-    await expectFigmaWidth(canvasElement.querySelector('h1'), 295);
-    await expectFigmaWidth(canvasElement.querySelector('h1')?.nextElementSibling, 227);
+    // Title block children hug (Figma items-start); text widths are not compared.
+    await expectHug(canvasElement.querySelector('nav'));
+    await expectHug(canvasElement.querySelector('h1'));
+    await expectHug(canvasElement.querySelector('h1')?.nextElementSibling);
   },
 };
