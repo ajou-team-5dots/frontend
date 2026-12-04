@@ -16,7 +16,7 @@ export function FilterChip({ className, children, ...props }: FilterChipProps) {
   return (
     <Toggle
       className={cn(
-        'group/filter-chip inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-4 rounded-full border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-16 text-ak-label-s whitespace-nowrap text-ak-text-primary outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring enabled:not-data-pressed:hover:bg-ak-action-secondary-hover disabled:cursor-not-allowed disabled:bg-ak-bg-surface-subtle disabled:text-ak-text-disabled data-pressed:border-ak-border-selected data-pressed:bg-ak-bg-selected data-pressed:text-ak-text-action motion-reduce:transition-none',
+        'group/filter-chip inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-4 rounded-(--ak-radius-full) border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-16 text-ak-label-s whitespace-nowrap text-ak-text-primary outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring enabled:not-data-pressed:hover:bg-ak-action-secondary-hover disabled:cursor-not-allowed disabled:bg-ak-bg-surface-subtle disabled:text-ak-text-disabled data-pressed:border-ak-border-selected data-pressed:bg-ak-bg-selected data-pressed:text-ak-text-action motion-reduce:transition-none',
         className,
       )}
       {...props}

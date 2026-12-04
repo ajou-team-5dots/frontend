@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 
 import { FilterChip } from './filter-chip';
 
@@ -15,6 +16,11 @@ const meta = {
   component: FilterChip,
   args: { children: '균열' },
   parameters: figma('290-172'),
+  // Figma radius/full is 999px. Tailwind's rounded-full is calc(infinity * 1px), not 999px.
+  play: async ({ canvasElement }) => {
+    const chip = within(canvasElement).getByRole('button');
+    await expect(getComputedStyle(chip).borderTopLeftRadius).toBe('999px');
+  },
 } satisfies Meta<typeof FilterChip>;
 
 export default meta;
