@@ -14,7 +14,13 @@ import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { COLOR, RADIUS, TYPOGRAPHY } from '@/styles/tokens';
 
-import { formatCount, readNumber, vizTextClass, type ChartSeries } from '../parts/chart-config';
+import {
+  CHART_GEOMETRY,
+  formatCount,
+  readNumber,
+  vizTextClass,
+  type ChartSeries,
+} from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartTooltipContent } from '../parts/tooltip';
 import { ChartEmpty } from '../trend/chart-empty';
@@ -50,16 +56,49 @@ const NODE_GAP = 16;
 const FLOW_OPACITY = 0.55;
 /** Flows under 2 thick are drawn 2 (Spec "작은 흐름"). */
 const MIN_FLOW_WIDTH = 2;
-/** Label 6 from its node; the white box pads 3 around the text (Figma). */
+/** Label 6 from its node (sideways, and from the hub label's bottom to its node). */
 const LABEL_GAP = 6;
-const BOX_PAD = 3;
-/** Plot margins: start label on the left, end labels on the right, hub label on top. */
+/** The white label box pads 3 left and right and 1 above and below (20 tall, Figma). */
+const BOX_PAD_X = 3;
+const BOX_PAD_Y = 1;
+/** A middle-column label's text top sits 5 below its node's top (Figma 326:1505). */
+const RIGHT_TOP_INSET = 5;
+/** Figma 326:1505 frame width and node columns at that width (left edges): 96 · 300 · 470 · 600. */
+const FIGMA_WIDTH = 700;
+const FIGMA_COLUMNS = [96, 300, 470, 600];
+const FIGMA_SPAN = FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - FIGMA_COLUMNS[0];
+/** Each column's place between the first and last column (0 … 1), for 4-column flows. */
+const COLUMN_STOPS = FIGMA_COLUMNS.map((x) => (x - FIGMA_COLUMNS[0]) / FIGMA_SPAN);
+/**
+ * Plot margins: start label on the left (first column at 96), last column at 600 (700 − 600 −
+ * node 8 = 92 right; end labels run past it as in Figma), hub label on top (line + 6), and half
+ * a label line plus its box padding at the bottom so the lowest label box stays inside 300.
+ */
 const MARGIN = {
-  top: TYPOGRAPHY.caption.lineHeight + BOX_PAD * 2,
-  right: 112,
-  bottom: BOX_PAD,
-  left: 96,
+  top: TYPOGRAPHY.caption.lineHeight + LABEL_GAP,
+  right: FIGMA_WIDTH - FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - NODE_WIDTH,
+  bottom: CHART_GEOMETRY.captionHalfLine + BOX_PAD_Y,
+  left: FIGMA_COLUMNS[0],
 };
+
+/** Where recharts put a node (x without margin) and its column. */
+interface ColumnNode {
+  x?: number;
+  depth?: number;
+}
+
+/**
+ * recharts spaces columns evenly; Figma puts the 4 columns at 96 · 300 · 470 · 600. Returns the
+ * node's x (without margin) moved to the Figma column, keeping the plot's scale. Other column
+ * counts stay evenly spaced.
+ */
+function columnX(node: ColumnNode, maxDepth: number): number {
+  const x = node.x ?? 0;
+  const depth = node.depth ?? 0;
+  if (depth === 0 || maxDepth !== COLUMN_STOPS.length - 1) return x;
+  const span = (x * maxDepth) / depth;
+  return COLUMN_STOPS[depth] * span;
+}
 
 type LabelPlacement = 'left' | 'above' | 'right-top' | 'right-middle';
 
@@ -81,11 +120,11 @@ const ANCHOR = {
 /** Share of the text width left of the anchor point. */
 const ANCHOR_SHIFT = { start: 0, middle: 0.5, end: 1 } as const;
 
-/** Text top relative to the anchor y: above the node, at its top, or centered on it. */
+/** Text line top relative to the anchor y: above the node, at its top, or centered on it. */
 const TOP_OFFSET: Record<LabelPlacement, (lineHeight: number) => number> = {
   left: (lineHeight) => -lineHeight / 2,
-  above: (lineHeight) => -lineHeight - BOX_PAD,
-  'right-top': () => BOX_PAD,
+  above: (lineHeight) => -lineHeight - LABEL_GAP,
+  'right-top': () => RIGHT_TOP_INSET,
   'right-middle': (lineHeight) => -lineHeight / 2,
 };
 
@@ -104,20 +143,22 @@ function BoxedLabel({ x, y, placement, strong, text }: BoxedLabelProps) {
     <g pointerEvents="none">
       {width > 0 && (
         <rect
-          x={left - BOX_PAD}
-          y={top - BOX_PAD / 2}
-          width={width + BOX_PAD * 2}
-          height={lineHeight + BOX_PAD}
+          data-label-box={placement}
+          x={left - BOX_PAD_X}
+          y={top - BOX_PAD_Y}
+          width={width + BOX_PAD_X * 2}
+          height={lineHeight + BOX_PAD_Y * 2}
           rx={RADIUS.sm}
           fill={COLOR.bg.surface}
         />
       )}
+      {/* Centered on the 18 line box, like the parts' axis labels (captionHalfLine). */}
       <text
         ref={ref}
         x={x}
-        y={top}
+        y={top + CHART_GEOMETRY.captionHalfLine}
         textAnchor={anchor}
-        dominantBaseline="text-before-edge"
+        dominantBaseline="central"
         className={cn(
           'fill-ak-text-primary',
           strong ? 'text-ak-label-s-strong' : 'text-ak-caption',
@@ -131,12 +172,22 @@ function BoxedLabel({ x, y, placement, strong, text }: BoxedLabelProps) {
 
 interface NodeShapeProps extends Partial<SankeyNodeProps> {
   unit: string;
+  maxDepth: number;
 }
 
 /** Node: 8 wide in text/primary (Spec), label placed by its role in the flow. */
-function NodeShape({ x = 0, y = 0, width = 0, height = 0, payload, unit }: NodeShapeProps) {
+function NodeShape({
+  x: rechartsX = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  payload,
+  unit,
+  maxDepth,
+}: NodeShapeProps) {
   if (!payload) return null;
   const node = payload as typeof payload & FlowNode;
+  const x = rechartsX - (node.x ?? 0) + columnX(node, maxDepth);
   // recharts: sourceLinks = flows into this node, targetLinks = flows out of it.
   const isStart = !node.sourceLinks?.length;
   const hasNext = Boolean(node.targetLinks?.length);
@@ -157,7 +208,14 @@ function NodeShape({ x = 0, y = 0, width = 0, height = 0, payload, unit }: NodeS
   }
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} fill={COLOR.text.primary} />
+      <rect
+        data-sankey-node={node.key}
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill={COLOR.text.primary}
+      />
       <BoxedLabel
         x={lx}
         y={ly}
@@ -180,21 +238,30 @@ function flowColor(source: unknown, target: unknown): string {
   return readText(source, 'color') ?? readText(target, 'color') ?? COLOR.text.primary;
 }
 
-/** Flow band: horizontal cubic curve, at least 2 thick, 55% opacity. */
+interface LinkShapeProps extends Partial<SankeyLinkProps> {
+  maxDepth: number;
+}
+
+/**
+ * Flow band: horizontal cubic curve (control points halfway, recharts linkCurvature 0.5), at
+ * least 2 thick, 55% opacity. Ends follow the nodes to the Figma columns.
+ */
 function LinkShape({
-  sourceX = 0,
+  sourceX: rechartsSourceX = 0,
   sourceY = 0,
-  sourceControlX = 0,
-  targetX = 0,
+  targetX: rechartsTargetX = 0,
   targetY = 0,
-  targetControlX = 0,
   linkWidth = 0,
   payload,
-}: Partial<SankeyLinkProps>) {
+  maxDepth,
+}: LinkShapeProps) {
   if (!payload) return null;
+  const sourceX = rechartsSourceX - (payload.source.x ?? 0) + columnX(payload.source, maxDepth);
+  const targetX = rechartsTargetX - (payload.target.x ?? 0) + columnX(payload.target, maxDepth);
+  const controlX = (sourceX + targetX) / 2;
   return (
     <path
-      d={`M${sourceX},${sourceY}C${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`}
+      d={`M${sourceX},${sourceY}C${controlX},${sourceY} ${controlX},${targetY} ${targetX},${targetY}`}
       fill="none"
       stroke={flowColor(payload.source, payload.target)}
       strokeOpacity={FLOW_OPACITY}
@@ -287,6 +354,17 @@ export function SankeyChart({ label, nodes, links, legend, unit = '런', days }:
     }));
   const indexOf = new Map(shownNodes.map((node, i) => [node.key, i]));
   const byKey = new Map(shownNodes.map((node) => [node.key, node]));
+  // Column of each state (longest path from a start, as recharts with align="left").
+  const depth = new Map(shownNodes.map((node) => [node.key, 0]));
+  shownNodes.forEach(() => {
+    shownLinks.forEach((link) => {
+      depth.set(
+        link.target,
+        Math.max(depth.get(link.target) ?? 0, (depth.get(link.source) ?? 0) + 1),
+      );
+    });
+  });
+  const maxDepth = Math.max(0, ...depth.values());
   const data = {
     nodes: shownNodes.map((node) => ({ ...node, name: node.label })),
     links: shownLinks.map((link) => ({
@@ -319,8 +397,8 @@ export function SankeyChart({ label, nodes, links, legend, unit = '런', days }:
             nodeWidth={NODE_WIDTH}
             nodePadding={NODE_GAP}
             margin={MARGIN}
-            node={<NodeShape unit={unit} />}
-            link={<LinkShape />}
+            node={<NodeShape unit={unit} maxDepth={maxDepth} />}
+            link={<LinkShape maxDepth={maxDepth} />}
           >
             <Tooltip
               isAnimationActive={false}

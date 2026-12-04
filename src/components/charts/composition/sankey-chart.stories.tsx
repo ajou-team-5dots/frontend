@@ -77,6 +77,41 @@ export const Default: Story = {
     await expect(await canvas.findByText('입장 857런')).toBeInTheDocument();
     await expect(await canvas.findByText('첫 교전 821')).toBeInTheDocument();
     await expect(await canvas.findByText('첫 전투 중 사망 13')).toBeInTheDocument();
+    // Figma 326:1505 columns at 700 wide: 96 · 300 · 470 · 600.
+    const nodeX = (key: string) =>
+      Number(canvasElement.querySelector(`[data-sankey-node="${key}"]`)?.getAttribute('x'));
+    await expect(nodeX('entry')).toBeCloseTo(96, 0);
+    await expect(nodeX('mined')).toBeCloseTo(300, 0);
+    await expect(nodeX('first')).toBeCloseTo(470, 0);
+    await expect(nodeX('death')).toBeCloseTo(600, 0);
+    // Label boxes are 20 tall; the hub label ends 6 above its node (box 1 below the text);
+    // a middle-column label's text starts 5 below its node's top (box 1 above the text).
+    const boxes = [...canvasElement.querySelectorAll('rect[data-label-box]')];
+    boxes.forEach((box) => expect(Number(box.getAttribute('height'))).toBe(20));
+    const boxOf = (placement: string) =>
+      canvasElement.querySelector(`rect[data-label-box="${placement}"]`);
+    const nodeTop = (key: string) =>
+      Number(canvasElement.querySelector(`[data-sankey-node="${key}"]`)?.getAttribute('y'));
+    const hub = boxOf('above');
+    await expect(nodeTop('first') - (Number(hub?.getAttribute('y')) + 20)).toBeCloseTo(5, 5);
+    const middle = boxOf('right-top');
+    await expect(Number(middle?.getAttribute('y')) - nodeTop('noMining')).toBeCloseTo(4, 5);
+    // End labels (last column) do not overlap each other.
+    const ends = [...canvasElement.querySelectorAll('rect[data-label-box="right-middle"]')]
+      .filter((box) => Number(box.getAttribute('x')) > nodeX('death'))
+      .map((box) => ({
+        top: Number(box.getAttribute('y')),
+        bottom: Number(box.getAttribute('y')) + Number(box.getAttribute('height')),
+      }))
+      .sort((a, b) => a.top - b.top);
+    await expect(ends).toHaveLength(4);
+    ends.slice(1).forEach((box, i) => expect(box.top).toBeGreaterThanOrEqual(ends[i].bottom));
+    // Every label box stays inside the 300 plot.
+    boxes.forEach((box) =>
+      expect(
+        Number(box.getAttribute('y')) + Number(box.getAttribute('height')),
+      ).toBeLessThanOrEqual(300),
+    );
     // Hover a flow: from → to, runs, share of the source, daily average.
     const flow = canvasElement.querySelector('.recharts-sankey-links path');
     await expect(flow).not.toBeNull();
