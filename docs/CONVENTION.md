@@ -5,6 +5,7 @@
 | 도구                                     | 역할                                                         | 설정 파일                     |
 | ---------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
 | ESLint + `eslint-config-airbnb-extended` | Airbnb 규칙 (JS, React, Next.js, TypeScript)                 | `eslint.config.mjs`           |
+| `@shadcn/lint` (ESLint 플러그인)         | Tailwind 클래스가 디자인 시스템 안에 있는지 (규칙 6개, 2장)  | `eslint.config.mjs`           |
 | Prettier                                 | 포맷 (따옴표, 줄바꿈, Tailwind 클래스 정렬)                  | `.prettierrc.json`            |
 | husky + lint-staged                      | 커밋 전 변경 파일 자동 lint/format                           | `.husky/pre-commit`           |
 | commitlint                               | 커밋 메시지 형식 검사                                        | `commitlint.config.mjs`       |
@@ -30,6 +31,15 @@ PR 올리기 전에 로컬에서 `pnpm check`와 `pnpm build`를 통과시킨다
 - 사용하지 않는 변수, import 금지
 - import 순서: 외부 패키지 → `@/` 내부 모듈 → 상대 경로
 
+`@shadcn/lint` 규칙 (`src/**`, 모두 error):
+
+- `shadcn/no-restyle`: className으로 컴포넌트 모양을 덮어쓰지 않는다. variant/size를 쓴다
+- `shadcn/no-raw-colors`: `bg-red-500` 같은 Tailwind 기본 팔레트 대신 테마 토큰 색을 쓴다
+- `shadcn/no-arbitrary-values`: `p-[13px]`, `bg-[#hex]` 같은 임의 값을 쓰지 않는다
+- `shadcn/no-inline-styles`: `style={{}}`와 `<style>`을 쓰지 않는다
+- `shadcn/no-unknown-classes`: Tailwind가 만들 수 없는 클래스(오타 등)를 쓰지 않는다
+- `shadcn/require-static-classes`: `` `bg-${color}` `` 같은 동적 클래스 대신 정적 문자열을 쓴다
+
 ## 3. 팀 예외 규칙
 
 Airbnb 원칙과 Next.js/shadcn 관례가 충돌하는 곳만 끈다. 새 예외를 추가하면 이 표에 이유를 적는다.
@@ -42,6 +52,7 @@ Airbnb 원칙과 Next.js/shadcn 관례가 충돌하는 곳만 끈다. 새 예외
 | `react/require-default-props`                                                | off  | TypeScript 타입이 prop-types를 대체                                  |
 | `src/components/ui/**` 일부 규칙                                             | off  | shadcn이 생성한 코드는 원본과 가깝게 유지                            |
 | `@typescript-eslint/no-use-before-define` (`src/components/ui/select.tsx`만) | off  | shadcn 원본이 스크롤 버튼을 `SelectContent` 아래에 정의              |
+| `shadcn/no-restyle` (`src/components/ui/**`만)                               | off  | 컴포넌트 자신의 스타일을 정의하는 곳이라 덮어쓰기 검사 대상이 아님   |
 
 ## 4. 폴더 구조
 
