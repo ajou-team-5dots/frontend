@@ -327,7 +327,10 @@ export const TYPOGRAPHY = {
 
 /** CSS var() for each effect style (box-shadow). */
 export const SHADOW = {
-  elevation: ['var(--ak-shadow-elevation-1)', 'var(--ak-shadow-elevation-2)'],
+  elevation: {
+    '1': 'var(--ak-shadow-elevation-1)',
+    '2': 'var(--ak-shadow-elevation-2)',
+  },
   focus: {
     ring: 'var(--ak-shadow-focus-ring)',
   },

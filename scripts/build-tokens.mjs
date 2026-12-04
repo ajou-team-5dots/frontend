@@ -141,7 +141,9 @@ const resolved = (t) => {
 
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 
-/** Nested object for TS below a group prefix; groups keyed 1..n become arrays (seq-blue steps). */
+/** Nested object for TS below a group prefix. Only dataviz sequential scales (seq-blue, seq-gold)
+ * keyed 1..n become arrays; other numbered groups (shadow.elevation 1, 2) stay objects, so
+ * SHADOW.elevation[1] is Elevation/1 rather than the second entry. */
 const nest = (list, depth, leaf) => {
   const root = {};
   list.forEach((t) => {
@@ -152,11 +154,12 @@ const nest = (list, depth, leaf) => {
     });
     cur[t.path.at(-1)] = leaf(t);
   });
-  const arrays = (o) => {
+  const arrays = (o, key = '') => {
     if (typeof o !== 'object' || Array.isArray(o)) return o;
     const keys = Object.keys(o);
-    if (keys.length && keys.every((k, i) => k === String(i + 1))) return keys.map((k) => o[k]);
-    return Object.fromEntries(keys.map((k) => [camel(k), arrays(o[k])]));
+    const steps = keys.length && keys.every((k, i) => k === String(i + 1));
+    if (steps && key.startsWith('seq-')) return keys.map((k) => o[k]);
+    return Object.fromEntries(keys.map((k) => [camel(k), arrays(o[k], k)]));
   };
   return arrays(root);
 };
