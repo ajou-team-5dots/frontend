@@ -38,7 +38,21 @@ export const Data: Story = {
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-289` } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('1,661회')).toBeInTheDocument();
+    await document.fonts.ready;
+    // Figma 292:295 · 300 · 305 · 310: value widths 34 · 44 · 46 · 37 with proportional figures.
+    // Allowed error: under 1px per character.
+    const widths: [string, number][] = [
+      ['612회', 34],
+      ['1,661회', 44],
+      ['1,598회', 46],
+      ['498회', 37],
+    ];
+    await Promise.all(
+      widths.map(async ([text, figma]) => {
+        const { width } = canvas.getByText(text).getBoundingClientRect();
+        await expect(Math.abs(width - figma)).toBeLessThan(text.length);
+      }),
+    );
   },
 };
 

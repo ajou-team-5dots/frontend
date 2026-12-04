@@ -30,7 +30,8 @@ interface ChartTooltipContentProps {
 /**
  * Figma Tooltip Type=Data (292:289): every series at one x. bg/surface, 1px border/subtle,
  * radius/md, Elevation/1, padding 12×16, rows 8 apart. Row: Marker 12, name AK/Body/S
- * text/secondary, value AK/Label/S-Strong text/primary right-aligned with tabular numbers.
+ * text/secondary, value AK/Label/S-Strong text/primary right-aligned (proportional figures, as
+ * Figma draws them).
  */
 export function ChartTooltipContent({ title, rows, className }: ChartTooltipContentProps) {
   return (
@@ -52,7 +53,7 @@ export function ChartTooltipContent({ title, rows, className }: ChartTooltipCont
           <span className="flex-1 text-ak-body-s whitespace-nowrap text-ak-text-secondary">
             {row.label}
           </span>
-          <span className="text-right text-ak-label-s-strong whitespace-nowrap text-ak-text-primary tabular-nums">
+          <span className="text-right text-ak-label-s-strong whitespace-nowrap text-ak-text-primary">
             {row.value}
           </span>
         </div>
