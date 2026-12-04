@@ -21,6 +21,7 @@ import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
+import { ChartPlotWidth, bandBarSize } from './chart-band';
 import { ChartEmpty } from './chart-empty';
 import type { ChartDateRange, ChartPatch } from './chart-patch';
 import { axisTicks } from './chart-scale';
@@ -36,10 +37,9 @@ export interface BarLineDatum {
 
 /** Figma 326:1049 Plot 230, the x label row (8 + 20) inside the svg (bars are band-centered). */
 const PLOT_HEIGHT = 230;
-/**
- * Bars 60% of each date (Figma 12.24 wide at a 20.4 pitch). recharts takes the gap on both
- * sides of the bar: 100% − 2 × 20% = 60%.
- */
+/** Bars 60% of each date (Figma 12.24 wide at a 20.4 pitch). */
+const BAR_SHARE = 0.6;
+/** Before the plot is measured: (100% − 2 × 20%) = 60%, rounded to whole pixels by recharts. */
 const BAR_CATEGORY_GAP = '20%';
 /** Both axes use 3 steps so the right ticks sit on the left grid lines (one grid only). */
 const AXIS_SEGMENTS = 3;
@@ -113,6 +113,7 @@ export function BarLineChart({
   defaultTooltipIndex,
 }: BarLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
+  const [plotWidth, setPlotWidth] = useState<number>();
   const config: ChartConfig = {
     count: { label: countLabel, color: DATAVIZ.emphasis.muted, marker: 'bar' },
     rate: { label: rateLabel, color: DATAVIZ.outcome.death, marker: 'line' },
@@ -152,6 +153,7 @@ export function BarLineChart({
           width="100%"
           height={PLOT_HEIGHT}
           data={[...data]}
+          barSize={bandBarSize(plotWidth, data.length, BAR_SHARE)}
           barCategoryGap={BAR_CATEGORY_GAP}
           margin={CHART_GEOMETRY.margin}
         >
@@ -213,6 +215,7 @@ export function BarLineChart({
             formatTitle={(date) => String(date)}
             formatValue={(value, key) => format(value, key)}
           />
+          <ChartPlotWidth onChange={setPlotWidth} />
           <ChartAnnouncer
             describe={(date, points) =>
               [

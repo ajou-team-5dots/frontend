@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { BarLineChart, type BarLineDatum } from './bar-line-chart';
 
@@ -62,11 +62,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    // Figma 326:1049: each bar is 60% of its date (12.24 of a 20.4 pitch).
-    const bars = [...canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle')];
-    await expect(bars).toHaveLength(30);
-    const pitch = bars[1].getBBox().x - bars[0].getBBox().x;
-    await expect(bars[0].getBBox().width / pitch).toBeCloseTo(0.6, 1);
+    // Figma 326:1049: each bar is 60% of its date (12.24 of a 20.4 pitch), unrounded. The exact
+    // size lands once the plot width is measured, so wait for it.
+    await waitFor(() => {
+      const bars = [
+        ...canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle'),
+      ].map((bar) => bar.getBBox());
+      expect(bars).toHaveLength(30);
+      expect(bars[0].width).toBeCloseTo(((bars[29].x - bars[0].x) / 29) * 0.6, 2);
+    });
     await expect(canvas.getByText('교전 수 · 왼쪽 축')).toBeInTheDocument();
     // Left 0–1,500 and right 0–6% in 3 steps, sharing one grid.
     await expect(await canvas.findByText('1,500')).toBeInTheDocument();
