@@ -33,7 +33,7 @@ PR 올리기 전에 로컬에서 `pnpm check`와 `pnpm build`를 통과시킨다
 
 `@shadcn/lint` 규칙 (`src/**`, 모두 error):
 
-- `shadcn/no-restyle`: className으로 컴포넌트 모양을 덮어쓰지 않는다. variant/size를 쓴다
+- `shadcn/no-restyle`: className으로 컴포넌트 모양을 덮어쓰지 않는다. variant/size를 쓴다. 레이아웃 클래스(`mt-*`, `w-full`, `h-*` 등)도 컴포넌트가 아니라 부모 요소에 둔다
 - `shadcn/no-raw-colors`: `bg-red-500` 같은 Tailwind 기본 팔레트 대신 테마 토큰 색을 쓴다
 - `shadcn/no-arbitrary-values`: `p-[13px]`, `bg-[#hex]` 같은 임의 값을 쓰지 않는다
 - `shadcn/no-inline-styles`: `style={{}}`와 `<style>`을 쓰지 않는다
