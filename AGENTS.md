@@ -44,7 +44,7 @@ pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
 1. **읽기는 Server Component에서 `src/server/data/` 함수를 직접 호출.** 우리 화면용 `app/api` route를 만들지 않는다
 2. **쓰기는 Server Action** (`src/server/actions/`, `'use server'`)
 3. **Route Handler(`app/api/**/route.ts`)는 외부 호출, 웹훅, 클라이언트 폴링, 파일 다운로드일 때만**
-4. DB/파일/외부 API 접근과 `process.env`는 `src/server/` 안에서만. data 파일은 `import 'server-only';`로 시작
+4. DB/파일/외부 API 접근과 `process.env`는 `src/server/` 안에서만. data 파일은 `import 'server-only';`로 시작. 이 패키지는 아직 설치하지 않았으니 첫 `src/server/data` 파일을 만들 때 `pnpm add server-only`
 5. data 함수는 화면에 필요한 필드만 반환 (지갑 주소, 채팅 원문 금지)
 
 ## 폴더
