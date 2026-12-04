@@ -104,6 +104,10 @@ export function Sidebar({
     const wrapper = searchRef.current;
     if (!wrapper) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
+      // Only keys typed in the input: the clear (×) button handles its own Enter and Space.
+      if (!(event.target instanceof HTMLInputElement)) return;
+      // Keys that confirm a Korean IME composition are not commands.
+      if (event.isComposing) return;
       if (event.key === 'Escape') {
         setQuery('');
         setActive(0);
