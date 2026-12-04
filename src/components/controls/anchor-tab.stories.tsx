@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 
 import { AnchorTab } from './anchor-tab';
 
@@ -15,6 +16,11 @@ const meta = {
   component: AnchorTab,
   args: { children: '최근 변화', href: '#recent-changes' },
   parameters: figma('290-185'),
+  // Figma label text (290:174/177/180) is text-align center.
+  play: async ({ canvasElement }) => {
+    const tab = within(canvasElement).getByRole('link');
+    await expect(getComputedStyle(tab).textAlign).toBe('center');
+  },
 } satisfies Meta<typeof AnchorTab>;
 
 export default meta;
