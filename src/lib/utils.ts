@@ -4,7 +4,10 @@ import { TAILWIND_THEME } from '@/styles/tokens';
 
 // cn() merges Tailwind classes (last one wins within a group). It is taught the --ak-* utilities
 // from theme.css, so text-ak-body-m (font size) and text-ak-text-primary (color) are different
-// groups and both survive, as do border-ak-thin (width) and border-ak-border-subtle (color).
+// groups and both survive, as do border widths (border-(length:--ak-border-width-thin)) and
+// border colors (border-ak-border-subtle). The border-ak-<width> groups below keep the short
+// width names merging correctly too, but code writes the length form: @shadcn/lint reads
+// border-ak-thin as a color.
 export const cn = createCn({
   extend: {
     theme: {
@@ -17,7 +20,7 @@ export const cn = createCn({
     },
     classGroups: {
       'border-w': [{ border: [...TAILWIND_THEME['border-width']] }],
-      // One-side widths (border-b-ak-thick for a tab underline) and divide widths, so they are
+      // One-side widths (border-b-(length:--ak-border-width-thick) for a tab underline) and divide widths, so they are
       // not taken for colors and dropped next to border-ak-border-selected.
       'border-w-x': [{ 'border-x': [...TAILWIND_THEME['border-width']] }],
       'border-w-y': [{ 'border-y': [...TAILWIND_THEME['border-width']] }],
