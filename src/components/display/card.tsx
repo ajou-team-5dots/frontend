@@ -15,7 +15,7 @@ export function Card({ className, ...props }: CardProps) {
     <div
       data-slot="card"
       className={cn(
-        'flex flex-col gap-ak-16 rounded-lg border border-ak-border-subtle bg-ak-bg-surface p-ak-20',
+        'flex flex-col gap-ak-16 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface p-ak-20',
         className,
       )}
       {...props}

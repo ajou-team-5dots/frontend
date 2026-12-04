@@ -18,7 +18,7 @@ export function TableRow({ selected = false, className, ...props }: TableRowProp
     <tr
       data-selected={selected ? '' : undefined}
       className={cn(
-        'relative border-b border-ak-border-subtle transition-colors duration-150 ease-out has-focus-visible:shadow-ak-focus-ring',
+        'relative border-b-(length:--ak-border-width-thin) border-ak-border-subtle transition-colors duration-150 ease-out has-focus-visible:shadow-ak-focus-ring',
         selected ? 'bg-ak-bg-selected' : 'hover:bg-ak-bg-surface-subtle',
         className,
       )}

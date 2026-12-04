@@ -15,7 +15,7 @@ function SegmentedStandIn() {
     <div
       role="group"
       aria-label="차트 지표"
-      className="flex h-(--ak-size-control-md) items-center gap-ak-4 rounded-lg border border-ak-border-subtle bg-ak-bg-surface p-ak-4"
+      className="flex h-(--ak-size-control-md) items-center gap-ak-4 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface p-ak-4"
     >
       {SEGMENTS.map((label, index) => (
         <button

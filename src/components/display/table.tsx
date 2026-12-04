@@ -12,7 +12,15 @@ export function Table({ className, ...props }: ComponentProps<'table'>) {
 
 /** Header row group. Figma: a 1px border/subtle line under the header row. */
 export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead className={cn('*:border-b *:border-ak-border-subtle', className)} {...props} />;
+  return (
+    <thead
+      className={cn(
+        '*:border-b-(length:--ak-border-width-thin) *:border-ak-border-subtle',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function TableBody(props: ComponentProps<'tbody'>) {
