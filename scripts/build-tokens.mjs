@@ -1,5 +1,6 @@
-// Builds src/styles/tokens.css and src/styles/tokens.ts from design-tokens/tokens.json (DTCG).
-// Run with `pnpm tokens`; `pnpm tokens --check` fails when the generated files are stale.
+// Builds src/styles/tokens.css, src/styles/theme.css and src/styles/tokens.ts from
+// design-tokens/tokens.json (DTCG). Run with `pnpm tokens`; `pnpm tokens --check` fails when the
+// generated files are stale.
 //
 // CSS variable names follow the Figma rule --ak-{group}-{role}-{variant} (docs/DESIGN_TOKENS.md):
 //   primitive.<family>.<step>  -> --ak-<family>-<step>  (e.g. --ak-neutral-25. Hidden in Figma:
@@ -9,8 +10,27 @@
 //   anything else              -> --ak-<path>           (e.g. --ak-space-16, --ak-font-size-15)
 //   legacy.*                   -> the old front-demo names (--ink, --chart-death, --corner-panel …)
 //                                 until globals.css stops using them
+//
+// Tailwind utilities (theme.css, an `@theme inline` block imported by src/app/globals.css). The
+// utility repeats the CSS variable name after an `ak-` prefix, so a class always names its token:
+//   color.* and dataviz.*  -> --color-ak-<name>       bg-ak-bg-canvas, text-ak-text-secondary,
+//                                                     border-ak-border-subtle, fill-ak-viz-dungeon-forest
+//   typography.<style>     -> --text-ak-<style>       text-ak-body-m (size + line height + weight)
+//   font.size.<n>          -> --text-ak-<n>           text-ak-15
+//   font.line-height.<n>   -> --leading-ak-<n>        leading-ak-20
+//   font.weight.<name>     -> --font-weight-ak-<name> font-ak-bold
+//   space.<n>              -> --spacing-ak-<n>        p-ak-16, gap-ak-12, mt-ak-4 (n = px)
+//   radius.<xs…xl>         -> --radius-<name>         rounded-lg (replaces Tailwind's scale, so
+//                                                     shadcn/ui components get the Figma radii)
+//   border-width.<name>    -> --border-width-ak-<name> border-ak-thin
+//   stroke.<name>          -> --stroke-width-ak-<name> stroke-ak-chart-line
+//   shadow.<name>          -> --shadow-ak-<name>      shadow-ak-elevation-1, shadow-ak-focus-ring
+// Primitive colors, size.*, layout.* and opacity.* get no utility; use var(--ak-…) or the
+// shorthand h-(--ak-size-control-md), opacity-(--ak-opacity-disabled). Opacity stays out of the
+// theme because Tailwind would also accept it as a color modifier (bg-x/ak-hover) and write
+// color-mix(… 0.08 …), which is invalid CSS; for a see-through color write bg-x/8 (Figma's %).
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +39,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(ROOT, 'design-tokens/tokens.json');
 const CSS_OUT = join(ROOT, 'src/styles/tokens.css');
 const TS_OUT = join(ROOT, 'src/styles/tokens.ts');
+const THEME_OUT = join(ROOT, 'src/styles/theme.css');
 const MIX = 'org.5dots.mix';
 const HEADER = 'Generated from design-tokens/tokens.json by `pnpm tokens`. Do not edit by hand.';
 
@@ -168,6 +189,39 @@ const css = [
   '',
 ].join('\n');
 
+/** Tailwind theme variables (see the table at the top), each pointing at its token's variable. */
+const themeVars = [
+  ...[...group(['color']), ...group(['dataviz'])].map((t) => [
+    `--color-${cssName(t.path).slice(2)}`,
+    t,
+  ]),
+  ...group(['typography']).map((t) => {
+    const style = t.path.slice(1, -1).join('-');
+    const part = t.path.at(-1);
+    return [`--text-ak-${style}${part === 'font-size' ? '' : `--${part}`}`, t];
+  }),
+  ...group(['font', 'size']).map((t) => [`--text-ak-${t.path.at(-1)}`, t]),
+  ...group(['font', 'line-height']).map((t) => [`--leading-ak-${t.path.at(-1)}`, t]),
+  ...group(['font', 'weight']).map((t) => [`--font-weight-ak-${t.path.at(-1)}`, t]),
+  ...group(['space']).map((t) => [`--spacing-ak-${t.path.at(-1)}`, t]),
+  // none and full stay Tailwind's own rounded-none / rounded-full (0 and a pill, as in Figma).
+  ...group(['radius'])
+    .filter((t) => !['none', 'full'].includes(t.path.at(-1)))
+    .map((t) => [`--radius-${t.path.at(-1)}`, t]),
+  ...group(['border-width']).map((t) => [`--border-width-ak-${t.path.at(-1)}`, t]),
+  ...group(['stroke']).map((t) => [`--stroke-width-ak-${t.path.at(-1)}`, t]),
+  ...group(['shadow']).map((t) => [`--shadow-ak-${t.path.slice(1).join('-')}`, t]),
+];
+
+const theme = [
+  `/* ${HEADER} */`,
+  '/* Tailwind utilities for the tokens in tokens.css. Naming: scripts/build-tokens.mjs. */',
+  '@theme inline {',
+  ...themeVars.map(([name, t]) => `  ${name}: var(${cssName(t.path)});`),
+  '}',
+  '',
+].join('\n');
+
 // [export name, group prefix, leaf, doc]. Primitive colors are left out on purpose: components use
 // the semantic and data viz colors, as in Figma (TOKEN_LIST still lists them).
 const cssVar = (t) => `var(${cssName(t.path)})`;
@@ -227,6 +281,10 @@ const ts = [
   '',
 ].join('\n');
 
+// Prettier's Tailwind plugin loads src/app/globals.css, which imports theme.css. Give it a first
+// (unformatted) copy when the file does not exist yet, or every format below fails.
+if (!existsSync(THEME_OUT)) writeFileSync(THEME_OUT, theme);
+
 const prettier = (file, text) =>
   execFileSync(join(ROOT, 'node_modules/.bin/prettier'), ['--stdin-filepath', file], {
     input: text,
@@ -235,6 +293,7 @@ const prettier = (file, text) =>
 
 const outputs = [
   [CSS_OUT, prettier(CSS_OUT, css)],
+  [THEME_OUT, prettier(THEME_OUT, theme)],
   [TS_OUT, prettier(TS_OUT, ts)],
 ];
 
@@ -250,5 +309,7 @@ if (process.argv.includes('--check')) {
   process.exitCode = stale.length ? 1 : 0;
 } else {
   outputs.forEach(([file, text]) => writeFileSync(file, text));
-  process.stdout.write(`tokens: ${tokens.length} -> src/styles/tokens.css, src/styles/tokens.ts\n`);
+  process.stdout.write(
+    `tokens: ${tokens.length} -> src/styles/tokens.css, theme.css (${themeVars.length}), tokens.ts\n`,
+  );
 }

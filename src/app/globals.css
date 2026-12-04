@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 /* Design tokens, generated from design-tokens/tokens.json (pnpm tokens). */
 @import '../styles/tokens.css';
+/* Tailwind utilities for the tokens (bg-ak-bg-canvas, text-ak-body-m …), also generated. */
+@import '../styles/theme.css';
 
 @custom-variant dark (&:is(.dark *));
 
