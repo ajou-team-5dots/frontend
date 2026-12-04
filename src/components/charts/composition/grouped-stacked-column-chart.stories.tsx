@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
-import { GroupedStackedColumnChart, type GroupedStackDatum } from './grouped-stacked-column-chart';
+import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
+import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
