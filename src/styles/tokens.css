@@ -52,6 +52,42 @@
   --ak-berry-700: #87304e;
   /* neutral/900 #192d3a에 불투명도 32% */
   --ak-alpha-scrim: #192d3a52;
+  --ak-bg-canvas: var(--ak-neutral-25);
+  --ak-bg-surface: var(--ak-neutral-0);
+  --ak-bg-surface-subtle: var(--ak-neutral-50);
+  --ak-bg-surface-muted: var(--ak-neutral-75);
+  --ak-bg-selected: var(--ak-blue-50);
+  --ak-bg-inverse: var(--ak-neutral-900);
+  --ak-text-primary: var(--ak-neutral-900);
+  --ak-text-secondary: var(--ak-neutral-600);
+  --ak-text-tertiary: var(--ak-neutral-500);
+  --ak-text-disabled: var(--ak-neutral-400);
+  --ak-text-on-action: var(--ak-neutral-0);
+  --ak-text-action: var(--ak-blue-700);
+  --ak-text-brand: var(--ak-sand-300);
+  --ak-text-danger: var(--ak-red-700);
+  --ak-text-success: var(--ak-green-700);
+  --ak-icon-primary: var(--ak-neutral-900);
+  --ak-icon-secondary: var(--ak-neutral-600);
+  --ak-icon-action: var(--ak-blue-700);
+  --ak-icon-on-action: var(--ak-neutral-0);
+  --ak-icon-disabled: var(--ak-neutral-300);
+  --ak-border-subtle: var(--ak-neutral-100);
+  --ak-border-control: var(--ak-neutral-500);
+  --ak-border-strong: var(--ak-neutral-600);
+  --ak-border-selected: var(--ak-blue-700);
+  --ak-border-focus: var(--ak-blue-600);
+  --ak-action-primary: var(--ak-blue-700);
+  --ak-action-primary-hover: var(--ak-blue-800);
+  --ak-action-primary-pressed: var(--ak-blue-900);
+  --ak-action-secondary-hover: var(--ak-neutral-50);
+  --ak-action-secondary-pressed: var(--ak-neutral-75);
+  --ak-action-disabled: var(--ak-neutral-100);
+  --ak-status-positive: var(--ak-green-700);
+  --ak-status-negative: var(--ak-red-700);
+  --ak-status-warning: var(--ak-amber-700);
+  --ak-status-info: var(--ak-blue-700);
+  --ak-overlay-scrim: var(--ak-alpha-scrim);
   /* 머리글 AKKADIA 로고 글자(20px 굵게). 제약: 큰 글자라 패널·gray-3 바탕 3:1 이상 (검사). 디자이너 원안 #c3ab6a 는 대비 부족 */
   --brand: #a97b1e;
   /* 모든 본문 글자, 차트 이름표, 키보드 초점 고리, 산점도 1배 기준 점선. 제약: 패널(흰)·gray-3 바탕 모두 글자 대비 4.5:1 이상 (tokens:contrast 검사) */

@@ -149,7 +149,10 @@ const css = [
 
 // [export name, group prefix, leaf, doc]. Primitive colors are left out on purpose: components use
 // the semantic and data viz colors, as in Figma (TOKEN_LIST still lists them).
-const exported = [];
+const cssVar = (t) => `var(${cssName(t.path)})`;
+const exported = [
+  ['COLOR', ['color'], cssVar, 'CSS var() for each semantic color (Figma AK · 02 Color).'],
+];
 
 const list = tokens.map((t) => ({
   path: t.path.join('.'),
