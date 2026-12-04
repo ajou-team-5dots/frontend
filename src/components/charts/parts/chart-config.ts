@@ -1,0 +1,140 @@
+import type { MarkerShape } from '@/components/foundation/marker';
+import { DATAVIZ, RADIUS, SPACE } from '@/styles/tokens';
+
+/** One series (or category) in a chart: legend/tooltip label, fill/stroke color, legend marker. */
+export interface ChartSeries {
+  label: string;
+  /** A Data Viz CSS var from DATAVIZ, e.g. DATAVIZ.dungeon.forest. */
+  color: string;
+  marker?: MarkerShape;
+}
+
+/** Series keyed by the data key a chart uses (the shadcn ChartConfig shape, without shadcn). */
+export type ChartConfig = Record<string, ChartSeries>;
+
+/** Dungeons. Marker shapes follow the Figma legend (forest=circle, rock=square, ...). */
+export const DUNGEON_SERIES = {
+  forest: { label: '숲', color: DATAVIZ.dungeon.forest, marker: 'circle' },
+  rock: { label: '바위산', color: DATAVIZ.dungeon.rock, marker: 'square' },
+  mine: { label: '광산', color: DATAVIZ.dungeon.mine, marker: 'diamond' },
+  nether: { label: '네더', color: DATAVIZ.dungeon.nether, marker: 'triangle' },
+} as const satisfies ChartConfig;
+
+/** Run play style (100% stacked bars). */
+export const ACTIVITY_SERIES = {
+  gather: { label: '수집 위주', color: DATAVIZ.activity.gather, marker: 'bar' },
+  mixed: { label: '혼합', color: DATAVIZ.activity.mixed, marker: 'bar' },
+  combat: { label: '전투 위주', color: DATAVIZ.activity.combat, marker: 'bar' },
+} as const satisfies ChartConfig;
+
+/** Monster role. */
+export const ROLE_SERIES = {
+  normal: { label: '일반', color: DATAVIZ.role.normal, marker: 'circle' },
+  mid: { label: '중간 보스', color: DATAVIZ.role.mid, marker: 'circle' },
+  boss: { label: '보스', color: DATAVIZ.role.boss, marker: 'circle' },
+} as const satisfies ChartConfig;
+
+/** Encounter outcome. */
+export const OUTCOME_SERIES = {
+  kill: { label: '처치', color: DATAVIZ.outcome.kill, marker: 'bar' },
+  death: { label: '사망', color: DATAVIZ.outcome.death, marker: 'bar' },
+  unresolved: { label: '미처치', color: DATAVIZ.outcome.unresolved, marker: 'bar' },
+} as const satisfies ChartConfig;
+
+/**
+ * Which seq-blue steps (1-based) to use for n ordered bins: 3–5 from the Figma 03.5 note,
+ * 6 from the grouped stacked column (326:1165). Other counts have no rule yet.
+ */
+const SEQ_BLUE_STEPS: Record<number, readonly number[]> = {
+  3: [2, 3, 6],
+  4: [2, 3, 5, 6],
+  5: [1, 2, 3, 5, 6],
+  6: [1, 2, 3, 4, 5, 6],
+};
+
+/** seq-gold is only used with all 4 steps (grouped stacked column 326:1165). */
+const SEQ_GOLD_STEPS: Record<number, readonly number[]> = {
+  4: [1, 2, 3, 4],
+};
+
+/**
+ * Colors for n ordered bins, light to dark (low to high). seq-blue skips step 4 when it can,
+ * because labels inside a step-4 segment are short of contrast (Figma 03.5 note).
+ */
+export function sequentialColors(scale: 'blue' | 'gold', count: number): string[] {
+  const steps = scale === 'blue' ? SEQ_BLUE_STEPS[count] : SEQ_GOLD_STEPS[count];
+  if (!steps) {
+    throw new RangeError(`sequentialColors: ${scale} has no rule for ${count} bins`);
+  }
+  const palette = scale === 'blue' ? DATAVIZ.seqBlue : DATAVIZ.seqGold;
+  return steps.map((step) => palette[step - 1]);
+}
+
+/**
+ * Builds a ChartConfig for ordered bins (sequential scale), keyed by the given data keys.
+ * Non-ordered extras such as "다음 없음" should use DATAVIZ.emphasis.muted instead.
+ */
+export function sequentialSeries(
+  scale: 'blue' | 'gold',
+  bins: readonly { key: string; label: string }[],
+): ChartConfig {
+  const colors = sequentialColors(scale, bins.length);
+  return Object.fromEntries(
+    bins.map((bin, i) => [bin.key, { label: bin.label, color: colors[i], marker: 'bar' }]),
+  );
+}
+
+/** Label ink on a filled shape: light text on seq-blue 5–6, dark text everywhere else. */
+export type ChartInk = 'dark' | 'light';
+
+const LIGHT_INK_FILLS: readonly string[] = [DATAVIZ.seqBlue[4], DATAVIZ.seqBlue[5]];
+
+export function inkFor(fill: string): ChartInk {
+  return LIGHT_INK_FILLS.includes(fill) ? 'light' : 'dark';
+}
+
+/** Below this many encounters (or runs) a value is low-sample: low-sample color or hollow dot. */
+export const LOW_SAMPLE_MIN = 30;
+
+export function isLowSample(sampleSize: number | null | undefined): boolean {
+  return sampleSize != null && sampleSize < LOW_SAMPLE_MIN;
+}
+
+/** Reads a numeric field from a recharts datum (payload is untyped in recharts). */
+export function readNumber(datum: unknown, key: string): number | undefined {
+  if (typeof datum !== 'object' || datum === null) return undefined;
+  const value: unknown = Reflect.get(datum, key);
+  return typeof value === 'number' ? value : undefined;
+}
+
+/** Thousands separators, as on every axis and tooltip (1,500). */
+export function formatCount(value: number): string {
+  return value.toLocaleString('ko-KR');
+}
+
+/**
+ * Plot geometry shared by all charts (Figma 03 anatomy 298:583): plot inset top 8 · right 8,
+ * y labels in a 48 column (40 label + 8 gap), x labels 8 below the axis.
+ */
+export const CHART_GEOMETRY = {
+  margin: { top: SPACE['8'], right: SPACE['8'], bottom: 0, left: 0 },
+  yAxisWidth: SPACE['48'],
+  tickGap: SPACE['8'],
+  /** x label row: 8 gap + AK/Caption line height 18. */
+  xAxisHeight: SPACE['8'] + 18,
+  barRadius: RADIUS.xs,
+  /** Minimum segment width that fits an inside label (100% stacked bars). */
+  stackLabelMinWidth: SPACE['32'],
+  /** Patch line: label above the line, 4 apart (AK/Caption 18 + 4 = 22 above the plot). */
+  patchLabelGap: SPACE['4'],
+  /** Reference line: label right of the line, 6 apart. */
+  referenceLabelGap: SPACE['6'],
+  /** Bar value label sits 4 above the bar. */
+  barLabelGap: SPACE['4'],
+} as const;
+
+/** Reference and patch lines are dashed 4/3 (Figma 298:561). */
+export const DASH_PATTERN = '4 3';
+
+/** Charts never animate on update (issue #11 common rule). Spread into every recharts series. */
+export const NO_ANIMATION = { isAnimationActive: false } as const;
