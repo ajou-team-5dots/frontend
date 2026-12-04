@@ -51,7 +51,11 @@ export const Dark: Story = {
   args: { fill: DATAVIZ.activity.gather },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1136` } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('63%')).toHaveClass('fill-ak-text-primary');
+    const label = await canvas.findByText('63%');
+    await expect(label).toHaveClass('fill-ak-text-primary');
+    // Figma 327:1137: AK/Label/M-Strong, 15 Bold.
+    await expect(getComputedStyle(label).fontSize).toBe('15px');
+    await expect(getComputedStyle(label).fontWeight).toBe('700');
   },
 };
 
@@ -60,5 +64,18 @@ export const Light: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1138` } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('63%')).toHaveClass('fill-ak-text-on-action');
+  },
+};
+
+// Not a Figma variant: the sequential bar (326:1417) labels its segments in AK/Caption (13
+// Regular) with the same inks, via labelText="caption".
+export const CaptionLabel: Story = {
+  args: { fill: DATAVIZ.seqBlue[1], labelText: 'caption' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}326-1417` } },
+  play: async ({ canvas }) => {
+    const label = await canvas.findByText('63%');
+    await expect(label).toHaveClass('fill-ak-text-primary');
+    await expect(getComputedStyle(label).fontSize).toBe('13px');
+    await expect(getComputedStyle(label).fontWeight).toBe('400');
   },
 };

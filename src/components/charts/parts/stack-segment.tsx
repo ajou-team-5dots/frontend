@@ -19,9 +19,21 @@ interface SegmentBackground {
   width?: number;
 }
 
+/**
+ * Inside label text style: AK/Label/M-Strong (Figma 327:1140, categorical bars) or AK/Caption
+ * (sequential bars 326:1417, denser rows).
+ */
+export type ChartStackLabelText = 'label-m-strong' | 'caption';
+
+const LABEL_TEXT_CLASS: Record<ChartStackLabelText, string> = {
+  'label-m-strong': 'text-ak-label-m-strong',
+  caption: 'text-ak-caption',
+};
+
 interface StackSegmentStyle {
   dataKey?: string;
   ink: ChartInk;
+  labelText: ChartStackLabelText;
   showValue: boolean;
   narrowLabel: 'outside' | 'none';
   formatValue: (value: number) => string;
@@ -50,6 +62,7 @@ function StackSegmentShape({
   background,
   dataKey,
   ink,
+  labelText,
   showValue,
   narrowLabel,
   formatValue,
@@ -73,7 +86,7 @@ function StackSegmentShape({
           textAnchor="middle"
           dominantBaseline="central"
           className={cn(
-            'text-ak-label-m-strong',
+            LABEL_TEXT_CLASS[labelText],
             ink === 'light' ? 'fill-ak-text-on-action' : 'fill-ak-text-primary',
           )}
         >
@@ -113,8 +126,10 @@ interface ChartStackSegmentProps extends Omit<
   fill: string;
   /** Figma Ink. Default from the fill: light text on seq-blue 5–6, dark elsewhere. */
   ink?: ChartInk;
-  /** Figma Show value: label centered in the segment (AK/Label/M-Strong). */
+  /** Figma Show value: label centered in the segment. */
   showValue?: boolean;
+  /** Inside label style, default 'label-m-strong' (Figma); 'caption' for sequential bars. */
+  labelText?: ChartStackLabelText;
   /**
    * Segments under 32 wide: 'outside' draws the label past the row's right end with a connector
    * (categorical, 326:1330), only when the segment is the rightmost one; narrow middle segments
@@ -133,6 +148,7 @@ export function ChartStackSegment({
   dataKey,
   fill,
   ink = inkFor(fill),
+  labelText = 'label-m-strong',
   showValue = true,
   narrowLabel = 'outside',
   formatValue = (value: number) => `${value}%`,
@@ -148,6 +164,7 @@ export function ChartStackSegment({
         <StackSegmentShape
           dataKey={dataKey}
           ink={ink}
+          labelText={labelText}
           showValue={showValue}
           narrowLabel={narrowLabel}
           formatValue={formatValue}
