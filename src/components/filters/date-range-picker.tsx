@@ -131,7 +131,9 @@ export function DateRangePicker({
     const step = KEY_STEP[event.key];
     if (!step || !tabDay) return;
     event.preventDefault();
-    let next = addDays(focusDate ?? tabDay, step);
+    // From the day in the tab order, not focusDate: after the month buttons change the month,
+    // focusDate may still be a day of the previous month.
+    let next = addDays(tabDay, step);
     // Skip days without data, up to a month away.
     for (let i = 0; i < 31 && isUnavailable(next); i += 1) next = addDays(next, step);
     if (isUnavailable(next)) return;

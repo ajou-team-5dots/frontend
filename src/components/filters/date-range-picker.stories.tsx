@@ -61,3 +61,22 @@ export const PickAndApply: Story = {
     });
   },
 };
+
+// Behavior check, not a Figma variant (no node): after changing the month with the buttons, the
+// arrow keys start from the day in the tab order of the shown month (regression: they jumped back).
+export const KeyboardAfterMonthChange: Story = {
+  name: 'Keyboard after month change (behavior)',
+  parameters: { design: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: '2026년 11월 9일' }));
+    await userEvent.click(canvas.getByRole('button', { name: '이전 달' }));
+    await expect(canvas.getByText('2026년 10월', { selector: 'p' })).toBeVisible();
+    // Previous month → next month → the day in the tab order (10.01, first open day).
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: '2026년 10월 1일' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('button', { name: '2026년 10월 2일' })).toHaveFocus();
+  },
+};
