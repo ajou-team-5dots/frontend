@@ -7,7 +7,7 @@ import { Select as SelectPrimitive } from '@base-ui/react/select';
 // Up to 8 items (36 × 8 + 4 × 2 = 296) before the list scrolls.
 // Motion (Figma doc rule): 120ms in, 80ms out, moving 4px up; none with reduced motion.
 const POPUP_CLASS =
-  'w-(--anchor-width) overflow-hidden rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface shadow-ak-elevation-1 transition duration-120 ease-out outline-none data-ending-style:-translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:-translate-y-ak-4 data-starting-style:opacity-0 motion-reduce:transition-none';
+  'w-(--anchor-width) overflow-hidden rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface shadow-ak-elevation-1 transition duration-120 ease-out outline-hidden data-ending-style:-translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:-translate-y-ak-4 data-starting-style:opacity-0 motion-reduce:transition-none';
 
 interface SelectMenuProps {
   /** Menu Item elements. */
@@ -26,10 +26,10 @@ export function SelectMenu({ children }: SelectMenuProps) {
         side="bottom"
         align="start"
         sideOffset={4}
-        className="z-50 outline-none"
+        className="z-50 outline-hidden"
       >
         <SelectPrimitive.Popup className={POPUP_CLASS}>
-          <SelectPrimitive.List className="max-h-74 scroll-py-ak-4 overflow-y-auto p-ak-4 outline-none">
+          <SelectPrimitive.List className="max-h-74 scroll-py-ak-4 overflow-y-auto p-ak-4 outline-hidden">
             {children}
           </SelectPrimitive.List>
         </SelectPrimitive.Popup>

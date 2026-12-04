@@ -100,14 +100,14 @@ export function SearchField({
         onValueChange={change}
         disabled={disabled}
         name={name}
-        className="h-ak-20 min-w-0 flex-1 truncate bg-transparent text-ak-body-m text-ak-text-primary outline-none placeholder:text-ak-text-tertiary disabled:cursor-not-allowed disabled:text-ak-text-disabled disabled:placeholder:text-ak-text-disabled"
+        className="h-ak-20 min-w-0 flex-1 truncate bg-transparent text-ak-body-m text-ak-text-primary outline-hidden placeholder:text-ak-text-tertiary disabled:cursor-not-allowed disabled:text-ak-text-disabled disabled:placeholder:text-ak-text-disabled"
       />
       {text !== '' && !disabled ? (
         <button
           type="button"
           aria-label="검색어 지우기"
           onClick={clear}
-          className="flex shrink-0 cursor-pointer rounded-sm text-ak-icon-secondary outline-none focus-visible:shadow-ak-focus-ring"
+          className="flex shrink-0 cursor-pointer rounded-sm text-ak-icon-secondary outline-hidden focus-visible:shadow-ak-focus-ring"
         >
           <Icon name="close" size={16} />
         </button>

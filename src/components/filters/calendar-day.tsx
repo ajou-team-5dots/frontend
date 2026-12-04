@@ -50,7 +50,7 @@ export function CalendarDay({
       type="button"
       disabled={disabled}
       className={cn(
-        'group relative flex h-(--ak-size-control-md) w-(--ak-size-control-lg) shrink-0 cursor-pointer items-center justify-center outline-none disabled:cursor-not-allowed',
+        'group/day relative flex h-(--ak-size-control-md) w-(--ak-size-control-lg) shrink-0 cursor-pointer items-center justify-center outline-hidden disabled:cursor-not-allowed',
         className,
       )}
       {...props}
@@ -61,10 +61,13 @@ export function CalendarDay({
       <span
         aria-hidden
         className={cn(
-          'absolute top-ak-2 left-ak-4 size-ak-32 rounded-full transition-colors duration-150 ease-out group-focus-visible:shadow-ak-focus-ring motion-reduce:transition-none',
+          'absolute top-ak-2 left-ak-4 size-ak-32 rounded-full transition-colors duration-150 ease-out group-focus-visible/day:shadow-ak-focus-ring motion-reduce:transition-none',
           filled && 'bg-ak-action-primary',
           !filled && today && 'border-(length:--ak-stroke-icon) border-ak-border-selected',
-          !filled && selection === 'none' && !muted && 'group-hover:bg-ak-action-secondary-hover',
+          !filled &&
+            selection === 'none' &&
+            !muted &&
+            'group-hover/day:bg-ak-action-secondary-hover',
         )}
       />
       {dateLabel ? <span className="sr-only">{dateLabel}</span> : null}

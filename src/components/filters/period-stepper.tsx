@@ -12,6 +12,8 @@ import { DateRangeField } from './date-range-field';
 export type PeriodBoundary = 'none' | 'start' | 'end';
 
 interface PeriodStepperProps {
+  /** Accessible name of the group (e.g. "조회 기간"). Also read before the period text. */
+  label: string;
   /** Selected period. Use with onValueChange (controlled). */
   value?: DateRange;
   /** Initial period when uncontrolled. */
@@ -34,6 +36,7 @@ interface PeriodStepperProps {
  * the period by its own length (one day, one week, ...). Icon Buttons are Outline 36×36.
  */
 export function PeriodStepper({
+  label,
   value,
   defaultValue,
   onValueChange,
@@ -54,7 +57,11 @@ export function PeriodStepper({
   };
 
   return (
-    <div className={cn('inline-flex items-center gap-ak-6', className)}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn('inline-flex items-center gap-ak-6', className)}
+    >
       <IconButton
         icon="chevron-left"
         label="이전 기간"
@@ -62,6 +69,7 @@ export function PeriodStepper({
         onClick={() => range && change(shiftRange(range, -1))}
       />
       <DateRangeField
+        label={label}
         value={range}
         onValueChange={change}
         unit={unit}

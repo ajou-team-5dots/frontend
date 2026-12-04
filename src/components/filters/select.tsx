@@ -10,7 +10,7 @@ import { SelectMenu } from './select-menu';
 // AK/Label/M, chevron-down 16 in icon/secondary. Open = border/selected + chevron-up.
 // Hover is not applied while open or disabled (Figma Open and Disabled keep their own fill).
 const TRIGGER_CLASS =
-  'group inline-flex h-(--ak-size-control-md) w-50 shrink-0 cursor-pointer items-center justify-between gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-control bg-ak-bg-surface pr-ak-12 pl-ak-16 text-left text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-none select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-disabled:not-data-popup-open:hover:bg-ak-action-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-ak-border-subtle data-disabled:bg-ak-bg-surface-subtle data-disabled:text-ak-text-disabled data-popup-open:border-ak-border-selected';
+  'group/select inline-flex h-(--ak-size-control-md) w-50 shrink-0 cursor-pointer items-center justify-between gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-control bg-ak-bg-surface pr-ak-12 pl-ak-16 text-left text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-disabled:not-data-popup-open:hover:bg-ak-action-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-ak-border-subtle data-disabled:bg-ak-bg-surface-subtle data-disabled:text-ak-text-disabled data-popup-open:border-ak-border-selected';
 
 export interface SelectOption {
   value: string;
@@ -73,9 +73,9 @@ export function Select({
     >
       <SelectPrimitive.Trigger aria-label={label} className={cn(TRIGGER_CLASS, className)}>
         <SelectPrimitive.Value className="min-w-0 truncate" />
-        <SelectPrimitive.Icon className="flex shrink-0 text-ak-icon-secondary group-data-disabled:text-ak-icon-disabled">
-          <Icon name="chevron-down" size={16} className="group-data-popup-open:hidden" />
-          <Icon name="chevron-up" size={16} className="hidden group-data-popup-open:block" />
+        <SelectPrimitive.Icon className="flex shrink-0 text-ak-icon-secondary group-data-disabled/select:text-ak-icon-disabled">
+          <Icon name="chevron-down" size={16} className="group-data-popup-open/select:hidden" />
+          <Icon name="chevron-up" size={16} className="hidden group-data-popup-open/select:block" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectMenu>

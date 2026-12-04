@@ -14,11 +14,11 @@ import { DateRangePicker } from './date-range-picker';
 // radius 12, 1px border/subtle (Select uses border/control; kept as in Figma), AK/Label/M,
 // calendar 16 in icon/secondary. Open has no look of its own in Figma, so none here.
 const TRIGGER_CLASS =
-  'inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface pr-ak-16 pl-ak-12 text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-none select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-popup-open:hover:bg-ak-action-secondary-hover';
+  'inline-flex h-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface pr-ak-16 pl-ak-12 text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-popup-open:hover:bg-ak-action-secondary-hover';
 
 // Popover motion (Figma doc rule): 120ms in, 80ms out, moving 4px up; none with reduced motion.
 const POPUP_CLASS =
-  'transition duration-120 ease-out outline-none data-ending-style:-translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:-translate-y-ak-4 data-starting-style:opacity-0 motion-reduce:transition-none';
+  'transition duration-120 ease-out outline-hidden data-ending-style:-translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:-translate-y-ak-4 data-starting-style:opacity-0 motion-reduce:transition-none';
 
 interface DateRangeFieldProps {
   /** Selected period. Use with onValueChange (controlled). */

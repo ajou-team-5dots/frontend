@@ -14,6 +14,7 @@ const meta = {
   title: 'Filters/Period Stepper',
   component: PeriodStepper,
   args: {
+    label: '조회 기간',
     defaultValue: { start: new Date(2026, 10, 10), end: new Date(2026, 10, 16) },
     maxDate: new Date(2026, 10, 16),
     today: new Date(2026, 10, 16),
