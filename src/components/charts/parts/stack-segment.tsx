@@ -73,7 +73,7 @@ function StackSegmentShape({
           textAnchor="middle"
           dominantBaseline="central"
           className={cn(
-            'text-ak-label-m-strong tabular-nums',
+            'text-ak-label-m-strong',
             ink === 'light' ? 'fill-ak-text-on-action' : 'fill-ak-text-primary',
           )}
         >
@@ -94,7 +94,7 @@ function StackSegmentShape({
             x={x + width + CONNECTOR_LENGTH + CHART_GEOMETRY.barLabelGap}
             y={cy}
             dominantBaseline="central"
-            className="fill-ak-text-primary text-ak-label-s-strong tabular-nums"
+            className="fill-ak-text-primary text-ak-label-s-strong"
           >
             {formatValue(shown)}
           </text>

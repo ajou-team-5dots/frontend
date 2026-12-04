@@ -52,6 +52,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('11/10')).toBeInTheDocument();
-    await expect(await canvas.findByText('11/16')).toBeInTheDocument();
+    const label = await canvas.findByText('11/11');
+    // Figma draws chart numbers with proportional figures: "11/11" is 28 wide in 327:1182.
+    await expect(getComputedStyle(label).fontVariantNumeric).toBe('normal');
+    await expect(label.getBoundingClientRect().width).toBeCloseTo(28, 0);
   },
 };

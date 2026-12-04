@@ -20,7 +20,7 @@ function PatchLabel({ text, viewBox }: PatchLabelProps) {
       x={viewBox.x}
       y={viewBox.y - CHART_GEOMETRY.patchLabelGap}
       dominantBaseline="text-after-edge"
-      className="fill-ak-text-secondary text-ak-caption tabular-nums"
+      className="fill-ak-text-secondary text-ak-caption"
     >
       {text}
     </text>

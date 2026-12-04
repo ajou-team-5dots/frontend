@@ -12,7 +12,7 @@ interface ChartAxisTickProps {
 }
 
 /**
- * Axis tick label: AK/Caption in viz/axis/label, tabular numbers (Figma 327:1177, 327:1182).
+ * Axis tick label: AK/Caption in viz/axis/label, proportional figures (Figma 327:1177, 327:1182).
  * Pass as an element, `tick={<ChartAxisTick axis="y" />}`; the axis tickFormatter still applies.
  */
 export function ChartAxisTick({
@@ -31,7 +31,7 @@ export function ChartAxisTick({
       y={y}
       textAnchor={axis === 'y' ? 'end' : 'middle'}
       dominantBaseline={axis === 'y' ? 'central' : 'text-before-edge'}
-      className="fill-ak-viz-axis-label text-ak-caption tabular-nums"
+      className="fill-ak-viz-axis-label text-ak-caption"
     >
       {tickFormatter ? tickFormatter(value, index) : String(value)}
     </text>

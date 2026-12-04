@@ -76,7 +76,7 @@ function ChartBarShape({
           textAnchor="middle"
           dominantBaseline="text-after-edge"
           className={cn(
-            'text-ak-caption tabular-nums',
+            'text-ak-caption',
             type === 'low-sample' ? 'fill-ak-text-secondary' : 'fill-ak-text-primary',
           )}
         >

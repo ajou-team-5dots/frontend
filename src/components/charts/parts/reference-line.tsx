@@ -27,7 +27,7 @@ function ReferenceLabel({ text, viewBox }: ReferenceLabelProps) {
       x={viewBox.x + (viewBox.width ?? 0) + CHART_GEOMETRY.referenceLabelGap}
       y={viewBox.y}
       dominantBaseline="central"
-      className="fill-ak-viz-emphasis-reference text-ak-caption tabular-nums"
+      className="fill-ak-viz-emphasis-reference text-ak-caption"
     >
       {text}
     </text>
