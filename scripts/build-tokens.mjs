@@ -74,9 +74,17 @@ const target = (ref) => {
   return t;
 };
 
-/** A plain value: number, "12px", "120ms", [x1, y1, x2, y2] or a color string. */
+/** CSS font-family list; names that are not a single word get quotes ('Roboto Mono'). */
+const family = (v) =>
+  [v]
+    .flat()
+    .map((n) => (/^[a-z-]+$/i.test(n) ? n : `'${n}'`))
+    .join(', ');
+
+/** A plain value: number, "12px", "120ms", [x1, y1, x2, y2], a font family or a color string. */
 const plain = (type, v) => {
   if (type === 'cubicBezier') return `cubic-bezier(${v.join(', ')})`;
+  if (type === 'fontFamily') return family(v);
   if (typeof v === 'object' && v !== null && 'value' in v) return `${v.value}${v.unit}`;
   return String(v);
 };
@@ -95,13 +103,13 @@ const cssValue = (t) => {
 };
 
 /** Resolved raw value for TS: numbers for number/fontWeight/dimension/duration, [x1, y1, x2, y2] for
- * cubicBezier, strings otherwise. */
+ * cubicBezier, the family name for fontFamily, strings otherwise. */
 const resolved = (t) => {
   const raw = t.node.$value;
   if (t.type === 'cubicBezier') return raw;
   const alias = typeof raw === 'string' && raw.match(ALIAS);
   if (alias) return resolved(target(alias[1]));
-  if (t.type === 'number' || t.type === 'fontWeight') return raw;
+  if (t.type === 'number' || t.type === 'fontWeight' || t.type === 'fontFamily') return raw;
   if (t.type === 'dimension' || t.type === 'duration') {
     return typeof raw === 'object' ? raw.value : Number.parseFloat(raw);
   }
@@ -160,6 +168,18 @@ const exported = [
   ['STROKE', ['stroke'], resolved, 'Stroke width for icons, chart lines and the focus ring, px.'],
   ['LAYOUT', ['layout'], resolved, 'Page layout, px (columns is a count).'],
   ['OPACITY', ['opacity'], resolved, 'Opacity, 0–1 (Figma stores 0–100).'],
+  [
+    'FONT',
+    ['font'],
+    resolved,
+    'Font family names, weights (100–900), sizes and line heights (px).',
+  ],
+  [
+    'TYPOGRAPHY',
+    ['typography'],
+    resolved,
+    'Text styles AK/* (Figma): font size and line height in px, weight 100–900.',
+  ],
 ];
 
 const list = tokens.map((t) => ({
