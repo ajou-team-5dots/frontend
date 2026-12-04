@@ -7,7 +7,7 @@ import { STROKE } from '@/styles/tokens';
 import { CHART_GEOMETRY, DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
 import { ChartContainer } from './chart-container';
 import { ChartBar } from './bar';
-import { chartDot } from './chart-dot';
+import { chartActiveDot, chartDot } from './chart-dot';
 import { ChartPatchLine } from './patch-line';
 import { ChartReferenceLine } from './reference-line';
 import { ChartTooltip } from './tooltip';
@@ -89,6 +89,7 @@ export const LineAnatomy: Story = {
               stroke={DUNGEON_SERIES[key].color}
               strokeWidth={STROKE.chartLine}
               dot={chartDot({ sampleKey: key === 'nether' ? 'n' : undefined })}
+              activeDot={chartActiveDot()}
               {...NO_ANIMATION}
             />
           ))}
@@ -133,6 +134,7 @@ export const BarAnatomy: Story = {
           <ChartXAxisLabels dataKey="tier" />
           <ChartBar dataKey="rate" sampleKey="n" formatValue={(value) => `${value}%`} />
           <ChartReferenceLine y={94.3} label="전체 94.3%" />
+          <ChartTooltip cursor="band" formatValue={(value) => `${value}%`} />
         </BarChart>
       </ChartContainer>
     </div>

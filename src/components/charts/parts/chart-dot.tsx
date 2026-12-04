@@ -2,7 +2,7 @@
 
 import type { DotItemDotProps } from 'recharts';
 
-import { COLOR, STROKE } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, STROKE } from '@/styles/tokens';
 
 import { isLowSample, readNumber } from './chart-config';
 
@@ -53,4 +53,12 @@ export function chartDot({ sampleKey }: { sampleKey?: string } = {}) {
     );
   }
   return renderDot;
+}
+
+/**
+ * recharts `activeDot` for the hovered or focused point: series fill with a bg/surface ring, so
+ * it never takes recharts' default white (#fff). `<Line activeDot={chartActiveDot()} />`.
+ */
+export function chartActiveDot({ size = 4 }: { size?: number } = {}) {
+  return { r: size, stroke: COLOR.bg.surface, strokeWidth: BORDER_WIDTH.thick } as const;
 }

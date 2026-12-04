@@ -5,7 +5,7 @@ import { Tooltip, type TooltipContentProps, type TooltipProps } from 'recharts';
 
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
-import { DATAVIZ } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
 import { useChartConfig } from './chart-container';
@@ -95,18 +95,35 @@ function ChartTooltipAdapter({
   return <ChartTooltipContent title={formatTitle(label)} rows={rows} />;
 }
 
-type ChartTooltipProps = TooltipFormatters & Omit<TooltipProps, 'content' | 'ref'>;
+/**
+ * Hover cursor. 'line': 1px viz/axis/grid line at the hovered x (line charts). 'band':
+ * viz/track band behind the hovered category (bar charts). Both override recharts' grey #ccc.
+ */
+export type ChartTooltipCursor = 'line' | 'band';
+
+const CURSOR = {
+  line: { stroke: DATAVIZ.axis.grid, strokeWidth: BORDER_WIDTH.thin, fill: 'none' },
+  band: { fill: DATAVIZ.track, stroke: 'none' },
+} as const;
+
+type ChartTooltipProps = TooltipFormatters &
+  Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & { cursor?: ChartTooltipCursor | false };
 
 /**
  * recharts Tooltip with the Figma Data tooltip as content. Labels, colors and markers come from
  * the ChartContainer config by data key. Opens on hover and on keyboard focus (recharts
  * accessibility layer). No animation.
  */
-export function ChartTooltip({ formatTitle, formatValue, ...props }: ChartTooltipProps) {
+export function ChartTooltip({
+  formatTitle,
+  formatValue,
+  cursor = 'line',
+  ...props
+}: ChartTooltipProps) {
   return (
     <Tooltip
       isAnimationActive={false}
-      cursor={{ stroke: DATAVIZ.axis.grid, strokeWidth: 1 }}
+      cursor={cursor === false ? false : CURSOR[cursor]}
       content={<ChartTooltipAdapter formatTitle={formatTitle} formatValue={formatValue} />}
       {...props}
     />
