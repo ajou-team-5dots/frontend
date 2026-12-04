@@ -24,6 +24,9 @@ pnpm build          # 프로덕션 빌드
 pnpm lint:fix       # ESLint 자동 수정
 pnpm format         # Prettier 적용
 pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
+pnpm storybook      # Storybook 개발 서버 (http://localhost:6006)
+pnpm build-storybook   # Storybook 정적 빌드 → storybook-static/
+pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트 (처음 한 번 pnpm exec playwright install chromium)
 ```
 
 ## 코드 규칙 (Airbnb 기반)
@@ -31,7 +34,7 @@ pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
 1. ESLint(`eslint-config-airbnb-extended`)와 Prettier 설정을 따른다. 규칙을 끄는 `eslint-disable` 주석은 이유 없이 쓰지 않는다
 2. 작은따옴표, 세미콜론, trailing comma, 2칸 들여쓰기, 100자
 3. `const` 우선, `var` 금지, `===` 사용, 콜백은 화살표 함수
-4. named export 사용. default export는 `page.tsx`, `layout.tsx` 등 Next.js 특수 파일만
+4. named export 사용. default export는 `page.tsx`, `layout.tsx` 등 Next.js 특수 파일과 스토리 파일(`*.stories.tsx`)의 meta만
 5. 파일명 kebab-case, 컴포넌트 PascalCase, 훅 `useXxx`, 상수 UPPER_SNAKE_CASE
 6. 기본은 Server Component. 필요할 때만 `'use client'`
 7. UI 부품은 먼저 shadcn/ui에서 가져온다. `src/components/ui/`는 직접 수정하지 말고 감싸서 확장
@@ -39,6 +42,15 @@ pnpm dlx shadcn@latest add <component>   # shadcn 컴포넌트 추가
 9. **`any` 금지** (`unknown` + 좁히기), **객체 타입은 `interface`**, `type`은 유니온/유틸리티에만. `@ts-ignore` 금지
 10. zod 등 런타임 검증은 Server Action/Route Handler의 외부 입력에만. 계층은 components → server/actions → server/data, 별도 service/repository 계층을 만들지 않는다
 11. Tailwind 클래스는 `@shadcn/lint`가 검사한다 (`src/**`, 모두 error): `no-restyle`(className으로 컴포넌트 모양 덮어쓰기 금지, variant/size 사용. 레이아웃 클래스(`mt-*`, `w-full`, `h-*` 등)도 컴포넌트가 아니라 부모 요소에 둔다), `no-raw-colors`(`bg-red-500` 같은 기본 팔레트 금지, 테마 토큰 사용), `no-arbitrary-values`(`p-[13px]` 같은 임의 값 금지), `no-inline-styles`(`style={{}}`, `<style>` 금지), `no-unknown-classes`(Tailwind가 만들 수 없는 클래스 금지), `require-static-classes`(shadcn 컴포넌트의 className은 정적 문자열만. 일반 요소의 `` `bg-${color}` `` 같은 동적 클래스는 lint가 못 막지만 팀 규칙으로 쓰지 않는다). `src/components/ui/**`에서는 `no-restyle`만 끈다
+
+## 스토리 규칙 (Storybook)
+
+1. 컴포넌트 파일 옆에 `<컴포넌트>.stories.tsx`를 둔다 (예: `src/components/token-swatches/token-swatches.stories.tsx`)
+2. 스토리 `title`은 Figma 컴포넌트 이름을 그대로 쓴다
+3. variant마다 스토리 하나 (Figma variant와 1:1)
+4. `parameters.design`에 Figma 노드 URL을 넣는다: `{ type: 'figma', url: '<Figma 노드 URL>' }`. Figma 노드가 없는 스토리는 비워 두고 이유를 주석으로 적는다
+5. 스토리 파일은 `export default meta`(CSF 규칙)와 named export 스토리를 쓴다. 색·크기는 앱과 같이 CSS 변수 토큰만 쓴다
+6. 스토리를 추가·수정하면 `pnpm test:stories`로 렌더링과 접근성 검사를 확인한다
 
 ## 데이터 가져오기 (상세: `docs/CONVENTION.md` 8장)
 

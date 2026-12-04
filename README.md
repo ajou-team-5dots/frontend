@@ -51,3 +51,6 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/u
 | `pnpm check`                        | lint + 포맷 검사 + 타입 검사 + 토큰 검사 (PR 전 필수, CI 없음) |
 | `pnpm build`                        | 프로덕션 빌드                                                  |
 | `pnpm dlx shadcn@latest add <name>` | shadcn 컴포넌트 추가                                           |
+| `pnpm storybook`                    | Storybook 개발 서버 (localhost:6006)                           |
+| `pnpm build-storybook`              | Storybook 정적 빌드 (`storybook-static/`)                      |
+| `pnpm test:stories`                 | 스토리 렌더링·접근성 테스트 (Chromium, Vitest)                 |
