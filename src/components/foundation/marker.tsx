@@ -20,15 +20,16 @@ interface MarkerProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
   shape?: MarkerShape;
 }
 
-// Figma Marker shapes inside the 12×12 frame, each centered as in Figma.
+// Figma Marker shapes inside the 12×12 frame. Circle, square, bar, line and dash are centered;
+// diamond (10×10) and triangle (10×9) sit at the frame's top-left (0, 0), as in Figma.
 function Shape({ shape }: { shape: MarkerShape }) {
   switch (shape) {
     case 'square':
       return <rect x={2} y={2} width={8} height={8} fill="currentColor" />;
     case 'diamond':
-      return <path d="M6 1L11 6L6 11L1 6Z" fill="currentColor" />;
+      return <path d="M5 0L10 5L5 10L0 5Z" fill="currentColor" />;
     case 'triangle':
-      return <path d="M6 1.5L11 10.5H1Z" fill="currentColor" />;
+      return <path d="M5 0L10 9H0Z" fill="currentColor" />;
     case 'bar':
       // radius/xs (2)
       return <rect x={1} y={1} width={10} height={10} rx={2} fill="currentColor" />;
