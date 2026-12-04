@@ -36,8 +36,11 @@ export interface BarLineDatum {
 
 /** Figma 326:1049 Plot 230, the x label row (8 + 20) inside the svg (bars are band-centered). */
 const PLOT_HEIGHT = 230;
-/** Bars ≈ 60% of each date (Figma 12.25 wide at a 20.4 pitch). */
-const BAR_CATEGORY_GAP = '40%';
+/**
+ * Bars 60% of each date (Figma 12.24 wide at a 20.4 pitch). recharts takes the gap on both
+ * sides of the bar: 100% − 2 × 20% = 60%.
+ */
+const BAR_CATEGORY_GAP = '20%';
 /** Both axes use 3 steps so the right ticks sit on the left grid lines (one grid only). */
 const AXIS_SEGMENTS = 3;
 

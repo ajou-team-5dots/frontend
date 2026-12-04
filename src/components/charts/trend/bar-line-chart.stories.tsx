@@ -61,7 +61,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    // Figma 326:1049: each bar is 60% of its date (12.24 of a 20.4 pitch).
+    const bars = [...canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle')];
+    await expect(bars).toHaveLength(30);
+    const pitch = bars[1].getBBox().x - bars[0].getBBox().x;
+    await expect(bars[0].getBBox().width / pitch).toBeCloseTo(0.6, 1);
     await expect(canvas.getByText('교전 수 · 왼쪽 축')).toBeInTheDocument();
     // Left 0–1,500 and right 0–6% in 3 steps, sharing one grid.
     await expect(await canvas.findByText('1,500')).toBeInTheDocument();
