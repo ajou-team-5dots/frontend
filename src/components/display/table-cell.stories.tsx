@@ -35,7 +35,9 @@ const meta = {
 
 export default meta;
 
-type Story = StoryObj<typeof meta>;
+// StoryObj<typeof TableCell>: the props are a union (href needs actionLabel), which
+// StoryObj<typeof meta> cannot subtract the meta args from.
+type Story = StoryObj<typeof TableCell>;
 
 export const Text: Story = {
   args: { type: 'text', children: '고대의 균열 추적자' },

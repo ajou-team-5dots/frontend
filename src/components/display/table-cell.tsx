@@ -16,18 +16,29 @@ const CONTENT: Record<TableCellType, string> = {
   action: 'justify-center text-ak-icon-secondary',
 };
 
-interface TableCellProps extends ComponentProps<'td'> {
+interface TableCellBaseProps extends ComponentProps<'td'> {
   /**
    * Figma Type. text (AK/Body/M) · number (end-aligned, tabular) · marker (put a Marker and the
    * name in children, AK/Label/L-Strong) · badge (a ChangeBadge, centered) · action (chevron,
    * width 40).
    */
   type?: TableCellType;
-  /** action only: where the row goes. The link covers the whole row (inside a TableRow). */
-  href?: string;
-  /** action only: accessible name of the link, e.g. "고대의 균열 추적자 상세". */
-  actionLabel?: string;
 }
+
+interface TableCellLinkProps extends TableCellBaseProps {
+  /** action only: where the row goes. The link covers the whole row (inside a TableRow). */
+  href: string;
+  /** Accessible name of the link, e.g. "고대의 균열 추적자 상세". Required with href. */
+  actionLabel: string;
+}
+
+interface TableCellPlainProps extends TableCellBaseProps {
+  href?: undefined;
+  actionLabel?: undefined;
+}
+
+/** With href the link needs a name, so href and actionLabel come together. */
+type TableCellProps = TableCellLinkProps | TableCellPlainProps;
 
 /**
  * Figma Table Cell (292:370): body cell, height 48, 12 sides (0 for action), 8 inside.
