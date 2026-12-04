@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { expect } from 'storybook/test';
 
-import { STROKE } from '@/styles/tokens';
+import { DATAVIZ, STROKE } from '@/styles/tokens';
 
-import { CHART_GEOMETRY, DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
+import { CHART_GEOMETRY, DUNGEON_SERIES, NO_ANIMATION, type ChartConfig } from './chart-config';
 import { ChartContainer } from './chart-container';
 import { ChartBar } from './bar';
 import { ChartAxisTick } from './chart-axis-tick';
@@ -130,8 +130,13 @@ const RATES = [
   { tier: '유일', rate: 71.4, n: 21 },
 ];
 
+// The tooltip reads the series name from the config, so the rate series needs its own entry.
+const RATE_SERIES = {
+  rate: { label: '처치 비율', color: DATAVIZ.emphasis.value, marker: 'bar' },
+} satisfies ChartConfig;
+
 export const BarAnatomy: Story = {
-  args: { label: '무기 등급별 처치 비율' },
+  args: { config: RATE_SERIES, label: '무기 등급별 처치 비율' },
   parameters: { design: { type: 'figma', url: `${FIGMA}298-376` } },
   render: (args) => (
     <div className="w-120">
@@ -158,20 +163,27 @@ export const BarAnatomy: Story = {
           />
           <ChartBar dataKey="rate" sampleKey="n" formatValue={(value) => `${value}%`} />
           <ChartReferenceLine y={94.3} label="전체 94.3%" />
-          <ChartTooltip cursor="band" formatValue={(value) => `${value}%`} />
+          <ChartTooltip cursor="band" defaultIndex={3} formatValue={(value) => `${value}%`} />
         </BarChart>
       </ChartContainer>
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('전체 94.3%')).toBeInTheDocument();
+    // Tooltip held open on '유일': the row is named from the config, not the raw key "rate".
+    await expect(await canvas.findByText('처치 비율')).toBeInTheDocument();
+    await expect(canvas.queryByText('rate')).toBeNull();
     // '유일' has n = 21 (< 30): the only low-sample bar, with a text/secondary label.
-    await expect(await canvas.findByText('71.4%')).toHaveClass('fill-ak-text-secondary');
+    // The bar label (svg text); the open tooltip shows 71.4% too.
+    const barLabel = (await canvas.findAllByText('71.4%')).find((el) => el.tagName === 'text');
+    await expect(barLabel).toHaveClass('fill-ak-text-secondary');
     const lowSample = canvasElement.querySelectorAll(
-      'path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
+      '.recharts-bar-rectangle path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
     );
     await expect(lowSample).toHaveLength(1);
-    const bars = canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle');
+    const bars = canvasElement.querySelectorAll<SVGPathElement>(
+      '.recharts-bar-rectangle path.recharts-rectangle',
+    );
     await expect(bars).toHaveLength(4);
     // Figma 298:587: a bar takes 50–60% of its category. Plot = 480 − 48 (y labels) − 72
     // (reference label room) = 360 wide, 4 categories of 90.
