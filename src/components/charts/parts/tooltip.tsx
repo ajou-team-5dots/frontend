@@ -83,7 +83,8 @@ function ChartTooltipAdapter({
   const rows = payload.flatMap((entry): ChartTooltipRow[] => {
     const key = String(entry.dataKey ?? entry.name ?? '');
     const series = config[key];
-    if (typeof entry.value !== 'number') return [];
+    // Series drawn with tooltipType="none" (helper lines, invisible carriers) get no row.
+    if (entry.type === 'none' || typeof entry.value !== 'number') return [];
     return [
       {
         key,
@@ -113,7 +114,7 @@ type ChartTooltipProps = TooltipFormatters &
 
 /**
  * recharts Tooltip with the Figma Data tooltip as content. Labels, colors and markers come from
- * the ChartContainer config by data key. Opens on hover and on keyboard focus (recharts
+ * the ChartContainer config by data key; series with tooltipType="none" are left out. Opens on hover and on keyboard focus (recharts
  * accessibility layer). No animation.
  */
 export function ChartTooltip({
