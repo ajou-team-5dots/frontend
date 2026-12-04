@@ -222,7 +222,7 @@ nodes
 process.stdout.write(`${rows.join('\n')}\n`);
 if (failed) {
   process.stderr.write(
-    `tokens:contrast: ${failed} rule(s) failed. Fix the color, not the rule: design-tokens/AGENTS.md 6장\n`,
+    `tokens:contrast: ${failed} rule(s) failed. Colors stay as in Figma: change Figma first, or add "hold": "<reason>" to the rule (design-tokens/AGENTS.md 2장)\n`,
   );
   process.exitCode = 1;
 } else {
