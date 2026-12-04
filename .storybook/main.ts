@@ -9,6 +9,8 @@ const config: StorybookConfig = {
     '@storybook/addon-vitest',
     // Shows the Figma node in parameters.design next to each story.
     '@storybook/addon-designs',
+    // Hover/Pressed/Focus stories (one per Figma state variant) without real pointer input.
+    'storybook-addon-pseudo-states',
   ],
   framework: '@storybook/nextjs-vite',
   // next.config.ts runs Tailwind through the Turbopack loader, which Vite does not read.
