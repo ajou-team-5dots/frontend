@@ -1,0 +1,8 @@
+.next
+out
+build
+node_modules
+pnpm-lock.yaml
+next-env.d.ts
+# The color rationale is the user's own writing (tables aligned by hand); kept as written.
+docs/COLOR_RATIONALE.md
