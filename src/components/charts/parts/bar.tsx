@@ -5,10 +5,27 @@ import { Bar, Rectangle, type BarProps } from 'recharts';
 import { cn } from '@/lib/utils';
 import { DATAVIZ } from '@/styles/tokens';
 
-import { CHART_GEOMETRY, NO_ANIMATION, formatCount, isLowSample, readNumber } from './chart-config';
+import {
+  CHART_GEOMETRY,
+  NO_ANIMATION,
+  formatCount,
+  isLowSample,
+  readNumber,
+  type DataVizColor,
+} from './chart-config';
 
-/** Figma Bar Type property. */
-export const CHART_BAR_TYPES = ['value', 'muted', 'low-sample', 'death'] as const;
+/**
+ * Bar color type: the Figma Bar Type values (Value, Muted, Low-sample, Death) plus the other
+ * encounter outcomes (kill, unresolved), which the outcome charts need.
+ */
+export const CHART_BAR_TYPES = [
+  'value',
+  'muted',
+  'low-sample',
+  'death',
+  'kill',
+  'unresolved',
+] as const;
 
 export type ChartBarType = (typeof CHART_BAR_TYPES)[number];
 
@@ -19,10 +36,14 @@ const BAR_FILL: Record<ChartBarType, string> = {
   muted: DATAVIZ.emphasis.muted,
   'low-sample': DATAVIZ.lowSample,
   death: DATAVIZ.outcome.death,
+  kill: DATAVIZ.outcome.kill,
+  unresolved: DATAVIZ.outcome.unresolved,
 };
 
 interface ChartBarStyle {
   barType: ChartBarType;
+  /** Any Data Viz color in place of the type's color (low-sample bars keep the low-sample color). */
+  color?: DataVizColor;
   getBarType?: (datum: unknown) => ChartBarType | undefined;
   sampleKey?: string;
   showValue: boolean;
@@ -67,7 +88,7 @@ function ChartBarShape({
         width={width}
         height={height}
         radius={[r, r, 0, 0]}
-        fill={BAR_FILL[type]}
+        fill={type !== 'low-sample' && style.color ? style.color : BAR_FILL[type]}
       />
       {style.showValue && shown != null && (
         <text
@@ -88,8 +109,13 @@ function ChartBarShape({
 }
 
 interface ChartBarProps extends Omit<BarProps, 'shape' | 'fill' | 'radius' | 'label' | 'ref'> {
-  /** Figma Type for every bar. */
+  /** Color type for every bar (Figma Type, plus kill and unresolved). */
   barType?: ChartBarType;
+  /**
+   * Any Data Viz color (e.g. DATAVIZ.role.boss) in place of the type's color. Low-sample bars
+   * keep viz/low-sample; labels stay text/primary.
+   */
+  color?: DataVizColor;
   /** Type per bar (e.g. muted comparison bars, death outcome). Falls back to barType. */
   getBarType?: (datum: unknown) => ChartBarType | undefined;
   /** Datum field with the sample size; under 30 draws the bar as low-sample. */
@@ -109,6 +135,7 @@ interface ChartBarProps extends Omit<BarProps, 'shape' | 'fill' | 'radius' | 'la
  */
 export function ChartBar({
   barType = 'value',
+  color,
   getBarType,
   sampleKey,
   showValue,
@@ -118,10 +145,11 @@ export function ChartBar({
   const stacked = props.stackId != null;
   return (
     <Bar
-      fill={BAR_FILL[barType]}
+      fill={color ?? BAR_FILL[barType]}
       shape={
         <ChartBarShape
           barType={barType}
+          color={color}
           getBarType={getBarType}
           sampleKey={sampleKey}
           showValue={showValue ?? !stacked}

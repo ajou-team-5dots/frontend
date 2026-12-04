@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { BarChart, XAxis, YAxis } from 'recharts';
 import { expect } from 'storybook/test';
 
+import { DATAVIZ } from '@/styles/tokens';
+
 import { ChartBar } from './bar';
 import { CHART_GEOMETRY, DUNGEON_SERIES } from './chart-config';
 import { ChartContainer } from './chart-container';
@@ -78,6 +80,22 @@ export const LowSample: Story = {
   args: { barType: 'low-sample' },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-979` } },
   play: expectBar('var(--ak-viz-low-sample)', 'fill-ak-text-secondary'),
+};
+
+// Not Figma variants: the other outcome colors and a free Data Viz color, same frame and label.
+export const Kill: Story = {
+  args: { barType: 'kill' },
+  play: expectBar('var(--ak-viz-outcome-kill)', 'fill-ak-text-primary'),
+};
+
+export const Unresolved: Story = {
+  args: { barType: 'unresolved' },
+  play: expectBar('var(--ak-viz-outcome-unresolved)', 'fill-ak-text-primary'),
+};
+
+export const CustomColor: Story = {
+  args: { color: DATAVIZ.role.boss },
+  play: expectBar('var(--ak-viz-role-boss)', 'fill-ak-text-primary'),
 };
 
 export const Death: Story = {
