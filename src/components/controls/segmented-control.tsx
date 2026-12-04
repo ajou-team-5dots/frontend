@@ -16,8 +16,10 @@ export interface SegmentedControlItem {
 
 interface SegmentedControlProps extends Omit<
   ToggleGroup.Props,
-  'value' | 'defaultValue' | 'onValueChange' | 'multiple' | 'children' | 'className'
+  'value' | 'defaultValue' | 'onValueChange' | 'multiple' | 'children' | 'className' | 'aria-label'
 > {
+  /** Group name (aria-label), e.g. "비교 단위". Required: the group has no visible title. */
+  label: string;
   /** Figma Items=2|3. Each item is a Segment. */
   items: readonly SegmentedControlItem[];
   /** Selected item (controlled). */
@@ -34,6 +36,7 @@ interface SegmentedControlProps extends Omit<
  * Exactly one item stays selected; arrow keys move between items.
  */
 export function SegmentedControl({
+  label,
   items,
   value,
   defaultValue,
@@ -46,6 +49,7 @@ export function SegmentedControl({
 
   return (
     <ToggleGroup
+      aria-label={label}
       value={selected === undefined ? [] : [selected]}
       onValueChange={(groupValue) => {
         const next = groupValue[0];

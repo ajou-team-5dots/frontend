@@ -23,7 +23,7 @@ type Story = StoryObj<typeof meta>;
 export const Items2: Story = {
   name: 'Items=2',
   args: {
-    'aria-label': '비교 단위',
+    label: '비교 단위',
     items: [
       { value: 'daily', label: '일간' },
       { value: 'weekly', label: '주간' },
@@ -35,7 +35,7 @@ export const Items2: Story = {
 export const Items3: Story = {
   name: 'Items=3',
   args: {
-    'aria-label': '차트 지표',
+    label: '차트 지표',
     items: [
       { value: 'encounters', label: '교전 수' },
       { value: 'entries', label: '입장 횟수' },
