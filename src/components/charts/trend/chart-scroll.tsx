@@ -15,7 +15,7 @@ interface ChartScrollProps {
   count: number;
   /** Width per date when scrolling, px (the Figma spacing at 700 wide). */
   pitch: number;
-  /** Accessible name of the scroll region, e.g. "던전별 전투 추이". */
+  /** Chart name for the scroll region, e.g. "던전별 전투 추이" → "던전별 전투 추이, 가로로 스크롤". */
   label: string;
   children: (width: ChartWidth) => ReactNode;
 }
@@ -23,15 +23,22 @@ interface ChartScrollProps {
 /**
  * Lets a date chart scroll sideways once it has more than 7 dates: the chart keeps the Figma
  * spacing per date and the region scrolls. Its content is as wide as the chart (w-max), so an
- * HTML x label row under the chart spans the same width. The region itself takes no tab stop (jsx-a11y
- * no-noninteractive-tabindex); the chart svg inside is focusable (recharts accessibility layer),
- * which satisfies axe scrollable-region-focusable and moves the tooltip by arrow keys.
+ * HTML x label row under the chart spans the same width. The region is focusable (axe
+ * scrollable-region-focusable; eslint allows tabIndex on role="region"), so keyboard users
+ * scroll it with ← →; the focus ring shows on the region.
  */
 export function ChartScroll({ count, pitch, label, children }: ChartScrollProps) {
   if (count <= MAX_UNSCROLLED_POINTS) return children('100%');
   const width = CHART_GEOMETRY.yAxisWidth + CHART_GEOMETRY.margin.right + count * pitch;
   return (
-    <div role="region" aria-label={label} className="overflow-x-auto">
+    <div
+      role="region"
+      aria-label={`${label}, 가로로 스크롤`}
+      tabIndex={0}
+      // overflow-x-auto! wins over ChartContainer's **:overflow-visible (svg labels may
+      // overflow the plot), which would otherwise stop this region from scrolling.
+      className="overflow-x-auto! rounded-md outline-hidden focus-visible:shadow-ak-focus-ring"
+    >
       <div className="w-max">{children(width)}</div>
     </div>
   );

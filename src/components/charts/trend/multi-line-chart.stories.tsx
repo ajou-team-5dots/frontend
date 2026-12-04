@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { formatCount } from '../parts/chart-config';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
@@ -31,6 +31,28 @@ const TWO_WEEKS: DungeonTrendDatum[] = [
   ...WEEK.map((datum, i) => ({ ...datum, date: `11/${String(3 + i).padStart(2, '0')}` })),
   ...WEEK,
 ];
+
+/**
+ * Focuses `target` and presses keys as a real user (Playwright) when the story runs under
+ * Vitest browser mode, so the browser's own arrow-key scrolling happens; testing-library's
+ * synthetic key events do not scroll. A real click on `frameAnchor` (plain text) first gives
+ * the story frame focus. Returns false in the Storybook UI, where vitest/browser cannot load.
+ */
+async function pressRealKeys(
+  frameAnchor: Element,
+  target: HTMLElement,
+  keys: string,
+): Promise<boolean> {
+  try {
+    const { userEvent } = await import('vitest/browser');
+    await userEvent.click(frameAnchor);
+    target.focus();
+    await userEvent.keyboard(keys);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const meta = {
   title: 'Charts/추이/다중 선 그래프',
@@ -82,7 +104,30 @@ export const WithPatch: Story = {
 export const LongPeriod: Story = {
   args: { data: TWO_WEEKS },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('region', { name: '던전별 전투 추이' })).toBeInTheDocument();
+    const region = canvas.getByRole('region', { name: '던전별 전투 추이, 가로로 스크롤' });
+    const legend = canvas.getByText('숲');
+    await expect(region).toHaveAttribute('tabindex', '0');
+    // Scrolls even inside ChartContainer, whose descendants default to overflow visible.
+    await expect(getComputedStyle(region).overflowX).toBe('auto');
+    await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+    // Keyboard users scroll the dates with ← → once the region has focus.
+    region.focus();
+    await expect(region).toHaveFocus();
+    const keysPressed = await pressRealKeys(legend, region, '{ArrowRight}{ArrowRight}{ArrowRight}');
+    if (!keysPressed) return;
+    await expect(region).toHaveFocus();
+    // Keyboard scrolling is animated, so wait for it to settle.
+    await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
+    let right = 0;
+    await waitFor(async () => {
+      right = region.scrollLeft;
+      await new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      });
+      await expect(region.scrollLeft).toBe(right);
+    });
+    await pressRealKeys(legend, region, '{ArrowLeft}');
+    await waitFor(() => expect(region.scrollLeft).toBeLessThan(right));
   },
 };
 
