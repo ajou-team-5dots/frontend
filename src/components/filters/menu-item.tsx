@@ -6,8 +6,10 @@ import { cn } from '@/lib/utils';
 // Figma Menu Item (392:1782). Height 36, padding 12, label–check gap 8, radius 8, AK/Label/M.
 // Hover and keyboard highlight share action/secondary-hover; Selected keeps bg/selected on hover
 // (Figma has no Selected+Hover variant). Disabled items get no hover.
+// Selected uses data-[selected]: (attribute present). shadcn/tailwind.css redefines data-selected:
+// as [data-selected="true"], which Base UI's empty data-selected="" never matches.
 const MENU_ITEM_CLASS =
-  'flex h-(--ak-size-control-md) w-full cursor-pointer items-center gap-ak-8 rounded-md px-ak-12 text-ak-label-m text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-disabled:not-data-selected:hover:bg-ak-action-secondary-hover not-data-disabled:not-data-selected:data-highlighted:bg-ak-action-secondary-hover data-disabled:cursor-not-allowed data-disabled:text-ak-text-disabled data-selected:bg-ak-bg-selected data-selected:font-ak-bold data-selected:text-ak-text-action';
+  'flex h-(--ak-size-control-md) w-full cursor-pointer items-center gap-ak-8 rounded-md px-ak-12 text-ak-label-m text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring motion-reduce:transition-none not-data-disabled:not-data-[selected]:hover:bg-ak-action-secondary-hover not-data-disabled:not-data-[selected]:data-highlighted:bg-ak-action-secondary-hover data-disabled:cursor-not-allowed data-disabled:text-ak-text-disabled data-[selected]:bg-ak-bg-selected data-[selected]:font-ak-bold data-[selected]:text-ak-text-action';
 
 interface MenuItemProps extends Omit<
   SelectPrimitive.Item.Props,

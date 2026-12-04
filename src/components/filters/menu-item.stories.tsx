@@ -1,5 +1,6 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 
 import { MenuItem } from './menu-item';
 
@@ -43,6 +44,15 @@ export const Hover: Story = {
 export const Selected: Story = {
   args: { value: 'selected' },
   parameters: figma('392-1774'),
+  play: async ({ canvasElement }) => {
+    // Figma 392:1774: bg/selected #e7effc, AK/Label/M-Strong (700), text/action #2457a6.
+    const style = getComputedStyle(within(canvasElement).getByRole('option'));
+    await expect({
+      background: style.backgroundColor,
+      weight: style.fontWeight,
+      color: style.color,
+    }).toEqual({ background: 'rgb(231, 239, 252)', weight: '700', color: 'rgb(36, 87, 166)' });
+  },
 };
 
 export const Disabled: Story = {

@@ -52,7 +52,14 @@ export const SelectMenuStory: Story = {
   play: async () => {
     const options = await screen.findAllByRole('option');
     await expect(options).toHaveLength(STAGES.length);
-    await expect(options[0]).toHaveAttribute('data-selected');
+    await expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    // Figma 392:1787 (Selected): bg/selected #e7effc, 700, text/action #2457a6.
+    const selected = getComputedStyle(options[0]);
+    await expect({
+      background: selected.backgroundColor,
+      weight: selected.fontWeight,
+      color: selected.color,
+    }).toEqual({ background: 'rgb(231, 239, 252)', weight: '700', color: 'rgb(36, 87, 166)' });
     // Figma: items 190×36 inside a 200-wide menu (200 − padding 4 × 2 − border 1 × 2).
     const { width, height } = options[0].getBoundingClientRect();
     await expect({ width, height }).toEqual({ width: 190, height: 36 });
