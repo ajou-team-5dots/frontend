@@ -152,6 +152,7 @@ const css = [
 const cssVar = (t) => `var(${cssName(t.path)})`;
 const exported = [
   ['COLOR', ['color'], cssVar, 'CSS var() for each semantic color (Figma AK · 02 Color).'],
+  ['DATAVIZ', ['dataviz'], cssVar, 'CSS var() for each chart color (Figma AK · 03 Data Viz).'],
 ];
 
 const list = tokens.map((t) => ({
