@@ -23,8 +23,8 @@ const preview: Preview = {
       },
     },
     a11y: {
-      // 'todo' shows violations in the test UI without failing the run; 'error' fails it.
-      test: 'todo',
+      // Any accessibility violation fails pnpm test:stories (the bar is zero violations).
+      test: 'error',
     },
   },
 };
