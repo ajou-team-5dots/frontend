@@ -190,6 +190,7 @@ export default async function BlueprintsPage() {
 - 조건부 클래스는 `cn()` 사용, 문자열 이어붙이기 금지
 - 색은 토큰 유틸리티(`bg-ak-bg-canvas`, `text-ak-text-secondary`, `bg-background`, `text-muted-foreground` 등)만 사용. `bg-[#123456]`이나 기본 팔레트 색 하드코딩 금지
 - 색, 불투명도, 글자 크기, 선 두께, 반경, 간격, 그림자 값의 원본은 `design-tokens/tokens.json` 하나다. 컴포넌트에 숫자나 `color-mix(...)`를 새로 적지 말고 토큰을 추가한 뒤 `pnpm tokens`로 생성한다. 텍스트 스타일은 `text-ak-body-m` 등, 크기는 `h-(--ak-size-control-md)`, SVG는 `@/styles/tokens`의 `DATAVIZ`, `STROKE`, `OPACITY` 등을 쓴다. 자세한 것은 `docs/DESIGN_TOKENS.md`
+- 글꼴은 `font-sans`(CSS·SVG에서는 `var(--font-sans)`)를 쓴다. `--ak-font-family-base`와 `FONT.family`는 Figma 기록용이라 Pretendard가 설치되지 않은 PC에서는 시스템 글꼴로 나온다
 - 다크 모드는 없다. `dark:` 클래스를 쓰지 않는다
 
 ## 10. 데이터 취급 (Akkadia 프로젝트 공통)
