@@ -3,7 +3,13 @@ import tailwindcss from '@tailwindcss/vite';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.tsx'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
+  addons: [
+    '@storybook/addon-docs',
+    '@storybook/addon-a11y',
+    '@storybook/addon-vitest',
+    // Shows the Figma node in parameters.design next to each story.
+    '@storybook/addon-designs',
+  ],
   framework: '@storybook/nextjs-vite',
   // next.config.ts runs Tailwind through the Turbopack loader, which Vite does not read.
   // Storybook builds with Vite, so it needs the Vite plugin to compile src/app/globals.css.
