@@ -6,11 +6,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma text node sizes (proportional digits, as in Figma). Font rounding is allowed under 1px
-// per character, so a group of n characters may be off by less than n px.
-async function expectNear(actual: number, figma: number, chars: number) {
-  await document.fonts.ready;
-  await expect(Math.abs(actual - figma)).toBeLessThan(chars);
+// Text widths differ by 1–2px between macOS and the Linux CI browser, so widths that come from
+// text are not compared with Figma numbers. The play functions check the hug structure instead
+// (box = children + padding + gap, within 0.5px); sizes that do not depend on text are exact.
+async function expectSum(actual: number, expected: number) {
+  await expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
+}
+
+function textWidth(node: Node) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect().width;
 }
 
 // Figma Tooltip has Type=Value|Data. Only Value is here; Type=Data (292:289) is the chart
@@ -50,10 +56,14 @@ export const Value: Story = {
     </Tooltip>
   ),
   play: async () => {
+    await document.fonts.ready;
     // The popup is in a portal, outside the story canvas.
-    const box = (await screen.findByText('1%')).getBoundingClientRect();
-    // Figma 292:287: 48×34.
-    await expectNear(box.width, 48, 2);
-    await expectNear(box.height, 34, 1);
+    const popup = await screen.findByText('1%');
+    const box = popup.getBoundingClientRect();
+    // Not from text, exact as Figma 292:287: height 34 (20 line + 6 + 6 + 1 + 1), radius 8.
+    await expect(box.height).toBe(34);
+    await expect(getComputedStyle(popup).borderTopLeftRadius).toBe('8px');
+    // Hug: width = text + 12 + 12 + 1 + 1 (Figma 48 on macOS).
+    await expectSum(box.width, textWidth(popup) + 26);
   },
 };

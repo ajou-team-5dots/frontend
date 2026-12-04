@@ -6,11 +6,11 @@ import { KpiCard } from './kpi-card';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma text node sizes (proportional digits, as in Figma). Font rounding is allowed under 1px
-// per character, so a group of n characters may be off by less than n px.
-async function expectNear(actual: number, figma: number, chars: number) {
-  await document.fonts.ready;
-  await expect(Math.abs(actual - figma)).toBeLessThan(chars);
+// Text widths differ by 1–2px between macOS and the Linux CI browser, so widths that come from
+// text are not compared with Figma numbers. The play functions check the hug structure instead
+// (box = children + padding + gap, within 0.5px); sizes that do not depend on text are exact.
+async function expectSum(actual: number, expected: number) {
+  await expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
 }
 
 // One story per Figma variant (KPI Card, Delta=None|Up|Down).
@@ -49,15 +49,22 @@ export const Up: Story = {
     const percent = canvas.getByText('12%');
     const card = value.closest('[data-slot="card"]');
     const delta = percent.parentElement;
-    if (!card || !delta) throw new Error('KPI Card parts not found');
-    // Figma 292:243: value 134 wide, "12%" 27 wide, Delta group at x 163.
-    await expectNear(value.getBoundingClientRect().width, 134, 7);
-    await expectNear(percent.getBoundingClientRect().width, 27, 3);
-    await expectNear(
-      delta.getBoundingClientRect().left - card.getBoundingClientRect().left,
-      163,
-      7,
-    );
+    const icon = delta?.querySelector('svg');
+    if (!card || !delta || !icon) throw new Error('KPI Card parts not found');
+    const cardBox = card.getBoundingClientRect();
+    const valueBox = value.getBoundingClientRect();
+    const deltaBox = delta.getBoundingClientRect();
+    // Not from text, exact as Figma 292:243: 1px border, 20 sides, 16 top/bottom, icon 16.
+    const style = getComputedStyle(card);
+    await expect(style.borderLeftWidth).toBe('1px');
+    await expect(style.paddingLeft).toBe('20px');
+    await expect(style.paddingTop).toBe('16px');
+    await expect(icon.getBoundingClientRect().width).toBe(16);
+    // Hug: the value hugs its text and Delta sits 8 after it (x = border + 20 + value + 8).
+    await expect(valueBox.width).toBeLessThan(cardBox.width - 41);
+    await expectSum(deltaBox.left - cardBox.left, 1 + 20 + valueBox.width + 8);
+    // Delta = icon 16 + gap 2 + "12%" (the screen-reader text takes no space).
+    await expectSum(deltaBox.width, 16 + 2 + percent.getBoundingClientRect().width);
   },
 };
 

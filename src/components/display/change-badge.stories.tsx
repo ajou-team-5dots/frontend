@@ -6,11 +6,17 @@ import { ChangeBadge } from './change-badge';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma text node sizes (proportional digits, as in Figma). Font rounding is allowed under 1px
-// per character, so a group of n characters may be off by less than n px.
-async function expectNear(actual: number, figma: number, chars: number) {
-  await document.fonts.ready;
-  await expect(Math.abs(actual - figma)).toBeLessThan(chars);
+// Text widths differ by 1–2px between macOS and the Linux CI browser, so widths that come from
+// text are not compared with Figma numbers. The play functions check the hug structure instead
+// (box = children + padding + gap, within 0.5px); sizes that do not depend on text are exact.
+async function expectSum(actual: number, expected: number) {
+  await expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
+}
+
+function textWidth(node: Node) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect().width;
 }
 
 // One story per Figma variant (Change Badge, Tone × Direction: the 5 pairs Figma defines).
@@ -32,12 +38,17 @@ export const HarderDown: Story = {
   args: { tone: 'harder', direction: 'down', value: '3%' },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-264` } },
   play: async ({ canvasElement }) => {
+    await document.fonts.ready;
     const badge = canvasElement.querySelector('span');
-    if (!badge) throw new Error('Change Badge not found');
+    const text = Array.from(badge?.childNodes ?? []).find((n) => n.nodeType === Node.TEXT_NODE);
+    if (!badge || !text) throw new Error('Change Badge not found');
     const box = badge.getBoundingClientRect();
-    // Figma 292:264: 68×28.
-    await expectNear(box.width, 68, 2);
-    await expectNear(box.height, 28, 1);
+    // Not from text, exact as Figma 292:264: height 28, radius 8, 12 sides.
+    await expect(box.height).toBe(28);
+    await expect(getComputedStyle(badge).borderTopLeftRadius).toBe('8px');
+    await expect(getComputedStyle(badge).paddingLeft).toBe('12px');
+    // Hug: width = 12 + icon 16 + gap 4 + "3%" + 12 (Figma 68 on macOS).
+    await expectSum(box.width, 12 + 16 + 4 + textWidth(text) + 12);
   },
 };
 
@@ -64,11 +75,14 @@ export const Neutral: Story = {
   args: { tone: 'neutral' },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-284` } },
   play: async ({ canvasElement }) => {
+    await document.fonts.ready;
     const badge = canvasElement.querySelector('span');
     if (!badge) throw new Error('Change Badge not found');
     const box = badge.getBoundingClientRect();
-    // Figma 292:284: 49×28.
-    await expectNear(box.width, 49, 2);
-    await expectNear(box.height, 28, 1);
+    // Not from text, exact as Figma 292:284: height 28, no fill.
+    await expect(box.height).toBe(28);
+    await expect(getComputedStyle(badge).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    // Hug: width = 12 + "평소" + 12 (Figma 49 on macOS).
+    await expectSum(box.width, 12 + textWidth(badge) + 12);
   },
 };

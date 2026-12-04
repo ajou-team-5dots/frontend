@@ -4,11 +4,11 @@ import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { Dialog, DialogContent, DialogDescription, DialogRow, DialogTrigger } from './dialog';
 import { InfoTrigger } from './info-trigger';
 
-// Figma text node sizes (proportional digits, as in Figma). Font rounding is allowed under 1px
-// per character, so a group of n characters may be off by less than n px.
-async function expectNear(actual: number, figma: number, chars: number) {
-  await document.fonts.ready;
-  await expect(Math.abs(actual - figma)).toBeLessThan(chars);
+// Text widths differ by 1–2px between macOS and the Linux CI browser, so widths that come from
+// text are not compared with Figma numbers. The play functions check the hug structure instead
+// (box = children + padding + gap, within 0.5px); sizes that do not depend on text are exact.
+async function expectSum(actual: number, expected: number) {
+  await expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
 }
 
 // Dialog is a single Figma component (no variants), so there is one story. It starts open so
@@ -46,9 +46,18 @@ export const Default: Story = {
     </Dialog>
   ),
   play: async () => {
-    // The dialog is in a portal, outside the story canvas. Figma 292:328: "1,957런" is 55 wide.
+    await document.fonts.ready;
+    // The dialog is in a portal, outside the story canvas.
     const value = await screen.findByText('1,957런');
-    await expectNear(value.getBoundingClientRect().width, 55, 6);
+    const row = value.parentElement;
+    if (!row) throw new Error('Dialog row not found');
+    const rowBox = row.getBoundingClientRect();
+    const valueBox = value.getBoundingClientRect();
+    // Not from text, exact as Figma 292:328: row height 44.
+    await expect(rowBox.height).toBe(44);
+    // Hug: the value hugs its text (Figma 55 on macOS) and ends at the row's right edge.
+    await expect(valueBox.width).toBeLessThan(rowBox.width / 2);
+    await expectSum(valueBox.right, rowBox.right);
   },
 };
 
