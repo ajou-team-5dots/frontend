@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 
@@ -17,6 +17,11 @@ export const Dialog = DialogPrimitive.Root;
 /** Opens the dialog. Usually `<DialogTrigger render={<InfoTrigger label="판정 기준" />} />`. */
 export const DialogTrigger = DialogPrimitive.Trigger;
 
+/** FocusOptions.focusVisible (Chrome, Firefox) is not in the TypeScript DOM types yet. */
+interface FocusVisibleOptions extends FocusOptions {
+  focusVisible?: boolean;
+}
+
 // Base UI also accepts className as a function of state; cn() cannot merge that, so these
 // wrappers take a plain string.
 interface DialogContentProps extends Omit<DialogPrimitive.Popup.Props, 'title' | 'className'> {
@@ -31,15 +36,18 @@ interface DialogContentProps extends Omit<DialogPrimitive.Popup.Props, 'title' |
  * Figma Dialog (292:312): criteria and cell-detail modal. Width 520 (max 600), radius/xl,
  * padding 20/24/24/24, Elevation/2 over overlay/scrim. Header = title + close (Icon Button
  * Tonal look), then the body (DialogDescription, DialogRow …) with 12 between blocks.
- * Opens in 200ms ease-out.
+ * Opens in 200ms ease-out. Focus goes to the close button; its ring shows only when the dialog
+ * was opened from the keyboard (the Figma frame has no ring). Pass initialFocus to override.
  */
 export function DialogContent({
   title,
   closeLabel = '닫기',
   className,
   children,
+  initialFocus,
   ...props
 }: DialogContentProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ak-overlay-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -48,6 +56,19 @@ export function DialogContent({
           'fixed top-1/2 left-1/2 z-50 flex w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col gap-ak-16 rounded-xl bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
           className,
         )}
+        initialFocus={
+          initialFocus ??
+          ((openType) => {
+            const close = closeRef.current;
+            if (!close) return true;
+            const options: FocusVisibleOptions = {
+              preventScroll: true,
+              focusVisible: openType === 'keyboard',
+            };
+            requestAnimationFrame(() => close.focus(options));
+            return false;
+          })
+        }
         {...props}
       >
         <div className="flex h-(--ak-size-control-lg) items-center gap-ak-16">
@@ -55,6 +76,7 @@ export function DialogContent({
             {title}
           </DialogPrimitive.Title>
           <DialogPrimitive.Close
+            ref={closeRef}
             aria-label={closeLabel}
             className="flex size-(--ak-size-control-md) shrink-0 cursor-pointer items-center justify-center rounded-lg bg-ak-bg-surface-subtle text-ak-icon-primary outline-hidden transition-colors duration-150 ease-out hover:bg-ak-action-secondary-pressed focus-visible:shadow-ak-focus-ring"
           >
