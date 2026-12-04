@@ -27,3 +27,33 @@ export function probeBandCursor(root: Element): BandCursorProbe | null {
   const barsUnderCursor = barsInBand.filter((bar) => painted.indexOf(bar) < cursorAt).length;
   return { cursor, barsInBand, barsUnderCursor };
 }
+
+/** The open tooltip, the chart box (ChartContainer) and what could clip the tooltip. */
+export interface TooltipProbe {
+  tooltip: DOMRect;
+  chart: DOMRect;
+  /** The band cursor, when there is one. */
+  band?: DOMRect;
+  /** The first element between the tooltip and the chart box that clips overflow, if any. */
+  clippedBy: Element | null;
+}
+
+export function probeTooltip(root: Element): TooltipProbe | null {
+  const tooltip = root.querySelector('.recharts-tooltip-wrapper > *');
+  const chart = tooltip?.closest('[data-slot="chart"]');
+  if (!tooltip || !chart) return null;
+  let clippedBy: Element | null = null;
+  for (let el = tooltip.parentElement; el && el !== chart; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+      clippedBy = el;
+      break;
+    }
+  }
+  return {
+    tooltip: tooltip.getBoundingClientRect(),
+    chart: chart.getBoundingClientRect(),
+    band: root.querySelector('rect.recharts-tooltip-cursor')?.getBoundingClientRect(),
+    clippedBy,
+  };
+}

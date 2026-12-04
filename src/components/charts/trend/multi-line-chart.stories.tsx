@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { formatCount } from '../parts/chart-config';
+import { probeTooltip } from '../parts/chart-probes';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
 
 const FIGMA =
@@ -161,8 +162,19 @@ export const Empty: Story = {
 export const Tooltip: Story = {
   args: { defaultTooltipIndex: 2 },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-289` } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('11/12 · 교전 수')).toBeInTheDocument();
+    // The tooltip stays inside the chart box, unclipped.
+    await waitFor(() => {
+      const probe = probeTooltip(canvasElement);
+      if (!probe) throw new Error('tooltip not found');
+      expect(probe.clippedBy).toBeNull();
+      expect(probe.tooltip.left).toBeGreaterThanOrEqual(probe.chart.left);
+      expect(probe.tooltip.right).toBeLessThanOrEqual(probe.chart.right);
+      expect(probe.tooltip.top).toBeGreaterThanOrEqual(probe.chart.top);
+      expect(probe.tooltip.bottom).toBeLessThanOrEqual(probe.chart.bottom);
+    });
+
     await expect(await canvas.findByText('1,661회')).toBeInTheDocument();
     // The same text reaches screen readers through the live region.
     await expect(

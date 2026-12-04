@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 
-import { probeBandCursor } from '../parts/chart-probes';
+import { probeBandCursor, probeTooltip } from '../parts/chart-probes';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
 import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
 
@@ -124,6 +124,27 @@ export const Tooltip: Story = {
   },
 };
 
+/**
+ * The tooltip stays in the chart box, beside the band, and nothing clips it. This one (12 rows,
+ * 380 tall) is taller than the whole chart, so it keeps its top at the chart's top and runs
+ * past the bottom, unclipped (it used to be cut off at the scrolling plot's bottom).
+ */
+async function expectTooltipInChart(canvasElement: HTMLElement) {
+  await waitFor(() => {
+    const probe = probeTooltip(canvasElement);
+    if (!probe?.band) throw new Error('tooltip or band cursor not found');
+    const { tooltip, chart, band, clippedBy } = probe;
+    expect(clippedBy).toBeNull();
+    expect(tooltip.left).toBeGreaterThanOrEqual(chart.left);
+    expect(tooltip.right).toBeLessThanOrEqual(chart.right);
+    expect(tooltip.top).toBeGreaterThanOrEqual(chart.top);
+    if (tooltip.height <= chart.height) expect(tooltip.bottom).toBeLessThanOrEqual(chart.bottom);
+    else expect(tooltip.top).toBe(chart.top);
+    // Beside the hovered band, not over its bars.
+    expect(tooltip.right <= band.left || tooltip.left >= band.right).toBe(true);
+  });
+}
+
 // Hover held on 11/21 of a long, large-count period (the main screen case). The hovered date's
 // segments stay visible: the band cursor is drawn before (under) every bar.
 export const TooltipLargeValues: Story = {
@@ -138,5 +159,16 @@ export const TooltipLargeValues: Story = {
       expect(probe?.barsInBand).toHaveLength(10);
       expect(probe?.barsUnderCursor).toBe(0);
     });
+    await expectTooltipInChart(canvasElement);
+    // Mouse hover on the first date: the tooltip moves right of its band and stays in the box.
+    const plot = canvasElement.querySelector('.recharts-wrapper');
+    const firstBar = canvasElement.querySelector('.recharts-bar-rectangle .recharts-rectangle');
+    if (!plot || !firstBar) throw new Error('chart not rendered');
+    const bar = firstBar.getBoundingClientRect();
+    fireEvent.mouseMove(plot, { clientX: bar.right, clientY: bar.top - 1 });
+    await expect(await canvas.findByText('11/17', { selector: 'p' })).toBeInTheDocument();
+    await expectTooltipInChart(canvasElement);
+    const probe = probeTooltip(canvasElement);
+    await expect(probe?.tooltip.left).toBeGreaterThanOrEqual(probe?.band?.right ?? Infinity);
   },
 };

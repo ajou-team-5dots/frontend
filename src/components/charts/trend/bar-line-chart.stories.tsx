@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
-import { probeBandCursor } from '../parts/chart-probes';
+import { probeBandCursor, probeTooltip } from '../parts/chart-probes';
 import { BarLineChart, type BarLineDatum } from './bar-line-chart';
 
 const FIGMA =
@@ -109,6 +109,19 @@ export const Tooltip: Story = {
       const probe = probeBandCursor(canvasElement);
       expect(probe?.barsInBand).toHaveLength(1);
       expect(probe?.barsUnderCursor).toBe(0);
+    });
+    // The tooltip stays inside the chart box, unclipped.
+    await waitFor(() => {
+      const probe = probeTooltip(canvasElement);
+      if (!probe) throw new Error('tooltip not found');
+      expect(probe.clippedBy).toBeNull();
+      expect(probe.tooltip.left).toBeGreaterThanOrEqual(probe.chart.left);
+      expect(probe.tooltip.right).toBeLessThanOrEqual(probe.chart.right);
+      expect(probe.tooltip.top).toBeGreaterThanOrEqual(probe.chart.top);
+      expect(probe.tooltip.bottom).toBeLessThanOrEqual(probe.chart.bottom);
+      // Beside the hovered band, not over its bar.
+      const band = probe.band ?? probe.tooltip;
+      expect(probe.tooltip.right <= band.left || probe.tooltip.left >= band.right).toBe(true);
     });
   },
 };

@@ -1,10 +1,19 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react';
 import {
   DefaultZIndexes,
   Tooltip,
   ZIndexLayer,
+  useChartLayout,
+  usePlotArea,
   useXAxisDomain,
   useYAxisDomain,
   type TooltipContentProps,
@@ -13,10 +22,10 @@ import {
 
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ, SPACE } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
-import { useChartConfig } from './chart-container';
+import { useChartConfig, useChartTooltipLayer } from './chart-container';
 
 /** One series row: marker, name, value (value may carry the raw count, e.g. "3.2% · 12/340"). */
 export interface ChartTooltipRow {
@@ -33,6 +42,7 @@ interface ChartTooltipContentProps {
   title?: ReactNode;
   rows: readonly ChartTooltipRow[];
   className?: string;
+  ref?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -41,9 +51,10 @@ interface ChartTooltipContentProps {
  * text/secondary, value AK/Label/S-Strong text/primary right-aligned (proportional figures, as
  * Figma draws them).
  */
-export function ChartTooltipContent({ title, rows, className }: ChartTooltipContentProps) {
+export function ChartTooltipContent({ title, rows, className, ref }: ChartTooltipContentProps) {
   return (
     <div
+      ref={ref}
       className={cn(
         'flex w-fit flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
         className,
@@ -77,17 +88,80 @@ interface TooltipFormatters {
   formatValue?: (value: number, key: string, datum: unknown) => ReactNode;
 }
 
-type ChartTooltipAdapterProps = TooltipFormatters & Partial<TooltipContentProps>;
+/** Where the tooltip goes when it renders into the ChartContainer tooltip layer. */
+interface TooltipPlacement {
+  layer: HTMLElement;
+  /** An element inside the chart svg, to find the svg (recharts coordinates are svg pixels). */
+  anchor: RefObject<SVGGElement | null>;
+  /** Half the hovered band's width: the tooltip sits beside the band, not over its bars. */
+  halfBand: number;
+}
 
-// recharts clones this element with active, payload and label.
+/** Gap between the tooltip and the hovered band or line, and the pointer. */
+const TOOLTIP_GAP = SPACE['8'];
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+/**
+ * Puts the tooltip inside the tooltip layer (the whole ChartContainer): right of the hovered
+ * band or line, or left of it when the right side has no room, and below the pointer, or above
+ * it. A tooltip taller (or wider) than the container keeps its top (left) edge at the
+ * container's and runs past the other edge; nothing in the chart clips it. Returns the CSS
+ * transform for the content (layer pixels).
+ */
+function placeTooltip(
+  content: HTMLElement,
+  { layer, anchor, halfBand }: TooltipPlacement,
+  coordinate: { x: number; y: number },
+): string | undefined {
+  const svg = anchor.current?.ownerSVGElement;
+  if (!svg) return undefined;
+  const box = layer.getBoundingClientRect();
+  const plot = svg.getBoundingClientRect();
+  const x = plot.left - box.left + coordinate.x;
+  const y = plot.top - box.top + coordinate.y;
+  const width = content.offsetWidth;
+  const height = content.offsetHeight;
+  const right = x + halfBand + TOOLTIP_GAP;
+  const left = x - halfBand - TOOLTIP_GAP - width;
+  let tx = right;
+  if (right + width > box.width) tx = left >= 0 ? left : Math.max(0, box.width - width);
+  let ty = y + TOOLTIP_GAP;
+  if (ty + height > box.height) ty = y - TOOLTIP_GAP - height;
+  ty = height > box.height ? 0 : clamp(ty, 0, box.height - height);
+  return `translate(${tx}px, ${ty}px)`;
+}
+
+type ChartTooltipAdapterProps = TooltipFormatters &
+  Partial<TooltipContentProps> & { placement?: TooltipPlacement };
+
+// recharts clones this element with active, payload, label and coordinate.
 function ChartTooltipAdapter({
   active,
   payload,
   label,
+  coordinate,
+  placement,
   formatTitle = (value) => (value == null ? null : String(value)),
   formatValue = formatCount,
 }: ChartTooltipAdapterProps) {
   const config = useChartConfig();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const x = coordinate?.x;
+  const y = coordinate?.y;
+  // After every render (rows and size change with the hovered x), and when the plot scrolls.
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content || !placement || x == null || y == null) return undefined;
+    const place = () => {
+      const transform = placeTooltip(content, placement, { x, y });
+      if (transform) content.style.transform = transform;
+    };
+    place();
+    const root = placement.layer.parentElement;
+    root?.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => root?.removeEventListener('scroll', place, { capture: true });
+  });
   if (!active || !payload?.length) return null;
   const rows = payload.flatMap((entry): ChartTooltipRow[] => {
     const key = String(entry.dataKey ?? entry.name ?? '');
@@ -104,7 +178,7 @@ function ChartTooltipAdapter({
       },
     ];
   });
-  return <ChartTooltipContent title={formatTitle(label)} rows={rows} />;
+  return <ChartTooltipContent ref={contentRef} title={formatTitle(label)} rows={rows} />;
 }
 
 interface BandCursorProps {
@@ -209,10 +283,31 @@ const CURSOR = {
 type ChartTooltipProps = TooltipFormatters &
   Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & { cursor?: ChartTooltipCursor | false };
 
+/** The wrapper recharts puts around the content; ChartTooltip moves the content inside it. */
+const LAYER_WRAPPER_STYLE: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  pointerEvents: 'none',
+};
+
+/** Width of one category band along x (vertical bars), 0 for other layouts. */
+function useBandWidth(): number {
+  const layout = useChartLayout();
+  const plot = usePlotArea();
+  const count = useXAxisDomain()?.length ?? 0;
+  if (layout !== 'horizontal' || !plot || count === 0) return 0;
+  return plot.width / count;
+}
+
 /**
  * recharts Tooltip with the Figma Data tooltip as content. Labels, colors and markers come from
  * the ChartContainer config by data key; series with tooltipType="none" are left out. Opens on
  * hover and on keyboard focus (recharts accessibility layer). No animation.
+ *
+ * Inside a ChartContainer it renders into the container's tooltip layer and stays inside the
+ * container box (see placeTooltip), beside the band cursor rather than over the hovered bars.
+ * A scrolling plot no longer clips it. Outside a container recharts places it as usual.
  */
 export function ChartTooltip({
   formatTitle,
@@ -220,12 +315,29 @@ export function ChartTooltip({
   cursor = 'line',
   ...props
 }: ChartTooltipProps) {
+  const layer = useChartTooltipLayer();
+  const anchor = useRef<SVGGElement>(null);
+  const bandWidth = useBandWidth();
+  const placement: TooltipPlacement | undefined = layer
+    ? { layer, anchor, halfBand: cursor === 'band' ? bandWidth / 2 : 0 }
+    : undefined;
   return (
-    <Tooltip
-      isAnimationActive={false}
-      cursor={cursor === false ? false : CURSOR[cursor]}
-      content={<ChartTooltipAdapter formatTitle={formatTitle} formatValue={formatValue} />}
-      {...props}
-    />
+    <>
+      <g ref={anchor} />
+      <Tooltip
+        isAnimationActive={false}
+        cursor={cursor === false ? false : CURSOR[cursor]}
+        portal={layer ?? undefined}
+        wrapperStyle={layer ? LAYER_WRAPPER_STYLE : undefined}
+        content={
+          <ChartTooltipAdapter
+            formatTitle={formatTitle}
+            formatValue={formatValue}
+            placement={placement}
+          />
+        }
+        {...props}
+      />
+    </>
   );
 }
