@@ -79,7 +79,16 @@ export default defineConfig([
     // so they may import devDependencies (storybook, @tailwindcss/vite, storybook/test, ...).
     files: ['.storybook/**', '**/*.stories.tsx'],
     rules: {
-      'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
+      'import-x/no-extraneous-dependencies': [
+        'error',
+        // Same as airbnb except devDependencies: true.
+        {
+          devDependencies: true,
+          optionalDependencies: false,
+          peerDependencies: true,
+          bundledDependencies: true,
+        },
+      ],
     },
   },
 
