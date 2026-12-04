@@ -19,5 +19,5 @@
 
 ## 체크리스트
 
-- [ ] dev에서 `pnpm check`·`pnpm build` 로컬 통과 (CI 없음)
+- [ ] dev의 CI(`check`) 통과
 - [ ] 병합 방식: Create a merge commit (squash 금지)

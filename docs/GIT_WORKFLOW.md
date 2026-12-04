@@ -105,15 +105,15 @@ Fix: Chart.             # 대문자 type, 마침표
 - 제목은 커밋 메시지 형식과 동일 (squash 시 그대로 dev 커밋 제목이 됨)
 - 본문은 PR 템플릿 사용, `Closes #이슈번호` 필수
 - **리뷰는 Claude가 PR 코멘트로 단다.** 코멘트를 반영해 수정한 뒤 병합한다. 필수 승인은 0명
-- 제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자는 CI가 없으므로 PR을 열기 전에 직접 확인한다
-- `pnpm check`, `pnpm build`는 로컬에서 통과시킨다 (CI 없음)
+- 제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자는 검사하는 CI가 없으므로 PR을 열기 전에 직접 확인한다
+- **CI(`check`: `pnpm check`, `pnpm build`, `pnpm build-storybook`, `pnpm test:stories`)가 통과해야 머지한다.** 리뷰 승인은 필수가 아니다
 - UI 변경은 스크린샷 첨부
 - 한 PR은 리뷰 가능한 크기로 (변경 400줄 이내 권장)
 
 ## 5. 사람 팀원이 들어오면
 
-지금은 Claude 리뷰만 받으므로 CI가 없고 필수 승인이 0명이다. 사람 리뷰어가 생기면 아래를 되돌린다.
+지금은 Claude 리뷰만 받으므로 필수 승인이 0명이고, PR 규칙 검사(`pr-rules.yml`)가 없다. 빌드·테스트 CI(`check`)는 있다. 사람 리뷰어가 생기면 아래를 되돌린다.
 
 1. GitHub 저장소 Settings → Rules(또는 Branches)에서 `dev`, `main` 규칙의 필수 승인을 1명으로 올린다
-2. `.github/workflows/ci.yml`(`pnpm check` + `pnpm build`)과 `pr-rules.yml`(제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자, 리뷰어 검사)을 추가하고, 두 검사를 필수 상태 검사로 지정한다. front-demo 저장소의 같은 파일을 출발점으로 쓴다
-3. 이 문서 4장, `ISSUE_PR_GUIDE.md`, 루트 `AGENTS.md`, `README.md`(브랜치 절, 명령어 표의 `pnpm check`), `docs/CONVENTION.md`(도구 표 아래 문장), `design-tokens/AGENTS.md`, PR 템플릿, `.github/agent-templates/release.md`(체크리스트), `.claude/skills/create-pr`의 리뷰·CI 문구를 "리뷰어 지정(본인 제외 1명 이상), 승인 후 병합"과 "CI 통과 필수"로 바꾼다
+2. `.github/workflows/pr-rules.yml`(제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자, 리뷰어 검사)을 추가하고 필수 상태 검사로 지정한다. front-demo 저장소의 같은 파일을 출발점으로 쓴다
+3. 이 문서 4장, `ISSUE_PR_GUIDE.md`, 루트 `AGENTS.md`, `README.md`(브랜치 절, 명령어 표의 `pnpm check`), `docs/CONVENTION.md`(도구 표 아래 문장), `design-tokens/AGENTS.md`, PR 템플릿, `.github/agent-templates/release.md`(체크리스트), `.claude/skills/create-pr`의 리뷰 문구를 "리뷰어 지정(본인 제외 1명 이상), 승인 후 병합"으로 바꾸고, PR 규칙 검사를 CI가 한다고 적는다

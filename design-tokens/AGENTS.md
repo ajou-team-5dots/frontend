@@ -19,7 +19,7 @@
 - 흐름: 이슈 → 브랜치 → 커밋 → PR. 규칙은 `docs/ISSUE_PR_GUIDE.md`와 저장소 루트 `AGENTS.md`가 기준입니다.
   - 브랜치는 `dev`에서 `<type>/<이슈번호>-<설명>`. type은 Conventional Commits 값만(`design/`은 없음). 색·크기 변경은 `style/41-warm-tone`처럼.
   - PR은 `dev`로, 본문 첫 줄 `Closes #<이슈번호>`. 리뷰는 Claude가 PR 코멘트로 답니다.
-  - 아래 세 가지도 지킵니다. 지금은 CI가 없으므로 PR을 열기 전에 직접 확인합니다.
+  - 아래 세 가지도 지킵니다. 검사하는 CI가 없으므로 PR을 열기 전에 직접 확인합니다(CI `check`는 빌드·테스트만 봅니다).
     - **이슈에 담당자(assignee)가 있어야 합니다.** `gh issue create --assignee @me`로 만들거나 나중에 지정합니다.
     - **브랜치 설명은 소문자 `[a-z0-9-]`만 씁니다.** 한글·대문자·밑줄은 안 됩니다(`style/41-warm-tone` 통과, `style/41-Warm_tone` 실패).
     - **PR 제목은 커밋 형식을 따릅니다.** `<type>(<scope>): <요약>`, scope도 소문자 `[a-z0-9-]`, 요약 72자 이내(예: `style(tokens): 전체 톤을 따뜻하게 조정`).

@@ -93,7 +93,7 @@ design-tokens/        디자인 토큰 원본 tokens.json. 디자인 변경은 d
 3. 템플릿의 제목 구조는 유지, 안내 주석은 지우고, 모르는 것은 지어내지 말고 "확인 필요"
 4. **PR은 `dev`로 연다**: `gh pr create --base dev --body-file <파일>`. 본문에 `Closes #번호` 필수. 리뷰는 Claude가 PR 코멘트로 단다
 5. 체크리스트는 실제로 실행해 통과한 것만 체크
-6. 지금은 CI가 없다. 위 규칙(제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자)과 `pnpm check`·`pnpm build`는 PR을 열기 전에 로컬에서 확인한다
+6. CI(`check`: `pnpm check`, `pnpm build`, `pnpm build-storybook`, `pnpm test:stories`)가 PR마다 돌고, 통과해야 머지한다. 리뷰 승인은 필수가 아니다. 위 규칙(제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자)은 검사하는 CI가 없으니 PR을 열기 전에 직접 확인한다
 7. 릴리스(`dev` → `main`)는 사용자가 요청할 때만, `.github/agent-templates/release.md`로
 
 ## 작업 완료 기준
