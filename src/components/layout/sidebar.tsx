@@ -209,7 +209,7 @@ export function Sidebar({
               className="flex gap-ak-4 self-start pb-ak-4 pl-ak-12 text-ak-caption whitespace-nowrap"
             >
               <span className="text-ak-text-secondary">검색 결과</span>
-              <span className="text-ak-text-action tabular-nums">{results.length}</span>
+              <span className="text-ak-text-action">{results.length}</span>
             </p>
             {results.map((result, index) => (
               <SearchResultItem

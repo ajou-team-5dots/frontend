@@ -75,7 +75,8 @@ export function SearchResultItem({
             ),
           )}
         </span>
-        <span className="text-ak-caption text-ak-text-secondary">{roleLabel}</span>
+        {/* The name stretches (Figma min-w-full) so it can truncate; the role hugs its text. */}
+        <span className="self-start text-ak-caption text-ak-text-secondary">{roleLabel}</span>
       </span>
     </Link>
   );
