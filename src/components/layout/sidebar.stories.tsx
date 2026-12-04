@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
 import { measureHug } from './measure-hug';
 import { Sidebar } from './sidebar';
@@ -23,6 +23,35 @@ const expectHug = async (
   const { width, expected, parentWidth } = await measureHug(element, options);
   await expect(Math.abs(width - expected)).toBeLessThan(0.5);
   await expect(width).toBeLessThan(parentWidth - 1);
+};
+
+// Figma 328:1014 AKKADIA and 328:1015 subtitle hug their text (Brand items-start).
+const expectBrand = async (canvasElement: HTMLElement) => {
+  const logotype = canvasElement.querySelector('[data-logotype]');
+  await expectHug(logotype);
+  await expectHug(logotype?.nextElementSibling);
+};
+
+// Search result links, in order (the links after the live result count).
+const resultLinks = (canvasElement: HTMLElement) => [
+  ...canvasElement.querySelectorAll<HTMLAnchorElement>('[aria-live] ~ a'),
+];
+
+// Search=On with "균열": the three 일반 monsters match, the first is active, and the result count
+// (399:1999: left padding 12 + "검색 결과" + gap 4 + count) hugs its text.
+const expectSearchOn = async (canvasElement: HTMLElement) => {
+  await expectBrand(canvasElement);
+  const resultCount = canvasElement.querySelector('[aria-live]');
+  await expect(resultCount).toHaveTextContent('검색 결과3');
+  await expectHug(resultCount, { paddingX: 12, gap: 4 });
+  await expectHug(resultCount?.firstElementChild);
+  const links = resultLinks(canvasElement);
+  await expect(links.map((link) => link.textContent)).toEqual([
+    '고대의 균열 추적자일반',
+    '각성한 균열 추적자일반',
+    '낡은 균열 추적자일반',
+  ]);
+  await expect(links.map((link) => link.hasAttribute('data-active'))).toEqual([true, false, false]);
 };
 
 // One story per Figma variant: Page=Overview|Dungeon|Monster × Search=Off|On (03 · 컴포넌트 >
@@ -62,18 +91,8 @@ const meta = {
       config: { rules: [{ id: 'color-contrast', selector: '*:not([data-logotype])' }] },
     },
   },
-  // Figma 328:1014 AKKADIA, 328:1015 subtitle and, with Search=On, 399:1999 Result count hug
-  // their text (text widths are not compared, see measure-hug.ts).
   play: async ({ canvasElement }) => {
-    const logotype = canvasElement.querySelector('[data-logotype]');
-    await expectHug(logotype);
-    await expectHug(logotype?.nextElementSibling);
-    // Result count 399:1999: left padding 12 + "검색 결과" + gap 4 + count.
-    const resultCount = canvasElement.querySelector('[aria-live]');
-    if (resultCount?.firstElementChild) {
-      await expectHug(resultCount, { paddingX: 12, gap: 4 });
-      await expectHug(resultCount.firstElementChild);
-    }
+    await expectBrand(canvasElement);
   },
   decorators: [
     (Story) => (
@@ -110,16 +129,78 @@ export const OverviewSearchOn: Story = {
   name: 'Overview · Search=On',
   args: { currentHref: OVERVIEW, defaultQuery: '균열' },
   parameters: figma('399-1979'),
+  play: async ({ canvasElement }) => {
+    await expectSearchOn(canvasElement);
+  },
 };
 
 export const DungeonSearchOn: Story = {
   name: 'Dungeon · Search=On',
   args: { currentHref: FOREST, defaultQuery: '균열' },
   parameters: figma('399-2126'),
+  play: async ({ canvasElement }) => {
+    await expectSearchOn(canvasElement);
+  },
 };
 
 export const MonsterSearchOn: Story = {
   name: 'Monster · Search=On',
   args: { currentHref: ANCIENT_RIFT_STALKER, defaultQuery: '균열' },
   parameters: figma('399-2264'),
+  play: async ({ canvasElement }) => {
+    await expectSearchOn(canvasElement);
+  },
+};
+
+// Keyboard behavior of the search (no Figma variant of its own): ↑↓ move the active result, Enter
+// opens it, Enter on the clear (×) button only clears, Enter while composing Korean is ignored and
+// Esc clears. Link clicks are recorded and stopped so the story does not navigate.
+export const Keyboard: Story = {
+  name: '검색 키보드 동작',
+  args: { currentHref: OVERVIEW, defaultQuery: '균열' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const opened: string[] = [];
+    canvasElement.addEventListener(
+      'click',
+      (event) => {
+        const link = event.target instanceof Element ? event.target.closest('a') : null;
+        if (!link) return;
+        event.preventDefault();
+        opened.push(link.getAttribute('href') ?? '');
+      },
+      { capture: true },
+    );
+    const active = () =>
+      resultLinks(canvasElement).findIndex((link) => link.hasAttribute('data-active'));
+    const input = canvas.getByRole('searchbox', { name: '몬스터 검색' });
+
+    await userEvent.click(input);
+    await expect(active()).toBe(0);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(active()).toBe(1);
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    await expect(active()).toBe(2);
+    await userEvent.keyboard('{Enter}');
+    await expect(opened).toEqual(['/monsters/worn-rift-stalker']);
+
+    // Enter on the clear button clears the search without opening a result.
+    canvas.getByRole('button', { name: '검색어 지우기' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(input).toHaveValue('');
+    await expect(resultLinks(canvasElement)).toHaveLength(0);
+    await expect(opened).toHaveLength(1);
+
+    // Enter that confirms an IME composition is not a command.
+    await userEvent.type(input, '균열');
+    await expect(resultLinks(canvasElement)).toHaveLength(3);
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+    );
+    await expect(opened).toHaveLength(1);
+
+    await userEvent.keyboard('{Escape}');
+    await expect(input).toHaveValue('');
+    await expect(resultLinks(canvasElement)).toHaveLength(0);
+  },
 };
