@@ -164,7 +164,9 @@ export function SequentialShareBarChart({
                       data-selected={row.key === selectedRowKey || undefined}
                       className={cn(
                         row.key === selectedRowKey &&
-                          'outline-(length:--ak-border-width-thick) outline-ak-border-selected',
+                          // A ring (box-shadow) rather than an outline: ChartContainer hides
+                          // descendant outlines (**:outline-hidden) for its own focus ring.
+                          'ring-(length:--ak-border-width-thick) ring-ak-border-selected',
                       )}
                     >
                       <ShareBar row={row} config={config} formatShare={formatShare} />

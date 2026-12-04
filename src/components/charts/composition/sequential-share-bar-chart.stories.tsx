@@ -121,11 +121,10 @@ export const SelectedStage: Story = {
   play: async ({ canvasElement }) => {
     const selected = canvasElement.querySelectorAll('[data-selected]');
     await expect(selected).toHaveLength(1);
-    // 2px border/selected (#2457a6). TODO(#11 PR #27): also expect outlineStyle 'solid' once
-    // ChartContainer's **:outline-hidden no longer reaches this div (today it reads 'none').
+    // 2px border/selected (#2457a6) ring around the bar, drawn as a box-shadow so
+    // ChartContainer's **:outline-hidden does not hide it.
     const style = getComputedStyle(selected[0]);
-    await expect(style.outlineWidth).toBe('2px');
-    await expect(style.outlineColor).toBe('rgb(36, 87, 166)');
+    await expect(style.boxShadow).toContain('rgb(36, 87, 166) 0px 0px 0px 2px');
   },
 };
 
