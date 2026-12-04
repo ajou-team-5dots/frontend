@@ -118,6 +118,15 @@ export const WithNoneBin: Story = {
 // The stage picked on the page gets the selected outline (issue #12; no Figma variant).
 export const SelectedStage: Story = {
   args: { selectedRowKey: 's4' },
+  play: async ({ canvasElement }) => {
+    const selected = canvasElement.querySelectorAll('[data-selected]');
+    await expect(selected).toHaveLength(1);
+    // 2px border/selected (#2457a6). TODO(#11 PR #27): also expect outlineStyle 'solid' once
+    // ChartContainer's **:outline-hidden no longer reaches this div (today it reads 'none').
+    const style = getComputedStyle(selected[0]);
+    await expect(style.outlineWidth).toBe('2px');
+    await expect(style.outlineColor).toBe('rgb(36, 87, 166)');
+  },
 };
 
 export const Empty: Story = {

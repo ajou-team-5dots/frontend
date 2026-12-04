@@ -161,6 +161,7 @@ export function SequentialShareBarChart({
                   <td className={cn('w-full', cell)}>
                     <div
                       aria-hidden
+                      data-selected={row.key === selectedRowKey || undefined}
                       className={cn(
                         row.key === selectedRowKey &&
                           'outline-(length:--ak-border-width-thick) outline-ak-border-selected',
