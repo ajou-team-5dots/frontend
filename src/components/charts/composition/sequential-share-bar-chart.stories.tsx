@@ -90,8 +90,10 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('34%')).toBeInTheDocument();
     await expect(canvas.getByText('855런')).toBeInTheDocument();
-    // The 5% segment is narrower than 32: no label inside or outside.
+    // The 5% segment is narrower than 32: no label inside or outside (Figma node), but the
+    // row's screen-reader sentence still reads it.
     await expect(canvas.queryByText('5%')).not.toBeInTheDocument();
+    await expect(canvas.getByText(/80–99 5%/)).toHaveClass('sr-only');
   },
 };
 

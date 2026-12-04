@@ -55,7 +55,11 @@ function ShareBar({ row, config, formatShare }: ShareBarProps) {
     >
       <XAxis type="number" hide domain={[0, 1]} />
       <YAxis type="category" dataKey="label" hide />
-      {/* AK/Caption inside (light on seq-blue 5–6); no label under 32 wide (326:1417). */}
+      {/*
+        AK/Caption inside (light on seq-blue 5–6). Under 32 wide no label at all: the Figma node
+        (326:1417, 2단계 80–99 ≈ 27 wide) has none, outside or inside. The value is still read
+        out in the row's screen-reader sentence (describe).
+      */}
       {keys.map((key) => (
         <ChartStackSegment
           key={key}
