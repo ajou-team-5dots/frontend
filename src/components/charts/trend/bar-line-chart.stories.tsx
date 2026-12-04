@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
+import { probeBandCursor } from '../parts/chart-probes';
 import { BarLineChart, type BarLineDatum } from './bar-line-chart';
 
 const FIGMA =
@@ -100,8 +101,14 @@ export const Empty: Story = {
 
 export const Tooltip: Story = {
   args: { defaultTooltipIndex: 2 },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('1,161회')).toBeInTheDocument();
     await expect(await canvas.findByText('3%')).toBeInTheDocument();
+    // The hovered bar stays visible: the band cursor is drawn before (under) it.
+    await waitFor(() => {
+      const probe = probeBandCursor(canvasElement);
+      expect(probe?.barsInBand).toHaveLength(1);
+      expect(probe?.barsUnderCursor).toBe(0);
+    });
   },
 };

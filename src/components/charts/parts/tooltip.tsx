@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react';
 import {
+  DefaultZIndexes,
   Tooltip,
+  ZIndexLayer,
   useXAxisDomain,
   useYAxisDomain,
   type TooltipContentProps,
@@ -124,7 +126,7 @@ interface BandCursorProps {
  * elsewhere it hands over a line, so the band is rebuilt around that line from the category
  * width (plot size ÷ number of categories on the category axis).
  */
-function BandCursor({
+function BandCursorShape({
   className,
   x,
   y,
@@ -176,6 +178,19 @@ function BandCursor({
       fill={DATAVIZ.track}
       pointerEvents="none"
     />
+  );
+}
+
+/**
+ * recharts draws a non-BarChart cursor in the line-cursor layer (above bars and lines), where
+ * the opaque band hid the hovered bars. The band always goes to the bar-cursor layer instead,
+ * below the bars, as recharts does in BarChart.
+ */
+function BandCursor(props: BandCursorProps) {
+  return (
+    <ZIndexLayer zIndex={DefaultZIndexes.cursorRectangle}>
+      <BandCursorShape {...props} />
+    </ZIndexLayer>
   );
 }
 
