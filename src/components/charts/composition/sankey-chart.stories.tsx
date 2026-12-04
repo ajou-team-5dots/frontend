@@ -106,7 +106,8 @@ export const Default: Story = {
       .sort((a, b) => a.top - b.top);
     await expect(ends).toHaveLength(4);
     ends.slice(1).forEach((box, i) => expect(box.top).toBeGreaterThanOrEqual(ends[i].bottom));
-    // Every label box stays inside the 300 plot.
+    // Every label box stays inside the 300 plot, top (0) and bottom (300).
+    boxes.forEach((box) => expect(Number(box.getAttribute('y'))).toBeGreaterThanOrEqual(0));
     boxes.forEach((box) =>
       expect(
         Number(box.getAttribute('y')) + Number(box.getAttribute('height')),

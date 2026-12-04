@@ -71,11 +71,12 @@ const FIGMA_SPAN = FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - FIGMA_COLUMNS[0];
 const COLUMN_STOPS = FIGMA_COLUMNS.map((x) => (x - FIGMA_COLUMNS[0]) / FIGMA_SPAN);
 /**
  * Plot margins: start label on the left (first column at 96), last column at 600 (700 − 600 −
- * node 8 = 92 right; end labels run past it as in Figma), hub label on top (line + 6), and half
- * a label line plus its box padding at the bottom so the lowest label box stays inside 300.
+ * node 8 = 92 right; end labels run past it as in Figma), the hub label and its box on top
+ * (line + 6 + box padding 1 = 25), and half a label line plus its box padding at the bottom,
+ * so every label box stays inside the 300 plot.
  */
 const MARGIN = {
-  top: TYPOGRAPHY.caption.lineHeight + LABEL_GAP,
+  top: TYPOGRAPHY.caption.lineHeight + LABEL_GAP + BOX_PAD_Y,
   right: FIGMA_WIDTH - FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - NODE_WIDTH,
   bottom: CHART_GEOMETRY.captionHalfLine + BOX_PAD_Y,
   left: FIGMA_COLUMNS[0],
