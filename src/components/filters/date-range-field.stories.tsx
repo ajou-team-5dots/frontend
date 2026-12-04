@@ -1,0 +1,68 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, within } from 'storybook/test';
+
+import { DateRangeField } from './date-range-field';
+
+const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
+
+const figma = (nodeId: string) => ({
+  design: { type: 'figma', url: `${FIGMA_FILE}?node-id=${nodeId}` },
+});
+
+// One story per Figma variant: State=Default|Hover|Focus|Open (Range "11.10 – 11.16 · 7일").
+// Hover/Focus are forced with storybook-addon-pseudo-states; Open uses defaultOpen. The field sits
+// at the right edge, as in the page header, so the picker opens right-aligned below it.
+const meta = {
+  title: 'Filters/Date Range Field',
+  component: DateRangeField,
+  args: {
+    defaultValue: { start: new Date(2026, 10, 10), end: new Date(2026, 10, 16) },
+    maxDate: new Date(2026, 10, 16),
+    today: new Date(2026, 10, 16),
+  },
+  parameters: figma('291-186'),
+  decorators: [
+    (Story) => (
+      <div className="flex justify-end p-ak-16">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof DateRangeField>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  parameters: figma('291-165'),
+  play: async ({ canvasElement }) => {
+    // Figma height 36. The width hugs the text (165 in Figma), so it depends on the font.
+    const { height } = within(canvasElement).getByRole('button').getBoundingClientRect();
+    await expect(height).toBe(36);
+  },
+};
+
+export const Hover: Story = {
+  parameters: { ...figma('291-172'), pseudo: { hover: true } },
+};
+
+export const Focus: Story = {
+  parameters: { ...figma('291-179'), pseudo: { focusVisible: true } },
+};
+
+export const Open: Story = {
+  args: { defaultOpen: true },
+  parameters: figma('399-3166'),
+  // The open picker is portaled to <body>; keep it off the docs page so it does not cover it.
+  tags: ['!autodocs'],
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole('button').getBoundingClientRect();
+    const picker = (await screen.findByRole('dialog')).getBoundingClientRect();
+    // Figma: 8px below the field, right edges aligned.
+    await expect({ gap: picker.top - field.bottom, right: picker.right - field.right }).toEqual({
+      gap: 8,
+      right: 0,
+    });
+  },
+};
