@@ -1,0 +1,142 @@
+'use client';
+
+import type { ReactElement } from 'react';
+import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
+
+import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
+
+import { ChartAxisTick } from './chart-axis-tick';
+import { CHART_GEOMETRY, formatCount } from './chart-config';
+
+interface PixelLineProps {
+  /** Which line, for tests and Design Mode. */
+  part: 'grid' | 'baseline';
+  // Filled in by recharts when it clones the line element.
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  stroke?: string;
+  strokeWidth?: number | string;
+}
+
+/**
+ * Horizontal axis line drawn like Figma's 1px rectangles: the stroke box starts at the tick y
+ * (y 4 → covers 4–5) instead of straddling it (3.5–4.5), so it lands on whole pixels.
+ */
+function PixelLine({
+  part,
+  x1,
+  y1,
+  x2,
+  y2,
+  stroke,
+  strokeWidth = BORDER_WIDTH.thin,
+}: PixelLineProps) {
+  if (x1 == null || y1 == null || x2 == null || y2 == null) return null;
+  const shift = Number(strokeWidth) / 2;
+  return (
+    <line
+      data-chart-line={part}
+      x1={x1}
+      y1={Number(y1) + shift}
+      x2={x2}
+      y2={Number(y2) + shift}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+    />
+  );
+}
+
+/**
+ * Figma Y Axis Ticks property (3 | 5): 5 is the document default (4–6 ticks), 3 is for small
+ * multiples. tickCount also takes any other count, and `ticks` takes exact values.
+ */
+export type ChartYAxisTicks = 3 | 5;
+
+interface ChartYAxisProps extends Omit<
+  YAxisProps,
+  'tick' | 'tickCount' | 'ticks' | 'domain' | 'tickFormatter' | 'ref'
+> {
+  /** Figma Ticks (3 | 5, default 5) or any other count. Ignored when `ticks` is given. */
+  tickCount?: ChartYAxisTicks | number;
+  /** Exact tick values, e.g. [0, 4000, 8000]. Without max, the axis tops out at the last one. */
+  ticks?: readonly number[];
+  /**
+   * Tick label element; recharts clones it with each tick's position and value. Default
+   * <ChartAxisTick axis="y" /> (AK/Caption, right-aligned).
+   */
+  tick?: ReactElement;
+  /** Label color class for the default tick (fill-*). Default fill-ak-viz-axis-label. */
+  labelClassName?: string;
+  /**
+   * Top of the value axis. The axis always starts at 0 (no log scale, no cropped baseline).
+   * Pick a round value that divides evenly by tickCount − 1 (5 ticks: 2,000 → 500 steps; 3
+   * ticks: 100 → 50 steps), or recharts rounds the steps and the top tick moves past max.
+   * Data (or a reference line) above max stretches the axis to fit. Omit it to let recharts
+   * pick a round top from the data.
+   */
+  max?: number;
+  /** Tick label text, default thousands separators (1,500). */
+  formatValue?: (value: number) => string;
+  /** Horizontal grid lines at each tick (viz/axis/grid). Turn off for a second (right) axis. */
+  grid?: boolean;
+}
+
+/**
+ * Figma Chart Part / Y Axis (327:1177): value axis + horizontal grid. Put it inside a recharts
+ * cartesian chart with CHART_GEOMETRY.margin (plot inset 4 top and bottom, grid to the right
+ * edge, as the component). Labels right-aligned 8 left of the plot in a 48 column, grid lines
+ * 1px viz/axis/grid, and the 0 baseline 1px viz/axis/baseline (darker than the grid).
+ */
+export function ChartYAxis({
+  tickCount = 5,
+  ticks,
+  tick,
+  labelClassName,
+  max,
+  formatValue = formatCount,
+  grid = true,
+  yAxisId,
+  ...props
+}: ChartYAxisProps) {
+  return (
+    <>
+      {grid && (
+        <CartesianGrid
+          vertical={false}
+          stroke={DATAVIZ.axis.grid}
+          strokeWidth={BORDER_WIDTH.thin}
+          horizontal={<PixelLine part="grid" />}
+          yAxisId={yAxisId}
+        />
+      )}
+      <YAxis
+        yAxisId={yAxisId}
+        width={CHART_GEOMETRY.yAxisWidth}
+        tickCount={tickCount}
+        ticks={ticks}
+        interval={0}
+        domain={[0, max ?? ticks?.at(-1) ?? 'auto']}
+        axisLine={false}
+        tickLine={false}
+        tickSize={0}
+        tickMargin={CHART_GEOMETRY.tickGap}
+        tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
+        tickFormatter={(value: unknown) =>
+          typeof value === 'number' ? formatValue(value) : String(value)
+        }
+        {...props}
+      />
+      {grid && (
+        <ReferenceLine
+          y={0}
+          yAxisId={yAxisId}
+          stroke={DATAVIZ.axis.baseline}
+          strokeWidth={BORDER_WIDTH.thin}
+          shape={<PixelLine part="baseline" />}
+        />
+      )}
+    </>
+  );
+}

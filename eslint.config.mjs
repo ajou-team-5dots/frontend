@@ -33,6 +33,12 @@ export default defineConfig([
       'react/require-default-props': 'off',
       // any disables type checking from that point on. Use unknown and narrow instead.
       '@typescript-eslint/no-explicit-any': 'error',
+      // Airbnb's options plus role="region": a horizontally scrolling region must be focusable
+      // so keyboard users can scroll it (axe scrollable-region-focusable).
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
+      ],
     },
   },
   {
