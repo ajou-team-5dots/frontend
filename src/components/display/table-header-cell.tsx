@@ -12,8 +12,13 @@ const JUSTIFY: Record<TableAlign, string> = {
 };
 
 interface TableHeaderCellProps extends Omit<ComponentProps<'th'>, 'children' | 'align'> {
-  /** Figma Label (AK/Label/S-Strong). */
+  /** Figma Label (AK/Label/S-Strong). Always required: it names the column. */
   label: string;
+  /**
+   * Keep the label for screen readers only, for a column with no visible head such as the
+   * action (chevron) column. Not a Figma variant.
+   */
+  hideLabel?: boolean;
   /** Figma Align. Number columns use end. */
   align?: TableAlign;
   /** Figma Sort. Only None and Desc exist in Figma (no Asc or hover yet). */
@@ -29,6 +34,7 @@ export function TableHeaderCell({
   label,
   align = 'start',
   sort = 'none',
+  hideLabel = false,
   className,
   ...props
 }: TableHeaderCellProps) {
@@ -47,7 +53,7 @@ export function TableHeaderCell({
           sorted ? 'text-ak-text-primary' : 'text-ak-text-secondary',
         )}
       >
-        {label}
+        {hideLabel ? <span className="sr-only">{label}</span> : label}
         {sorted ? <Icon name="arrow-down" className="text-ak-icon-primary" /> : null}
       </span>
     </th>

@@ -69,3 +69,9 @@ export const CenterDesc: Story = {
   args: { align: 'center', sort: 'desc' },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-347` } },
 };
+
+// Not a Figma variant: the action (chevron) column has no visible head, but the header cell
+// still names it for screen readers.
+export const HiddenLabel: Story = {
+  args: { label: '상세 보기', hideLabel: true, className: 'w-ak-40' },
+};
