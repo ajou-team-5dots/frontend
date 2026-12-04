@@ -42,9 +42,12 @@ const OUTER = RING_RADII[RING_RADII.length - 1];
 /** Entrance dot 10 across: radius 4 + 2 bg/surface ring. */
 const ENTRANCE_RADIUS = 4;
 const ENTRANCE_RING = 2;
-/** Tooltip box inside the svg (foreignObject; it can overflow). */
+/**
+ * Tooltip box inside the svg (foreignObject). Wide enough for the Data tooltip (180 row minimum
+ * + 16 padding each side + border = 214) so it does not spill out of the box.
+ */
 const TOOLTIP_OFFSET = SPACE['12'];
-const TOOLTIP_WIDTH = 200;
+const TOOLTIP_WIDTH = 240;
 const TOOLTIP_HEIGHT = 100;
 /** Compass labels sit on an 18 line box, centered like ChartAxisTick. */
 const HALF_LINE = CHART_GEOMETRY.captionHalfLine;
@@ -185,10 +188,12 @@ function HeatmapMap({ map, bins, hovered, onHover }: HeatmapMapProps) {
         {RING_RADII.map((radius) => (
           <circle
             key={radius}
-            r={radius - BORDER_WIDTH.thin / 2}
+            // Figma ring: viz/axis/grid 0.5 stroked inside the ring radius.
+            r={radius - BORDER_WIDTH.thin / 4}
             fill="none"
             stroke={DATAVIZ.axis.grid}
-            strokeWidth={BORDER_WIDTH.thin}
+            strokeWidth={BORDER_WIDTH.thin / 2}
+            data-part="ring"
             className="pointer-events-none"
           />
         ))}

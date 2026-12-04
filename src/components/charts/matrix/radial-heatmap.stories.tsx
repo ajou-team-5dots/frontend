@@ -81,7 +81,22 @@ export const Default: Story = {
     const deathMap = canvasElement.querySelectorAll('svg[viewBox]')[2];
     const cell = deathMap?.querySelectorAll('path')[2 * 8 + 5];
     if (cell) await userEvent.hover(cell);
-    await expect(await within(canvasElement).findByText('남서 · 128–256블록')).toBeInTheDocument();
+    const title = await within(canvasElement).findByText('남서 · 128–256블록');
+    await expect(title).toBeInTheDocument();
+    // The tooltip box hugs its content and stays inside its foreignObject.
+    const box = canvasElement.querySelector('foreignObject');
+    const tooltip = title.parentElement;
+    if (box && tooltip) {
+      await expect(tooltip.getBoundingClientRect().width).toBeLessThanOrEqual(
+        box.getBoundingClientRect().width,
+      );
+    }
+    // Figma rings: viz/axis/grid 0.5 inside radii 18 · 42 · 66 · 90.
+    const rings = [...deathMap.querySelectorAll('circle[data-part="ring"]')];
+    await expect(rings.map((ring) => Number(ring.getAttribute('r')))).toEqual([
+      17.75, 41.75, 65.75, 89.75,
+    ]);
+    await expect(rings[0]).toHaveAttribute('stroke-width', '0.5');
   },
 };
 
