@@ -210,8 +210,8 @@ export const CHART_GEOMETRY = {
   margin: { top: SPACE['4'], right: 0, bottom: SPACE['4'], left: 0 },
   yAxisWidth: SPACE['48'],
   tickGap: SPACE['8'],
-  /** x label row: 8 gap + AK/Caption line height (18). */
-  xAxisHeight: SPACE['8'] + TYPOGRAPHY.caption.lineHeight,
+  /** x label row height: Figma X Axis Labels 327:1182 frame (20). It sits tickGap under the axis. */
+  xAxisHeight: SPACE['20'],
   barRadius: RADIUS.xs,
   /** Minimum segment width that fits an inside label (100% stacked bars). */
   stackLabelMinWidth: SPACE['32'],

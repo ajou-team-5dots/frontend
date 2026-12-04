@@ -1,45 +1,25 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Bar, BarChart } from 'recharts';
 import { expect } from 'storybook/test';
 
-import { DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
-import { ChartContainer } from './chart-container';
 import { ChartXAxisLabels } from './x-axis-labels';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Seven days as in Figma ("11/10"–"11/16"). recharts lays out the axis only when a series uses
-// it, so an invisible bar carries the data.
-const DATA = ['11/10', '11/11', '11/12', '11/13', '11/14', '11/15', '11/16'].map((day) => ({
-  day,
-  v: 0,
-}));
+const DAYS = ['11/10', '11/11', '11/12', '11/13', '11/14', '11/15', '11/16'];
 
-// Single Figma component (no variants). Figma frame 560×20; the axis row here is 26 tall
-// (8 gap + AK/Caption 18) because the gap below the axis line belongs to the axis.
+// Single Figma component (no variants). Figma frame 560×20 with seven labels "11/10"–"11/16".
 const meta = {
   title: 'ChartParts/X Axis Labels',
   component: ChartXAxisLabels,
+  args: { labels: DAYS },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}327-1182` },
   },
-  args: { dataKey: 'day' },
   decorators: [
     (Story) => (
       <div className="w-140">
-        <ChartContainer config={DUNGEON_SERIES} label="날짜 축">
-          <BarChart
-            responsive
-            width="100%"
-            height={26}
-            data={DATA}
-            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-          >
-            <Story />
-            <Bar dataKey="v" fill="none" {...NO_ANIMATION} />
-          </BarChart>
-        </ChartContainer>
+        <Story />
       </div>
     ),
   ],
@@ -50,10 +30,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('11/10')).toBeInTheDocument();
-    const label = await canvas.findByText('11/11');
-    // Figma draws chart numbers with proportional figures: "11/11" is 28 wide in 327:1182.
+  play: async ({ canvas, canvasElement }) => {
+    const first = await canvas.findByText('11/10');
+    const row = first.parentElement?.getBoundingClientRect();
+    const left = (text: string) =>
+      canvas.getByText(text).getBoundingClientRect().left - (row?.left ?? 0);
+    // Figma 327:1182: frame 20 tall; labels at x 0, 88.67, …, 530 (the last ends at 560).
+    await expect(row?.height).toBe(20);
+    await expect(left('11/10')).toBe(0);
+    await expect(left('11/11')).toBeCloseTo(88.67, 0);
+    await expect(left('11/16')).toBeCloseTo(530, 0);
+    await expect(canvasElement.querySelectorAll('span')).toHaveLength(7);
+    // Figma draws chart numbers with proportional figures: "11/11" is 28 wide.
+    const label = canvas.getByText('11/11');
     await expect(getComputedStyle(label).fontVariantNumeric).toBe('normal');
     await expect(label.getBoundingClientRect().width).toBeCloseTo(28, 0);
   },

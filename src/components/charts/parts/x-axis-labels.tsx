@@ -1,29 +1,30 @@
-'use client';
+import { cn } from '@/lib/utils';
 
-import { XAxis, type XAxisProps } from 'recharts';
-
-import { ChartAxisTick } from './chart-axis-tick';
-import { CHART_GEOMETRY } from './chart-config';
-
-type ChartXAxisLabelsProps = Omit<XAxisProps, 'tick' | 'ref'>;
+interface ChartXAxisLabelsProps {
+  /** Date (MM/DD) or bin labels, first to last. To show fewer, pass fewer (Figma hides some). */
+  labels: readonly string[];
+  className?: string;
+}
 
 /**
- * Figma Chart Part / X Axis Labels (327:1182): date or bin labels under the plot, AK/Caption in
- * viz/axis/label, 8 below the axis. Each label is centered on its bar or point (document rule
- * 298:551) instead of the component's justify-between. No axis line: ChartYAxis draws the 0
- * baseline. Shows every label by default; pass `interval` to skip some when they crowd.
+ * Figma Chart Part / X Axis Labels (327:1182): a 20-tall row under the plot with the labels
+ * spread from edge to edge (first at the left, last at the right, even gaps between), AK/Caption
+ * in viz/axis/label. HTML, not part of the svg: put it right under the chart, inset by the y
+ * label column (CHART_GEOMETRY.yAxisWidth) so its width matches the plot. Line charts with
+ * point x scales line up with it; band (bar) charts center labels under bars with recharts
+ * XAxis + ChartAxisTick axis="x" instead.
  */
-export function ChartXAxisLabels({ interval = 0, ...props }: ChartXAxisLabelsProps) {
+export function ChartXAxisLabels({ labels, className }: ChartXAxisLabelsProps) {
   return (
-    <XAxis
-      height={CHART_GEOMETRY.xAxisHeight}
-      axisLine={false}
-      tickLine={false}
-      tickSize={0}
-      tickMargin={CHART_GEOMETRY.tickGap}
-      interval={interval}
-      tick={<ChartAxisTick axis="x" />}
-      {...props}
-    />
+    <div
+      className={cn(
+        'flex h-ak-20 items-start justify-between text-ak-caption whitespace-nowrap text-ak-viz-axis-label',
+        className,
+      )}
+    >
+      {labels.map((label) => (
+        <span key={label}>{label}</span>
+      ))}
+    </div>
   );
 }

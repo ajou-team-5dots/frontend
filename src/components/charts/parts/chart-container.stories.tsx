@@ -7,6 +7,7 @@ import { STROKE } from '@/styles/tokens';
 import { CHART_GEOMETRY, DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
 import { ChartContainer } from './chart-container';
 import { ChartBar } from './bar';
+import { ChartAxisTick } from './chart-axis-tick';
 import { chartActiveDot, chartDot } from './chart-dot';
 import { ChartPatchLine } from './patch-line';
 import { ChartReferenceLine } from './reference-line';
@@ -80,7 +81,7 @@ export const LineAnatomy: Story = {
           margin={{ ...CHART_GEOMETRY.margin, top: CHART_GEOMETRY.patchMarginTop }}
         >
           <ChartYAxis tickCount={5} max={2000} />
-          <ChartXAxisLabels dataKey="day" padding={{ left: 24, right: 24 }} />
+          <XAxis dataKey="day" hide />
           <ChartPatchLine x="11/11" label="패치 11/11" />
           {KEYS.map((key) => (
             <Line
@@ -99,6 +100,8 @@ export const LineAnatomy: Story = {
             formatValue={(value) => `${value.toLocaleString('ko-KR')}회`}
           />
         </LineChart>
+        {/* 4 under the plot inset (4) = 8 below the baseline, inset by the y label column. */}
+        <ChartXAxisLabels labels={DATA.map((d) => d.day)} className="mt-ak-4 pl-ak-48" />
       </ChartContainer>
     </div>
   ),
@@ -141,7 +144,17 @@ export const BarAnatomy: Story = {
           margin={{ ...CHART_GEOMETRY.margin, top: CHART_GEOMETRY.barLabelMarginTop, right: 72 }}
         >
           <ChartYAxis tickCount={5} max={100} />
-          <ChartXAxisLabels dataKey="tier" />
+          {/* Bars are band-centered, so this axis centers its labels under them. */}
+          <XAxis
+            dataKey="tier"
+            height={CHART_GEOMETRY.tickGap + CHART_GEOMETRY.xAxisHeight}
+            axisLine={false}
+            tickLine={false}
+            tickSize={0}
+            tickMargin={CHART_GEOMETRY.tickGap}
+            interval={0}
+            tick={<ChartAxisTick axis="x" />}
+          />
           <ChartBar dataKey="rate" sampleKey="n" formatValue={(value) => `${value}%`} />
           <ChartReferenceLine y={94.3} label="전체 94.3%" />
           <ChartTooltip cursor="band" formatValue={(value) => `${value}%`} />
