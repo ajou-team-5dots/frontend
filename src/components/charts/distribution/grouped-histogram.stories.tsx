@@ -74,6 +74,9 @@ export const Default: Story = {
       canvasElement.querySelectorAll(`path.recharts-rectangle[fill="${fill}"]`);
     await expect(bars('var(--ak-viz-outcome-kill)')).toHaveLength(8);
     await expect(bars('var(--ak-viz-outcome-unresolved)')).toHaveLength(8);
+    // Figma bar width 26.08 (32% of the bin at 700 wide).
+    const [first] = bars('var(--ak-viz-outcome-kill)');
+    await expect(first.getBoundingClientRect().width).toBeCloseTo(26.08, 0);
   },
 };
 

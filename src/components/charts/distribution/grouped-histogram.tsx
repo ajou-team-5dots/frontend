@@ -64,9 +64,10 @@ interface GroupedHistogramProps {
 // area ends 8 from the right. x label row = tickGap 8 + X Axis Labels frame 20.
 const X_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + CHART_GEOMETRY.xAxisHeight;
 const PLOT_MARGIN = { top: SPACE['6'], right: SPACE['8'], bottom: SPACE['12'], left: 0 };
-// Bars 32% of the bin with 4 between: 16% each side leaves 68% − 4 for the pair (≈ 25.7 of 26).
+// Bars 32% of the bin with 4 between (26.08 at 700): 15% each side leaves 70% − 4 for the pair,
+// with the 48 y column narrowing the bins.
 const BAR_GAP = SPACE['4'];
-const BIN_GAP = '16%';
+const BIN_GAP = '15%';
 
 function legendLabel(group: HistogramGroup, unit: string): string {
   return `${group.label} ${formatCount(group.count)}회 · ${formatPercent(group.share)} · 중앙 ${group.median}${unit}`;

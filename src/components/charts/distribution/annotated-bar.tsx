@@ -64,6 +64,8 @@ function GridLines({
       x2={`${(tick / max) * 100}%`}
       y1={from}
       y2={to}
+      // Like Figma's 1px rectangles: the line covers x → x + 1 (200–201), not 199.5–200.5.
+      transform={`translate(${BORDER_WIDTH.thin / 2} 0)`}
       stroke={DATAVIZ.axis.grid}
       strokeWidth={BORDER_WIDTH.thin}
     />

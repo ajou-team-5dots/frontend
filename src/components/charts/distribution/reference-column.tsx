@@ -14,7 +14,7 @@ import { ChartReferenceLine } from '@/components/charts/parts/reference-line';
 import { ChartYAxis } from '@/components/charts/parts/y-axis';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
 import { ChartEmpty } from './chart-empty';
 import { niceMax, ticksTo } from './scale';
@@ -57,8 +57,8 @@ const NAME_GAP = SPACE['6'];
 const PLAYERS_OFFSET = 16;
 const X_AXIS_HEIGHT = NAME_GAP + PLAYERS_OFFSET + LINE_HEIGHT;
 const PLOT_TOP = SPACE['8'];
-// Bars 48 of an 85.7 group (56%, document 03.3 "50–60%"): 22% each side.
-const GROUP_GAP = '22%';
+/** Figma bar width 48 (56% of an 85.7 group, document 03.3 "50–60%"), centered in the group. */
+const BAR_SIZE = SPACE['48'];
 // Figma leaves 60 right of the plot, and "전체 94.3%" spills 10 past the 700 frame (Figma 오타
 // 판단): the label gets 6 + 64 so it stays inside.
 const REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'];
@@ -153,7 +153,7 @@ export function ReferenceColumn({
         width="100%"
         height={height}
         data={[...data]}
-        barCategoryGap={GROUP_GAP}
+        barSize={BAR_SIZE}
         margin={{
           top: PLOT_TOP,
           right: reference ? REFERENCE_MARGIN : 0,
@@ -176,6 +176,8 @@ export function ReferenceColumn({
           dataKey="value"
           name={seriesLabel}
           sampleKey="encounters"
+          // Figma screen frames (315:626, 315:587) draw 0 and tiny values as a 1px bar.
+          minPointSize={BORDER_WIDTH.thin}
           formatValue={formatValue}
         />
         {reference && <ChartReferenceLine y={reference.value} label={reference.label} />}

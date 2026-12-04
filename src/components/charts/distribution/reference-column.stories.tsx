@@ -66,6 +66,8 @@ export const Default: Story = {
       'path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
     );
     await expect(lowSample).toHaveLength(1);
+    // Figma bar width 48.
+    await expect(lowSample[0].getBoundingClientRect().width).toBeCloseTo(48, 0);
   },
 };
 
@@ -96,6 +98,12 @@ export const DeathRate: Story = {
     formatValue: (value: number) => String(value),
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}315-626` } },
+  // Figma draws 맨손 and 네더 (0) as 1px bars on the baseline.
+  play: async ({ canvasElement }) => {
+    const bars = canvasElement.querySelectorAll('path.recharts-rectangle');
+    await expect(bars).toHaveLength(7);
+    await expect(bars[0].getBoundingClientRect().height).toBeCloseTo(1, 0);
+  },
 };
 
 export const KillRate: Story = {
