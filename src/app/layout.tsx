@@ -5,7 +5,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: '몬스터 밸런스 보드',
-  description: 'Akkadia 플레이어의 콘텐츠 실행 직후 행동 분석',
+  description: '레벨 디자이너용 몬스터 밸런스 보드',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

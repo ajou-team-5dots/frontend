@@ -116,4 +116,4 @@ Fix: Chart.             # 대문자 type, 마침표
 
 1. GitHub 저장소 Settings → Rules(또는 Branches)에서 `dev`, `main` 규칙의 필수 승인을 1명으로 올린다
 2. `.github/workflows/ci.yml`(`pnpm check` + `pnpm build`)과 `pr-rules.yml`(제목 형식, 브랜치 방향, 이슈 연결, 이슈 담당자, 리뷰어 검사)을 추가하고, 두 검사를 필수 상태 검사로 지정한다. front-demo 저장소의 같은 파일을 출발점으로 쓴다
-3. 이 문서 4장, `ISSUE_PR_GUIDE.md`, 루트 `AGENTS.md`, `design-tokens/AGENTS.md`, PR 템플릿, `.claude/skills/create-pr`의 리뷰 문구를 "리뷰어 지정(본인 제외 1명 이상), 승인 후 병합"과 "CI 통과 필수"로 바꾼다
+3. 이 문서 4장, `ISSUE_PR_GUIDE.md`, 루트 `AGENTS.md`, `README.md`(브랜치 절, 명령어 표의 `pnpm check`), `docs/CONVENTION.md`(도구 표 아래 문장), `design-tokens/AGENTS.md`, PR 템플릿, `.github/agent-templates/release.md`(체크리스트), `.claude/skills/create-pr`의 리뷰·CI 문구를 "리뷰어 지정(본인 제외 1명 이상), 승인 후 병합"과 "CI 통과 필수"로 바꾼다
