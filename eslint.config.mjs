@@ -1,3 +1,4 @@
+import { plugin as shadcn } from '@shadcn/lint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import { configs, plugins } from 'eslint-config-airbnb-extended';
 import prettierConfig from 'eslint-config-prettier';
@@ -35,12 +36,34 @@ export default defineConfig([
     },
   },
   {
+    // @shadcn/lint: keep Tailwind classes inside the design system. Theme and components
+    // are discovered from components.json. See docs/CONVENTION.md.
+    files: ['src/**/*.{js,jsx,ts,tsx}'],
+    plugins: { shadcn },
+    rules: {
+      // Pages must not restyle shadcn components via className; use variants and sizes.
+      'shadcn/no-restyle': 'error',
+      // Colors come from theme tokens only, never the raw Tailwind palette (bg-red-500).
+      'shadcn/no-raw-colors': 'error',
+      // Stay on the theme scale; no arbitrary values such as p-[13px] or bg-[#hex].
+      'shadcn/no-arbitrary-values': 'error',
+      // Styling goes through classes and tokens, not style={{}} or <style>.
+      'shadcn/no-inline-styles': 'error',
+      // Catch typos and classes Tailwind cannot generate.
+      'shadcn/no-unknown-classes': 'error',
+      // Classes must be static strings so the linter (and Tailwind) can read them.
+      'shadcn/require-static-classes': 'error',
+    },
+  },
+  {
     // shadcn/ui generated components are vendored code; keep them close to upstream.
     files: ['src/components/ui/**'],
     rules: {
       'import-x/no-extraneous-dependencies': 'off',
       'react/function-component-definition': 'off',
       'no-restricted-exports': 'off',
+      // These files define the components' own styles, so restyling is their job.
+      'shadcn/no-restyle': 'off',
     },
   },
   {
