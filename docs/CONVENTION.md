@@ -52,6 +52,7 @@ Airbnb 원칙과 Next.js/shadcn 관례가 충돌하는 곳만 끈다. 새 예외
 | `react/require-default-props`                                              | off  | TypeScript 타입이 prop-types를 대체                                  |
 | `import-x/no-extraneous-dependencies` (`.storybook/**`, `*.stories.tsx`만) | 완화 | devDependency import 허용. Storybook·Vitest에서만 실행, 앱 번들 밖   |
 | 스토리 파일(`*.stories.tsx`)의 `export default meta`                       | 허용 | Storybook CSF 형식. named export 원칙의 예외 (막는 규칙은 없음)      |
+| `jsx-a11y/no-noninteractive-tabindex`                                      | 완화 | region 역할 허용. 가로 스크롤 영역(axe scrollable-region-focusable)  |
 
 ## 4. 폴더 구조
 
