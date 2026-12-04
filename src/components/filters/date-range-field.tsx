@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Popover } from '@base-ui/react/popover';
 
@@ -20,6 +20,11 @@ const TRIGGER_CLASS =
 // Popover motion (Figma doc rule): 120ms in, 80ms out, moving 4px up; none with reduced motion.
 const POPUP_CLASS =
   'transition duration-120 ease-out outline-hidden data-ending-style:-translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:-translate-y-ak-4 data-starting-style:opacity-0 motion-reduce:transition-none';
+
+/** FocusOptions.focusVisible (Chrome, Firefox) is not in the TypeScript DOM types yet. */
+interface FocusVisibleOptions extends FocusOptions {
+  focusVisible?: boolean;
+}
 
 interface DateRangeFieldProps {
   /** Selected period. Use with onValueChange (controlled). */
@@ -65,6 +70,7 @@ export function DateRangeField({
 }: DateRangeFieldProps) {
   const [innerValue, setInnerValue] = useState(defaultValue);
   const [innerOpen, setInnerOpen] = useState(defaultOpen);
+  const popupRef = useRef<HTMLDivElement>(null);
   const range = value ?? innerValue;
   const isOpen = open ?? innerOpen;
 
@@ -90,7 +96,26 @@ export function DateRangeField({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
-          <Popover.Popup aria-label={`${label} 선택`} className={POPUP_CLASS}>
+          <Popover.Popup
+            ref={popupRef}
+            aria-label={`${label} 선택`}
+            // Focus the day in the tab order (selected start, today or first open day) rather than
+            // the previous-month button, which has no ring in Figma (392:1855). Focused here so the
+            // ring shows only when opened by keyboard (the day has no ring in Figma either).
+            initialFocus={(openType) => {
+              const day = popupRef.current?.querySelector<HTMLElement>(
+                '[role="grid"] button[tabindex="0"]',
+              );
+              if (!day) return true;
+              const options: FocusVisibleOptions = {
+                preventScroll: true,
+                focusVisible: openType === 'keyboard',
+              };
+              requestAnimationFrame(() => day.focus(options));
+              return false;
+            }}
+            className={POPUP_CLASS}
+          >
             <DateRangePicker
               defaultValue={range}
               unit={unit}
