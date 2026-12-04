@@ -7,6 +7,46 @@ import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 import { ChartAxisTick } from './chart-axis-tick';
 import { CHART_GEOMETRY, formatCount } from './chart-config';
 
+interface PixelLineProps {
+  /** Which line, for tests and Design Mode. */
+  part: 'grid' | 'baseline';
+  // Filled in by recharts when it clones the line element.
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  stroke?: string;
+  strokeWidth?: number | string;
+}
+
+/**
+ * Horizontal axis line drawn like Figma's 1px rectangles: the stroke box starts at the tick y
+ * (y 4 → covers 4–5) instead of straddling it (3.5–4.5), so it lands on whole pixels.
+ */
+function PixelLine({
+  part,
+  x1,
+  y1,
+  x2,
+  y2,
+  stroke,
+  strokeWidth = BORDER_WIDTH.thin,
+}: PixelLineProps) {
+  if (x1 == null || y1 == null || x2 == null || y2 == null) return null;
+  const shift = Number(strokeWidth) / 2;
+  return (
+    <line
+      data-chart-line={part}
+      x1={x1}
+      y1={Number(y1) + shift}
+      x2={x2}
+      y2={Number(y2) + shift}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+    />
+  );
+}
+
 /** Figma Y Axis Ticks property. 5 is the document default (4–6 ticks); 3 is for small multiples. */
 export type ChartYAxisTicks = 3 | 5;
 
@@ -32,8 +72,9 @@ interface ChartYAxisProps extends Omit<
 
 /**
  * Figma Chart Part / Y Axis (327:1177): value axis + horizontal grid. Put it inside a recharts
- * cartesian chart. Labels right-aligned 8 left of the plot in a 48 column, grid lines 1px
- * viz/axis/grid, and the 0 baseline 1px viz/axis/baseline (darker than the grid).
+ * cartesian chart with CHART_GEOMETRY.margin (plot inset 4 top and bottom, grid to the right
+ * edge, as the component). Labels right-aligned 8 left of the plot in a 48 column, grid lines
+ * 1px viz/axis/grid, and the 0 baseline 1px viz/axis/baseline (darker than the grid).
  */
 export function ChartYAxis({
   tickCount = 5,
@@ -50,6 +91,7 @@ export function ChartYAxis({
           vertical={false}
           stroke={DATAVIZ.axis.grid}
           strokeWidth={BORDER_WIDTH.thin}
+          horizontal={<PixelLine part="grid" />}
           yAxisId={yAxisId}
         />
       )}
@@ -75,6 +117,7 @@ export function ChartYAxis({
           yAxisId={yAxisId}
           stroke={DATAVIZ.axis.baseline}
           strokeWidth={BORDER_WIDTH.thin}
+          shape={<PixelLine part="baseline" />}
         />
       )}
     </>

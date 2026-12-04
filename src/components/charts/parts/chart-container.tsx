@@ -26,7 +26,8 @@ interface ChartContainerProps extends Omit<ComponentProps<'div'>, 'role' | 'aria
 /**
  * Wraps one recharts chart (put `responsive width="100%" height={...}` on it). Sets the chart
  * text defaults (Pretendard AK/Caption; proportional figures, as Figma draws chart numbers) and
- * shares the series config with the parts below it. A named figure; when the svg has keyboard
+ * shares the series config with the parts below it. The svg does not clip, so the top and
+ * bottom axis labels may overflow the plot inset as in Figma. A named figure; when the svg has keyboard
  * focus the wrapper shows the focus ring (the svg's own outline is hidden). Charts are client
  * components because recharts measures the DOM.
  */
@@ -44,7 +45,7 @@ export function ChartContainer({
         role="figure"
         aria-label={label}
         className={cn(
-          'w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:outline-hidden has-focus-visible:shadow-ak-focus-ring',
+          'w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:overflow-visible **:outline-hidden has-focus-visible:shadow-ak-focus-ring',
           className,
         )}
         {...props}

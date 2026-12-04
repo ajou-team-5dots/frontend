@@ -15,8 +15,8 @@ const DATA = [
   { day: 'b', v: 1 },
 ];
 
-// One story per Figma variant (Ticks=3|5). Figma frame 480×200. The plot inset follows the
-// document rule (top 8, right 8) rather than the component (top 4, right 0); bottom 8 keeps the 0 label inside.
+// One story per Figma variant (Ticks=3|5). Figma frame 480×200: plot inset 4 top and bottom,
+// grid from x 48 to the right edge.
 const meta = {
   title: 'ChartParts/Y Axis',
   component: ChartYAxis,
@@ -32,7 +32,7 @@ const meta = {
             width="100%"
             height={200}
             data={DATA}
-            margin={{ ...CHART_GEOMETRY.margin, bottom: 8 }}
+            margin={CHART_GEOMETRY.margin}
           >
             <XAxis dataKey="day" hide />
             <Story />
@@ -48,26 +48,59 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Compares the drawn lines with the Figma rectangles: stroke box top (y1 − width/2) per line,
+ * grid from x 48 to the frame's right edge 480.
+ */
+function expectLines(gridTops: number[], baselineTop: number): Story['play'] {
+  return async ({ canvas, canvasElement }) => {
+    await canvas.findByText('0');
+    const box = (line: Element) => ({
+      top: Number(line.getAttribute('y1')) - Number(line.getAttribute('stroke-width')) / 2,
+      x1: Number(line.getAttribute('x1')),
+      x2: Number(line.getAttribute('x2')),
+    });
+    const grid = [...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(box);
+    const [baseline] = [...canvasElement.querySelectorAll('[data-chart-line="baseline"]')].map(box);
+    // The grid also draws a line at 0, under the baseline.
+    await expect(grid.map((line) => line.top).sort((a, b) => a - b)).toEqual([
+      ...gridTops,
+      baselineTop,
+    ]);
+    await expect(baseline.top).toBe(baselineTop);
+    await Promise.all(
+      [...grid, baseline].map(async (line) => {
+        await expect(line.x1).toBe(48);
+        await expect(line.x2).toBe(480);
+      }),
+    );
+  };
+}
+
 export const Ticks3: Story = {
   args: { tickCount: 3, max: 100 },
-  play: async ({ canvas }) => {
+  play: async (context) => {
     await Promise.all(
       ['0', '50', '100'].map(async (label) =>
-        expect(await canvas.findByText(label)).toBeInTheDocument(),
+        expect(await context.canvas.findByText(label)).toBeInTheDocument(),
       ),
     );
+    // Figma 327:1159: Grid y 4 · 100, Baseline y 196 (96 apart).
+    await expectLines([4, 100], 196)?.(context);
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1159` } },
 };
 
 export const Ticks5: Story = {
   args: { tickCount: 5, max: 2000 },
-  play: async ({ canvas }) => {
+  play: async (context) => {
     await Promise.all(
       ['0', '500', '1,000', '1,500', '2,000'].map(async (label) =>
-        expect(await canvas.findByText(label)).toBeInTheDocument(),
+        expect(await context.canvas.findByText(label)).toBeInTheDocument(),
       ),
     );
+    // Figma 327:1166: Grid y 4 · 52 · 100 · 148, Baseline y 196 (48 apart).
+    await expectLines([4, 52, 100, 148], 196)?.(context);
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1166` } },
 };

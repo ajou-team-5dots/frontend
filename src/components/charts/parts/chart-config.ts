@@ -202,11 +202,12 @@ export function formatCount(value: number): string {
 }
 
 /**
- * Plot geometry shared by all charts (Figma 03 anatomy 298:583): plot inset top 8 · right 8,
- * y labels in a 48 column (40 label + 8 gap), x labels 8 below the axis.
+ * Plot geometry shared by all charts. The Figma component nodes win over the document page:
+ * Y Axis 327:1177 insets the plot 4 at top and bottom and runs the grid to the right edge
+ * (document 298:583 says top 8 · right 8). y labels sit in a 48 column (40 label + 8 gap).
  */
 export const CHART_GEOMETRY = {
-  margin: { top: SPACE['8'], right: SPACE['8'], bottom: 0, left: 0 },
+  margin: { top: SPACE['4'], right: 0, bottom: SPACE['4'], left: 0 },
   yAxisWidth: SPACE['48'],
   tickGap: SPACE['8'],
   /** x label row: 8 gap + AK/Caption line height (18). */
