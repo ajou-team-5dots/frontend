@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react';
 
 import { cn } from '@/lib/utils';
-import { STROKE } from '@/styles/tokens';
+import { RADIUS, STROKE } from '@/styles/tokens';
 
 export const MARKER_SHAPES = [
   'circle',
@@ -31,12 +31,12 @@ function Shape({ shape }: { shape: MarkerShape }) {
     case 'triangle':
       return <path d="M5 0L10 9H0Z" fill="currentColor" />;
     case 'bar':
-      // radius/xs (2)
-      return <rect x={1} y={1} width={10} height={10} rx={2} fill="currentColor" />;
+      return <rect x={1} y={1} width={10} height={10} rx={RADIUS.xs} fill="currentColor" />;
     case 'line':
       return <rect x={0} y={4.75} width={12} height={2.5} rx={1.25} fill="currentColor" />;
     case 'dash':
-      // Figma draws a 1.5 dashed border (reference line): three dashes across 12.
+      // Figma draws a 1.5 dashed border (reference line): 3px dashes with 2px gaps, measured
+      // from the Figma render.
       return (
         <line
           x1={0}
@@ -45,7 +45,7 @@ function Shape({ shape }: { shape: MarkerShape }) {
           y2={6}
           stroke="currentColor"
           strokeWidth={STROKE.chartReference}
-          strokeDasharray="3 1.5"
+          strokeDasharray="3 2"
         />
       );
     case 'circle':
