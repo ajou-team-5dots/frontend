@@ -1,9 +1,16 @@
 import type { StorybookConfig } from '@storybook/nextjs-vite';
+import tailwindcss from '@tailwindcss/vite';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
   framework: '@storybook/nextjs-vite',
+  // next.config.ts runs Tailwind through the Turbopack loader, which Vite does not read.
+  // Storybook builds with Vite, so it needs the Vite plugin to compile src/app/globals.css.
+  viteFinal: (viteConfig) => ({
+    ...viteConfig,
+    plugins: [...(viteConfig.plugins ?? []), tailwindcss()],
+  }),
 };
 
 export default config;

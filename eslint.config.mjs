@@ -75,6 +75,15 @@ export default defineConfig([
   },
 
   {
+    // Storybook config and stories run only in Storybook/Vitest, never in the Next.js app,
+    // so they may import devDependencies (storybook, @tailwindcss/vite, storybook/test, ...).
+    files: ['.storybook/**', '**/*.stories.tsx'],
+    rules: {
+      'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
+    },
+  },
+
+  {
     // Env vars (DB credentials etc.) may only be read in the server data layer. See docs/CONVENTION.md 7.
     files: ['src/**'],
     ignores: ['src/server/**'],
