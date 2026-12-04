@@ -26,6 +26,8 @@ interface ChartBarStyle {
   getBarType?: (datum: unknown) => ChartBarType | undefined;
   sampleKey?: string;
   showValue: boolean;
+  /** Top corners radius/xs. Off for stacked bars, whose inner segments must stay square. */
+  rounded: boolean;
   formatValue: (value: number) => string;
 }
 
@@ -56,7 +58,7 @@ function ChartBarShape({
 }: ChartBarShapeProps) {
   const type = resolveBarType(payload, style);
   const shown = Array.isArray(value) ? value[1] - value[0] : value;
-  const r = CHART_GEOMETRY.barRadius;
+  const r = style.rounded ? CHART_GEOMETRY.barRadius : 0;
   return (
     <g>
       <Rectangle
@@ -92,7 +94,7 @@ interface ChartBarProps extends Omit<BarProps, 'shape' | 'fill' | 'radius' | 'la
   getBarType?: (datum: unknown) => ChartBarType | undefined;
   /** Datum field with the sample size; under 30 draws the bar as low-sample. */
   sampleKey?: string;
-  /** Figma Show value: value label 4 above the bar. */
+  /** Figma Show value: value label 4 above the bar. Default on, off when stacked (stackId). */
   showValue?: boolean;
   formatValue?: (value: number) => string;
 }
@@ -101,15 +103,19 @@ interface ChartBarProps extends Omit<BarProps, 'shape' | 'fill' | 'radius' | 'la
  * Figma Chart Part / Bar (327:985): vertical bar, top corners radius/xs (2), value label
  * AK/Caption 4 above it. Put it in a recharts BarChart; height comes from the value axis, which
  * starts at 0. No animation.
+ *
+ * With a stackId (stacked columns) segments are square and unlabeled by default, since the
+ * radius and label belong to the whole stack; round or label the top segment in the chart.
  */
 export function ChartBar({
   barType = 'value',
   getBarType,
   sampleKey,
-  showValue = true,
+  showValue,
   formatValue = formatCount,
   ...props
 }: ChartBarProps) {
+  const stacked = props.stackId != null;
   return (
     <Bar
       fill={BAR_FILL[barType]}
@@ -118,7 +124,8 @@ export function ChartBar({
           barType={barType}
           getBarType={getBarType}
           sampleKey={sampleKey}
-          showValue={showValue}
+          showValue={showValue ?? !stacked}
+          rounded={!stacked}
           formatValue={formatValue}
         />
       }
