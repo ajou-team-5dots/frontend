@@ -62,8 +62,11 @@ export interface GroupedStackDatum {
 const PLOT_HEIGHT = 230;
 /** Pair gap 6 (Figma 03.3 "쌍 막대 사이 6"). */
 const BAR_GAP = 6;
-/** Each column ≈ 28% of the date width (Figma 03.5): (100% − 2 × 22%) / 2 − 3. */
-const BAR_CATEGORY_GAP = '22%';
+/**
+ * Each column 28% of the date width (Figma 326:1165: 25.76 of ≈92). recharts puts the gap on
+ * both sides and the 6 pair gap between: (100% − 2 × 18.8%) / 2 − 3 ≈ 28% at 700 wide.
+ */
+const BAR_CATEGORY_GAP = '18.8%';
 /** Date spacing when the chart scrolls (Figma ≈92 at 700 wide). */
 const DATE_PITCH = 92;
 

@@ -62,10 +62,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('횟수 (회)')).toBeInTheDocument();
     await expect(canvas.getByText('유일')).toBeInTheDocument();
     await expect(await canvas.findByText('5,000')).toBeInTheDocument();
+    // Figma 326:1165: each column is 28% of its date (25.76 of ≈92), pair 6 apart.
+    const field = [
+      ...canvasElement.querySelectorAll<SVGPathElement>('path[fill="var(--ak-viz-seq-blue-1)"]'),
+    ].map((segment) => segment.getBBox());
+    const common = [
+      ...canvasElement.querySelectorAll<SVGPathElement>('path[fill="var(--ak-viz-seq-gold-1)"]'),
+    ].map((segment) => segment.getBBox());
+    await expect(field).toHaveLength(7);
+    const pitch = field[1].x - field[0].x;
+    await expect(field[0].width / pitch).toBeCloseTo(0.28, 2);
+    await expect(common[0].x - (field[0].x + field[0].width)).toBeCloseTo(6, 1);
   },
 };
 
