@@ -33,10 +33,9 @@ type LegacyChangeBadgeProps =
 type ChangeBadgeProps = ChangeBadgeValueProps | ChangeBadgeEmptyProps | LegacyChangeBadgeProps;
 
 // Fill and ink by direction (Figma viz/diverging/increase-* = red, decrease-* = teal).
-// TODO(tokens): harder/easier become increase/decrease once the token rename is on dev.
 const DIRECTION_CLASS: Record<ChangeDirection, { fill?: string; ink: string }> = {
-  up: { fill: 'bg-ak-viz-diverging-harder-fill', ink: 'text-ak-viz-diverging-harder-ink' },
-  down: { fill: 'bg-ak-viz-diverging-easier-fill', ink: 'text-ak-viz-diverging-easier-ink' },
+  up: { fill: 'bg-ak-viz-diverging-increase-fill', ink: 'text-ak-viz-diverging-increase-ink' },
+  down: { fill: 'bg-ak-viz-diverging-decrease-fill', ink: 'text-ak-viz-diverging-decrease-ink' },
   zero: { ink: 'text-ak-viz-diverging-neutral-ink' },
   empty: { ink: 'text-ak-viz-diverging-neutral-ink' },
 };

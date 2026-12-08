@@ -29,11 +29,10 @@ interface KpiCardProps {
   className?: string;
 }
 
-// Ink by direction, not by burden (Figma 12/08). TODO(tokens): harder/easier → increase/decrease
-// once the token rename is on dev.
+// Ink by direction, not by burden (Figma 12/08): viz/diverging/increase-ink, decrease-ink.
 const DELTA_INK = {
-  up: 'text-ak-viz-diverging-harder-ink',
-  down: 'text-ak-viz-diverging-easier-ink',
+  up: 'text-ak-viz-diverging-increase-ink',
+  down: 'text-ak-viz-diverging-decrease-ink',
 } as const;
 
 /**
