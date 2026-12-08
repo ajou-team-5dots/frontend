@@ -6,9 +6,9 @@ import { ChartXAxisLabels } from './x-axis-labels';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-const DAYS = ['11/10', '11/11', '11/12', '11/13', '11/14', '11/15', '11/16'];
+const DAYS = ['11/23', '11/24', '11/25', '11/26', '11/27', '11/28', '11/29'];
 
-// Single Figma component (no variants). Figma frame 560×20 with seven labels "11/10"–"11/16".
+// Single Figma component (no variants). Figma frame 560×20 with seven labels "11/23"–"11/29".
 const meta = {
   title: 'ChartParts/X Axis Labels',
   component: ChartXAxisLabels,
@@ -32,26 +32,30 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     await document.fonts.ready;
-    const first = await canvas.findByText('11/10');
+    const first = await canvas.findByText('11/23');
     if (!first.parentElement) throw new Error('label row not found');
     const row = first.parentElement.getBoundingClientRect();
     const labels = [...canvasElement.querySelectorAll('span')].map((span) =>
       span.getBoundingClientRect(),
     );
-    // Figma 327:1182: frame 560 × 20, seven labels spread edge to edge.
+    // Figma 327:1182: frame 560 × 20, seven equal cells (80 each), each label centered in its
+    // cell (Figma cell centers 40, 120, …, 520). Text widths differ by 1–2px between macOS and
+    // Linux Chromium, so the label centers are compared, not their edges.
     await expect(row.width).toBe(560);
     await expect(row.height).toBe(20);
     await expect(labels).toHaveLength(7);
-    // Text widths differ by 1–2px between macOS and Linux Chromium, so the label positions
-    // (Figma x 0, 88.67, …, 530) are checked as structure: first starts at the left edge, last
-    // ends at the right edge, equal gaps between (justify-between).
-    await expect(labels[0].left - row.left).toBe(0);
-    await expect(Math.abs(labels[6].right - row.right)).toBeLessThanOrEqual(0.5);
-    const gaps = labels.slice(1).map((label, i) => label.left - labels[i].right);
     await Promise.all(
-      gaps.map(async (gap) => expect(Math.abs(gap - gaps[0])).toBeLessThanOrEqual(0.5)),
+      labels.map(async (label, i) => {
+        await expect(label.width).toBe(80);
+        const range = document.createRange();
+        range.selectNodeContents(canvas.getByText(DAYS[i]));
+        const text = range.getBoundingClientRect();
+        await expect(
+          Math.abs(text.left + text.width / 2 - row.left - (40 + 80 * i)),
+        ).toBeLessThanOrEqual(0.5);
+      }),
     );
     // Proportional figures, as Figma draws chart numbers.
-    await expect(getComputedStyle(canvas.getByText('11/11')).fontVariantNumeric).toBe('normal');
+    await expect(getComputedStyle(canvas.getByText('11/24')).fontVariantNumeric).toBe('normal');
   },
 };
