@@ -23,6 +23,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm test:unit
       - run: pnpm build
       # Story tests run in a real Chromium (Vitest browser mode).
       - run: pnpm exec playwright install --with-deps chromium

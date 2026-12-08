@@ -44,8 +44,11 @@ const NO_RECORD = '기록 없음';
 const hasRecord = (row: CategoricalShareRow, series: ChartConfig) =>
   Object.keys(series).some((key) => (row.values[key] ?? 0) > 0);
 
+/** Runs per day with one decimal, as the hub writes it (fmt(v, 1): 32 → "32.0"). */
 const formatPerDay = (value: number | null) =>
-  value == null ? MISSING : value.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+  value == null
+    ? MISSING
+    : value.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 interface ShareBarProps {
   row: CategoricalShareRow;

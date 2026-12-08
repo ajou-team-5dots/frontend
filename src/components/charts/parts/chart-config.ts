@@ -23,7 +23,7 @@ export const DUNGEON_SERIES = {
 /** Run play style (100% stacked bars). */
 export const ACTIVITY_SERIES = {
   gather: { label: '수집 위주', color: DATAVIZ.activity.gather, marker: 'bar' },
-  mixed: { label: '혼합', color: DATAVIZ.activity.mixed, marker: 'bar' },
+  mixed: { label: '섞임', color: DATAVIZ.activity.mixed, marker: 'bar' },
   combat: { label: '전투 위주', color: DATAVIZ.activity.combat, marker: 'bar' },
 } as const satisfies ChartConfig;
 

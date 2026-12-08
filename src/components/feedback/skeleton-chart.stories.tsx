@@ -260,7 +260,9 @@ export const InCardLoading: Story = {
 };
 
 // Not a variant: Figma 04.2 "1초 안에 끝나면 표시하지 않습니다". With the default delay the place
-// stays empty (same height, no white box, no shapes, nothing announced) for 1 second.
+// keeps its height and shows nothing (CSS: opacity 0 held by the animation delay, so it also
+// works in a server-streamed Suspense fallback before hydration) and announces nothing for
+// 1 second; then the silhouette shows at once (no transition values in Figma).
 // storybook/test has no fake timers, so this waits on the real clock.
 export const WithinOneSecond: Story = {
   name: '1초 전에는 빈 자리',
@@ -272,17 +274,41 @@ export const WithinOneSecond: Story = {
     await expect({
       state: root.dataset.state,
       height: root.getBoundingClientRect().height,
-      bg: getComputedStyle(root).backgroundColor,
-      shapes: root.querySelectorAll('svg *').length,
+      opacity: getComputedStyle(root).opacity,
       status: root.querySelector('[role="status"]')?.textContent,
-    }).toEqual({ state: 'waiting', height: 424, bg: 'rgba(0, 0, 0, 0)', shapes: 0, status: '' });
+    }).toEqual({ state: 'waiting', height: 424, opacity: '0', status: '' });
     await waitFor(() => expect(root.dataset.state).toBe('shown'), { timeout: 2000 });
     await expect(performance.now() - start).toBeGreaterThanOrEqual(900);
+    await waitFor(() => expect(getComputedStyle(root).opacity).toBe('1'), { timeout: 500 });
     await expect({
       height: root.getBoundingClientRect().height,
       bg: getComputedStyle(root).backgroundColor,
       rects: root.querySelectorAll('svg rect').length,
       status: root.querySelector('[role="status"]')?.textContent,
     }).toEqual({ height: 424, bg: 'rgb(255, 255, 255)', rects: 19, status: '불러오는 중' });
+  },
+};
+
+// Not a variant: no measuring. The silhouette is drawn in Figma coordinates (700 wide) and the
+// viewBox stretches it to the parent, so a 1050 wide place keeps the Figma proportions.
+export const Stretched: Story = {
+  name: '부모 폭에 맞춤 (1050)',
+  args: { chart: 'multi-line' },
+  render: (args) => (
+    <div className="bg-ak-bg-canvas p-ak-24">
+      <div className="w-262.5">
+        <SkeletonChart {...args} />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector<HTMLElement>('[data-slot="skeleton-chart"]');
+    const svg = root?.querySelector('svg');
+    if (!root || !svg) throw new Error('Skeleton Chart not found');
+    await expect({
+      root: root.getBoundingClientRect().width,
+      svg: svg.getBoundingClientRect().width,
+      viewBox: svg.getAttribute('viewBox'),
+    }).toEqual({ root: 1050, svg: 1010, viewBox: '0 0 660 384' });
   },
 };
