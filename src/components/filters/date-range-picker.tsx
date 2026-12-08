@@ -142,17 +142,27 @@ export function DateRangePicker({
       (day): day is Date => !!day && monthDays.some((d) => isSameDay(d, day)),
     ) ?? monthDays[0];
 
+  // A range may not cross a Blocked day (the two periods cannot overlap).
+  const hasBlocked = (from: Date, to: Date) => {
+    for (let day = from; compareDay(day, to) <= 0; day = addDays(day, 1)) {
+      if (isBlocked(day)) return true;
+    }
+    return false;
+  };
+
+  // A pick whose range would cross a Blocked day starts a new range at that day instead.
   const pick = (day: Date) => {
     setFocusDate(day);
     if (unit === 'week') {
       const start = startOfWeek(day);
-      setDraft({ start, end: addDays(start, 6) });
+      const end = addDays(start, 6);
+      setDraft(hasBlocked(start, end) ? { start: day, end: null } : { start, end });
     } else if (!draft || draft.end) {
       setDraft({ start: day, end: null });
-    } else if (compareDay(day, draft.start) < 0) {
-      setDraft({ start: day, end: draft.start });
     } else {
-      setDraft({ start: draft.start, end: day });
+      const [start, end] =
+        compareDay(day, draft.start) < 0 ? [day, draft.start] : [draft.start, day];
+      setDraft(hasBlocked(start, end) ? { start: day, end: null } : { start, end });
     }
   };
 

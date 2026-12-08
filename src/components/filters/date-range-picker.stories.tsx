@@ -128,6 +128,48 @@ export const FocusStaysOnLastMonth: Story = {
   },
 };
 
+// Behavior check, not a Figma variant (no node): a range may not cross Blocked days (11.05–11.07).
+// 11.03 then 11.09 starts over at 11.09; by week, a week holding a blocked day starts at the day.
+export const NoRangeAcrossBlocked: Story = {
+  name: 'No range across blocked days (behavior)',
+  args: {
+    isDateBlocked: (date: Date) => date >= new Date(2026, 10, 5) && date <= new Date(2026, 10, 7),
+  },
+  parameters: { design: undefined },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: '2026년 11월 3일' }));
+    await userEvent.click(canvas.getByRole('button', { name: '2026년 11월 9일' }));
+    await expect(canvas.getByText('11.09 · 1일')).toBeVisible();
+    // A range that does not cross them is kept.
+    await userEvent.click(canvas.getByRole('button', { name: '2026년 11월 12일' }));
+    await expect(canvas.getByText('11.09 – 11.12 · 4일')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: '적용' }));
+    await expect(args.onApply).toHaveBeenCalledWith({
+      start: new Date(2026, 10, 9),
+      end: new Date(2026, 10, 12),
+    });
+  },
+};
+
+export const NoWeekAcrossBlocked: Story = {
+  name: 'No week across blocked days (behavior)',
+  args: {
+    unit: 'week',
+    defaultValue: null,
+    isDateBlocked: (date: Date) => date >= new Date(2026, 10, 5) && date <= new Date(2026, 10, 7),
+  },
+  parameters: { design: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The week of 11.04 (11.01–11.07) holds the blocked days.
+    await userEvent.click(canvas.getByRole('button', { name: '2026년 11월 4일' }));
+    await expect(canvas.getByText('11.04 · 1일')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: '2026년 11월 10일' }));
+    await expect(canvas.getByText('11.08 – 11.14 · 7일')).toBeVisible();
+  },
+};
+
 // Behavior check, not a Figma variant (no node): pick 11.03 then 11.05 and apply.
 export const PickAndApply: Story = {
   name: 'Pick and apply (behavior)',
