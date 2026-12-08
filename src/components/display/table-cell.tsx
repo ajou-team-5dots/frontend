@@ -8,12 +8,16 @@ import { cn } from '@/lib/utils';
 /** Figma Type. */
 export type TableCellType = 'text' | 'number' | 'marker' | 'badge' | 'action';
 
+// Inside a TableRow with lowSample the text turns text/tertiary (Figma Sample=Low), and the
+// action › turns icon/action while the row is hovered (Figma State=Hover).
+const LOW = 'group-data-low-sample/table-row:text-ak-text-tertiary';
 const CONTENT: Record<TableCellType, string> = {
-  text: 'text-ak-body-m whitespace-nowrap text-ak-text-primary',
-  number: 'justify-end text-ak-body-m whitespace-nowrap text-ak-text-primary',
-  marker: 'text-ak-label-l-strong whitespace-nowrap text-ak-text-primary',
+  text: cn('text-ak-body-m whitespace-nowrap text-ak-text-primary', LOW),
+  number: cn('justify-end text-ak-body-m whitespace-nowrap text-ak-text-primary', LOW),
+  marker: cn('text-ak-label-l-strong whitespace-nowrap text-ak-text-primary', LOW),
   badge: 'justify-center',
-  action: 'justify-center text-ak-icon-secondary',
+  action:
+    'justify-center text-ak-icon-secondary transition-colors duration-150 ease-out group-hover/table-row:text-ak-icon-action motion-reduce:transition-none',
 };
 
 interface TableCellBaseProps extends ComponentProps<'td'> {
