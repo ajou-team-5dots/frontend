@@ -8,54 +8,76 @@ import { ChangeHeatmapTable, type ChangeCell, type ChangeHeatmapRow } from './ch
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-const USUAL: ChangeCell = { tone: 'neutral', encounters: 400, baseline: 1 };
+type Metric = 'deathRate' | 'killRate' | 'killTime' | 'hpLost';
 
-function row(
-  key: string,
-  label: string,
-  cells: Partial<Record<'deathRate' | 'killRate' | 'killTime' | 'hpLost', ChangeCell>>,
-  marker?: ChangeHeatmapRow['marker'],
-): ChangeHeatmapRow {
-  return {
-    key,
-    label,
-    marker,
-    cells: { deathRate: USUAL, killRate: USUAL, killTime: USUAL, hpLost: USUAL, ...cells },
-  };
+const up = (value: string, encounters = 400): ChangeCell => ({
+  direction: 'up',
+  value,
+  encounters,
+});
+const down = (value: string, encounters = 400): ChangeCell => ({
+  direction: 'down',
+  value,
+  encounters,
+});
+
+function cells(
+  deathRate: ChangeCell,
+  killRate: ChangeCell,
+  killTime: ChangeCell,
+  hpLost: ChangeCell,
+) {
+  return { deathRate, killRate, killTime, hpLost } satisfies Record<Metric, ChangeCell>;
 }
 
-// Fixed example values drawn in Figma 326:2077: 6 badges, 14 "평소" (all directions Down).
+// Fixed example values drawn in Figma 326:2077. 네더 has under 30 encounters (faded cells, the
+// name in text/tertiary); its kill-time cell has no value.
 const ROWS: ChangeHeatmapRow[] = [
-  row('all', '던전 전체', {
-    killRate: { tone: 'harder', direction: 'down', value: '3%', encounters: 4000, baseline: 1 },
-  }),
-  row('forest', '숲', {}, DUNGEON_SERIES.forest),
-  row(
-    'rock',
-    '바위산',
-    {
-      killRate: { tone: 'harder', direction: 'down', value: '4%', encounters: 900, baseline: 1 },
-      hpLost: { tone: 'easier', direction: 'down', value: '33%', encounters: 900, baseline: 1 },
-    },
-    DUNGEON_SERIES.rock,
-  ),
-  row(
-    'mine',
-    '광산',
-    {
-      deathRate: { tone: 'easier', direction: 'down', value: '32%', encounters: 800, baseline: 1 },
-      killRate: { tone: 'harder', direction: 'down', value: '3%', encounters: 800, baseline: 1 },
-    },
-    DUNGEON_SERIES.mine,
-  ),
-  row(
-    'nether',
-    '네더',
-    {
-      hpLost: { tone: 'easier', direction: 'down', value: '29%', encounters: 300, baseline: 1 },
-    },
-    DUNGEON_SERIES.nether,
-  ),
+  {
+    key: 'all',
+    label: '던전 전체',
+    total: true,
+    cells: cells(down('0.3%p', 4000), up('0.9%p', 4000), up('0.6초', 4000), down('0.3%p', 4000)),
+  },
+  {
+    key: 'forest',
+    label: '숲',
+    marker: DUNGEON_SERIES.forest,
+    href: '#forest',
+    cells: cells(down('0.2%p'), up('2.2%p'), up('0.1초'), down('0.2%p')),
+  },
+  {
+    key: 'rock',
+    label: '바위산',
+    marker: DUNGEON_SERIES.rock,
+    href: '#rock',
+    cells: cells(
+      up('0.3%p'),
+      down('2.3%p'),
+      { direction: 'zero', value: '0.0초', encounters: 400 },
+      up('0.2%p'),
+    ),
+  },
+  {
+    key: 'mine',
+    label: '광산',
+    marker: DUNGEON_SERIES.mine,
+    href: '#mine',
+    cells: cells(down('0.6%p'), up('2.1%p'), up('0.7초'), down('0.3%p')),
+  },
+  {
+    key: 'nether',
+    label: '네더',
+    marker: DUNGEON_SERIES.nether,
+    href: '#nether',
+    lowSample: true,
+    cells: cells(
+      up('2.3%p', 12),
+      up('2.7%p', 12),
+      { direction: 'empty', encounters: 12 },
+      up('0.9%p', 12),
+    ),
+  },
 ];
 
 // Single Figma component (no variants): one story for it, plus boundary stories.
@@ -65,6 +87,10 @@ const meta = {
   args: { label: '평소와 달라진 난이도', rows: ROWS },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-2077` },
+    // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류).
+    a11y: {
+      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-contrast-hold])' }] },
+    },
   },
   decorators: [
     (Story) => (
@@ -80,38 +106,35 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('columnheader', { name: '사망률' })).toHaveClass(
-      'text-ak-text-primary',
+  play: async ({ canvas, canvasElement }) => {
+    // Heads: name over its unit.
+    await expect(
+      await canvas.findByRole('columnheader', { name: '처치 시간 초' }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText('HP 소모')).toHaveClass('text-ak-text-primary');
+    // Rows 64 high; the total row on bg/surface-subtle without a link.
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows[0].getBoundingClientRect().height).toBe(64);
+    await expect(rows[0]).toHaveClass('bg-ak-bg-surface-subtle');
+    await expect(await canvas.findByRole('link', { name: /광산/ })).toHaveAttribute(
+      'href',
+      '#mine',
     );
-    await expect(await canvas.findAllByText('평소')).toHaveLength(14);
-    await expect(await canvas.findByText('33%')).toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: /던전 전체/ })).toBeNull();
+    // Badges by direction; 네더 is faded, with "–" for its missing value.
+    const badge = (direction: string, sample = 'default') =>
+      canvasElement.querySelectorAll(`[data-direction="${direction}"][data-sample="${sample}"]`);
+    await expect(badge('zero')).toHaveLength(1);
+    await expect(badge('up', 'low')).toHaveLength(3);
+    await expect(badge('empty', 'low')).toHaveLength(1);
+    await expect(badge('up')[0]).toHaveClass('bg-ak-viz-diverging-increase-fill');
+    await expect(await canvas.findByText('네더')).toHaveClass('text-ak-text-tertiary');
+    // Change Badge height 28.
+    await expect(badge('down')[0].getBoundingClientRect().height).toBe(28);
   },
 };
 
-// Boundary: a cell under 30 encounters reads "표본 부족"; a cell with no comparison value reads "–".
-export const LowSampleAndNoBaseline: Story = {
-  args: {
-    rows: [
-      ROWS[0],
-      row(
-        'nether',
-        '네더',
-        {
-          deathRate: { tone: 'harder', direction: 'up', value: '40%', encounters: 12, baseline: 1 },
-          killTime: { tone: 'neutral', encounters: 300, baseline: 0 },
-        },
-        DUNGEON_SERIES.nether,
-      ),
-    ],
-  },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('비교값 없음')).toBeInTheDocument();
-    await expect(await canvas.findByText('표본 부족')).toHaveClass('text-ak-text-secondary');
-  },
-};
-
-// Interaction (Figma Spec 302:888): clicking a cell opens its detail.
+// Interaction: clicking a cell opens its detail (both periods' values and samples).
 export const CellClick: Story = {
   args: { onCellClick: fn() },
   play: async ({ args, canvas }) => {
