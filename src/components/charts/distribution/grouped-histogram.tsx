@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { DATAVIZ, SPACE } from '@/styles/tokens';
 
 import { ChartEmpty } from './chart-empty';
-import { formatPercent, niceMax, ticksTo } from './scale';
+import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
 
 /** One of the two groups compared (e.g. 처치 / 미처치). */
 export interface HistogramGroup {
@@ -51,7 +51,10 @@ interface GroupedHistogramProps {
   groups: readonly HistogramGroup[];
   /** Unit after the median in the legend. */
   medianUnit?: string;
-  /** Top of the % axis (ticks 0 · half · max). Default: a nice number above the largest bar. */
+  /**
+   * Top of the % axis (ticks 0 · half · max). Default: a nice number above the largest bar, at
+   * most 100 (each group sums to 100%).
+   */
   max?: number;
   /** Value labels only on bars at or above this % (component 326:1585 shows ≥ 3%). */
   labelMin?: number;
@@ -60,18 +63,28 @@ interface GroupedHistogramProps {
   className?: string;
 }
 
-// Figma 326:1585 Plot 230: top grid (80%) at y 6, baseline at y 190, x labels 8 under it, bar
-// area ends 8 from the right. x label row = tickGap 8 + X Axis Labels frame 20.
+// Figma 326:1585 Plot 230: top grid (100%) at y 6, baseline (0%) at y 190, x labels 8 under it,
+// bar area ends 8 from the right. x label row = tickGap 8 + X Axis Labels frame 20.
 const X_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + CHART_GEOMETRY.xAxisHeight;
 const PLOT_MARGIN = { top: SPACE['6'], right: SPACE['8'], bottom: SPACE['12'], left: 0 };
-// Bars 26.08 wide at 700 with 4 between. Figma's 26.08 is 32% of its 81.5 bin (40 y column);
-// with the 48 y column the bin is 80.5, so the bar is 32.4% of it (Figma 오타 판단). recharts
+// Bars 24 wide at 700 with 4 between. Figma's 24 is 33.1% of its 72.4 bin (9 bins, 40 y column);
+// with the 48 y column the bin is 71.6, so the bar is 33.54% of it (Figma 오타 판단). recharts
 // rounds a size it derives from barCategoryGap, so the size is a % of the plot width instead.
 const BAR_GAP = SPACE['4'];
-const BAR_SHARE_OF_BIN = 32.4;
+const BAR_SHARE_OF_BIN = 33.54;
+/** Each group sums to 100%, so the axis never needs to go past it. */
+const PERCENT_TOP = 100;
 
 function legendLabel(group: HistogramGroup, unit: string): string {
-  return `${group.label} ${formatCount(group.count)}회 · ${formatPercent(group.share)} · 중앙 ${group.median}${unit}`;
+  return `${group.label} ${formatCount(group.count)}회 · ${formatFixed(group.share, 1)}% · 중앙 ${formatFixed(group.median, 1)}${unit}`;
+}
+
+/**
+ * Bar label as the analysis dashboard writes it (monster.js m910): one decimal under 10%, whole
+ * numbers from 10% ("9.4%", "20%").
+ */
+function formatBarPercent(value: number): string {
+  return `${formatFixed(value, value < 10 ? 1 : 0)}%`;
 }
 
 /** Group color, or viz/low-sample when the group has fewer than 30 encounters. */
@@ -101,14 +114,14 @@ export function GroupedHistogram({
     0,
     ...bins.flatMap((bin) => groups.map((group) => Number(bin[group.key]) || 0)),
   );
-  const top = max ?? niceMax(largest);
+  const top = max ?? Math.min(PERCENT_TOP, niceMax(largest));
   const config: ChartConfig = Object.fromEntries(
     groups.map((group) => [
       group.key,
       { label: group.label, color: groupColor(group), marker: 'bar' },
     ]),
   );
-  const formatBarValue = (value: number) => (value >= labelMin ? formatPercent(value) : '');
+  const formatBarValue = (value: number) => (value >= labelMin ? formatBarPercent(value) : '');
   return (
     <ChartContainer
       config={config}
@@ -133,12 +146,7 @@ export function GroupedHistogram({
         barSize={`${BAR_SHARE_OF_BIN / bins.length}%`}
         margin={PLOT_MARGIN}
       >
-        {/* Figma draws no 0 label on the % axis, only the baseline. */}
-        <ChartYAxis
-          max={top}
-          ticks={ticksTo(top)}
-          formatValue={(value) => (value === 0 ? '' : formatPercent(value))}
-        />
+        <ChartYAxis max={top} ticks={ticksTo(top)} formatValue={formatPercent} />
         <XAxis
           dataKey="bin"
           height={X_AXIS_HEIGHT}
@@ -168,7 +176,7 @@ export function GroupedHistogram({
             />
           ),
         )}
-        <ChartTooltip cursor="band" formatValue={(value) => formatPercent(value)} />
+        <ChartTooltip cursor="band" formatValue={(value) => `${formatFixed(value, 1)}%`} />
       </BarChart>
     </ChartContainer>
   );
