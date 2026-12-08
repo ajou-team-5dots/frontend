@@ -8,7 +8,7 @@
 
 | 파일                    | 역할                                                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/styles/tokens.css` | `:root`의 `--ak-*` CSS 변수 245개 (별칭은 `var()` 유지)                                                                                                                 |
+| `src/styles/tokens.css` | `:root`의 `--ak-*` CSS 변수 253개 (별칭은 `var()` 유지)                                                                                                                 |
 | `src/styles/theme.css`  | Tailwind `@theme inline` 유틸리티 매핑                                                                                                                                  |
 | `src/styles/tokens.ts`  | 차트·SVG용 TypeScript 상수 (`COLOR`, `DATAVIZ`, `SPACE`, `RADIUS`, `BORDER_WIDTH`, `SIZE`, `STROKE`, `LAYOUT`, `OPACITY`, `FONT`, `TYPOGRAPHY`, `SHADOW`, `TOKEN_LIST`) |
 
@@ -93,7 +93,7 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 
 ## 5. 전체 토큰 표
 
-### AK · 01 Primitive (51, 내부 별칭 전용)
+### AK · 01 Primitive (53, 내부 별칭 전용)
 
 | 색상군                     | 단계: 값                                                                                                                                                                                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,8 +106,9 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `teal`                     | `50` `#cef0f3` · `600` `#00849b` · `800` `#086574`                                                                                                                                                                                                   |
 | `slate`                    | `600` `#475c77` · `800` `#363b47`                                                                                                                                                                                                                    |
 | `sand` / `berry` / `alpha` | `sand-300` `#d3b881` · `berry-700` `#87304e` · `alpha-scrim` `#192d3a52`                                                                                                                                                                             |
+| `gray`                     | `50` `#f3f3f3` · `75` `#e2e2e2` (무채색. Figma에서 유일하게 공개된 원색이지만 컴포넌트는 `bg/skeleton-shape`로만 쓴다)                                                                                                                               |
 
-### AK · 02 Color (36, 의미 색)
+### AK · 02 Color (38, 의미 색)
 
 | CSS 변수                        | Tailwind                        | 별칭                    | 값          |
 | ------------------------------- | ------------------------------- | ----------------------- | ----------- |
@@ -117,6 +118,8 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `--ak-bg-surface-muted`         | `*-ak-bg-surface-muted`         | `var(--ak-neutral-75)`  | `#e8eff5`   |
 | `--ak-bg-selected`              | `*-ak-bg-selected`              | `var(--ak-blue-50)`     | `#e7effc`   |
 | `--ak-bg-inverse`               | `*-ak-bg-inverse`               | `var(--ak-neutral-900)` | `#192d3a`   |
+| `--ak-bg-skeleton`              | `*-ak-bg-skeleton`              | `var(--ak-neutral-0)`   | `#ffffff`   |
+| `--ak-bg-skeleton-shape`        | `*-ak-bg-skeleton-shape`        | `var(--ak-gray-50)`     | `#f3f3f3`   |
 | `--ak-text-primary`             | `*-ak-text-primary`             | `var(--ak-neutral-900)` | `#192d3a`   |
 | `--ak-text-secondary`           | `*-ak-text-secondary`           | `var(--ak-neutral-600)` | `#4c6271`   |
 | `--ak-text-tertiary`            | `*-ak-text-tertiary`            | `var(--ak-neutral-500)` | `#6a808f`   |
@@ -150,38 +153,40 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 
 ### AK · 03 Data Viz (38)
 
-| CSS 변수                         | Tailwind                         | 별칭                             | 값                                                          |
-| -------------------------------- | -------------------------------- | -------------------------------- | ----------------------------------------------------------- |
-| `--ak-viz-dungeon-forest`        | `*-ak-viz-dungeon-forest`        | `var(--ak-green-600)`            | `#35852e`                                                   |
-| `--ak-viz-dungeon-rock`          | `*-ak-viz-dungeon-rock`          | `var(--ak-slate-800)`            | `#363b47`                                                   |
-| `--ak-viz-dungeon-mine`          | `*-ak-viz-dungeon-mine`          | `var(--ak-teal-600)`             | `#00849b`                                                   |
-| `--ak-viz-dungeon-nether`        | `*-ak-viz-dungeon-nether`        | `var(--ak-red-600)`              | `#be4028`                                                   |
-| `--ak-viz-activity-gather`       | `*-ak-viz-activity-gather`       | `var(--ak-green-300)`            | `#91c867`                                                   |
-| `--ak-viz-activity-mixed`        | `*-ak-viz-activity-mixed`        | `var(--ak-amber-100)`            | `#f7dc78`                                                   |
-| `--ak-viz-activity-combat`       | `*-ak-viz-activity-combat`       | `var(--ak-red-300)`              | `#de866b`                                                   |
-| `--ak-viz-role-normal`           | `*-ak-viz-role-normal`           | `var(--ak-blue-600)`             | `#2c6baf`                                                   |
-| `--ak-viz-role-mid`              | `*-ak-viz-role-mid`              | `var(--ak-amber-700)`            | `#956008`                                                   |
-| `--ak-viz-role-boss`             | `*-ak-viz-role-boss`             | `var(--ak-berry-700)`            | `#87304e`                                                   |
-| `--ak-viz-outcome-kill`          | `*-ak-viz-outcome-kill`          | `var(--ak-teal-600)`             | `#00849b`                                                   |
-| `--ak-viz-outcome-death`         | `*-ak-viz-outcome-death`         | `var(--ak-red-600)`              | `#be4028`                                                   |
-| `--ak-viz-outcome-unresolved`    | `*-ak-viz-outcome-unresolved`    | `var(--ak-slate-600)`            | `#475c77`                                                   |
-| `--ak-viz-seq-blue-1` ~ `6`      | `*-ak-viz-seq-blue-1` ~ `6`      | `var(--ak-steel-100)` ~ `600`    | `#cedff5` `#a9c6eb` `#7da3d7` `#5382be` `#2f609a` `#234679` |
-| `--ak-viz-seq-gold-1` ~ `4`      | `*-ak-viz-seq-gold-1` ~ `4`      | `var(--ak-amber-50/200/400/600)` | `#fae4ad` `#f3c861` `#dc9a22` `#a76415`                     |
-| `--ak-viz-diverging-harder-fill` | `*-ak-viz-diverging-harder-fill` | `var(--ak-red-50)`               | `#ffddd5`                                                   |
-| `--ak-viz-diverging-harder-ink`  | `*-ak-viz-diverging-harder-ink`  | `var(--ak-red-700)`              | `#a33729`                                                   |
-| `--ak-viz-diverging-easier-fill` | `*-ak-viz-diverging-easier-fill` | `var(--ak-teal-50)`              | `#cef0f3`                                                   |
-| `--ak-viz-diverging-easier-ink`  | `*-ak-viz-diverging-easier-ink`  | `var(--ak-teal-800)`             | `#086574`                                                   |
-| `--ak-viz-diverging-neutral-ink` | `*-ak-viz-diverging-neutral-ink` | `var(--ak-neutral-600)`          | `#4c6271`                                                   |
-| `--ak-viz-emphasis-value`        | `*-ak-viz-emphasis-value`        | `var(--ak-blue-600)`             | `#2c6baf`                                                   |
-| `--ak-viz-emphasis-reference`    | `*-ak-viz-emphasis-reference`    | `var(--ak-slate-600)`            | `#475c77`                                                   |
-| `--ak-viz-emphasis-band`         | `*-ak-viz-emphasis-band`         | `var(--ak-blue-100)`             | `#dceafe`                                                   |
-| `--ak-viz-emphasis-muted`        | `*-ak-viz-emphasis-muted`        | `var(--ak-neutral-200)`          | `#becad5`                                                   |
-| `--ak-viz-annotation-patch`      | `*-ak-viz-annotation-patch`      | `var(--ak-neutral-500)`          | `#6a808f`                                                   |
-| `--ak-viz-axis-grid`             | `*-ak-viz-axis-grid`             | `var(--ak-neutral-100)`          | `#dce4ed`                                                   |
-| `--ak-viz-axis-baseline`         | `*-ak-viz-axis-baseline`         | `var(--ak-neutral-300)`          | `#a1b1bd`                                                   |
-| `--ak-viz-axis-label`            | `*-ak-viz-axis-label`            | `var(--ak-neutral-600)`          | `#4c6271`                                                   |
-| `--ak-viz-track`                 | `*-ak-viz-track`                 | `var(--ak-neutral-75)`           | `#e8eff5`                                                   |
-| `--ak-viz-low-sample`            | `*-ak-viz-low-sample`            | `var(--ak-neutral-200)`          | `#becad5`                                                   |
+- `diverging`은 Figma에서 `harder`/`easier`가 `increase`(↑ 커짐, 빨강)/`decrease`(↓ 작아짐, 청록)로 바뀌었다. `--ak-viz-diverging-harder-*`/`easier-*`는 사용처를 옮기는 동안만 남긴 폐기 예정 별칭(새 이름을 가리킴)이며, 새 코드에서는 쓰지 않는다.
+
+| CSS 변수                           | Tailwind                           | 별칭                             | 값                                                          |
+| ---------------------------------- | ---------------------------------- | -------------------------------- | ----------------------------------------------------------- |
+| `--ak-viz-dungeon-forest`          | `*-ak-viz-dungeon-forest`          | `var(--ak-green-600)`            | `#35852e`                                                   |
+| `--ak-viz-dungeon-rock`            | `*-ak-viz-dungeon-rock`            | `var(--ak-slate-800)`            | `#363b47`                                                   |
+| `--ak-viz-dungeon-mine`            | `*-ak-viz-dungeon-mine`            | `var(--ak-teal-600)`             | `#00849b`                                                   |
+| `--ak-viz-dungeon-nether`          | `*-ak-viz-dungeon-nether`          | `var(--ak-red-600)`              | `#be4028`                                                   |
+| `--ak-viz-activity-gather`         | `*-ak-viz-activity-gather`         | `var(--ak-green-300)`            | `#91c867`                                                   |
+| `--ak-viz-activity-mixed`          | `*-ak-viz-activity-mixed`          | `var(--ak-amber-100)`            | `#f7dc78`                                                   |
+| `--ak-viz-activity-combat`         | `*-ak-viz-activity-combat`         | `var(--ak-red-300)`              | `#de866b`                                                   |
+| `--ak-viz-role-normal`             | `*-ak-viz-role-normal`             | `var(--ak-blue-600)`             | `#2c6baf`                                                   |
+| `--ak-viz-role-mid`                | `*-ak-viz-role-mid`                | `var(--ak-amber-700)`            | `#956008`                                                   |
+| `--ak-viz-role-boss`               | `*-ak-viz-role-boss`               | `var(--ak-berry-700)`            | `#87304e`                                                   |
+| `--ak-viz-outcome-kill`            | `*-ak-viz-outcome-kill`            | `var(--ak-teal-600)`             | `#00849b`                                                   |
+| `--ak-viz-outcome-death`           | `*-ak-viz-outcome-death`           | `var(--ak-red-600)`              | `#be4028`                                                   |
+| `--ak-viz-outcome-unresolved`      | `*-ak-viz-outcome-unresolved`      | `var(--ak-slate-600)`            | `#475c77`                                                   |
+| `--ak-viz-seq-blue-1` ~ `6`        | `*-ak-viz-seq-blue-1` ~ `6`        | `var(--ak-steel-100)` ~ `600`    | `#cedff5` `#a9c6eb` `#7da3d7` `#5382be` `#2f609a` `#234679` |
+| `--ak-viz-seq-gold-1` ~ `4`        | `*-ak-viz-seq-gold-1` ~ `4`        | `var(--ak-amber-50/200/400/600)` | `#fae4ad` `#f3c861` `#dc9a22` `#a76415`                     |
+| `--ak-viz-diverging-increase-fill` | `*-ak-viz-diverging-increase-fill` | `var(--ak-red-50)`               | `#ffddd5`                                                   |
+| `--ak-viz-diverging-increase-ink`  | `*-ak-viz-diverging-increase-ink`  | `var(--ak-red-700)`              | `#a33729`                                                   |
+| `--ak-viz-diverging-decrease-fill` | `*-ak-viz-diverging-decrease-fill` | `var(--ak-teal-50)`              | `#cef0f3`                                                   |
+| `--ak-viz-diverging-decrease-ink`  | `*-ak-viz-diverging-decrease-ink`  | `var(--ak-teal-800)`             | `#086574`                                                   |
+| `--ak-viz-diverging-neutral-ink`   | `*-ak-viz-diverging-neutral-ink`   | `var(--ak-neutral-600)`          | `#4c6271`                                                   |
+| `--ak-viz-emphasis-value`          | `*-ak-viz-emphasis-value`          | `var(--ak-blue-600)`             | `#2c6baf`                                                   |
+| `--ak-viz-emphasis-reference`      | `*-ak-viz-emphasis-reference`      | `var(--ak-slate-600)`            | `#475c77`                                                   |
+| `--ak-viz-emphasis-band`           | `*-ak-viz-emphasis-band`           | `var(--ak-blue-100)`             | `#dceafe`                                                   |
+| `--ak-viz-emphasis-muted`          | `*-ak-viz-emphasis-muted`          | `var(--ak-neutral-200)`          | `#becad5`                                                   |
+| `--ak-viz-annotation-patch`        | `*-ak-viz-annotation-patch`        | `var(--ak-neutral-500)`          | `#6a808f`                                                   |
+| `--ak-viz-axis-grid`               | `*-ak-viz-axis-grid`               | `var(--ak-neutral-100)`          | `#dce4ed`                                                   |
+| `--ak-viz-axis-baseline`           | `*-ak-viz-axis-baseline`           | `var(--ak-neutral-300)`          | `#a1b1bd`                                                   |
+| `--ak-viz-axis-label`              | `*-ak-viz-axis-label`              | `var(--ak-neutral-600)`          | `#4c6271`                                                   |
+| `--ak-viz-track`                   | `*-ak-viz-track`                   | `var(--ak-neutral-75)`           | `#e8eff5`                                                   |
+| `--ak-viz-low-sample`              | `*-ak-viz-low-sample`              | `var(--ak-neutral-200)`          | `#becad5`                                                   |
 
 ### AK · 04 Dimension (45)
 

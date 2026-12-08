@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 
-type SwatchGroup = 'bg' | 'text' | 'action' | 'status' | 'viz-dungeon' | 'viz-outcome';
+type SwatchGroup =
+  'bg' | 'text' | 'action' | 'status' | 'viz-dungeon' | 'viz-outcome' | 'viz-diverging';
 
 interface Swatch {
   /** Token name; its CSS variable is `--ak-<name>` (src/styles/tokens.css). */
@@ -24,6 +25,8 @@ const SWATCHES: Record<SwatchGroup, Swatch[]> = {
     { name: 'bg-surface-muted', className: 'bg-ak-bg-surface-muted' },
     { name: 'bg-selected', className: 'bg-ak-bg-selected' },
     { name: 'bg-inverse', className: 'bg-ak-bg-inverse' },
+    { name: 'bg-skeleton', className: 'bg-ak-bg-skeleton' },
+    { name: 'bg-skeleton-shape', className: 'bg-ak-bg-skeleton-shape' },
   ],
   text: [
     { name: 'text-primary', className: 'bg-ak-text-primary' },
@@ -57,6 +60,13 @@ const SWATCHES: Record<SwatchGroup, Swatch[]> = {
     { name: 'viz-outcome-kill', className: 'bg-ak-viz-outcome-kill' },
     { name: 'viz-outcome-death', className: 'bg-ak-viz-outcome-death' },
     { name: 'viz-outcome-unresolved', className: 'bg-ak-viz-outcome-unresolved' },
+  ],
+  'viz-diverging': [
+    { name: 'viz-diverging-increase-fill', className: 'bg-ak-viz-diverging-increase-fill' },
+    { name: 'viz-diverging-increase-ink', className: 'bg-ak-viz-diverging-increase-ink' },
+    { name: 'viz-diverging-decrease-fill', className: 'bg-ak-viz-diverging-decrease-fill' },
+    { name: 'viz-diverging-decrease-ink', className: 'bg-ak-viz-diverging-decrease-ink' },
+    { name: 'viz-diverging-neutral-ink', className: 'bg-ak-viz-diverging-neutral-ink' },
   ],
 };
 

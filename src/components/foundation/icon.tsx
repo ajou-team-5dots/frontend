@@ -14,7 +14,7 @@ interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
 
 /**
  * Figma Icon/<name> (Size=16|20). Draws in currentColor, so the parent's text color sets it
- * (e.g. text-ak-icon-primary). Icons outside these 15 come from lucide-react with
+ * (e.g. text-ak-icon-primary). Icons outside these 17 come from lucide-react with
  * strokeWidth={1.5} absoluteStrokeWidth.
  */
 export function Icon({ name, size = 16, label, ...props }: IconProps) {

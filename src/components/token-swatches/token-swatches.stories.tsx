@@ -34,3 +34,9 @@ export const VizDungeon: Story = {
     group: 'viz-dungeon',
   },
 };
+
+export const VizDiverging: Story = {
+  args: {
+    group: 'viz-diverging',
+  },
+};

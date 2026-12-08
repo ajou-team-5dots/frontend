@@ -32,14 +32,14 @@ pnpm check             # lint + format + typecheck + 위 세 검사
 
 Figma 파일 `Akkadia-Dashboard-v3-new`의 컬렉션과 1:1로 대응한다(단일 라이트 모드, 다크 모드 없음).
 
-| 그룹                                                                     | 내용                                                              |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `primitive`                                                              | `AK · 01 Primitive` 51색 (`hiddenFromPublishing`, 별칭 원본 전용) |
-| `color`                                                                  | `AK · 02 Color` 36개 의미 색 (모두 `primitive` 별칭)              |
-| `dataviz`                                                                | `AK · 03 Data Viz` 38개 차트 색 (모두 `primitive` 별칭)           |
-| `space`, `radius`, `border-width`, `size`, `stroke`, `layout`, `opacity` | `AK · 04 Dimension` 45개 (`opacity`는 0–1 숫자)                   |
-| `font`, `typography`                                                     | `AK · 05 Typography` 24개 + 텍스트 스타일 `AK/*` 15개             |
-| `shadow`                                                                 | 효과 스타일 3개 (`elevation.1`, `elevation.2`, `focus.ring`)      |
+| 그룹                                                                     | 내용                                                                        |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `primitive`                                                              | `AK · 01 Primitive` 53색 (`gray` 외 `hiddenFromPublishing`, 별칭 원본 전용) |
+| `color`                                                                  | `AK · 02 Color` 38개 의미 색 (모두 `primitive` 별칭)                        |
+| `dataviz`                                                                | `AK · 03 Data Viz` 38개 차트 색 (`primitive` 별칭, 폐기 예정 별칭 4개 별도) |
+| `space`, `radius`, `border-width`, `size`, `stroke`, `layout`, `opacity` | `AK · 04 Dimension` 45개 (`opacity`는 0–1 숫자)                             |
+| `font`, `typography`                                                     | `AK · 05 Typography` 24개 + 텍스트 스타일 `AK/*` 15개                       |
+| `shadow`                                                                 | 효과 스타일 3개 (`elevation.1`, `elevation.2`, `focus.ring`)                |
 
 - **`$extensions["org.5dots.contrast"]`**: `on` 바탕 위 최소 대비(`min`) 규칙. Figma 값 그대로인데 기준 미달인 항목은 값을 바꾸지 않고 `"hold": "<이유>"`를 달아 `HOLD`로 측정·기록만 남긴다(실패로 세지 않음).
 - **`$extensions["org.5dots.distinct"]`**: 범주 그룹(`dungeon`, `activity`, `role`, `outcome`)의 색약 거리 경고(`warn: true`).
