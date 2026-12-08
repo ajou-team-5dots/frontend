@@ -134,11 +134,13 @@ export const SegmentHover: Story = {
 };
 
 // A dungeon without classified runs in the period: "기록 없음" on screen and for screen readers
-// (not "0%" per category), and runs per day missing read "–" (not 0).
+// (not "0%" per category), and runs per day missing read "–" (not 0). A whole number of runs per
+// day keeps its decimal (2 → "2.0", the hub's fmt(v, 1)).
 export const NoRecord: Story = {
   args: {
-    rows: ROWS.map((row) =>
-      row.key === 'nether'
+    rows: ROWS.map((row) => {
+      if (row.key === 'mine') return { ...row, excludedPerDay: 2 };
+      return row.key === 'nether'
         ? {
             ...row,
             values: { gather: 0, mixed: 0, combat: 0 },
@@ -146,8 +148,8 @@ export const NoRecord: Story = {
             classifiedPerDay: null,
             excludedPerDay: null,
           }
-        : row,
-    ),
+        : row;
+    }),
   },
   play: async ({ canvasElement }) => {
     const row = canvasElement.querySelectorAll('tbody tr')[3];
@@ -157,6 +159,9 @@ export const NoRecord: Story = {
     await expect(spoken).toHaveTextContent(/^기록 없음$/);
     const values = [...row.querySelectorAll('td.text-right')].map((cell) => cell.textContent);
     await expect(values).toEqual(['–', '–']);
+    const mine = canvasElement.querySelectorAll('tbody tr')[2];
+    const mineValues = [...mine.querySelectorAll('td.text-right')].map((cell) => cell.textContent);
+    await expect(mineValues).toEqual(['11.4', '2.0']);
   },
 };
 
