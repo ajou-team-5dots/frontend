@@ -62,6 +62,8 @@ interface SearchResult extends SidebarLink {
  * padding 40 top · 24 bottom · 12 sides, blocks 4 apart. Brand, divider, 전체 대시보드, the dungeon
  * list, then the monster search. Typing in the search (Figma Search=On) swaps the monster groups
  * for the matching monsters; × or Esc clears it. ↑↓ move the active result and Enter opens it.
+ * Items keep their Figma heights however many monsters there are: the monster groups (and the
+ * search results) fill the rest of the sidebar and scroll inside it.
  *
  * Any story that renders the Sidebar (including screen assembly stories) needs the same a11y
  * setting as sidebar.stories.tsx: `a11y.config.rules: [{ id: 'color-contrast', selector:
@@ -152,7 +154,7 @@ export function Sidebar({
           label={overview.label}
           selected={overview.href === currentHref}
         />
-        <h2 className="px-ak-12 pt-ak-16 pb-ak-4 text-ak-label-s-strong text-ak-text-secondary">
+        <h2 className="shrink-0 px-ak-12 pt-ak-16 pb-ak-4 text-ak-label-s-strong text-ak-text-secondary">
           던전
         </h2>
         {dungeons.map((dungeon) => (
@@ -170,10 +172,10 @@ export function Sidebar({
             }
           />
         ))}
-        <h2 className="px-ak-12 pt-ak-16 pb-ak-4 text-ak-label-s-strong text-ak-text-secondary">
+        <h2 className="shrink-0 px-ak-12 pt-ak-16 pb-ak-4 text-ak-label-s-strong text-ak-text-secondary">
           몬스터
         </h2>
-        <div ref={searchRef}>
+        <div ref={searchRef} className="shrink-0">
           <SearchField
             context="sidebar"
             label="몬스터 검색"
@@ -182,8 +184,13 @@ export function Sidebar({
             className="w-full"
           />
         </div>
-        {/* Kept mounted while searching so each group remembers whether it was open. */}
-        <div hidden={searching} className="flex flex-col gap-ak-4">
+        {/* Kept mounted while searching so each group remembers whether it was open. Scrolls when
+            the groups are taller than the space left; the 4px negative margin + padding keeps the
+            Figma positions and leaves room for the focus ring inside the scroll box. */}
+        <div
+          hidden={searching}
+          className="-m-ak-4 flex min-h-0 flex-1 flex-col gap-ak-4 overflow-y-auto p-ak-4"
+        >
           {monsterGroups.map((group) => (
             <NavGroup
               key={group.label}
@@ -209,13 +216,13 @@ export function Sidebar({
           ref={resultsRef}
           className={cn(
             'flex min-h-0 flex-col gap-ak-2 overflow-y-auto',
-            searching && 'flex-1 pt-ak-8',
+            searching && '-mx-ak-4 flex-1 px-ak-4 pt-ak-8',
           )}
         >
           <p
             aria-live="polite"
             className={cn(
-              'flex gap-ak-4 self-start pl-ak-12 text-ak-caption whitespace-nowrap',
+              'flex shrink-0 gap-ak-4 self-start pl-ak-12 text-ak-caption whitespace-nowrap',
               searching && 'pb-ak-4',
             )}
           >

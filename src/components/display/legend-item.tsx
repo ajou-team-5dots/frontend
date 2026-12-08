@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { Marker, type MarkerShape } from '@/components/foundation/marker';
+import { Marker, type MarkerFill, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
 
 interface LegendItemProps extends Omit<ComponentProps<'span'>, 'children'> {
@@ -8,6 +8,11 @@ interface LegendItemProps extends Omit<ComponentProps<'span'>, 'children'> {
   label: string;
   /** Figma Marker swap: the series shape. Figma default is bar. */
   shape?: MarkerShape;
+  /**
+   * Figma Marker Fill. The low-sample legend item uses the chart's own look: line = Circle ·
+   * Hollow, stacked bar = Bar · Hatch, table · badge · dot = that Shape · Faded.
+   */
+  fill?: MarkerFill;
   /**
    * Series color as a static viz text class, e.g. "text-ak-viz-activity-gather".
    * Without it the Marker default (viz/emphasis/value) is used, as in Figma.
@@ -22,6 +27,7 @@ interface LegendItemProps extends Omit<ComponentProps<'span'>, 'children'> {
 export function LegendItem({
   label,
   shape = 'bar',
+  fill = 'solid',
   markerClassName,
   className,
   ...props
@@ -34,7 +40,7 @@ export function LegendItem({
       )}
       {...props}
     >
-      <Marker shape={shape} className={markerClassName} />
+      <Marker shape={shape} fill={fill} className={markerClassName} />
       {label}
     </span>
   );

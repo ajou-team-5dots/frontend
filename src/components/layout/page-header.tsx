@@ -9,22 +9,27 @@ interface PageHeaderProps extends Omit<ComponentProps<'header'>, 'title' | 'chil
   title: string;
   /** Detail pages (Figma Page=Dungeon|Monster): the Breadcrumb above the title. */
   breadcrumb?: readonly BreadcrumbItem[];
-  /** Detail pages: the scope caption under the title (AK/Body/S), e.g. "11.10 – 11.16 · 7일 · 전체 단계". */
-  caption?: string;
-  /** Right side, bottom-aligned: PageHeaderField items (and the Dungeon 초기화 Button). */
+  /**
+   * Detail pages: the page filter row under the title (Figma Page filters), 12 above it, items
+   * 16 apart and bottom-aligned: PageHeaderField items, and on Dungeon the 조건 초기화 Ghost Button
+   * (with its Reset hint).
+   */
+  pageFilters?: ReactNode;
+  /** Right end, bottom-aligned: the global PageHeaderField 조회 기간 (Period Stepper) only. */
   filters?: ReactNode;
 }
 
 /**
  * Figma Page Header (328:1287): the top of each page's content area. Title block on the left
- * (breadcrumb, title, caption 4 apart), filters on the right, bottom-aligned, 24 apart. Filter
- * fields sit 24 apart on the overview (no breadcrumb) and 16 apart on detail pages, as in Figma.
- * The width follows the content area. Detail pages hug their content (20 + 4 + 54 + 4 + 20 = 102).
+ * (breadcrumb, title, page filter row, 4 apart), the 조회 기간 field on the right, bottom-aligned,
+ * 24 apart. No scope line under the title (the filter row and 조회 기간 show the same values).
+ * The width follows the content area. Detail pages hug their content
+ * (20 + 4 + 54 + 4 + 12 + 58 = 152).
  */
 export function PageHeader({
   title,
   breadcrumb,
-  caption,
+  pageFilters,
   filters,
   className,
   ...props
@@ -40,8 +45,8 @@ export function PageHeader({
           <h1 className="max-w-full truncate text-ak-headline-page text-ak-text-primary">
             {title}
           </h1>
-          {caption ? (
-            <p className="max-w-full truncate text-ak-body-s text-ak-text-secondary">{caption}</p>
+          {pageFilters ? (
+            <div className="flex items-end gap-ak-16 pt-ak-12">{pageFilters}</div>
           ) : null}
         </div>
         {filters ? (

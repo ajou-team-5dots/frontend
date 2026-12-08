@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 
 import { Card } from './card';
 import { CardHeader } from './card-header';
@@ -16,7 +17,7 @@ function ContentSlot() {
   );
 }
 
-// Card is a single Figma component (no variants), so there is one story.
+// Card is a single Figma component (no variants); Footnote is its BOOLEAN property.
 const meta = {
   title: 'Display/Card',
   component: Card,
@@ -49,5 +50,37 @@ export const Default: Story = {
         <ContentSlot />
       </>
     ),
+  },
+};
+
+export const Footnote: Story = {
+  name: 'Footnote on',
+  args: {
+    footnote: '교전 수 = 그날 시작한 던전 교전 수(2~5단계)',
+    children: (
+      <>
+        <CardHeader
+          title="던전별 플레이 양상"
+          subtitle="어떤 활동과 전투가 많았나?"
+          action={<InfoTrigger label="판정 기준" />}
+        />
+        <ContentSlot />
+      </>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    // Figma 963:4177: 16 under the content, divider 1px dashed 4/4, 12 above a Caption line (18).
+    const footnote = canvasElement.querySelector('[data-slot="card-footnote"]');
+    const line = footnote?.querySelector('line');
+    const divider = footnote?.querySelector('svg')?.getBoundingClientRect();
+    const text = footnote?.querySelector('p')?.getBoundingClientRect();
+    const content = footnote?.previousElementSibling?.getBoundingClientRect();
+    await expect({
+      above: (divider?.top ?? 0) - (content?.bottom ?? 0),
+      divider: divider?.height,
+      gap: (text?.top ?? 0) - (divider?.bottom ?? 0),
+      text: text?.height,
+      dash: line?.getAttribute('stroke-dasharray'),
+    }).toEqual({ above: 16, divider: 1, gap: 12, text: 18, dash: '4 4' });
   },
 };

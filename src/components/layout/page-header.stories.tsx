@@ -1,13 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button } from '@/components/controls/button';
-import { SegmentedControl } from '@/components/controls/segmented-control';
+import { HintTooltip } from '@/components/display/tooltip';
 import { PeriodStepper } from '@/components/filters/period-stepper';
 import { Select } from '@/components/filters/select';
 
 import { measureHug } from './measure-hug';
 import { PageHeader, PageHeaderField } from './page-header';
+
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
 
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
@@ -15,27 +19,47 @@ const figma = (nodeId: string) => ({
   design: { type: 'figma', url: `${FIGMA_FILE}?node-id=${nodeId}` },
 });
 
-const PERIOD = { start: new Date(2026, 10, 10), end: new Date(2026, 10, 16) };
+const PERIOD = { start: new Date(2026, 10, 23), end: new Date(2026, 10, 29) };
 
-// Accessible name of the compare-unit Segmented Control. Passed as aria-label for now; becomes the
-// required label prop once this branch sits on the #7 review fix.
-const COMPARE_UNIT_LABEL = '비교 단위';
-
-// The global filters at the right end of every page (비교 단위 + 조회 기간, last period).
+// The global filter at the right end of every page: 조회 기간 only (last period, Boundary=End).
+// The header picker shows its helper, as in Figma.
 const globalFilters = (
+  <PageHeaderField label="조회 기간">
+    <PeriodStepper
+      label="조회 기간"
+      defaultValue={PERIOD}
+      boundary="end"
+      today={PERIOD.end}
+      maxDate={PERIOD.end}
+      helper="메인 · 던전 · 몬스터 화면 모두 이 기간으로 집계합니다"
+    />
+  </PageHeaderField>
+);
+
+const RESET_HINT =
+  '던전 단계·섹션 집계 기간·몬스터 표 필터를\n처음 상태로 되돌립니다. 조회 기간은 그대로입니다.';
+
+// Dungeon page filters: 던전 단계 Select + 조건 초기화 (Ghost; off while every condition is default).
+const dungeonFilters = (
   <>
-    <PageHeaderField label={COMPARE_UNIT_LABEL}>
-      <SegmentedControl
-        label={COMPARE_UNIT_LABEL}
-        items={[
-          { value: 'daily', label: '일간' },
-          { value: 'weekly', label: '주간' },
+    <PageHeaderField label="던전 단계">
+      <Select
+        label="던전 단계"
+        options={[
+          { value: 'all', label: '전체 단계' },
+          { value: '2', label: '2단계' },
+          { value: '3', label: '3단계' },
+          { value: '4', label: '4단계' },
+          { value: '5', label: '5단계' },
         ]}
+        defaultValue="all"
       />
     </PageHeaderField>
-    <PageHeaderField label="조회 기간">
-      <PeriodStepper label="조회 기간" defaultValue={PERIOD} boundary="end" today={PERIOD.end} />
-    </PageHeaderField>
+    <HintTooltip text={RESET_HINT} align="start">
+      <Button variant="ghost" aria-disabled>
+        조건 초기화
+      </Button>
+    </HintTooltip>
   </>
 );
 
@@ -73,9 +97,9 @@ const measure = (canvasElement: HTMLElement) => {
   };
 };
 
-// One story per Figma variant: Page=Overview|Dungeon|Monster (03 · 컴포넌트 > 10 레이아웃).
-// Titles, captions and filters are the Figma instance texts. Where 던전·몬스터·역할 link to is
-// not decided yet (확인 필요), so only 메인 has a link.
+// One story per Figma variant: Page=Overview|Dungeon|Monster, Hint=Off|Reset (03 · 컴포넌트 >
+// 10 레이아웃). Titles and filters are the Figma instance texts. Levels without a screen yet
+// (던전, 몬스터, 분류) are Static breadcrumb items; only 메인 links.
 const meta = {
   title: 'Layout/Page Header',
   component: PageHeader,
@@ -107,41 +131,57 @@ export const Overview: Story = {
   },
 };
 
+// Detail pages: breadcrumb 20 + 4 + title 54 + 4 + filter row (12 + 58) = 152; the 조회 기간
+// field (58) is bottom-aligned at y 94, level with the page filter row.
+const expectDetail = async (canvasElement: HTMLElement) => {
+  const { height, title, filters } = measure(canvasElement);
+  await expect(height).toBe(152);
+  await expect(title).toEqual({ y: 0, height: 152 });
+  await expect(filters).toEqual({ y: 94, height: 58 });
+  const row = canvasElement.querySelector('h1')?.nextElementSibling;
+  const select = row?.firstElementChild?.getBoundingClientRect();
+  const headerTop = canvasElement.querySelector('header')?.getBoundingClientRect().top ?? 0;
+  await expect((select?.top ?? 0) - headerTop).toBe(94);
+  // Title block children hug (Figma items-start); text widths are not compared.
+  await expectHug(canvasElement.querySelector('nav'));
+  await expectHug(canvasElement.querySelector('h1'));
+};
+
 export const Dungeon: Story = {
   args: {
     title: '숲 던전',
     breadcrumb: [{ label: '메인', href: '/' }, { label: '던전' }, { label: '숲' }],
-    caption: '11.10 – 11.16 · 7일 · 전체 단계',
-    filters: (
-      <>
-        <PageHeaderField label="던전 단계">
-          <Select
-            label="던전 단계"
-            options={[
-              { value: 'all', label: '전체 단계' },
-              { value: '1', label: '1단계' },
-              { value: '2', label: '2단계' },
-              { value: '3', label: '3단계' },
-            ]}
-            defaultValue="all"
-          />
-        </PageHeaderField>
-        <Button variant="secondary">초기화</Button>
-        {globalFilters}
-      </>
-    ),
+    pageFilters: dungeonFilters,
+    filters: globalFilters,
   },
   parameters: figma('328-1216'),
-  // Figma 328:1216: 1648×102, Title block y 0 h 102, Filters y 44 h 58.
+  // Figma 328:1216: 1644×152, page filters 16 apart (Select 200, then the reset button).
   play: async ({ canvasElement }) => {
-    const { height, title, filters } = measure(canvasElement);
-    await expect(height).toBe(102);
-    await expect(title).toEqual({ y: 0, height: 102 });
-    await expect(filters).toEqual({ y: 44, height: 58 });
-    // Title block children hug (Figma items-start); text widths are not compared.
-    await expectHug(canvasElement.querySelector('nav'));
-    await expectHug(canvasElement.querySelector('h1'));
-    await expectHug(canvasElement.querySelector('h1')?.nextElementSibling);
+    await expectDetail(canvasElement);
+    const row = canvasElement.querySelector('h1')?.nextElementSibling;
+    await expect(row && getComputedStyle(row).columnGap).toBe('16px');
+  },
+};
+
+export const DungeonHintReset: Story = {
+  name: 'Dungeon · Hint=Reset',
+  args: Dungeon.args,
+  parameters: figma('1030-4540'),
+  play: async ({ canvasElement }) => {
+    const reset = within(canvasElement).getByRole('button', { name: '조건 초기화' });
+    await userEvent.hover(reset);
+    const hint = await screen.findByText(/처음 상태로 되돌립니다/, {
+      ignore: 'script, style, [hidden]',
+    });
+    // Figma 1030:4540: Reset hint 8 under the button, left edges aligned.
+    await waitFor(async () => {
+      const box = hint.getBoundingClientRect();
+      const button = reset.getBoundingClientRect();
+      await expect({
+        gap: Math.abs(box.top - button.bottom - 8) <= 0.5,
+        left: Math.abs(box.left - button.left) <= 0.5,
+      }).toEqual({ gap: true, left: true });
+    });
   },
 };
 
@@ -151,32 +191,23 @@ export const Monster: Story = {
     breadcrumb: [
       { label: '메인', href: '/' },
       { label: '몬스터' },
-      { label: '일반' },
+      { label: '일반 몬스터' },
       { label: '고대의 균열 추적자' },
     ],
-    caption: '모든 장소 · 전체 단계 · 11.10 – 11.16 · 7일',
-    filters: (
-      <>
-        <PageHeaderField label="집계 범위">
-          <Select
-            label="집계 범위"
-            options={[{ value: 'all', label: '모든 장소 · 전체 단계' }]}
-            defaultValue="all"
-          />
-        </PageHeaderField>
-        {globalFilters}
-      </>
+    pageFilters: (
+      <PageHeaderField label="집계 범위">
+        <Select
+          label="집계 범위"
+          options={[{ value: 'all', label: '모든 장소 · 전체 단계' }]}
+          defaultValue="all"
+        />
+      </PageHeaderField>
     ),
+    filters: globalFilters,
   },
   parameters: figma('328-1243'),
-  // Figma 328:1243: 1648×102 (hug, same as Dungeon).
+  // Figma 328:1243: 1644×152 (hug, same as Dungeon).
   play: async ({ canvasElement }) => {
-    const { height, title } = measure(canvasElement);
-    await expect(height).toBe(102);
-    await expect(title).toEqual({ y: 0, height: 102 });
-    // Title block children hug (Figma items-start); text widths are not compared.
-    await expectHug(canvasElement.querySelector('nav'));
-    await expectHug(canvasElement.querySelector('h1'));
-    await expectHug(canvasElement.querySelector('h1')?.nextElementSibling);
+    await expectDetail(canvasElement);
   },
 };

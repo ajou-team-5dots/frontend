@@ -3,13 +3,17 @@
 import { useState } from 'react';
 
 import { IconButton } from '@/components/controls/icon-button';
+import { HintTooltip } from '@/components/display/tooltip';
 import { cn } from '@/lib/utils';
 
 import { type DateRange, type PeriodUnit, shiftRange } from './date-range';
 import { DateRangeField } from './date-range-field';
 
-/** Figma Boundary. Start = first period (no previous), End = last period (no next). */
-export type PeriodBoundary = 'none' | 'start' | 'end';
+/**
+ * Figma Boundary. Start = earliest data (no previous), End = the period with today (no next),
+ * Both = neither.
+ */
+export type PeriodBoundary = 'none' | 'start' | 'end' | 'both';
 
 interface PeriodStepperProps {
   /** Accessible name of the group (e.g. "조회 기간"). Also read before the period text. */
@@ -27,13 +31,22 @@ interface PeriodStepperProps {
   minDate?: Date;
   maxDate?: Date;
   isDateDisabled?: (date: Date) => boolean;
+  /** Picker Show helper (Figma header picker: "메인 · 던전 · 몬스터 화면 모두 이 기간으로 집계합니다"). */
+  helper?: string;
+  /** Picker Show warning. */
+  warning?: string;
+  /**
+   * Figma Hint=Next: Tooltip Type=Hint under the disabled next button (End, Both), right-aligned.
+   * The button stays focusable (aria-disabled) so the hint can be read. Empty string = no hint.
+   */
+  nextHint?: string;
   today?: Date;
   className?: string;
 }
 
 /**
  * Figma Period Stepper (291:232). [previous] [Date Range Field] [next], gap 6. Previous/next move
- * the period by its own length (one day, one week, ...). Icon Buttons are Outline 36×36.
+ * the period by its own length (7 days by 7, 10 days by 10). Icon Buttons are Outline 36×36.
  */
 export function PeriodStepper({
   label,
@@ -45,6 +58,9 @@ export function PeriodStepper({
   minDate,
   maxDate,
   isDateDisabled,
+  helper,
+  warning,
+  nextHint = '가장 최근 기간입니다',
   today,
   className,
 }: PeriodStepperProps) {
@@ -55,6 +71,8 @@ export function PeriodStepper({
     setInnerValue(next);
     onValueChange?.(next);
   };
+  const noPrevious = boundary === 'start' || boundary === 'both' || !range;
+  const noNext = boundary === 'end' || boundary === 'both' || !range;
 
   return (
     <div
@@ -65,7 +83,7 @@ export function PeriodStepper({
       <IconButton
         icon="chevron-left"
         label="이전 기간"
-        disabled={boundary === 'start' || !range}
+        disabled={noPrevious}
         onClick={() => range && change(shiftRange(range, -1))}
       />
       <DateRangeField
@@ -76,14 +94,20 @@ export function PeriodStepper({
         minDate={minDate}
         maxDate={maxDate}
         isDateDisabled={isDateDisabled}
+        helper={helper}
+        warning={warning}
         today={today}
       />
-      <IconButton
-        icon="chevron-right"
-        label="다음 기간"
-        disabled={boundary === 'end' || !range}
-        onClick={() => range && change(shiftRange(range, 1))}
-      />
+      {/* Always the same node, so keyboard focus stays on it when stepping onto the last period:
+          only aria-disabled (IconButton ignores the click) and the hint change. */}
+      <HintTooltip text={nextHint} disabled={!noNext || !range || !nextHint}>
+        <IconButton
+          icon="chevron-right"
+          label="다음 기간"
+          aria-disabled={noNext || undefined}
+          onClick={() => range && change(shiftRange(range, 1))}
+        />
+      </HintTooltip>
     </div>
   );
 }

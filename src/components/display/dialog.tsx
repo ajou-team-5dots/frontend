@@ -26,21 +26,25 @@ interface FocusVisibleOptions extends FocusOptions {
 // wrappers take a plain string.
 interface DialogContentProps extends Omit<DialogPrimitive.Popup.Props, 'title' | 'className'> {
   className?: string;
-  /** Figma title (AK/Title/Dialog). */
+  /** Figma title (AK/Title/Dialog), e.g. "바위산 · 처치율". */
   title: ReactNode;
+  /** Figma Overline above the title (AK/Caption, text/secondary), e.g. the table name. */
+  overline?: ReactNode;
   /** Accessible name of the close button. */
   closeLabel?: string;
 }
 
 /**
  * Figma Dialog (292:312): criteria and cell-detail modal. Width 520 (max 600), radius/xl,
- * padding 20/24/24/24, Elevation/2 over overlay/scrim. Header = title + close (Icon Button
- * Tonal look), then the body (DialogDescription, DialogRow …) with 12 between blocks.
+ * 1px border/subtle, padding 20/24/24/24, Elevation/2 over overlay/scrim. Header = overline +
+ * title (gap 4) and close (Icon Button Tonal look, top-aligned), 12 below; then the body
+ * (DialogDescription, DialogRow …, DialogFooter) with no gap: rows carry their own lines.
  * Opens in 200ms ease-out. Focus goes to the close button; its ring shows only when the dialog
  * was opened from the keyboard (the Figma frame has no ring). Pass initialFocus to override.
  */
 export function DialogContent({
   title,
+  overline,
   closeLabel = '닫기',
   className,
   children,
@@ -53,7 +57,7 @@ export function DialogContent({
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ak-overlay-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
       <DialogPrimitive.Popup
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col gap-ak-16 rounded-xl bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
+          'fixed top-1/2 left-1/2 z-50 flex w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
           className,
         )}
         initialFocus={
@@ -71,10 +75,13 @@ export function DialogContent({
         }
         {...props}
       >
-        <div className="flex h-(--ak-size-control-lg) items-center gap-ak-16">
-          <DialogPrimitive.Title className="min-w-0 flex-1 text-ak-title-dialog text-ak-text-primary">
-            {title}
-          </DialogPrimitive.Title>
+        <div className="flex items-start gap-ak-16 pb-ak-12">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-ak-4">
+            {overline ? <p className="text-ak-caption text-ak-text-secondary">{overline}</p> : null}
+            <DialogPrimitive.Title className="w-full text-ak-title-dialog text-ak-text-primary">
+              {title}
+            </DialogPrimitive.Title>
+          </div>
           <DialogPrimitive.Close
             ref={closeRef}
             aria-label={closeLabel}
@@ -83,7 +90,7 @@ export function DialogContent({
             <Icon name="close" />
           </DialogPrimitive.Close>
         </div>
-        <div className="flex flex-col gap-ak-12">{children}</div>
+        <div className="flex flex-col">{children}</div>
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   );
@@ -97,31 +104,44 @@ interface DialogDescriptionProps extends Omit<DialogPrimitive.Description.Props,
 export function DialogDescription({ className, ...props }: DialogDescriptionProps) {
   return (
     <DialogPrimitive.Description
-      className={cn('text-ak-body-m text-ak-text-primary', className)}
+      className={cn('pb-ak-12 text-ak-body-m text-ak-text-primary', className)}
       {...props}
     />
   );
 }
 
 interface DialogRowProps extends Omit<ComponentProps<'div'>, 'children'> {
-  /** Key (AK/Body/M, text/secondary). */
+  /** Key (AK/Body/M, text/secondary), e.g. "조회 기간 (11.23 – 11.29)". */
   label: ReactNode;
-  /** Value on the right (AK/Label/L-Strong). */
+  /** Value on the right: text (AK/Label/L-Strong) or a Change Badge. */
   value: ReactNode;
+  /** Sample under the value (AK/Body/S, text/secondary), e.g. "교전 1,540회". */
+  sample?: ReactNode;
 }
 
-/** Key–value row: height 44 with a border/subtle line on top. */
-export function DialogRow({ label, value, className, ...props }: DialogRowProps) {
+/**
+ * Key–value row of the Figma Dialog (Row · 조회 기간 …): a border/subtle line on top, 12 top and
+ * bottom, key and value columns of equal width 8 apart, the value end-aligned.
+ */
+export function DialogRow({ label, value, sample, className, ...props }: DialogRowProps) {
   return (
     <div
       className={cn(
-        'flex h-(--ak-size-control-xl) items-center border-t-(length:--ak-border-width-thin) border-ak-border-subtle',
+        'flex items-center gap-ak-8 border-t-(length:--ak-border-width-thin) border-ak-border-subtle py-ak-12',
         className,
       )}
       {...props}
     >
-      <span className="min-w-0 flex-1 text-ak-body-m text-ak-text-secondary">{label}</span>
-      <span className="text-ak-label-l-strong whitespace-nowrap text-ak-text-primary">{value}</span>
+      <span className="min-w-0 flex-1 basis-0 text-ak-body-m text-ak-text-secondary">{label}</span>
+      <span className="flex min-w-0 flex-1 basis-0 flex-col items-end text-right">
+        <span className="text-ak-label-l-strong text-ak-text-primary">{value}</span>
+        {sample ? <span className="text-ak-body-s text-ak-text-secondary">{sample}</span> : null}
+      </span>
     </div>
   );
+}
+
+/** Figma Footer: 8 above, end-aligned, e.g. a Text Link "바위산 상세 보기". */
+export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('flex items-center justify-end pt-ak-8', className)} {...props} />;
 }

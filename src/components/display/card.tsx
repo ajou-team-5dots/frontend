@@ -1,8 +1,16 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
-type CardProps = ComponentProps<'div'>;
+import { CardFootnote } from './card-footnote';
+
+interface CardProps extends ComponentProps<'div'> {
+  /**
+   * Figma Footnote (BOOLEAN, off by default) + Footnote text: a Card Footnote at the very bottom,
+   * e.g. "교전 수 = 그날 시작한 던전 교전 수(2~5단계)".
+   */
+  footnote?: ReactNode;
+}
 
 /**
  * Figma Card (292:224): the container for every analysis unit. bg/surface, 1px border/subtle,
@@ -10,7 +18,7 @@ type CardProps = ComponentProps<'div'>;
  * Figma Content slot) in as children. Width comes from the grid (3·4·6·8·12 columns), so set it
  * on the parent or with className.
  */
-export function Card({ className, ...props }: CardProps) {
+export function Card({ footnote, className, children, ...props }: CardProps) {
   return (
     <div
       data-slot="card"
@@ -19,6 +27,9 @@ export function Card({ className, ...props }: CardProps) {
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {footnote ? <CardFootnote>{footnote}</CardFootnote> : null}
+    </div>
   );
 }

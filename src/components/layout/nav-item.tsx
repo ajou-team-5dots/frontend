@@ -13,7 +13,7 @@ export type NavItemLevel = 'top' | 'item' | 'sub';
 // 40 (size/control/lg) with AK/Label/L. Padding 12 (Sub: 24 left), slot–label–chevron gap 8,
 // radius 12. Selected = bg/selected + text/action; it keeps its background on hover.
 const navItemVariants = cva(
-  'flex w-full min-w-0 items-center gap-ak-8 rounded-lg pr-ak-12 outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring motion-reduce:transition-none',
+  'flex w-full min-w-0 shrink-0 items-center gap-ak-8 rounded-lg pr-ak-12 outline-hidden transition-colors duration-150 ease-out focus-visible:shadow-ak-focus-ring motion-reduce:transition-none',
   {
     variants: {
       level: {

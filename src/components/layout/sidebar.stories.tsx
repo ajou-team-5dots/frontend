@@ -152,6 +152,54 @@ export const MonsterSearchOn: Story = {
   },
 };
 
+// Not a Figma variant: many monsters (40 in the open 일반 group). Items keep their Figma heights
+// (Sub 40, group head 40) and the monster groups scroll inside the sidebar instead of squeezing.
+export const ManyMonsters: Story = {
+  name: '몬스터가 많을 때 (behavior)',
+  args: {
+    currentHref: '/monsters/m-0',
+    monsterGroups: [
+      {
+        label: '일반 몬스터',
+        roleLabel: '일반',
+        monsters: Array.from({ length: 40 }, (_, index) => ({
+          label: `몬스터 ${index + 1}`,
+          href: `/monsters/m-${index}`,
+        })),
+      },
+      { label: '중간 보스', roleLabel: '중간 보스', monsters: [] },
+      { label: '보스', roleLabel: '보스', monsters: [] },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      // Figma frame height 1080.
+      <div className="flex h-270">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heights = [
+      canvas.getByRole('link', { name: '전체 대시보드' }),
+      canvas.getByRole('link', { name: '숲' }),
+      canvas.getByRole('link', { name: '몬스터 1' }),
+      canvas.getByRole('link', { name: '몬스터 40' }),
+      canvas.getByRole('button', { name: '보스' }),
+    ].map((element) => element.getBoundingClientRect().height);
+    await expect(heights).toEqual([48, 40, 40, 40, 40]);
+    const list = canvas
+      .getByRole('button', { name: '일반 몬스터' })
+      .closest('[class*="overflow-y-auto"]');
+    if (!list) throw new Error('monster list not found');
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    // The sidebar itself stays at the frame height.
+    const aside = canvasElement.querySelector('aside')?.getBoundingClientRect();
+    await expect(aside?.height).toBe(1080);
+  },
+};
+
 // Keyboard behavior of the search (no Figma variant of its own): ↑↓ move the active result, Enter
 // opens it, Enter on the clear (×) button only clears, Enter while composing Korean is ignored and
 // Esc clears. Link clicks are recorded and stopped so the story does not navigate.

@@ -12,6 +12,12 @@ interface CardHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
    * Leave it out for Action=None. It is centered on the 36px title line.
    */
   action?: ReactNode;
+  /**
+   * Figma Show action label + Action label (Action=Segmented): a caption 8 before the action
+   * (AK/Label/XS-Strong, text/secondary), e.g. "집계 기간" on the section toggle, so it reads as
+   * this section's period and not the header's.
+   */
+  actionLabel?: string;
   /** Heading level of the title. 2 under the page h1; use 3 for a card inside a section. */
   headingLevel?: 2 | 3 | 4;
 }
@@ -27,6 +33,7 @@ export function CardHeader({
   title,
   subtitle,
   action,
+  actionLabel,
   headingLevel = 2,
   className,
   ...props
@@ -39,7 +46,14 @@ export function CardHeader({
         {subtitle ? <p className="text-ak-body-s text-ak-text-secondary">{subtitle}</p> : null}
       </div>
       {action ? (
-        <div className="flex h-(--ak-size-control-md) shrink-0 items-center">{action}</div>
+        <div className="flex h-(--ak-size-control-md) shrink-0 items-center gap-ak-8">
+          {actionLabel ? (
+            <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-secondary">
+              {actionLabel}
+            </span>
+          ) : null}
+          {action}
+        </div>
       ) : null}
     </div>
   );

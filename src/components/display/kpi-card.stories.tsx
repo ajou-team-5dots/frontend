@@ -13,11 +13,11 @@ async function expectSum(actual: number, expected: number) {
   await expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
 }
 
-// One story per Figma variant (KPI Card, Delta=None|Up|Down).
+// One story per Figma variant (KPI Card, Delta=None|Up|Down), with the Figma sample text.
 const meta = {
   title: 'Display/KPI Card',
   component: KpiCard,
-  args: { label: '교전 수', value: '14,065회', caption: '모든 장소 · 36일 전체' },
+  args: { label: '교전 수', value: '180.3', unit: '회/일', caption: '교전 1,262회 / 7일' },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}292-263` },
   },
@@ -41,18 +41,19 @@ export const None: Story = {
 };
 
 export const Up: Story = {
-  args: { delta: 'up', deltaValue: '12%' },
+  args: { delta: 'up', deltaValue: '12.4회/일' },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-243` } },
   play: async ({ canvas }) => {
     await document.fonts.ready;
-    const value = canvas.getByText('14,065회');
-    const percent = canvas.getByText('12%');
+    const value = canvas.getByText('180.3');
+    const unit = canvas.getByText('회/일');
+    const delta = canvas.getByText('12.4회/일');
     const card = value.closest('[data-slot="card"]');
-    const delta = percent.parentElement;
-    const icon = delta?.querySelector('svg');
-    if (!card || !delta || !icon) throw new Error('KPI Card parts not found');
+    const icon = delta.querySelector('svg');
+    if (!card || !icon) throw new Error('KPI Card parts not found');
     const cardBox = card.getBoundingClientRect();
     const valueBox = value.getBoundingClientRect();
+    const unitBox = unit.getBoundingClientRect();
     const deltaBox = delta.getBoundingClientRect();
     // Not from text, exact as Figma 292:243: 1px border, 20 sides, 16 top/bottom, icon 16.
     const style = getComputedStyle(card);
@@ -60,15 +61,29 @@ export const Up: Story = {
     await expect(style.paddingLeft).toBe('20px');
     await expect(style.paddingTop).toBe('16px');
     await expect(icon.getBoundingClientRect().width).toBe(16);
-    // Hug: the value hugs its text and Delta sits 8 after it (x = border + 20 + value + 8).
+    // Hug: value, unit 4 after it, delta 4 after the unit with 4 left padding (Figma 292:243).
     await expect(valueBox.width).toBeLessThan(cardBox.width - 41);
-    await expectSum(deltaBox.left - cardBox.left, 1 + 20 + valueBox.width + 8);
-    // Delta = icon 16 + gap 2 + "12%" (the screen-reader text takes no space).
-    await expectSum(deltaBox.width, 16 + 2 + percent.getBoundingClientRect().width);
+    await expectSum(unitBox.left - valueBox.right, 4);
+    await expectSum(deltaBox.left - unitBox.right, 4);
+    await expect(getComputedStyle(delta).paddingLeft).toBe('4px');
+    // Delta = 4 + icon 16 + gap 2 + text.
+    await expect(icon.getBoundingClientRect().left - deltaBox.left).toBe(4);
   },
 };
 
 export const Down: Story = {
-  args: { delta: 'down', deltaValue: '8%' },
+  args: { delta: 'down', deltaValue: '8.0회/일' },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-253` } },
+};
+
+// Figma Show scope (BOOLEAN on every variant): "Scope · Caption".
+export const WithScope: Story = {
+  name: 'Show scope',
+  args: { scope: '모든 장소 · 전체 단계', caption: '11.23 – 11.29 · 7일 · 합 1,262회' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}292-238` } },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('모든 장소 · 전체 단계 · 11.23 – 11.29 · 7일 · 합 1,262회'),
+    ).toBeVisible();
+  },
 };

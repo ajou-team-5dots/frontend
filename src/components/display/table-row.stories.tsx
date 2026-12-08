@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { userEvent } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
 import { Table, TableBody } from './table';
 import { TableCell } from './table-cell';
@@ -8,7 +8,13 @@ import { TableRow } from './table-row';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// One story per Figma variant (Table Row, State=Default|Hover|Selected). Hover is forced with
+// Figma Sample=Low text is text/tertiary (about 4.1:1, under 4.5:1). Kept as in Figma and
+// recorded as a hold; only the faded row text skips the color-contrast rule.
+const LOW_A11Y = {
+  config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
+};
+
+// One story per Figma variant (Table Row, State=Default|Hover|Selected × Sample=Default|Low). Hover is forced with
 // storybook-addon-pseudo-states. The row is the Figma example: Text (fills) · Number 140 ·
 // Number 140 · Action 40.
 const meta = {
@@ -65,6 +71,37 @@ export const Hover: Story = {
 export const Selected: Story = {
   args: { selected: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-391` } },
+};
+
+export const DefaultLow: Story = {
+  name: 'Default / Low',
+  args: { lowSample: true },
+  parameters: { design: { type: 'figma', url: `${FIGMA}963-4250` }, a11y: LOW_A11Y },
+  play: async ({ canvasElement }) => {
+    // Figma 963:4250: only the cell text fades (text/tertiary); the › keeps icon/secondary.
+    const canvas = within(canvasElement);
+    const name = canvas.getByText('고대의 균열 추적자');
+    const link = canvas.getByRole('link');
+    const probe = document.createElement('span');
+    probe.className = 'text-ak-text-tertiary';
+    canvasElement.append(probe);
+    const tertiary = getComputedStyle(probe).color;
+    probe.className = 'text-ak-icon-secondary';
+    const iconSecondary = getComputedStyle(probe).color;
+    probe.remove();
+    await expect(getComputedStyle(name).color).toBe(tertiary);
+    await expect(getComputedStyle(link.parentElement ?? link).color).toBe(iconSecondary);
+  },
+};
+
+export const HoverLow: Story = {
+  name: 'Hover / Low',
+  args: { lowSample: true },
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}1018-4344` },
+    pseudo: { hover: true },
+    a11y: LOW_A11Y,
+  },
 };
 
 // Not a Figma variant (Figma has no focus state for rows): keyboard focus on the row link draws

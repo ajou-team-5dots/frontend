@@ -1,39 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
+
+import { SegmentedControl } from '@/components/controls/segmented-control';
 
 import { CardHeader } from './card-header';
 import { InfoTrigger } from './info-trigger';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
-
-const SEGMENTS = ['교전 수', '입장 횟수', '7일 이동 사망률'];
-
-// Story-only stand-in for the Segmented Control (Items=3, first selected) until the real one
-// from #7 (controls) is on dev. Same box as Figma: height 36, padding 4, gap 4, radius/lg.
-function SegmentedStandIn() {
-  return (
-    <div
-      role="group"
-      aria-label="차트 지표"
-      className="flex h-(--ak-size-control-md) items-center gap-ak-4 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface p-ak-4"
-    >
-      {SEGMENTS.map((label, index) => (
-        <button
-          key={label}
-          type="button"
-          aria-pressed={index === 0}
-          className={
-            index === 0
-              ? 'flex h-(--ak-size-control-sm) items-center rounded-md bg-ak-action-primary px-ak-16 text-ak-label-m-strong text-ak-text-on-action'
-              : 'flex h-(--ak-size-control-sm) items-center rounded-md px-ak-16 text-ak-label-m text-ak-text-secondary'
-          }
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // One story per Figma variant (Card Header, Action=None|Info|Segmented).
 const meta = {
@@ -68,7 +42,42 @@ export const Info: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}292-201` } },
 };
 
+const METRICS = [
+  { value: 'encounters', label: '교전 수' },
+  { value: 'entries', label: '입장 수' },
+  { value: 'death-rate', label: '사망률' },
+];
+
 export const Segmented: Story = {
-  args: { action: <SegmentedStandIn /> },
+  args: { action: <SegmentedControl label="차트 지표" items={METRICS} /> },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-212` } },
+};
+
+// Figma Show action label on Action=Segmented: the section toggle with its "집계 기간" caption.
+export const SegmentedActionLabel: Story = {
+  name: 'Segmented + Show action label',
+  args: {
+    actionLabel: '집계 기간',
+    action: (
+      <SegmentedControl
+        label="집계 기간"
+        items={[
+          { value: 'period', label: '조회 기간' },
+          { value: 'all', label: '전체 날짜' },
+        ]}
+      />
+    ),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}292-212` } },
+  play: async ({ canvasElement }) => {
+    // Figma Action group: caption (AK/Label/XS-Strong 12/16) 8 before the control.
+    const caption = within(canvasElement).getByText('집계 기간', { selector: 'span' });
+    const control = within(canvasElement).getByRole('group', { name: '집계 기간' });
+    const style = getComputedStyle(caption);
+    await expect({
+      gap: control.getBoundingClientRect().left - caption.getBoundingClientRect().right,
+      fontSize: style.fontSize,
+      lineHeight: style.lineHeight,
+    }).toEqual({ gap: 8, fontSize: '12px', lineHeight: '16px' });
+  },
 };

@@ -7,7 +7,10 @@ import { cn } from '@/lib/utils';
 
 export interface BreadcrumbItem {
   label: string;
-  /** Link target for an upper level. Without it the item is plain text in the link color. */
+  /**
+   * Link target for an upper level (text/action). Without it the level is Static: plain
+   * text/secondary with no reaction, for levels that have no screen yet (던전, 몬스터, 분류).
+   */
   href?: string;
 }
 
@@ -21,8 +24,8 @@ interface BreadcrumbProps extends Omit<ComponentProps<'nav'>, 'children'> {
 
 /**
  * Figma Breadcrumb (291:315): where the page sits, shown right above the page title. AK/Label/S,
- * upper levels text/action, current text/secondary, chevron-right 16 (icon/secondary)
- * separators, gap 4. Links have no hover in Figma; keyboard focus uses the AK/Focus/Ring.
+ * linked upper levels text/action, Static levels and the current page text/secondary,
+ * chevron-right 16 (icon/secondary) separators, gap 4. Links have no hover in Figma; keyboard focus uses the AK/Focus/Ring.
  */
 export function Breadcrumb({ items, className, ...props }: BreadcrumbProps) {
   const last = items.length - 1;
@@ -52,7 +55,7 @@ export function Breadcrumb({ items, className, ...props }: BreadcrumbProps) {
                 </Link>
               ) : null}
               {index !== last && !item.href ? (
-                <span className="text-ak-text-action">{item.label}</span>
+                <span className="text-ak-text-secondary">{item.label}</span>
               ) : null}
             </li>
           </Fragment>

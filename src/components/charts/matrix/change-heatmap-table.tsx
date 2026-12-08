@@ -1,6 +1,3 @@
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-
 import {
   LOW_SAMPLE_MIN,
   isLowSample,
@@ -8,9 +5,10 @@ import {
   type DataVizColor,
 } from '@/components/charts/parts/chart-config';
 import { ChartEmpty } from '@/components/charts/distribution/chart-empty';
+import { ChangeBadge } from '@/components/display/change-badge';
 import { Table, TableBody } from '@/components/display/table';
-import { Icon } from '@/components/foundation/icon';
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
+import { RowLink } from '@/components/layout/row-link';
 import { cn } from '@/lib/utils';
 
 interface ChangeCellBase {
@@ -114,105 +112,39 @@ export const CHANGE_HEATMAP_COLUMNS: readonly ChangeHeatmapColumn[] = [
 const EMPTY_HEIGHT = 371;
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
-// Change Badge colors by direction (viz/diverging/increase-* red, decrease-* teal).
-const INK = {
-  up: 'text-ak-viz-diverging-increase-ink',
-  down: 'text-ak-viz-diverging-decrease-ink',
-  zero: 'text-ak-viz-diverging-neutral-ink',
-  empty: 'text-ak-viz-diverging-neutral-ink',
-} as const;
-
-const FILL = {
-  up: 'bg-ak-viz-diverging-increase-fill',
-  down: 'bg-ak-viz-diverging-decrease-fill',
-} as const;
-
-const DIRECTION_LABEL = { up: '증가', down: '감소', zero: '변화 없음', empty: '값 없음' } as const;
-
-/**
- * Figma Change Badge (292:286) by direction: height 28, radius/md, 12 sides, AK/Label/M-Strong.
- * Zero has a 1px border/subtle and no fill; Empty reads "–". Sample=Low fades only the fill
- * (opacity/low-sample) and draws a 1px dashed viz/low-sample border; the ink stays readable.
- * Borders are outlines inside the box, like Figma's inside strokes. Kept here until the shared
- * Change Badge with Direction/Sample (display) is on dev; then this becomes
- * <ChangeBadge direction value sample />.
- */
 function CellBadge({ cell }: { cell: ChangeCell }) {
-  const low = isLowSample(cell.encounters);
-  const { direction } = cell;
-  const filled = direction === 'up' || direction === 'down';
-  return (
-    <span
-      className={cn(
-        'relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md px-ak-12 text-ak-label-m-strong whitespace-nowrap',
-        INK[direction],
-        filled && !low && FILL[direction],
-        (low || direction === 'zero') &&
-          'outline-(length:--ak-border-width-thin) -outline-offset-1',
-        low && 'outline-ak-viz-low-sample outline-dashed',
-        !low && direction === 'zero' && 'outline-ak-border-subtle outline-solid',
-      )}
-      data-direction={direction}
-      data-sample={low ? 'low' : 'default'}
-    >
-      {low && filled && (
-        <span
-          aria-hidden
-          className={cn(
-            'absolute inset-0 -z-10 rounded-md opacity-(--ak-opacity-low-sample)',
-            FILL[direction],
-          )}
-        />
-      )}
-      {filled && <Icon name={direction === 'up' ? 'arrow-up' : 'arrow-down'} />}
-      {direction === 'empty' ? <span aria-hidden>–</span> : cell.value}
-      <span className="sr-only">{`, ${DIRECTION_LABEL[direction]}${low ? ', 표본 적음' : ''}`}</span>
-    </span>
+  const sample = isLowSample(cell.encounters) ? 'low' : 'default';
+  return cell.direction === 'empty' ? (
+    <ChangeBadge direction="empty" sample={sample} />
+  ) : (
+    <ChangeBadge direction={cell.direction} value={cell.value} sample={sample} />
   );
 }
 
 /**
- * Row name. Dungeons: Figma Row Link (filling the 112×52 row-name box) = marker + name + ›
- * (chevron-right 16, text/secondary), 6 sides and gap, radius/sm; hover = bg/surface-subtle and
- * an underlined name. The total row is the plain name, 6 from the left.
+ * Row name. Dungeons: Figma Row Link filling the 112×52 row-name box (marker + name + ›); the
+ * total row is the plain name, 6 from the left. 52: no space token, so the Tailwind scale h-13.
  */
 function RowName({ row }: { row: ChangeHeatmapRow }) {
-  if (row.total) {
+  const marker = row.marker ? (
+    <Marker shape={row.marker.marker ?? 'circle'} className={vizTextClass(row.marker.color)} />
+  ) : undefined;
+  if (row.total || !row.href) {
     return (
-      <span className="flex h-13 items-center pl-ak-6 text-ak-label-l-strong text-ak-text-primary">
+      <span className="flex h-13 items-center gap-ak-6 px-ak-6 text-ak-label-l-strong text-ak-text-primary">
+        {marker}
         {row.label}
       </span>
     );
   }
-  const content: ReactNode = (
-    <>
-      {row.marker && (
-        <Marker shape={row.marker.marker ?? 'circle'} className={vizTextClass(row.marker.color)} />
-      )}
-      {/* Low sample: Figma Ink=Muted text/tertiary (3.98:1 on bg/surface, under 4.5:1). Kept
-          as Figma (보류); story a11y skips color-contrast on [data-contrast-hold]. */}
-      <span
-        className={cn(
-          'text-ak-label-l-strong group-hover/row-link:underline',
-          row.lowSample ? 'text-ak-text-tertiary' : 'text-ak-text-primary',
-        )}
-        data-contrast-hold={row.lowSample ? '' : undefined}
-      >
-        {row.label}
-      </span>
-      <Icon name="chevron-right" className="text-ak-text-secondary" />
-    </>
-  );
-  // Figma Row Link instance 112×52 in the 64 row, 6 from the top (the row's 1px line takes one of
-  // the 6 below). 52: no space token, so the Tailwind scale h-13.
-  const box =
-    'group/row-link flex h-13 items-center gap-ak-6 rounded-sm px-ak-6 hover:bg-ak-bg-surface-subtle';
-  return row.href ? (
-    <Link href={row.href} className={cn(box, 'outline-hidden focus-visible:shadow-ak-focus-ring')}>
-      {content}
-    </Link>
-  ) : (
-    <span className={box}>{content}</span>
+  return (
+    <RowLink
+      href={row.href}
+      label={row.label}
+      marker={marker}
+      lowSample={row.lowSample}
+      className="h-13 w-full"
+    />
   );
 }
 

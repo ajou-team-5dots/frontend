@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Button } from './button';
 
@@ -117,4 +118,20 @@ export const LeadingIcon: Story = {
   name: 'Leading icon',
   args: { variant: 'secondary', icon: 'chevron-left' },
   parameters: figma('288-101'),
+};
+
+// Not a Figma variant: Disabled look with aria-disabled (for a Hint tooltip, e.g. 조건 초기화). It
+// stays focusable, but a click or Enter does nothing.
+export const AriaDisabled: Story = {
+  name: 'Ghost / Disabled (aria-disabled, behavior)',
+  args: { variant: 'ghost', 'aria-disabled': true, onClick: fn() },
+  parameters: figma('288-157'),
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole('button', { name: '버튼' });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(button);
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
 };

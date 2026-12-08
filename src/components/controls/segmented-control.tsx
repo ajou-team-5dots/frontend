@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 
+import { HintTooltip } from '@/components/display/tooltip';
 import { cn } from '@/lib/utils';
 
 import { Segment } from './segment';
@@ -12,6 +13,11 @@ export interface SegmentedControlItem {
   value: string;
   label: string;
   disabled?: boolean;
+  /**
+   * Figma Show hint (Hint=On, 1023:4373): hovering or focusing this item shows a Tooltip
+   * Type=Hint 8px under the control, right-aligned, e.g. on "전체 날짜" of the section toggle.
+   */
+  hint?: string;
 }
 
 interface SegmentedControlProps extends Omit<
@@ -33,7 +39,8 @@ interface SegmentedControlProps extends Omit<
 /**
  * Figma Segmented Control (290:106): mutually exclusive view switch (compare unit, chart
  * metric, dungeon stage). Height 36, radius 12, inner 4, gap 4, 1px border/subtle.
- * Exactly one item stays selected; arrow keys move between items.
+ * Exactly one item stays selected; arrow keys move between items. An item with a hint shows a
+ * Tooltip Type=Hint under the control while hovered or focused (Figma Hint=On, Items=2 only).
  */
 export function SegmentedControl({
   label,
@@ -45,10 +52,12 @@ export function SegmentedControl({
   ...props
 }: SegmentedControlProps) {
   const [innerValue, setInnerValue] = useState(defaultValue ?? items[0]?.value);
+  const groupRef = useRef<HTMLDivElement>(null);
   const selected = value ?? innerValue;
 
   return (
     <ToggleGroup
+      ref={groupRef}
       aria-label={label}
       value={selected === undefined ? [] : [selected]}
       onValueChange={(groupValue) => {
@@ -68,11 +77,20 @@ export function SegmentedControl({
       )}
       {...props}
     >
-      {items.map((item) => (
-        <Segment key={item.value} value={item.value} disabled={item.disabled}>
-          {item.label}
-        </Segment>
-      ))}
+      {items.map((item) => {
+        const segment = (
+          <Segment key={item.value} value={item.value} disabled={item.disabled}>
+            {item.label}
+          </Segment>
+        );
+        return item.hint ? (
+          <HintTooltip key={item.value} text={item.hint} anchor={groupRef}>
+            {segment}
+          </HintTooltip>
+        ) : (
+          segment
+        );
+      })}
     </ToggleGroup>
   );
 }

@@ -21,3 +21,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+// Figma doc: the low-sample item at the end of a legend uses the chart's look (Marker Fill).
+export const LowSample: Story = {
+  name: '표본 부족 견본 (Fill=Hollow)',
+  args: { label: '표본 부족(그날 교전 30회 미만)', shape: 'circle', fill: 'hollow' },
+};
