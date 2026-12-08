@@ -3,6 +3,10 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { SegmentedControl } from './segmented-control';
 
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
+
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
 const figma = (nodeId: string) => ({
@@ -80,9 +84,9 @@ export const Items2HintOn: Story = {
     await waitFor(async () => {
       const box = hint.getBoundingClientRect();
       await expect({
-        gap: Math.round(box.top - group.bottom),
-        right: Math.abs(Math.round(box.right - group.right)),
-      }).toEqual({ gap: 8, right: 0 });
+        gap: Math.abs(box.top - group.bottom - 8) <= 0.5,
+        right: Math.abs(box.right - group.right) <= 0.5,
+      }).toEqual({ gap: true, right: true });
     });
     // Not from text: Type=Hint padding 8/12.
     await expect(getComputedStyle(hint).padding).toBe('8px 12px');

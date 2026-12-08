@@ -3,6 +3,10 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { InfoColumn } from './info-column';
 
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
+
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
 const figma = (nodeId: string) => ({
@@ -69,10 +73,10 @@ export const Expanded: Story = {
       const box = panel.getBoundingClientRect();
       const anchor = link.getBoundingClientRect();
       await expect({
-        gap: Math.round(box.top - anchor.bottom),
-        left: Math.round(box.left - anchor.left),
+        gap: Math.abs(box.top - anchor.bottom - 8) <= 0.5,
+        left: Math.abs(box.left - anchor.left) <= 0.5,
         width: box.width,
-      }).toEqual({ gap: 8, left: 0, width: 320 });
+      }).toEqual({ gap: true, left: true, width: 320 });
     });
     await expect(getComputedStyle(panel).padding).toBe('12px 16px');
     await expect(link).toHaveAttribute('aria-expanded', 'true');

@@ -3,6 +3,10 @@ import { expect, screen, within } from 'storybook/test';
 
 import { CalendarButton } from './calendar-button';
 
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
+
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
 const figma = (nodeId: string) => ({
@@ -64,10 +68,10 @@ export const Open: Story = {
     const trigger = button.getBoundingClientRect();
     // Figma 1162:6695: picker 8 under the button, right edges aligned, 328×413.
     await expect({
-      gap: Math.round((grid?.top ?? 0) - trigger.bottom),
-      right: Math.abs(Math.round((grid?.right ?? 0) - trigger.right)),
+      gap: Math.abs((grid?.top ?? 0) - trigger.bottom - 8) <= 0.5,
+      right: Math.abs((grid?.right ?? 0) - trigger.right) <= 0.5,
       width: grid?.width,
       height: grid?.height,
-    }).toEqual({ gap: 8, right: 0, width: 328, height: 413 });
+    }).toEqual({ gap: true, right: true, width: 328, height: 413 });
   },
 };

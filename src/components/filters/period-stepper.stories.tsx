@@ -6,6 +6,10 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { compareDay, type DateRange } from './date-range';
 import { PeriodStepper } from './period-stepper';
 
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
+
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
 const figma = (nodeId: string) => ({
@@ -95,9 +99,9 @@ const hintPlay: Story['play'] = async ({ canvasElement, args }) => {
   await waitFor(async () => {
     const box = hint.getBoundingClientRect();
     await expect({
-      gap: Math.round(box.top - stepper.bottom),
-      right: Math.abs(Math.round(box.right - stepper.right)),
-    }).toEqual({ gap: 8, right: 0 });
+      gap: Math.abs(box.top - stepper.bottom - 8) <= 0.5,
+      right: Math.abs(box.right - stepper.right) <= 0.5,
+    }).toEqual({ gap: true, right: true });
   });
   // The hint is also the button's description; a click does nothing.
   await expect(next).toHaveAccessibleDescription('가장 최근 기간입니다');

@@ -3,6 +3,10 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { DateRangePicker } from './date-range-picker';
 
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
+
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
 // Same data as the Figma component: November 2026, 11.10–11.16 selected, no data after 11.16
@@ -61,9 +65,9 @@ export const HintNextMonth: Story = {
       const box = hint.getBoundingClientRect();
       const button = next.getBoundingClientRect();
       await expect({
-        gap: Math.round(box.top - button.bottom),
-        right: Math.abs(Math.round(box.right - button.right)),
-      }).toEqual({ gap: 8, right: 0 });
+        gap: Math.abs(box.top - button.bottom - 8) <= 0.5,
+        right: Math.abs(box.right - button.right) <= 0.5,
+      }).toEqual({ gap: true, right: true });
     });
   },
 };

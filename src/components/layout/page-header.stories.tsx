@@ -9,6 +9,10 @@ import { Select } from '@/components/filters/select';
 import { measureHug } from './measure-hug';
 import { PageHeader, PageHeaderField } from './page-header';
 
+// The positioner snaps the popup to whole pixels (transform translate), while the anchor edge
+// can sit on a fraction from text widths (fonts differ between macOS and the Linux CI), so edges
+// may differ by up to half a pixel.
+
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
 
 const figma = (nodeId: string) => ({
@@ -174,9 +178,9 @@ export const DungeonHintReset: Story = {
       const box = hint.getBoundingClientRect();
       const button = reset.getBoundingClientRect();
       await expect({
-        gap: Math.round(box.top - button.bottom),
-        left: Math.abs(Math.round(box.left - button.left)),
-      }).toEqual({ gap: 8, left: 0 });
+        gap: Math.abs(box.top - button.bottom - 8) <= 0.5,
+        left: Math.abs(box.left - button.left) <= 0.5,
+      }).toEqual({ gap: true, left: true });
     });
   },
 };
