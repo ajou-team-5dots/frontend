@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
 import { ChartTooltipContent } from '@/components/charts/parts/tooltip';
-import { ChartEmpty } from '@/components/charts/distribution/chart-empty';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, SPACE, STROKE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 /** One map: counts by distance ring (inside out) × direction sector (north first, clockwise). */
 export interface RadialHeatmapMap {
@@ -316,7 +316,11 @@ export function RadialHeatmap({
 }: RadialHeatmapProps) {
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
   if (maps.length === 0) {
-    return <ChartEmpty label={label} height={PLOT_HEIGHT} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={PLOT_HEIGHT} />
+      </div>
+    );
   }
   const bins = distanceBins.slice(0, RING_RADII.length);
   return (

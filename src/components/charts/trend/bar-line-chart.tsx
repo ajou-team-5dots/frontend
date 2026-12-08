@@ -5,6 +5,7 @@ import { ComposedChart, Line, ReferenceArea, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { DATAVIZ, SPACE, STROKE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
   CHART_GEOMETRY,
@@ -22,7 +23,6 @@ import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
 import { ChartPlotWidth, bandBarSize } from './chart-band';
-import { ChartEmpty } from './chart-empty';
 import type { ChartDateRange, ChartPatch } from './chart-patch';
 import { axisTicks, labelDates } from './chart-scale';
 
@@ -191,7 +191,7 @@ export function BarLineChart({
         )}
       </div>
       {data.length === 0 ? (
-        <ChartEmpty height={plotHeight} />
+        <EmptyState height={plotHeight} />
       ) : (
         <div className="flex flex-col gap-ak-8">
           {/* Units over the axis tops: left one right-aligned with the left tick labels. */}

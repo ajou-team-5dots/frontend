@@ -5,6 +5,7 @@ import { Line, LineChart, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { SPACE, STROKE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
   CHART_GEOMETRY,
@@ -20,7 +21,6 @@ import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
-import { ChartEmpty } from './chart-empty';
 import type { ChartPatch } from './chart-patch';
 import { axisTicks } from './chart-scale';
 import { ChartScroll } from './chart-scroll';
@@ -141,7 +141,7 @@ export function MultiLineChart({
       </div>
       {axisTitle && <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>}
       {rows.length === 0 ? (
-        <ChartEmpty height={plotHeight} />
+        <EmptyState height={plotHeight} />
       ) : (
         <ChartScroll
           count={rows.length}

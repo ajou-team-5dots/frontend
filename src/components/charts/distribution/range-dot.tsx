@@ -8,8 +8,8 @@ import {
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, RADIUS, SPACE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
-import { ChartEmpty } from './chart-empty';
 import { niceStep } from './scale';
 
 /** Comparison group spread for one metric. */
@@ -194,7 +194,11 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
  */
 export function RangeDot({ label, rows, className }: RangeDotProps) {
   if (rows.length === 0) {
-    return <ChartEmpty label={label} height={ROW_HEIGHT} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={ROW_HEIGHT} />
+      </div>
+    );
   }
   return (
     <div

@@ -5,6 +5,7 @@ import { LabelList, Line, LineChart, XAxis, type DotItemDotProps } from 'rechart
 
 import { cn } from '@/lib/utils';
 import { DATAVIZ, OPACITY, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
   CHART_GEOMETRY,
@@ -18,7 +19,6 @@ import { ChartDot } from '../parts/chart-dot';
 import { ChartTooltip } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
-import { ChartEmpty } from './chart-empty';
 
 /** One ordered category (stage): `count` of `total` runs, drawn as count / total. */
 export interface StageRateDatum {
@@ -177,7 +177,7 @@ export function DotLineChart({
   return (
     <ChartContainer config={config} label={label}>
       {rows.length === 0 ? (
-        <ChartEmpty height={PLOT_HEIGHT} />
+        <EmptyState height={PLOT_HEIGHT} />
       ) : (
         <LineChart
           responsive

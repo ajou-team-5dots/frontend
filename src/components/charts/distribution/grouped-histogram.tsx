@@ -18,8 +18,8 @@ import { ChartYAxis } from '@/components/charts/parts/y-axis';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { DATAVIZ, SPACE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
-import { ChartEmpty } from './chart-empty';
 import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
 
 /** One of the two groups compared (e.g. 처치 / 미처치). */
@@ -108,7 +108,11 @@ export function GroupedHistogram({
   className,
 }: GroupedHistogramProps) {
   if (bins.length === 0) {
-    return <ChartEmpty label={label} height={height} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={height} />
+      </div>
+    );
   }
   const largest = Math.max(
     0,

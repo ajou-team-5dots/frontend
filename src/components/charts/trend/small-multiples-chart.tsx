@@ -5,6 +5,7 @@ import { Line, LineChart, ReferenceArea, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import { CHART_GEOMETRY, NO_ANIMATION, formatCount, readNumber } from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
@@ -14,7 +15,6 @@ import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
-import { ChartEmpty } from './chart-empty';
 import type { ChartDateRange, ChartPatch } from './chart-patch';
 import { axisTicks, labelDates } from './chart-scale';
 
@@ -101,7 +101,7 @@ export function SmallMultiplesChart({
         )}
       </div>
       {dates.length === 0 ? (
-        <ChartEmpty height={PLOT_HEIGHT} />
+        <EmptyState height={PLOT_HEIGHT} />
       ) : (
         <div className="flex gap-ak-16">
           {panels.map((panel) => {
