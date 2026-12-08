@@ -39,6 +39,12 @@ export interface CategoricalShareRow {
 /** Bar height 40 (Figma 326:1330 rows) = size/control/lg. */
 const BAR_HEIGHT = SIZE.control.lg;
 
+/** A row with no share drawn (every category 0 or missing): "기록 없음" on screen and aloud. */
+const NO_RECORD = '기록 없음';
+
+const hasRecord = (row: CategoricalShareRow, series: ChartConfig) =>
+  Object.keys(series).some((key) => (row.values[key] ?? 0) > 0);
+
 const formatPerDay = (value: number | null) =>
   value == null ? MISSING : value.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 
@@ -56,7 +62,7 @@ interface ShareBarProps {
 function ShareBar({ row, lowSample, series, formatShare }: ShareBarProps) {
   const keys = Object.keys(series).filter((key) => (row.values[key] ?? 0) > 0);
   if (keys.length === 0) {
-    return <p className="text-ak-caption text-ak-text-secondary">기록 없음</p>;
+    return <p className="text-ak-caption text-ak-text-secondary">{NO_RECORD}</p>;
   }
   return (
     <BarChart
@@ -178,9 +184,11 @@ export function CategoricalShareBarChart({
   formatShare = (value) => `${value}%`,
 }: CategoricalShareBarChartProps) {
   const describe = (row: CategoricalShareRow) =>
-    Object.entries(series)
-      .map(([key, item]) => `${item.label} ${formatShare(row.values[key] ?? 0)}`)
-      .join(', ');
+    hasRecord(row, series)
+      ? Object.entries(series)
+          .map(([key, item]) => `${item.label} ${formatShare(row.values[key] ?? 0)}`)
+          .join(', ')
+      : NO_RECORD;
   const valueHead = (title: string) => (
     <th scope="col" className="w-ak-48 min-w-ak-48 p-ak-0 align-bottom">
       <span className="flex flex-col items-end gap-ak-2 text-right whitespace-nowrap text-ak-text-secondary">

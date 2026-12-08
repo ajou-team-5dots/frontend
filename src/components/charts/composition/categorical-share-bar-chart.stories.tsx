@@ -129,6 +129,33 @@ export const SegmentHover: Story = {
   },
 };
 
+// A dungeon without classified runs in the period: "기록 없음" on screen and for screen readers
+// (not "0%" per category), and runs per day missing read "–" (not 0).
+export const NoRecord: Story = {
+  args: {
+    rows: ROWS.map((row) =>
+      row.key === 'nether'
+        ? {
+            ...row,
+            values: { gather: 0, mixed: 0, combat: 0 },
+            lowSample: false,
+            classifiedPerDay: null,
+            excludedPerDay: null,
+          }
+        : row,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelectorAll('tbody tr')[3];
+    const bar = row.querySelector('[aria-hidden] p');
+    await expect(bar).toHaveTextContent('기록 없음');
+    const spoken = row.querySelector('td .sr-only');
+    await expect(spoken).toHaveTextContent(/^기록 없음$/);
+    const values = [...row.querySelectorAll('td.text-right')].map((cell) => cell.textContent);
+    await expect(values).toEqual(['–', '–']);
+  },
+};
+
 // Dungeon detail use (312:374): no link out of the rows.
 export const WithoutDetail: Story = {
   args: { onSelectRow: undefined, rowHeader: '단계' },
