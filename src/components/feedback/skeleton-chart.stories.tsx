@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import { SkeletonChart } from './skeleton-chart';
 import type { SkeletonChartKind } from './skeleton-chart-layouts';
@@ -58,7 +58,8 @@ const check =
       radius: style.borderTopLeftRadius,
       padding: [style.paddingTop, style.paddingLeft],
       bg: style.backgroundColor,
-      hidden: root.getAttribute('aria-hidden'),
+      hidden: svg.getAttribute('aria-hidden'),
+      status: root.querySelector('[role="status"]')?.textContent,
     }).toEqual({
       width,
       height,
@@ -66,6 +67,7 @@ const check =
       padding: [`${padY}px`, '20px'],
       bg: 'rgb(255, 255, 255)',
       hidden: 'true',
+      status: '불러오는 중',
     });
     const shapes = Array.from(svg.querySelectorAll('rect'));
     await expect({
@@ -230,12 +232,24 @@ export const Table: Story = {
 // off), so the legend moves up and the plot takes the height.
 export const InCardLoading: Story = {
   name: '카드 안 불러오는 중 (Show header 끔)',
-  args: { chart: 'multi-line', showHeader: false, height: 180 },
+  args: { chart: 'multi-line', showHeader: false, height: 180, label: '전투 추이 불러오는 중' },
   parameters: { design: { type: 'figma', url: `${FIGMA}1178-11860` } },
+  // The card content area that loads carries aria-busy; the skeleton says what is loading.
+  render: (args) => (
+    <div className="bg-ak-bg-canvas p-ak-24">
+      <section aria-label="던전별 전투 추이" aria-busy="true" className="w-175">
+        <SkeletonChart {...args} />
+      </section>
+    </div>
+  ),
   play: async ({ canvasElement }) => {
-    const root = canvasElement.querySelector<HTMLElement>('[data-slot="skeleton-chart"]');
+    const canvas = within(canvasElement);
+    const region = canvas.getByRole('region', { name: '던전별 전투 추이' });
+    const root = region.querySelector<HTMLElement>('[data-slot="skeleton-chart"]');
     const first = root?.querySelector('svg rect');
     if (!root || !first) throw new Error('Skeleton Chart not found');
+    await expect(region).toHaveAttribute('aria-busy', 'true');
+    await expect(canvas.getByRole('status')).toHaveTextContent('전투 추이 불러오는 중');
     await expect(root.getBoundingClientRect().height).toBe(180);
     // Legend first: 40×8 at 6 (no title or subtitle bars).
     await expect(['y', 'width', 'height'].map((a) => Number(first.getAttribute(a)))).toEqual([

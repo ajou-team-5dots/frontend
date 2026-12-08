@@ -29,6 +29,8 @@ interface SkeletonChartProps {
    * charts inside one section box.
    */
   showBox?: boolean;
+  /** Announced to screen readers (a polite status) while the silhouette shows. */
+  label?: string;
 }
 
 const FILL: Record<SkeletonFill, string> = {
@@ -102,14 +104,16 @@ function Shape({ shape }: { shape: SkeletonShape }) {
  * bg/skeleton-shape: title, subtitle and legend bars, axis ticks, grid lines and the line, bar,
  * band or dot shapes. No numbers, text or color. Drawn on its own (no chart component), sized to
  * its place: the width follows the parent, the plot stretches, text bars keep their size.
- * No shimmer: Figma names it but gives no values, so it is not drawn. Hidden from screen readers:
- * put aria-busy on the region that loads.
+ * No shimmer: Figma names it but gives no values, so it is not drawn. The silhouette is hidden
+ * from screen readers; `label` (default "불러오는 중") is read once as a status instead. Put
+ * aria-busy on the region that loads.
  */
 export function SkeletonChart({
   chart,
   height,
   showHeader = true,
   showBox = true,
+  label = '불러오는 중',
 }: SkeletonChartProps) {
   const spec = SKELETON_CHART_SPECS[chart];
   const padX = showBox ? 20 : 0;
@@ -133,7 +137,6 @@ export function SkeletonChart({
   return (
     <div
       ref={ref}
-      aria-hidden
       data-slot="skeleton-chart"
       className={cn(
         'w-full',
@@ -141,7 +144,10 @@ export function SkeletonChart({
         showBox && (spec.padY === 16 ? 'py-ak-16' : 'py-ak-20'),
       )}
     >
-      <svg width={w} height={h} className="block overflow-visible" focusable="false">
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      <svg aria-hidden width={w} height={h} className="block overflow-visible" focusable="false">
         {shapes.map((shape) => (
           <Shape key={JSON.stringify(shape)} shape={shape} />
         ))}
