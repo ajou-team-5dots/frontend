@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen } from 'storybook/test';
+import { expect, screen, within } from 'storybook/test';
 
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
+import { HintTooltip, Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -19,8 +19,8 @@ function textWidth(node: Node) {
   return range.getBoundingClientRect().width;
 }
 
-// Figma Tooltip has Type=Value|Data. Only Value is here; Type=Data (292:289) is the chart
-// tooltip and is built with the chart parts in #11.
+// Figma Tooltip has Type=Value|Data|Hint. Value and Hint are here; Type=Data (292:289) is the
+// chart tooltip in charts/parts.
 const meta = {
   title: 'Display/Tooltip',
   component: Tooltip,
@@ -65,5 +65,52 @@ export const Value: Story = {
     await expect(getComputedStyle(popup).borderTopLeftRadius).toBe('8px');
     // Hug: width = text + 12 + 12 + 1 + 1 (Figma 48 on macOS).
     await expectSum(box.width, textWidth(popup) + 26);
+  },
+};
+
+const RESET_HINT =
+  '던전 단계·섹션 집계 기간·몬스터 표 필터를\n처음 상태로 되돌립니다. 조회 기간은 그대로입니다.';
+
+export const Hint: Story = {
+  parameters: { design: { type: 'figma', url: `${FIGMA}1024-4493` } },
+  render: () => (
+    <HintTooltip text={RESET_HINT} align="start" defaultOpen>
+      <button
+        type="button"
+        className="h-(--ak-size-control-md) rounded-lg px-ak-16 text-ak-label-m text-ak-text-action outline-hidden focus-visible:shadow-ak-focus-ring"
+      >
+        조건 초기화
+      </button>
+    </HintTooltip>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const popup = await screen.findByText(/처음 상태로 되돌립니다/, {
+      ignore: 'script, style, [hidden]',
+    });
+    const style = getComputedStyle(popup);
+    // Not from text, exact as Figma 1024:4493: padding 8/12, max width 360, radius 8, Body/S 14.
+    await expect({
+      padding: style.padding,
+      maxWidth: style.maxWidth,
+      radius: style.borderTopLeftRadius,
+      fontSize: style.fontSize,
+      lineHeight: style.lineHeight,
+    }).toEqual({
+      padding: '8px 12px',
+      maxWidth: '360px',
+      radius: '8px',
+      fontSize: '14px',
+      lineHeight: '20px',
+    });
+    // 8 under the control, left edges aligned (Page Header Hint=Reset, 1030:4540).
+    const trigger = within(canvasElement).getByRole('button').getBoundingClientRect();
+    const box = popup.getBoundingClientRect();
+    await expect({ gap: box.top - trigger.bottom, left: box.left - trigger.left }).toEqual({
+      gap: 8,
+      left: 0,
+    });
+    // Two lines (40) + 8 + 8 + 1 + 1 = 58, as Figma.
+    await expect(box.height).toBe(58);
   },
 };
