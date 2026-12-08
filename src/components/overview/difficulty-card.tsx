@@ -252,7 +252,7 @@ export function DifficultyCard({
           작아짐
         </span>
         <span className="inline-flex items-center gap-ak-6">
-          <Marker shape="bar" className="text-ak-viz-low-sample" />
+          <Marker shape="bar" fill="faded" className="text-ak-viz-diverging-increase-fill" />
           표본 부족(교전 30회 미만)
         </span>
       </div>
