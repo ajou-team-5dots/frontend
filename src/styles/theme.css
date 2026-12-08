@@ -7,6 +7,8 @@
   --color-ak-bg-surface-muted: var(--ak-bg-surface-muted);
   --color-ak-bg-selected: var(--ak-bg-selected);
   --color-ak-bg-inverse: var(--ak-bg-inverse);
+  --color-ak-bg-skeleton: var(--ak-bg-skeleton);
+  --color-ak-bg-skeleton-shape: var(--ak-bg-skeleton-shape);
   --color-ak-text-primary: var(--ak-text-primary);
   --color-ak-text-secondary: var(--ak-text-secondary);
   --color-ak-text-tertiary: var(--ak-text-tertiary);
@@ -60,11 +62,15 @@
   --color-ak-viz-seq-gold-2: var(--ak-viz-seq-gold-2);
   --color-ak-viz-seq-gold-3: var(--ak-viz-seq-gold-3);
   --color-ak-viz-seq-gold-4: var(--ak-viz-seq-gold-4);
+  --color-ak-viz-diverging-increase-fill: var(--ak-viz-diverging-increase-fill);
+  --color-ak-viz-diverging-increase-ink: var(--ak-viz-diverging-increase-ink);
+  --color-ak-viz-diverging-decrease-fill: var(--ak-viz-diverging-decrease-fill);
+  --color-ak-viz-diverging-decrease-ink: var(--ak-viz-diverging-decrease-ink);
+  --color-ak-viz-diverging-neutral-ink: var(--ak-viz-diverging-neutral-ink);
   --color-ak-viz-diverging-harder-fill: var(--ak-viz-diverging-harder-fill);
   --color-ak-viz-diverging-harder-ink: var(--ak-viz-diverging-harder-ink);
   --color-ak-viz-diverging-easier-fill: var(--ak-viz-diverging-easier-fill);
   --color-ak-viz-diverging-easier-ink: var(--ak-viz-diverging-easier-ink);
-  --color-ak-viz-diverging-neutral-ink: var(--ak-viz-diverging-neutral-ink);
   --color-ak-viz-emphasis-value: var(--ak-viz-emphasis-value);
   --color-ak-viz-emphasis-reference: var(--ak-viz-emphasis-reference);
   --color-ak-viz-emphasis-band: var(--ak-viz-emphasis-band);

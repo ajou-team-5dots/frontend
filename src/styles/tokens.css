@@ -52,12 +52,20 @@
   --ak-berry-700: #87304e;
   /* neutral/900 #192d3a에 불투명도 32% */
   --ak-alpha-scrim: #192d3a52;
+  /* bg/skeleton-shape 전용(스켈레톤 박스 안 차트·글자 실루엣) */
+  --ak-gray-50: #f3f3f3;
+  /* 현재 쓰는 곳 없음(Figma: 예전 스켈레톤 색) */
+  --ak-gray-75: #e2e2e2;
   --ak-bg-canvas: var(--ak-neutral-25);
   --ak-bg-surface: var(--ak-neutral-0);
   --ak-bg-surface-subtle: var(--ak-neutral-50);
   --ak-bg-surface-muted: var(--ak-neutral-75);
   --ak-bg-selected: var(--ak-blue-50);
   --ak-bg-inverse: var(--ak-neutral-900);
+  /* 페이지 로딩·카드 불러오는 중의 흰 박스(Skeleton / Block, Skeleton / Chart의 Box). 회색은 안쪽 실루엣(bg.skeleton-shape)에만 쓴다 */
+  --ak-bg-skeleton: var(--ak-neutral-0);
+  /* 스켈레톤 흰 박스(bg.skeleton) 위의 차트·글자 실루엣. 투명도로 만들지 않는다 */
+  --ak-bg-skeleton-shape: var(--ak-gray-50);
   --ak-text-primary: var(--ak-neutral-900);
   --ak-text-secondary: var(--ak-neutral-600);
   --ak-text-tertiary: var(--ak-neutral-500);
@@ -111,11 +119,23 @@
   --ak-viz-seq-gold-2: var(--ak-amber-200);
   --ak-viz-seq-gold-3: var(--ak-amber-400);
   --ak-viz-seq-gold-4: var(--ak-amber-600);
-  --ak-viz-diverging-harder-fill: var(--ak-red-50);
-  --ak-viz-diverging-harder-ink: var(--ak-red-700);
-  --ak-viz-diverging-easier-fill: var(--ak-teal-50);
-  --ak-viz-diverging-easier-ink: var(--ak-teal-800);
+  /* 증가(↑ 커짐) 배지 바탕 */
+  --ak-viz-diverging-increase-fill: var(--ak-red-50);
+  /* 증가(↑ 커짐) 글자·화살표 */
+  --ak-viz-diverging-increase-ink: var(--ak-red-700);
+  /* 감소(↓ 작아짐) 배지 바탕 */
+  --ak-viz-diverging-decrease-fill: var(--ak-teal-50);
+  /* 감소(↓ 작아짐) 글자·화살표 */
+  --ak-viz-diverging-decrease-ink: var(--ak-teal-800);
   --ak-viz-diverging-neutral-ink: var(--ak-neutral-600);
+  /* 폐기 예정: increase-fill을 쓴다 */
+  --ak-viz-diverging-harder-fill: var(--ak-viz-diverging-increase-fill);
+  /* 폐기 예정: increase-ink를 쓴다 */
+  --ak-viz-diverging-harder-ink: var(--ak-viz-diverging-increase-ink);
+  /* 폐기 예정: decrease-fill을 쓴다 */
+  --ak-viz-diverging-easier-fill: var(--ak-viz-diverging-decrease-fill);
+  /* 폐기 예정: decrease-ink를 쓴다 */
+  --ak-viz-diverging-easier-ink: var(--ak-viz-diverging-decrease-ink);
   --ak-viz-emphasis-value: var(--ak-blue-600);
   --ak-viz-emphasis-reference: var(--ak-slate-600);
   --ak-viz-emphasis-band: var(--ak-blue-100);

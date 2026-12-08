@@ -14,6 +14,8 @@
 | `--ak-bg-surface-muted` | `#e8eff5` | 비강조 표면·스켈레톤·트랙 바탕 (Figma 값 그대로) |
 | `--ak-bg-selected` | `#e7effc` | 선택 상태 바탕 (Figma 값 그대로) |
 | `--ak-bg-inverse` | `#192d3a` | 반전 바탕 (Figma 값 그대로) |
+| `--ak-bg-skeleton` | `#ffffff` | 불러오는 중 스켈레톤의 흰 박스 (Figma 값 그대로) |
+| `--ak-bg-skeleton-shape` | `#f3f3f3` | 스켈레톤 박스 안 차트·글자 실루엣, 무채색 회색 (Figma 값 그대로) |
 | `--ak-text-primary` | `#192d3a` | 기본 글자 (Figma 값 그대로) |
 | `--ak-text-secondary` | `#4c6271` | 보조 글자·부제 (Figma 값 그대로) |
 | `--ak-text-tertiary` | `#6a808f` | 약한 보조 글자 (Figma 값 그대로, 대비 hold) |
@@ -72,10 +74,10 @@
 | `--ak-viz-seq-gold-2` | `#f3c861` | 순차 금색 2단계 (Figma 값 그대로) |
 | `--ak-viz-seq-gold-3` | `#dc9a22` | 순차 금색 3단계 (Figma 값 그대로) |
 | `--ak-viz-seq-gold-4` | `#a76415` | 순차 금색 4단계 (Figma 값 그대로) |
-| `--ak-viz-diverging-harder-fill` | `#ffddd5` | 발산: 어려워짐 바탕 (Figma 값 그대로) |
-| `--ak-viz-diverging-harder-ink` | `#a33729` | 발산: 어려워짐 글자·아이콘 (Figma 값 그대로) |
-| `--ak-viz-diverging-easier-fill` | `#cef0f3` | 발산: 쉬워짐 바탕 (Figma 값 그대로) |
-| `--ak-viz-diverging-easier-ink` | `#086574` | 발산: 쉬워짐 글자·아이콘 (Figma 값 그대로) |
+| `--ak-viz-diverging-increase-fill` | `#ffddd5` | 발산: 증가(↑ 커짐) 배지 바탕 (Figma 값 그대로) |
+| `--ak-viz-diverging-increase-ink` | `#a33729` | 발산: 증가(↑ 커짐) 글자·화살표 (Figma 값 그대로) |
+| `--ak-viz-diverging-decrease-fill` | `#cef0f3` | 발산: 감소(↓ 작아짐) 배지 바탕 (Figma 값 그대로) |
+| `--ak-viz-diverging-decrease-ink` | `#086574` | 발산: 감소(↓ 작아짐) 글자·화살표 (Figma 값 그대로) |
 | `--ak-viz-diverging-neutral-ink` | `#4c6271` | 발산: 변화 없음 글자 (Figma 값 그대로) |
 | `--ak-viz-emphasis-value` | `#2c6baf` | 강조: 현재 값 (Figma 값 그대로) |
 | `--ak-viz-emphasis-reference` | `#475c77` | 강조: 기준선·평균 (Figma 값 그대로) |
