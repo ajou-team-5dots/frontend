@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { EmptyState } from './state-panel';
+import { EmptyState, ErrorState } from './state-panel';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -67,5 +67,23 @@ export const EmptyData: Story = {
   play: async ({ canvasElement }) => {
     // Title 20 + 8 + description 20.
     await expectPanel(canvasElement, 'rgb(25, 45, 58)', 48);
+  },
+};
+
+const retry = fn();
+
+export const LoadError: Story = {
+  name: '오류',
+  parameters: { design: { type: 'figma', url: `${FIGMA}306-1043` } },
+  render: () => <ErrorState onRetry={retry} />,
+  play: async ({ canvasElement }) => {
+    // Title (text/danger) 20 + 8 + description 20 + 8 + button 36.
+    await expectPanel(canvasElement, 'rgb(163, 55, 41)', 92);
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('alert')).toBeInTheDocument();
+    const button = canvas.getByRole('button', { name: '다시 시도' });
+    await expect(button.getBoundingClientRect().height).toBe(36);
+    await userEvent.click(button);
+    await expect(retry).toHaveBeenCalled();
   },
 };

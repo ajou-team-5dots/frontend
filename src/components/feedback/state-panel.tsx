@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Button } from '@/components/controls/button';
 import { cn } from '@/lib/utils';
 
 interface StatePanelProps {
@@ -52,4 +53,31 @@ export function EmptyState({
   description = '조회 기간을 넓히거나 다른 던전 단계를 선택해 보세요.',
 }: EmptyStateProps) {
   return <StatePanel title={title} description={description} tone="default" />;
+}
+
+interface ErrorStateProps {
+  title?: string;
+  description?: string;
+  /** Figma 다시 시도 (Button Secondary). Without it the button is left out. */
+  onRetry?: () => void;
+}
+
+/**
+ * Figma 오류 (306:1043): the card's data failed to load. Title text/danger, then a Secondary
+ * 다시 시도 button. Announced as an alert; only this card shows it, the others still render.
+ */
+export function ErrorState({
+  title = '데이터를 불러오지 못했습니다',
+  description = '잠시 후 다시 시도하세요. 문제가 계속되면 데이터 허브 상태를 확인하세요.',
+  onRetry,
+}: ErrorStateProps) {
+  return (
+    <StatePanel title={title} description={description} tone="danger" role="alert">
+      {onRetry ? (
+        <Button variant="secondary" onClick={onRetry}>
+          다시 시도
+        </Button>
+      ) : null}
+    </StatePanel>
+  );
 }
