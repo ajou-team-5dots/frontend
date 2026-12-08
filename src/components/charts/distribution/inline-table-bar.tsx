@@ -12,9 +12,12 @@ export interface InlineTableBarRow {
   key: string;
   /** AK/Label/L-Strong, e.g. "근접 공격". */
   label: string;
-  /** Casts ("시전 n회"). Under 30 the hit rate reads "적음" (no bar). */
+  /** Casts ("시전 n회"). Under 30 the hit rate reads "시전 적음(n번)" (no bar). */
   casts: number;
-  /** Hits. Under 30 the damage per hit reads "적음" (no bar). */
+  /**
+   * Hits. 0: the hit rate reads "맞힌 기록 없음" and the damage per hit "–"; 1–29: the damage
+   * per hit reads "명중 적음(n번)" (monster.js m6). No bar either way.
+   */
   hits: number;
   /** Share of all casts of this monster. */
   useShare: number;
@@ -105,19 +108,26 @@ interface TrackValueProps {
   normal: number | null;
   allKinds: boolean;
   max: number;
-  /** Under 30 casts or hits: "적음" instead of the value, no bar (Figma). */
-  lowSample: boolean;
+  /** Text read instead of the value (no bar), e.g. "명중 적음(12번)"; null shows the value. */
+  note: string | null;
 }
 
-function valueText(value: number | null, lowSample: boolean): string {
-  if (lowSample) return '적음';
-  return value == null ? '–' : `${formatFixed(value, 1)}%`;
+/** Hit-rate note as monster.js m6: no hits first, then under 30 casts. */
+function hitRateNote(row: InlineTableBarRow): string | null {
+  if (row.hits === 0) return '맞힌 기록 없음';
+  return isLowSample(row.casts) ? `시전 적음(${formatCount(row.casts)}번)` : null;
+}
+
+/** Damage-per-hit note as monster.js m6: "–" without hits, "명중 적음(n번)" under 30. */
+function damageNote(row: InlineTableBarRow): string | null {
+  if (row.hits === 0) return '–';
+  return isLowSample(row.hits) ? `명중 적음(${formatCount(row.hits)}번)` : null;
 }
 
 /** Track + value bar + median tick, the value 8 right, "비교 중앙값 n%" 8 under it. */
-function TrackValue({ column, value, normal, allKinds, max, lowSample }: TrackValueProps) {
+function TrackValue({ column, value, normal, allKinds, max, note }: TrackValueProps) {
   const scale = (v: number) => (max > 0 ? (Math.min(Math.max(v, 0), max) / max) * TRACK_WIDTH : 0);
-  const shown = lowSample ? null : value;
+  const shown = note == null ? value : null;
   return (
     <div className="flex flex-col gap-ak-8">
       <div className="flex items-center gap-ak-8">
@@ -142,14 +152,14 @@ function TrackValue({ column, value, normal, allKinds, max, lowSample }: TrackVa
             />
           )}
         </svg>
-        {/* "적음" reads in place of the value: AK/Label/S-Strong text/secondary (4.5:1). */}
+        {/* A note reads in place of the value: AK/Label/S-Strong text/secondary (4.5:1). */}
         <span
           className={cn(
             'text-ak-label-s-strong',
             shown == null ? 'text-ak-text-secondary' : 'text-ak-text-primary',
           )}
         >
-          {valueText(value, lowSample)}
+          {note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
         </span>
       </div>
       {/* Figma node: "비교 중앙값 n% ·" / "모든 기술" in two lines when the median comes from
@@ -191,7 +201,8 @@ const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
  * track whose end is the column's common scale, each with the comparison median as a tick and
  * written under it. Its own frame in Figma: columns 170 / 230 / 160 / rest without cell padding,
  * heads in two lines, viz/axis/grid lines under the head and every row. Rates from under 30
- * casts or hits read "적음" with no bar.
+ * casts or hits read "시전 적음(n번)" / "명중 적음(n번)" with no bar, no hits "맞힌 기록 없음" and "–"
+ * (monster.js m6; Figma draws the short "적음").
  */
 export function InlineTableBar({
   label,
@@ -273,7 +284,7 @@ export function InlineTableBar({
                   normal={row.hitRateNormal}
                   allKinds={row.normalFromAllKinds ?? false}
                   max={hitTop}
-                  lowSample={isLowSample(row.casts)}
+                  note={hitRateNote(row)}
                 />
               </td>
               <td className={CELL}>
@@ -283,7 +294,7 @@ export function InlineTableBar({
                   normal={row.damagePerHitNormal}
                   allKinds={row.normalFromAllKinds ?? false}
                   max={damageTop}
-                  lowSample={isLowSample(row.hits)}
+                  note={damageNote(row)}
                 />
               </td>
             </tr>

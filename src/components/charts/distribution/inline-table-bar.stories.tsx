@@ -7,7 +7,8 @@ const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
 // Fixed example values drawn in Figma 326:1832. Hit counts are not drawn: 근접 공격 has enough,
-// 순간이동 공격 under 30 (its damage per hit reads "적음"). The medians come from every kind.
+// 순간이동 공격 under 30 (its damage per hit reads "명중 적음(25번)"). The medians come from every
+// kind.
 const ROWS: InlineTableBarRow[] = [
   {
     key: 'melee',
@@ -74,8 +75,8 @@ export const Default: Story = {
     await expect(await canvas.findByText('피해 91.3%')).toHaveClass('text-ak-label-s-strong');
     await expect(await canvas.findAllByText('비교 중앙값 28.9% ·')).toHaveLength(2);
     await expect(await canvas.findAllByText('모든 기술')).toHaveLength(4);
-    // 순간이동 공격 has under 30 hits: "적음", no bar, the track and median tick stay.
-    await expect(await canvas.findByText('적음')).toHaveClass('text-ak-text-secondary');
+    // 순간이동 공격 has under 30 hits: "명중 적음(25번)", no bar, the track and median tick stay.
+    await expect(await canvas.findByText('명중 적음(25번)')).toHaveClass('text-ak-text-secondary');
     const damage = canvasElement.querySelectorAll('svg[data-column="damage-per-hit"]');
     await expect(damage[1].querySelector('[data-part="bar"]')).toBeNull();
     await expect(damage[1].querySelector('[data-part="tick"]')).not.toBeNull();
@@ -116,8 +117,23 @@ export const LowSampleAndNoComparator: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText('적음')).toHaveLength(2);
+    await expect(await canvas.findByText('시전 적음(24번)')).toBeInTheDocument();
+    await expect(await canvas.findByText('명중 적음(3번)')).toBeInTheDocument();
     await expect(await canvas.findAllByText('비교 대상 없음')).toHaveLength(2);
+  },
+};
+
+// Boundary: an attack that never hit: "맞힌 기록 없음" for the hit rate, "–" for the damage.
+export const NoHits: Story = {
+  args: {
+    rows: [{ ...ROWS[1], hits: 0, hitRate: 0, damagePerHit: null }],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('맞힌 기록 없음')).toHaveClass('text-ak-text-secondary');
+    await expect(await canvas.findByText('–')).toHaveClass('text-ak-text-secondary');
+    await expect(
+      canvasElement.querySelector('[data-part="bar"][fill="var(--ak-viz-emphasis-value)"]'),
+    ).toBeNull();
   },
 };
 
