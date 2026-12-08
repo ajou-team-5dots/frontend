@@ -6,46 +6,48 @@ import { InlineTableBar, type InlineTableBarRow } from './inline-table-bar';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Fixed example values drawn in Figma 326:1832 (also on M 315:750). Hit counts are not drawn;
-// they are example values above 30.
+// Fixed example values drawn in Figma 326:1832. Hit counts are not drawn: 근접 공격 has enough,
+// 순간이동 공격 under 30 (its damage per hit reads "명중 적음(25번)"). The medians come from every
+// kind.
 const ROWS: InlineTableBarRow[] = [
   {
     key: 'melee',
     label: '근접 공격',
-    casts: 19171,
-    hits: 6250,
-    useShare: 53.2,
-    damageShare: 93.4,
-    hitRate: 32.6,
-    hitRateNormal: 34.9,
-    damagePerHit: 9.3,
-    damagePerHitNormal: 12.9,
+    casts: 1539,
+    hits: 442,
+    useShare: 49.3,
+    damageShare: 91.3,
+    hitRate: 28.7,
+    hitRateNormal: 28.9,
+    damagePerHit: 6.6,
+    damagePerHitNormal: 7.4,
+    normalFromAllKinds: true,
   },
   {
     key: 'blink',
     label: '순간이동 공격',
-    casts: 16891,
-    hits: 473,
-    useShare: 46.8,
-    damageShare: 6.6,
-    hitRate: 2.8,
-    hitRateNormal: 27.8,
+    casts: 1581,
+    hits: 25,
+    useShare: 50.7,
+    damageShare: 8.7,
+    hitRate: 1.6,
+    hitRateNormal: 28.9,
     damagePerHit: 9.4,
-    damagePerHitNormal: 9.1,
+    damagePerHitNormal: 7.4,
+    normalFromAllKinds: true,
   },
 ];
 
 // Single Figma component (no variants): one story for it, plus boundary stories. The default
-// story passes the track ends read off the Figma bars (Figma 예시값: hit rate ≈ 56%, damage per
-// hit ≈ 40%) to redraw the component; DefaultScale shows the built-in column scales.
+// story passes the hit-rate track end read off the Figma bars (Figma 예시값: 50%); DefaultScale
+// shows the built-in column scales.
 const meta = {
   title: 'Charts/분포와 비교/표 속 미니 막대',
   component: InlineTableBar,
   args: {
     label: '공격 종류별 사용 · 피해 · 명중',
     rows: ROWS,
-    hitRateMax: 56,
-    damagePerHitMax: 40,
+    hitRateMax: 50,
   },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-1832` },
@@ -63,52 +65,75 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const widthOf = (element: Element | null | undefined) =>
+  Number(element?.getAttribute('width') ?? Number.NaN);
+
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText('시전 19,171번')).toBeInTheDocument();
-    await expect(await canvas.findByText('사용 53.2%')).toBeInTheDocument();
-    await expect(await canvas.findByText('피해 93.4%')).toHaveClass('text-ak-label-s-strong');
-    // Each row's own comparison median (Figma drew 순간이동's tick at the 근접 value).
-    await expect(await canvas.findByText('보통 27.8%')).toBeInTheDocument();
-    await expect(canvas.queryByText('적음')).toBeNull();
-    // Figma rows are 64 high.
-    const rows = canvasElement.querySelectorAll('tbody tr');
-    await expect(rows[0].getBoundingClientRect().height).toBe(64);
+    await expect(await canvas.findByText('시전 1,539회')).toBeInTheDocument();
+    await expect(await canvas.findByText('사용 49.3%')).toBeInTheDocument();
+    await expect(await canvas.findByText('피해 91.3%')).toHaveClass('text-ak-label-s-strong');
+    await expect(await canvas.findAllByText('비교 중앙값 28.9% ·')).toHaveLength(2);
+    await expect(await canvas.findAllByText('모든 기술')).toHaveLength(4);
+    // 순간이동 공격 has under 30 hits: "명중 적음(25번)", no bar, the track and median tick stay.
+    await expect(await canvas.findByText('명중 적음(25번)')).toHaveClass('text-ak-text-secondary');
+    const damage = canvasElement.querySelectorAll('svg[data-column="damage-per-hit"]');
+    await expect(damage[1].querySelector('[data-part="bar"]')).toBeNull();
+    await expect(damage[1].querySelector('[data-part="tick"]')).not.toBeNull();
+    // Figma bars: hit 28.7 of 50 on 80 → 45.92; damage 6.6 of 10 (m6 nice top) → 52.8; the pair
+    // 49.3% of 120 → 59.16, all 18 high on a track.
+    const bar = (column: string) =>
+      canvasElement.querySelector(`svg[data-column="${column}"] [data-part="bar"]`);
+    await expect(widthOf(bar('hit-rate'))).toBeCloseTo(45.92, 2);
+    await expect(widthOf(bar('damage-per-hit'))).toBeCloseTo(52.8, 2);
+    await expect(bar('hit-rate')?.getAttribute('height')).toBe('18');
+    const tracks = canvasElement.querySelectorAll('td svg [data-part="track"]');
+    await expect(widthOf(tracks[0])).toBe(120);
+    // Columns 170 / 230 / 160 / 140 at 700.
+    const heads = [...canvasElement.querySelectorAll('thead th')].map(
+      (head) => head.getBoundingClientRect().width,
+    );
+    await expect(heads).toEqual([170, 230, 160, 140]);
     // Each row is named by its attack (row header).
     await expect(await canvas.findByRole('rowheader', { name: /근접 공격/ })).toBeInTheDocument();
   },
 };
 
-// Default column scales: the rate column ends at 100%, the amount column at its largest value
-// (근접 공격's median 12.9). Checked on bar lengths and tick positions, not on text widths.
+// Default column scales: the rate column ends at 100%, the damage column at the m6 nice top 10.
 export const DefaultScale: Story = {
-  args: { hitRateMax: undefined, damagePerHitMax: undefined },
+  args: { hitRateMax: undefined },
   play: async ({ canvasElement }) => {
-    const valueBar = (column: string) =>
-      canvasElement.querySelector<SVGRectElement>(
-        `svg[data-column="${column}"] rect[fill="var(--ak-viz-emphasis-value)"]`,
-      );
-    const tick = (column: string) =>
-      canvasElement.querySelector<SVGRectElement>(
-        `svg[data-column="${column}"] rect[fill="var(--ak-viz-emphasis-reference)"]`,
-      );
-    // Track 80 wide: 32.6% of 100 → 26.08; 9.3 of 12.9 → 57.67; the 12.9 tick ends the track.
-    await expect(Number(valueBar('hit-rate')?.getAttribute('width'))).toBeCloseTo(26.08, 2);
-    await expect(Number(valueBar('damage-per-hit')?.getAttribute('width'))).toBeCloseTo(
-      (9.3 / 12.9) * 80,
-      2,
-    );
-    await expect(Number(tick('damage-per-hit')?.getAttribute('x'))).toBeCloseTo(79, 2);
+    const bar = canvasElement.querySelector('svg[data-column="hit-rate"] [data-part="bar"]');
+    await expect(widthOf(bar)).toBeCloseTo(22.96, 2);
   },
 };
 
-// Boundary: an attack with under 30 casts and hits; its rates read "적음" in low-sample color.
-export const LowSample: Story = {
+// Boundary: an attack with under 30 casts and hits, and one without a comparison group.
+export const LowSampleAndNoComparator: Story = {
   args: {
-    rows: [ROWS[0], { ...ROWS[1], casts: 24, hits: 3 }],
+    rows: [
+      { ...ROWS[0], hitRateNormal: null, damagePerHitNormal: null },
+      { ...ROWS[1], casts: 24, hits: 3 },
+    ],
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText('적음')).toHaveLength(2);
+    await expect(await canvas.findByText('시전 적음(24번)')).toBeInTheDocument();
+    await expect(await canvas.findByText('명중 적음(3번)')).toBeInTheDocument();
+    await expect(await canvas.findAllByText('비교 대상 없음')).toHaveLength(2);
+  },
+};
+
+// Boundary: an attack that never hit: "맞힌 기록 없음" for the hit rate, "–" for the damage.
+export const NoHits: Story = {
+  args: {
+    rows: [{ ...ROWS[1], hits: 0, hitRate: 0, damagePerHit: null }],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('맞힌 기록 없음')).toHaveClass('text-ak-text-secondary');
+    await expect(await canvas.findByText('–')).toHaveClass('text-ak-text-secondary');
+    await expect(
+      canvasElement.querySelector('[data-part="bar"][fill="var(--ak-viz-emphasis-value)"]'),
+    ).toBeNull();
   },
 };
 

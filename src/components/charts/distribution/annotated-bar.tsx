@@ -1,5 +1,6 @@
 import {
   CHART_GEOMETRY,
+  LOW_SAMPLE_MIN,
   formatCount,
   type DataVizColor,
 } from '@/components/charts/parts/chart-config';
@@ -7,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
 import { ChartEmpty } from './chart-empty';
-import { formatPercent, niceMax, ticksTo } from './scale';
+import { formatFixed, formatPercent, niceStep } from './scale';
 
 /** One category: name with its definition under it, share of the whole and the raw count. */
 export interface AnnotatedBarRow {
@@ -16,7 +17,7 @@ export interface AnnotatedBarRow {
   label: string;
   /** AK/Caption text/secondary under the name, e.g. "교전 중 플레이어 사망". */
   description: string;
-  /** Share of the denominator, %. */
+  /** Share of the denominator, %. Written with one decimal ("0.0%"). */
   share: number;
   count: number;
   /** Bar color. Default viz/emphasis/value; the one emphasized row uses its meaning color. */
@@ -28,23 +29,42 @@ interface AnnotatedBarProps {
   label: string;
   /** In decision order (사망 → 퇴장 → 이탈 …), not sorted by value. */
   rows: readonly AnnotatedBarRow[];
-  /** Right end of the % scale (ticks 0 · half · max). Default: a nice number above the largest. */
+  /**
+   * Right end of the % scale, ticked every quarter. Default: as the analysis dashboard (monster.js
+   * m11), a nice step (1 · 2 · 2.5 · 5 × 10ⁿ) for 4 steps over the largest share + 5%, at most
+   * 100 (53.2% → 0–60 by 20, 67.3% → 0–80 by 20).
+   */
   max?: number;
-  /** AK/Caption text/secondary below the rows. */
-  footnote?: string;
   /** Count unit after the number. */
   countUnit?: string;
   className?: string;
 }
 
-// Figma 326:1647: tick labels 0–18, grid from 18 down, rows every 50 starting 8 below the
-// labels; in a row the bar (18 high) starts 6 below the name.
+// Figma 326:1647 Plot 322: tick labels 0–18, grid from 18 down, rows every 50 starting 8 below
+// the labels; in a row the bar (18 high) starts 6 below the name. The last row ends 8 under its
+// description (46), so the grid stops at 322.
 const TICK_LABEL_HEIGHT = TYPOGRAPHY.caption.lineHeight;
 const TICK_ROW_HEIGHT = TICK_LABEL_HEIGHT + CHART_GEOMETRY.tickGap;
 const ROW_HEIGHT = 50;
+const LAST_ROW_HEIGHT = 46;
 const BAR_TOP = SPACE['6'];
 /** Figma bar height 18 (hard value; Spec 300:729 "막대 높이 18"). */
 const BAR_HEIGHT = 18;
+const SCALE_HEADROOM = 1.05;
+const SCALE_STEPS = 4;
+const PERCENT_TOP = 100;
+
+/** Scale end and ticks: monster.js m11 nice(min(100, max × 1.05), 4). */
+function scaleOf(largest: number): { top: number; ticks: number[] } {
+  const target = Math.min(PERCENT_TOP, largest * SCALE_HEADROOM);
+  const step = niceStep(target, SCALE_STEPS);
+  const top = target > 0 ? step * Math.ceil(target / step - 1e-9) : step * SCALE_STEPS;
+  const count = Math.round(top / step);
+  return {
+    top,
+    ticks: Array.from({ length: count + 1 }, (_, i) => Number((step * i).toPrecision(12))),
+  };
+}
 
 function GridLines({
   ticks,
@@ -81,7 +101,7 @@ function RowBar({ share, max, color }: { share: number; max: number; color: stri
   if (width === 0) return null;
   const r = CHART_GEOMETRY.barRadius;
   return (
-    <svg x={0} y={BAR_TOP} width={`${width * 100}%`} height={BAR_HEIGHT}>
+    <svg x={0} y={BAR_TOP} width={`${width * 100}%`} height={BAR_HEIGHT} data-part="bar">
       <rect width="100%" height={BAR_HEIGHT} rx={r} fill={color} />
       <rect width={r} height={BAR_HEIGHT} fill={color} />
     </svg>
@@ -91,22 +111,19 @@ function RowBar({ share, max, color }: { share: number; max: number; color: stri
 /**
  * Figma Chart / 분포와 비교 / 가로 막대(설명 포함) (326:1647): one bar per category on a shared %
  * scale with ticks and vertical grid on top, each row labelled with a name and its definition
- * (200 column) and the value "% · count" right-aligned (170 column). Rows keep the given order.
+ * (200 column) and the value "% · count" right-aligned (140 column). Rows keep the given order.
+ * Definitions of the order go in the card footnote, not in the chart (Figma). Under 30 encounters
+ * in all, the bars are drawn in viz/low-sample (monster.js m11 fades them).
  */
-export function AnnotatedBar({
-  label,
-  rows,
-  max,
-  footnote,
-  countUnit = '회',
-  className,
-}: AnnotatedBarProps) {
+export function AnnotatedBar({ label, rows, max, countUnit = '회', className }: AnnotatedBarProps) {
   if (rows.length === 0) {
     return <ChartEmpty label={label} height={TICK_ROW_HEIGHT + ROW_HEIGHT} className={className} />;
   }
   // A max of 0 (or less) would divide by zero, so it falls back to the data's nice top.
-  const top = max != null && max > 0 ? max : niceMax(Math.max(0, ...rows.map((row) => row.share)));
-  const ticks = ticksTo(top);
+  const scale = scaleOf(Math.max(0, ...rows.map((row) => row.share)));
+  const top = max != null && max > 0 ? max : scale.top;
+  const ticks = max != null && max > 0 ? [0, top / 4, top / 2, (top * 3) / 4, top] : scale.ticks;
+  const lowSample = rows.reduce((sum, row) => sum + row.count, 0) < LOW_SAMPLE_MIN;
   return (
     <div
       role="figure"
@@ -114,7 +131,7 @@ export function AnnotatedBar({
       className={cn('flex w-full flex-col font-sans', className)}
     >
       <div className="flex" aria-hidden>
-        {/* Figma label column 200 and value column 170: no space token that large. */}
+        {/* Figma label column 200 and value column 140: no space token that large. */}
         <div className="w-50 shrink-0" />
         <svg height={TICK_ROW_HEIGHT} className="min-w-0 flex-1 overflow-visible">
           {ticks.map((tick) => (
@@ -131,27 +148,39 @@ export function AnnotatedBar({
           ))}
           <GridLines ticks={ticks} max={top} from={TICK_LABEL_HEIGHT} to={TICK_ROW_HEIGHT} />
         </svg>
-        <div className="w-42.5 shrink-0" />
+        <div className="w-35 shrink-0" />
       </div>
       <ul>
-        {rows.map((row) => (
+        {rows.map((row, i) => (
           <li key={row.key} className="flex items-start">
             <div className="flex w-50 shrink-0 flex-col gap-ak-2 pr-ak-8">
               <span className="text-ak-label-s-strong text-ak-text-primary">{row.label}</span>
               <span className="text-ak-caption text-ak-text-secondary">{row.description}</span>
             </div>
-            <svg height={ROW_HEIGHT} className="min-w-0 flex-1 overflow-visible" aria-hidden>
-              <GridLines ticks={ticks} max={top} from={0} to={ROW_HEIGHT} />
-              <RowBar share={row.share} max={top} color={row.color ?? DATAVIZ.emphasis.value} />
+            <svg
+              height={i === rows.length - 1 ? LAST_ROW_HEIGHT : ROW_HEIGHT}
+              className="min-w-0 flex-1 overflow-visible"
+              aria-hidden
+            >
+              <GridLines
+                ticks={ticks}
+                max={top}
+                from={0}
+                to={i === rows.length - 1 ? LAST_ROW_HEIGHT : ROW_HEIGHT}
+              />
+              <RowBar
+                share={row.share}
+                max={top}
+                color={lowSample ? DATAVIZ.lowSample : (row.color ?? DATAVIZ.emphasis.value)}
+              />
             </svg>
-            <span className="w-42.5 shrink-0 pt-ak-6 text-right text-ak-label-s-strong text-ak-text-primary">
-              {formatPercent(row.share)} · {formatCount(row.count)}
+            <span className="w-35 shrink-0 pt-ak-6 text-right text-ak-label-s-strong text-ak-text-primary">
+              {formatFixed(row.share, 1)}% · {formatCount(row.count)}
               {countUnit}
             </span>
           </li>
         ))}
       </ul>
-      {footnote && <p className="pt-ak-8 text-ak-caption text-ak-text-secondary">{footnote}</p>}
     </div>
   );
 }

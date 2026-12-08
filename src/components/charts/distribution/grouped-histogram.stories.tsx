@@ -8,16 +8,18 @@ import { GroupedHistogram, type HistogramBin, type HistogramGroup } from './grou
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Fixed example values drawn in Figma 326:1585 (unlabelled bins read off the bar heights).
+// Fixed example values drawn in Figma 326:1585 (unlabelled bars read off their heights; bins
+// without a bar are 0).
 const BINS: HistogramBin[] = [
-  { bin: '1초 미만', kill: 15, unresolved: 70 },
-  { bin: '1–2초', kill: 34, unresolved: 13 },
-  { bin: '2–3초', kill: 22, unresolved: 3.1 },
-  { bin: '3–5초', kill: 16, unresolved: 6 },
-  { bin: '5–10초', kill: 9.6, unresolved: 3.5 },
-  { bin: '10–20초', kill: 1.9, unresolved: 2.8 },
-  { bin: '20–30초', kill: 0.6, unresolved: 0.7 },
-  { bin: '30–60초', kill: 0.3, unresolved: 1.5 },
+  { bin: '1초 미만', kill: 20, unresolved: 81 },
+  { bin: '1–2초', kill: 46, unresolved: 13 },
+  { bin: '2–3초', kill: 14, unresolved: 0 },
+  { bin: '3–5초', kill: 9.4, unresolved: 1.9 },
+  { bin: '5–10초', kill: 7.1, unresolved: 1.9 },
+  { bin: '10–20초', kill: 2.5, unresolved: 0 },
+  { bin: '20–30초', kill: 0.8, unresolved: 1.9 },
+  { bin: '30–60초', kill: 0, unresolved: 0 },
+  { bin: '60초 넘게', kill: 0, unresolved: 0 },
 ];
 
 const GROUPS: HistogramGroup[] = [
@@ -25,17 +27,17 @@ const GROUPS: HistogramGroup[] = [
     key: 'kill',
     label: '처치',
     color: DATAVIZ.outcome.kill,
-    count: 13270,
-    share: 94.3,
-    median: 2.1,
+    count: 1210,
+    share: 95.9,
+    median: 1.4,
   },
   {
     key: 'unresolved',
     label: '미처치',
     color: DATAVIZ.outcome.unresolved,
-    count: 795,
-    share: 5.7,
-    median: 0.4,
+    count: 52,
+    share: 4.1,
+    median: 0.3,
   },
 ];
 
@@ -63,39 +65,41 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText('처치 13,270회 · 94.3% · 중앙 2.1초')).toBeInTheDocument();
-    await expect(await canvas.findByText('미처치 795회 · 5.7% · 중앙 0.4초')).toBeInTheDocument();
-    // Figma axis 0–80% (ticks 40 · 80) and labels from 3% up (3.1%), none under it.
-    await expect(await canvas.findByText('80%')).toBeInTheDocument();
-    const label = await canvas.findByText('70%');
+    await expect(await canvas.findByText('처치 1,210회 · 95.9% · 중앙 1.4초')).toBeInTheDocument();
+    await expect(await canvas.findByText('미처치 52회 · 4.1% · 중앙 0.3초')).toBeInTheDocument();
+    // Figma axis 0–100% with all three ticks labelled (0% · 50% · 100%).
+    await expect(await canvas.findByText('0%')).toBeInTheDocument();
+    await expect(await canvas.findByText('50%')).toBeInTheDocument();
+    const label = await canvas.findByText('100%');
     // Measuring the y labels must not redraw the bars: the found label node stays in place
     // (a needless axis re-render replaced it, and CI lost it between find and expect).
     await new Promise((resolve) => {
       setTimeout(resolve, 300);
     });
     await expect(label).toBeInTheDocument();
-    await expect(await canvas.findByText('3.1%')).toBeInTheDocument();
-    await expect(canvas.queryByText('1.9%')).toBeNull();
+    // Labels from 3% up: whole numbers from 10% ("46%"), one decimal under it ("9.4%").
+    await expect(await canvas.findByText('46%')).toBeInTheDocument();
+    await expect(await canvas.findByText('9.4%')).toBeInTheDocument();
+    await expect(canvas.queryByText('2.5%')).toBeNull();
     const bars = (fill: string) =>
       canvasElement.querySelectorAll(`path.recharts-rectangle[fill="${fill}"]`);
-    await expect(bars('var(--ak-viz-outcome-kill)')).toHaveLength(8);
-    await expect(bars('var(--ak-viz-outcome-unresolved)')).toHaveLength(8);
-    // Figma bar width 26.08 (32% of the bin at 700 wide).
+    // Figma bar width 24 at 700 wide.
     const [first] = bars('var(--ak-viz-outcome-kill)');
-    await expect(first.getBoundingClientRect().width).toBeCloseTo(26.08, 2);
+    await expect(first.getBoundingClientRect().width).toBeCloseTo(24, 1);
   },
 };
 
 // Boundary (not a Figma variant): a group under 30 encounters is drawn in viz/low-sample.
 export const LowSampleGroup: Story = {
   args: {
-    groups: [GROUPS[0], { ...GROUPS[1], count: 21, share: 0.2 }],
+    groups: [GROUPS[0], { ...GROUPS[1], count: 21, share: 1.7 }],
   },
   play: async ({ canvasElement }) => {
     const lowSample = canvasElement.querySelectorAll(
       'path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
     );
-    await expect(lowSample).toHaveLength(8);
+    // The five non-zero bars of the low-sample group.
+    await expect(lowSample).toHaveLength(5);
   },
 };
 

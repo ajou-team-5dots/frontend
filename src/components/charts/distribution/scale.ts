@@ -24,3 +24,40 @@ export function ticksTo(max: number, intervals = 2): number[] {
 export function formatPercent(value: number): string {
   return `${value.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`;
 }
+
+/**
+ * Number with exactly `digits` decimals and thousands separators, like the analysis dashboard's
+ * fmt(v, d): formatFixed(0, 1) → "0.0", formatFixed(1539, 0) → "1,539", formatFixed(0.07, 2) →
+ * "0.07".
+ */
+export function formatFixed(value: number, digits: number): string {
+  return value.toLocaleString('ko-KR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+/** Step of niceTop: 1, 2, 2.5, 5 or 10 × a power of ten near max / intervals. */
+export function niceStep(max: number, intervals: number): number {
+  if (!(max > 0)) return 1;
+  const raw = max / intervals;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / magnitude;
+  let step = 10;
+  if (m <= 1) step = 1;
+  else if (m <= 2) step = 2;
+  else if (m <= 2.5) step = 2.5;
+  else if (m <= 5) step = 5;
+  return step * magnitude;
+}
+
+/**
+ * Top of an axis the way the analysis dashboard rounds it (ui.js nice): the step is 1, 2, 2.5,
+ * 5 or 10 × a power of ten for `intervals` steps, and the top is the next step at or above max.
+ * niceTop(7.77, 2) → 10 (step 5), niceTop(30.3, 2) → 40.
+ */
+export function niceTop(max: number, intervals: number): number {
+  if (!(max > 0)) return 1;
+  const step = niceStep(max, intervals);
+  return Number((step * Math.ceil(max / step - 1e-9)).toPrecision(12));
+}
