@@ -4,8 +4,8 @@ import { useId } from 'react';
 
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 
-import { InfoTrigger } from '@/components/display/info-trigger';
 import { Icon } from '@/components/foundation/icon';
+import { cn } from '@/lib/utils';
 
 interface InfoTriggerHintProps {
   /** Figma Trigger Label, e.g. "위치 기준". With iconOnly it is the accessible name only. */
@@ -40,19 +40,26 @@ export function InfoTriggerHint({
   defaultOpen,
 }: InfoTriggerHintProps) {
   const descriptionId = useId();
-  const trigger = iconOnly ? (
+  // Same look as Info Trigger (292:196: AK/Body/S text/secondary + info 16 icon/secondary, gap
+  // 4, height 24); hover and an open hint both use the Hover state (text/primary, icon/primary),
+  // as Figma Hint=On does. Drawn here because Info Trigger has no open state.
+  const trigger = (
     <button
       type="button"
-      aria-label={label}
-      className="group/info-hint inline-flex size-(--ak-size-target-min) shrink-0 cursor-default items-center justify-center rounded-sm px-ak-4 outline-hidden focus-visible:shadow-ak-focus-ring"
+      aria-label={iconOnly ? label : undefined}
+      className={cn(
+        'group/info-hint inline-flex h-(--ak-size-target-min) shrink-0 cursor-default items-center rounded-sm outline-hidden focus-visible:shadow-ak-focus-ring',
+        iconOnly
+          ? 'w-(--ak-size-target-min) justify-center px-ak-4'
+          : 'gap-ak-4 text-ak-body-s whitespace-nowrap text-ak-text-secondary transition-colors duration-150 ease-out hover:text-ak-text-primary data-popup-open:text-ak-text-primary',
+      )}
     >
+      {iconOnly ? null : label}
       <Icon
         name="info"
-        className="text-ak-icon-secondary transition-colors duration-150 ease-out group-hover/info-hint:text-ak-icon-primary"
+        className="text-ak-icon-secondary transition-colors duration-150 ease-out group-hover/info-hint:text-ak-icon-primary group-data-popup-open/info-hint:text-ak-icon-primary"
       />
     </button>
-  ) : (
-    <InfoTrigger label={label} />
   );
   return (
     <TooltipPrimitive.Root defaultOpen={defaultOpen}>

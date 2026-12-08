@@ -67,6 +67,11 @@ export const HintOn: Story = {
     const t = trigger.getBoundingClientRect();
     const p = popup.getBoundingClientRect();
     const style = getComputedStyle(popup);
+    // Trigger in the Hover state while the hint is open: text/primary, icon/primary.
+    const icon = trigger.querySelector('svg');
+    if (!icon) throw new Error('Icon not found');
+    await waitFor(() => expect(getComputedStyle(trigger).color).toBe('rgb(25, 45, 58)'));
+    await waitFor(() => expect(getComputedStyle(icon).color).toBe('rgb(25, 45, 58)'));
     // Figma 1043:15078: Tooltip Type=Hint at (0, 32) = 8 under the 24 high trigger, left edges
     // aligned; padding 8/12, radius 8, border 1, AK/Body/S 14/20, two lines (58 high).
     await expect({
