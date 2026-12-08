@@ -97,9 +97,15 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  /* Delays go too, except a delayed reveal (the skeleton's 1-second hold, Figma 04.2): it moves
+     nothing, it only waits. */
+  *:not([data-delayed-reveal]),
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
   }
 }
 

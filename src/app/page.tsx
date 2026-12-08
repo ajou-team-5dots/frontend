@@ -90,7 +90,7 @@ function OverviewLoading() {
         <PageHeader
           title={TITLE}
           filters={
-            <div className={BLOCK_REVEAL}>
+            <div data-delayed-reveal className={BLOCK_REVEAL}>
               <SkeletonBlock className="h-14.5 w-64" />
             </div>
           }

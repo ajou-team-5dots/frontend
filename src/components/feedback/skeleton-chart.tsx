@@ -190,6 +190,8 @@ export function SkeletonChart({
     <div
       data-slot="skeleton-chart"
       data-state={shown ? 'shown' : 'waiting'}
+      // Keeps the delay under prefers-reduced-motion (globals.css drops other animation delays).
+      data-delayed-reveal={step > 0 || undefined}
       className={cn(
         // flex-1: in a flex column taller than the silhouette (a card place that holds its loaded
         // height) the white box fills it; the silhouette stays at its height, top-aligned.
