@@ -84,10 +84,32 @@ function rangeEndingOn(to: string, days: number, dates: CatalogDates): DayRange 
 }
 
 /**
+ * The compare period from the URL, or null (the default: the days right before the view). Unlike
+ * the view it is not moved into the data: a compareTo that is not a day with data (2026-11-00,
+ * outside the range) would otherwise land on the last day, compare the view with itself and turn
+ * every cell into 0.0%. A range that overlaps the view is dropped for the same reason (the picker
+ * blocks those days too).
+ */
+function pickedCompare(
+  params: Readonly<Record<string, SearchParamValue>>,
+  dates: CatalogDates,
+  view: DayRange,
+): DayRange | null {
+  const compareTo = parseWith(isoDate, params.compareTo);
+  const compareDays = parseWith(dayCount, params.compareDays);
+  if (compareTo === undefined || compareDays === undefined) return null;
+  if (!dates.list.includes(compareTo)) return null;
+  const compare = rangeEndingOn(compareTo, compareDays, dates);
+  const overlaps = compare.from <= view.to && view.from <= compare.to;
+  return overlaps ? null : compare;
+}
+
+/**
  * Reads the overview period from the page searchParams. Missing or malformed values fall back
  * to the last `DEFAULT_DAYS` days; dates outside the data are moved to its edge, and a range that
  * starts before the first day is cut there. The compare period is kept only when both
- * compareTo and compareDays are valid.
+ * compareTo and compareDays are valid, compareTo is a day with data and the range does not
+ * overlap the view.
  */
 export function resolveOverviewPeriod(
   params: Readonly<Record<string, SearchParamValue>>,
@@ -95,13 +117,6 @@ export function resolveOverviewPeriod(
 ): OverviewPeriodState {
   const to = clampDate(parseWith(isoDate, params.to), dates, dates.to);
   const days = parseWith(dayCount, params.days) ?? DEFAULT_DAYS;
-  const compareTo = parseWith(isoDate, params.compareTo);
-  const compareDays = parseWith(dayCount, params.compareDays);
-  return {
-    view: rangeEndingOn(to, days, dates),
-    compare:
-      compareTo !== undefined && compareDays !== undefined
-        ? rangeEndingOn(clampDate(compareTo, dates, dates.to), compareDays, dates)
-        : null,
-  };
+  const view = rangeEndingOn(to, days, dates);
+  return { view, compare: pickedCompare(params, dates, view) };
 }
