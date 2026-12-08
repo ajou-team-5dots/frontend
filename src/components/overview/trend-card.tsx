@@ -5,11 +5,17 @@ import { useState } from 'react';
 import { formatCount } from '@/components/charts/parts/chart-config';
 import { MultiLineChart } from '@/components/charts/trend/multi-line-chart';
 import { SegmentedControl } from '@/components/controls/segmented-control';
+import { EmptyState } from '@/components/feedback/state-panel';
 import type { TrendCardData, TrendMetric } from '@/server/data/overview-transform';
 
 import { OverviewCard } from './overview-card';
+import { OVERVIEW_CARDS } from './overview-layout';
+import { useRowStretch } from './use-row-stretch';
 
-const TITLE = '던전별 전투 추이';
+const { title: TITLE, contentHeight } = OVERVIEW_CARDS.trend;
+
+/** Figma 980:13201 Plot 351 (y axis 330 + date labels): the card reaches 588. */
+const PLOT_HEIGHT = 351;
 
 const METRICS: readonly { value: TrendMetric; label: string }[] = [
   { value: 'enc', label: '교전 수' },
@@ -23,20 +29,32 @@ const isTrendMetric = (value: string): value is TrendMetric =>
 const formatRate = (value: number) =>
   value.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Tooltip value and footnote per metric (home.js). */
-const METRIC_TEXT: Record<TrendMetric, { format: (value: number) => string; footnote: string }> = {
+interface MetricText {
+  /** Figma Axis title "지표 (단위)". */
+  axisTitle: string;
+  format: (value: number) => string;
+  footnote: string;
+  /** Hollow points (and their legend item) only where home.js marks small samples. */
+  lowSampleLabel?: string;
+}
+
+/** Axis title, tooltip value and footnote per metric (home.js). */
+const METRIC_TEXT: Record<TrendMetric, MetricText> = {
   enc: {
+    axisTitle: '교전 수 (회)',
     format: (value) => `${formatCount(value)}회`,
     footnote: '교전 수 = 그날 시작한 던전 교전 수(2~5단계)',
   },
   runs: {
+    axisTitle: '입장 수 (런)',
     format: (value) => `${formatCount(value)}런`,
     footnote: '입장 수 = 그날 시작한 던전 런 수(2~5단계)',
   },
   death: {
+    axisTitle: '사망률 (교전 100번당)',
     format: (value) => `${formatRate(value)}(교전 100번당 사망)`,
-    footnote:
-      '사망률 = 그날 사망 ÷ 그날 교전 × 100(교전 100번당 사망) · 교전이 없는 날은 점 없음 · 속 빈 점 = 그날 교전 30회 미만',
+    footnote: '사망률 = 그날 사망 ÷ 그날 교전 × 100(교전 100번당 사망) · 교전이 없는 날은 점 없음',
+    lowSampleLabel: '표본 부족(그날 교전 30회 미만)',
   },
 };
 
@@ -51,7 +69,9 @@ interface TrendCardProps {
  */
 export function TrendCard({ data, className }: TrendCardProps) {
   const [metric, setMetric] = useState<TrendMetric>('enc');
+  const stretch = useRowStretch();
   const label = METRICS.find((item) => item.value === metric)?.label ?? '';
+  const text = METRIC_TEXT[metric];
   return (
     <OverviewCard
       title={TITLE}
@@ -66,16 +86,23 @@ export function TrendCard({ data, className }: TrendCardProps) {
           }}
         />
       }
-      footnote={METRIC_TEXT[metric].footnote}
+      footnote={text.footnote}
       className={className}
     >
-      <MultiLineChart
-        label={TITLE}
-        data={data.metrics[metric]}
-        metricLabel={label}
-        formatValue={METRIC_TEXT[metric].format}
-        patches={data.patches}
-      />
+      {data.empty ? (
+        <EmptyState height={contentHeight + stretch} />
+      ) : (
+        <MultiLineChart
+          label={TITLE}
+          data={data.metrics[metric]}
+          metricLabel={label}
+          formatValue={text.format}
+          patches={data.patches}
+          axisTitle={text.axisTitle}
+          lowSampleLabel={text.lowSampleLabel}
+          plotHeight={PLOT_HEIGHT + stretch}
+        />
+      )}
     </OverviewCard>
   );
 }
