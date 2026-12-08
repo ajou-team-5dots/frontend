@@ -72,7 +72,8 @@ export const Default: Story = {
     await expect(await canvas.findByText('시전 1,539회')).toBeInTheDocument();
     await expect(await canvas.findByText('사용 49.3%')).toBeInTheDocument();
     await expect(await canvas.findByText('피해 91.3%')).toHaveClass('text-ak-label-s-strong');
-    await expect(await canvas.findAllByText('비교 중앙값 28.9%(전체)')).toHaveLength(2);
+    await expect(await canvas.findAllByText('비교 중앙값 28.9% ·')).toHaveLength(2);
+    await expect(await canvas.findAllByText('모든 기술')).toHaveLength(4);
     // 순간이동 공격 has under 30 hits: "적음", no bar, the track and median tick stay.
     await expect(await canvas.findByText('적음')).toHaveClass('text-ak-text-secondary');
     const damage = canvasElement.querySelectorAll('svg[data-column="damage-per-hit"]');

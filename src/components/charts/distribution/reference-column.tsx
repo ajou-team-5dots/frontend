@@ -77,9 +77,10 @@ const BAR_SIZE = SPACE['48'];
 // 700 frame (Figma 오타 판단): the label gets 6 + 64 so it stays inside.
 const REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'];
 // Value label backgrounds (Figma 1043:13756, 315:708): bg/surface 16 high, 1 inside the 18 line
-// box, the text plus 4 each side, so a label over the reference line breaks the line.
+// box, the text plus about 7 each side ("1.1초" in a 40 box); 6, the nearest token (Figma 오타
+// 판단). A label over the reference line breaks the line.
 const LABEL_BG_HEIGHT = SPACE['16'];
-const LABEL_BG_PAD = SPACE['4'];
+const LABEL_BG_PAD = SPACE['6'];
 /** Above the reference line (zIndex 400) and the bars (300), like recharts labels. */
 const LABEL_Z_INDEX = 2000;
 

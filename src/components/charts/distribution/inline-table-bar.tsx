@@ -29,7 +29,7 @@ export interface InlineTableBarRow {
   damagePerHitNormal: number | null;
   /**
    * The medians come from every attack kind, since fewer than 3 of the same kind were left to
-   * compare: the median line ends with "(전체)" (Figma description, monster.js m6).
+   * compare: the median line adds "· 모든 기술" (Figma 326:1832; monster.js m6 writes "(전체)").
    */
   normalFromAllKinds?: boolean;
 }
@@ -152,10 +152,17 @@ function TrackValue({ column, value, normal, allKinds, max, lowSample }: TrackVa
           {valueText(value, lowSample)}
         </span>
       </div>
-      <span className="text-ak-caption text-ak-text-secondary">
-        {normal == null
-          ? '비교 대상 없음'
-          : `비교 중앙값 ${formatFixed(normal, 1)}%${allKinds ? '(전체)' : ''}`}
+      {/* Figma node: "비교 중앙값 n% ·" / "모든 기술" in two lines when the median comes from
+          every kind (the description's "(전체)" differs; the node wins). */}
+      <span className="flex flex-col text-ak-caption text-ak-text-secondary">
+        {normal == null ? (
+          '비교 대상 없음'
+        ) : (
+          <>
+            <span>{`비교 중앙값 ${formatFixed(normal, 1)}%${allKinds ? ' ·' : ''}`}</span>
+            {allKinds && <span>모든 기술</span>}
+          </>
+        )}
       </span>
     </div>
   );
@@ -173,7 +180,9 @@ function HeadCell({ label, sub }: { label: string; sub: string }) {
   );
 }
 
-const CELL = 'p-ak-0 py-ak-16 align-top';
+// Figma rows: bars and tracks start 19–20 under the line, the name 17; 20 and 16 (Figma 오타 판단).
+const CELL = 'p-ak-0 pt-ak-20 pb-ak-16 align-top';
+const NAME_CELL = 'p-ak-0 py-ak-16 align-top';
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
 /**
@@ -231,9 +240,8 @@ export function InlineTableBar({
         <TableBody>
           {rows.map((row) => (
             <tr key={row.key} className={LINE}>
-              {/* Figma 오타 판단: the name sits 17 under the line and the caption 11 under the
-                  name; 16 and 12. */}
-              <th scope="row" className={cn(CELL, 'text-left font-normal')}>
+              {/* Figma 오타 판단: the caption sits 11 under the name; 12. */}
+              <th scope="row" className={cn(NAME_CELL, 'text-left font-normal')}>
                 <span className="flex flex-col gap-ak-12">
                   <span className="text-ak-label-l-strong text-ak-text-primary">{row.label}</span>
                   <span className="text-ak-caption text-ak-text-secondary">
