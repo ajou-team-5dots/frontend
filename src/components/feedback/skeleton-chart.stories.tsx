@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { SkeletonChart } from './skeleton-chart';
 import type { SkeletonChartKind } from './skeleton-chart-layouts';
@@ -16,7 +16,8 @@ const WIDTH: Partial<Record<SkeletonChartKind, string>> = {
 const meta = {
   title: 'Feedback/Skeleton Chart',
   component: SkeletonChart,
-  args: { chart: 'multi-line' },
+  // The variant stories draw at once; WithinOneSecond shows the default 1 second wait.
+  args: { chart: 'multi-line', delay: 0 },
   parameters: { design: { type: 'figma', url: `${FIGMA}1171-6800` } },
   render: (args) => (
     <div className="bg-ak-bg-canvas p-ak-24">
@@ -255,5 +256,33 @@ export const InCardLoading: Story = {
     await expect(['y', 'width', 'height'].map((a) => Number(first.getAttribute(a)))).toEqual([
       6, 40, 8,
     ]);
+  },
+};
+
+// Not a variant: Figma 04.2 "1초 안에 끝나면 표시하지 않습니다". With the default delay the place
+// stays empty (same height, no white box, no shapes, nothing announced) for 1 second.
+// storybook/test has no fake timers, so this waits on the real clock.
+export const WithinOneSecond: Story = {
+  name: '1초 전에는 빈 자리',
+  args: { chart: 'multi-line', delay: undefined },
+  play: async ({ canvasElement }) => {
+    const start = performance.now();
+    const root = canvasElement.querySelector<HTMLElement>('[data-slot="skeleton-chart"]');
+    if (!root) throw new Error('Skeleton Chart not found');
+    await expect({
+      state: root.dataset.state,
+      height: root.getBoundingClientRect().height,
+      bg: getComputedStyle(root).backgroundColor,
+      shapes: root.querySelectorAll('svg *').length,
+      status: root.querySelector('[role="status"]')?.textContent,
+    }).toEqual({ state: 'waiting', height: 424, bg: 'rgba(0, 0, 0, 0)', shapes: 0, status: '' });
+    await waitFor(() => expect(root.dataset.state).toBe('shown'), { timeout: 2000 });
+    await expect(performance.now() - start).toBeGreaterThanOrEqual(900);
+    await expect({
+      height: root.getBoundingClientRect().height,
+      bg: getComputedStyle(root).backgroundColor,
+      rects: root.querySelectorAll('svg rect').length,
+      status: root.querySelector('[role="status"]')?.textContent,
+    }).toEqual({ height: 424, bg: 'rgb(255, 255, 255)', rects: 19, status: '불러오는 중' });
   },
 };

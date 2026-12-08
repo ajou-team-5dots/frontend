@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -31,6 +31,11 @@ interface SkeletonChartProps {
   showBox?: boolean;
   /** Announced to screen readers (a polite status) while the silhouette shows. */
   label?: string;
+  /**
+   * ms before the silhouette shows (Figma 04.2: a load that ends within 1 second shows no
+   * skeleton). Until then the same height stays empty, so nothing flashes or jumps. 0 = at once.
+   */
+  delay?: number;
 }
 
 const FILL: Record<SkeletonFill, string> = {
@@ -106,7 +111,8 @@ function Shape({ shape }: { shape: SkeletonShape }) {
  * its place: the width follows the parent, the plot stretches, text bars keep their size.
  * No shimmer: Figma names it but gives no values, so it is not drawn. The silhouette is hidden
  * from screen readers; `label` (default "불러오는 중") is read once as a status instead. Put
- * aria-busy on the region that loads.
+ * aria-busy on the region that loads. For the first second (`delay`) only an empty place of the
+ * same height is drawn.
  */
 export function SkeletonChart({
   chart,
@@ -114,12 +120,20 @@ export function SkeletonChart({
   showHeader = true,
   showBox = true,
   label = '불러오는 중',
+  delay = 1000,
 }: SkeletonChartProps) {
   const spec = SKELETON_CHART_SPECS[chart];
   const padX = showBox ? 20 : 0;
   const padY = showBox ? spec.padY : 0;
   const ref = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<number | null>(null);
+  const [shown, setShown] = useState(delay <= 0);
+
+  useEffect(() => {
+    if (delay <= 0) return undefined;
+    const timer = setTimeout(() => setShown(true), delay);
+    return () => clearTimeout(timer);
+  }, [delay]);
 
   useLayoutEffect(() => {
     const node = ref.current;
@@ -138,19 +152,19 @@ export function SkeletonChart({
     <div
       ref={ref}
       data-slot="skeleton-chart"
+      data-state={shown ? 'shown' : 'waiting'}
       className={cn(
         'w-full',
-        showBox && 'rounded-lg bg-ak-bg-skeleton px-ak-20',
+        showBox && 'rounded-lg px-ak-20',
+        showBox && shown && 'bg-ak-bg-skeleton',
         showBox && (spec.padY === 16 ? 'py-ak-16' : 'py-ak-20'),
       )}
     >
       <span role="status" className="sr-only">
-        {label}
+        {shown ? label : ''}
       </span>
       <svg aria-hidden width={w} height={h} className="block overflow-visible" focusable="false">
-        {shapes.map((shape) => (
-          <Shape key={JSON.stringify(shape)} shape={shape} />
-        ))}
+        {shown ? shapes.map((shape) => <Shape key={JSON.stringify(shape)} shape={shape} />) : null}
       </svg>
     </div>
   );
