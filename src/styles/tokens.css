@@ -128,14 +128,6 @@
   /* 감소(↓ 작아짐) 글자·화살표 */
   --ak-viz-diverging-decrease-ink: var(--ak-teal-800);
   --ak-viz-diverging-neutral-ink: var(--ak-neutral-600);
-  /* 폐기 예정: increase-fill을 쓴다 */
-  --ak-viz-diverging-harder-fill: var(--ak-viz-diverging-increase-fill);
-  /* 폐기 예정: increase-ink를 쓴다 */
-  --ak-viz-diverging-harder-ink: var(--ak-viz-diverging-increase-ink);
-  /* 폐기 예정: decrease-fill을 쓴다 */
-  --ak-viz-diverging-easier-fill: var(--ak-viz-diverging-decrease-fill);
-  /* 폐기 예정: decrease-ink를 쓴다 */
-  --ak-viz-diverging-easier-ink: var(--ak-viz-diverging-decrease-ink);
   --ak-viz-emphasis-value: var(--ak-blue-600);
   --ak-viz-emphasis-reference: var(--ak-slate-600);
   --ak-viz-emphasis-band: var(--ak-blue-100);

@@ -153,7 +153,7 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 
 ### AK · 03 Data Viz (38)
 
-- `diverging`은 Figma에서 `harder`/`easier`가 `increase`(↑ 커짐, 빨강)/`decrease`(↓ 작아짐, 청록)로 바뀌었다. `--ak-viz-diverging-harder-*`/`easier-*`는 사용처를 옮기는 동안만 남긴 폐기 예정 별칭(새 이름을 가리킴)이며, 새 코드에서는 쓰지 않는다.
+- `diverging`은 `increase`(↑ 커짐, 빨강) / `decrease`(↓ 작아짐, 청록) / `neutral`이다(Figma 이름 그대로).
 
 | CSS 변수                           | Tailwind                           | 별칭                             | 값                                                          |
 | ---------------------------------- | ---------------------------------- | -------------------------------- | ----------------------------------------------------------- |
