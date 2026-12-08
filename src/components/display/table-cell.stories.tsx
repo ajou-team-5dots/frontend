@@ -66,7 +66,7 @@ export const MarkerCell: Story = {
 export const Badge: Story = {
   args: {
     type: 'badge',
-    children: <ChangeBadge tone="harder" direction="down" value="3%" />,
+    children: <ChangeBadge direction="up" value="0.3%" />,
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}292-361` } },
 };

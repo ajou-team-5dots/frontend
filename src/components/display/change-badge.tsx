@@ -1,5 +1,6 @@
 import { Icon } from '@/components/foundation/icon';
 import { cn } from '@/lib/utils';
+import { BORDER_WIDTH, RADIUS } from '@/styles/tokens';
 
 /** Figma Direction. Up = grew, Down = shrank, Zero = no change, Empty = no value ("–"). */
 export type ChangeDirection = 'up' | 'down' | 'zero' | 'empty';
@@ -106,9 +107,9 @@ export function ChangeBadge(props: ChangeBadgeProps) {
               y="0.5"
               width="100%"
               height="100%"
-              rx="7.5"
+              rx={RADIUS.md - BORDER_WIDTH.thin / 2}
               fill="none"
-              strokeWidth="1"
+              strokeWidth={BORDER_WIDTH.thin}
               strokeDasharray="3 2"
               className="stroke-ak-viz-low-sample transition-colors duration-150 ease-out group-hover/change-badge:stroke-ak-border-control motion-reduce:transition-none"
             />

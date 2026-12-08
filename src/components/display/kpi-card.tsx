@@ -24,7 +24,7 @@ interface KpiCardProps {
    */
   scope?: string;
   delta?: KpiDelta;
-  /** Change in the metric's own unit (%p for rates), e.g. "12.4회/일", "0.3%p". */
+  /** Figma Delta value, already formatted, e.g. "12.4회/일". */
   deltaValue?: string;
   className?: string;
 }
