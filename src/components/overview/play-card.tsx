@@ -44,7 +44,7 @@ export function PlayCard({ data, className }: PlayCardProps) {
             </DialogDescription>
             <ul className="flex list-disc flex-col gap-ak-4 pl-ak-20 text-ak-body-m text-ak-text-primary">
               <li>수집 위주 · 채굴 시간이 전투 시간의 2배 이상</li>
-              <li>혼합 · 그 사이</li>
+              <li>섞임 · 그 사이</li>
               <li>전투 위주 · 전투 시간이 채굴 시간의 2배 이상</li>
             </ul>
             <p className="text-ak-caption text-ak-text-secondary">
