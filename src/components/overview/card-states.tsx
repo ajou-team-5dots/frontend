@@ -1,19 +1,9 @@
+import { SkeletonChart } from '@/components/feedback/skeleton-chart';
 import type { ScreenApiError } from '@/server/data/screen-api';
 
-import { OverviewCard } from './overview-card';
+import { type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
 
-/** Card-sized message area, so a loading or failed card keeps its place in the grid. */
-function CardMessage({ children, alert }: { children: string; alert?: boolean }) {
-  return (
-    <div className="flex flex-1 items-center justify-center py-ak-48">
-      <p role={alert ? 'alert' : 'status'} className="text-ak-body-s text-ak-text-secondary">
-        {children}
-      </p>
-    </div>
-  );
-}
-
-/** What the card says for each failure; the status code is shown so it can be reported. */
+/** ErrorState description for each failure; the status code is shown so it can be reported. */
 export function describeScreenApiError(error: ScreenApiError): string {
   const code = error.status == null ? '' : ` (${error.status})`;
   switch (error.kind) {
@@ -28,7 +18,7 @@ export function describeScreenApiError(error: ScreenApiError): string {
     case 'not-found':
       return `데이터를 찾을 수 없습니다.${code}`;
     case 'network':
-      return '백엔드에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.';
+      return '백엔드에 연결하지 못했습니다. 잠시 후 다시 시도하세요.';
     case 'config':
       return '백엔드 주소나 API 키가 설정되지 않았습니다.';
     default:
@@ -36,25 +26,20 @@ export function describeScreenApiError(error: ScreenApiError): string {
   }
 }
 
-interface CardStateProps {
-  title: string;
-  className?: string;
-}
+/** Failures a second try can fix (the others need a new key, query or setting). */
+export const isRetryable = (error: ScreenApiError) =>
+  error.kind === 'network' || error.kind === 'unavailable' || error.kind === 'server';
 
-/** Suspense fallback of one card. */
-export function CardLoading({ title, className }: CardStateProps) {
+/**
+ * Suspense fallback of one card (Figma Loading / 메인 1104:6095): the card's Skeleton / Chart at
+ * the card's Figma height. Nothing shows for the first second (G SkeletonChart delay), and the
+ * place keeps its height, so a fast load does not flash.
+ */
+export function CardSkeleton({ card }: { card: OverviewCardKey }) {
+  const { title, span, height, skeleton } = OVERVIEW_CARDS[card];
   return (
-    <OverviewCard title={title} className={className}>
-      <CardMessage>불러오는 중…</CardMessage>
-    </OverviewCard>
-  );
-}
-
-/** A card whose call failed: the error stays inside this card; the others still render. */
-export function CardError({ title, className, error }: CardStateProps & { error: ScreenApiError }) {
-  return (
-    <OverviewCard title={title} className={className}>
-      <CardMessage alert>{describeScreenApiError(error)}</CardMessage>
-    </OverviewCard>
+    <section aria-label={title} aria-busy className={span}>
+      <SkeletonChart chart={skeleton} height={height} label={`${title} 불러오는 중`} />
+    </section>
   );
 }
