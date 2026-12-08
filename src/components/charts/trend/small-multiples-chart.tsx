@@ -30,6 +30,12 @@ export interface SmallMultiplePanel {
   max?: number;
   /** Tick and tooltip text. Default thousands separators. */
   formatValue?: (value: number) => string;
+  /**
+   * Sample behind each date's value (same order as `dates`), only for a rate panel such as
+   * 사망률 (encounters that day): under 30 draws the point hollow (Marker Fill=Hollow). Count
+   * panels leave it out and keep filled points (analysis dungeon.js: low only on the rate).
+   */
+  samples?: readonly (number | null)[];
 }
 
 /**
@@ -48,12 +54,6 @@ interface SmallMultiplesChartProps {
   /** Shared x (MM/DD): the query period, 7 days in Figma. About every other date is labeled. */
   dates: readonly string[];
   panels: readonly SmallMultiplePanel[];
-  /**
-   * Encounters per date (same order as `dates`): under 30 draws that day's point hollow in
-   * every panel (Marker Fill=Hollow). Days without encounters have null values: no point, and
-   * the line breaks.
-   */
-  samples?: readonly (number | null)[];
   /** Legend item for the hollow points, e.g. "표본 부족(그날 교전 30회 미만)". Omit for none. */
   lowSampleLabel?: string;
   /** Patch lines, at the same x in every panel. */
@@ -67,8 +67,9 @@ interface SmallMultiplesChartProps {
 /**
  * Figma Chart / 추이 / 작은 배수 선 그래프 (326:984): 2–4 metrics side by side over the query's 7
  * days. Each panel: "지표 · 단위" title (AK/Label/S-Strong), its own 0-based axis with 3 ticks, one
- * 1.5 line in viz/emphasis/value with a filled point each day (hollow under 30 encounters, none
- * and a break on days without encounters), every other date labeled under its point. Legend
+ * 1.5 line in viz/emphasis/value with a filled point each day (hollow on a rate panel under 30
+ * encounters; none and a break on days without encounters), every other date labeled under its
+ * point. Legend
  * "일별 값" (+ "패치" when patch lines show, at the same dates in every panel); an optional band
  * marks the queried days.
  */
@@ -76,7 +77,6 @@ export function SmallMultiplesChart({
   label,
   dates,
   panels,
-  samples,
   lowSampleLabel,
   patches = [],
   showPatches = true,
@@ -105,7 +105,7 @@ export function SmallMultiplesChart({
             const rows = dates.map((date, i) => ({
               date,
               value: panel.values[i],
-              n: samples?.[i] ?? undefined,
+              n: panel.samples?.[i] ?? undefined,
             }));
             return (
               <div key={panel.key} className="flex min-w-0 flex-1 flex-col gap-ak-6">

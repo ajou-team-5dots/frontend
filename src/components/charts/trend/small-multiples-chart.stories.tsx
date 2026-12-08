@@ -26,6 +26,8 @@ const PANELS: SmallMultiplePanel[] = [
     values: DEATH_RATE,
     max: 2,
     formatValue: twoDecimals,
+    // Only the rate is low-sample: under 30 encounters that day.
+    samples: ENCOUNTERS,
   },
 ];
 
@@ -46,7 +48,6 @@ const meta = {
     label: '던전의 최근 변화',
     dates: DATES,
     panels: PANELS,
-    samples: ENCOUNTERS,
   },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-984` },
@@ -75,12 +76,13 @@ export const Default: Story = {
     await expect(getComputedStyle(canvas.getAllByText('11/29')[0]).fontSize).toBe('13px');
     // Each panel has its own 3-tick axis (Figma 0 · 15 · 30 for entries).
     await expect(await canvas.findByText('15')).toBeInTheDocument();
-    // A point every day, hollow (bg/surface fill) on 11/29 with under 30 encounters.
+    // A point every day; hollow (bg/surface fill) only in the rate panel on 11/29 (under 30
+    // encounters), count panels keep filled points.
     const dots = [...canvasElement.querySelectorAll('.recharts-line-dots circle')];
     await expect(dots).toHaveLength(21);
     await expect(
       dots.filter((dot) => dot.getAttribute('fill') === 'var(--ak-bg-surface)'),
-    ).toHaveLength(3);
+    ).toHaveLength(1);
     await waitFor(() => {
       const rows = probeXLabelRows(canvasElement);
       expect(rows).toHaveLength(3);
@@ -121,8 +123,9 @@ export const MissingDay: Story = {
     panels: PANELS.map((panel) => ({
       ...panel,
       values: panel.values.map((value, i) => (i === 4 ? null : value)),
+      samples: panel.samples?.map((value, i) => (i === 4 ? 0 : value)),
     })),
-    samples: ENCOUNTERS.map((value, i) => (i === 4 ? 0 : value)),
+
     lowSampleLabel: '표본 부족(그날 교전 30회 미만)',
   },
   play: async ({ canvas, canvasElement }) => {
@@ -138,7 +141,10 @@ export const ShortPeriod: Story = {
 
 // More days than the Figma week: about 4 labels per panel, the last date always shown.
 export const LongPeriod: Story = {
-  args: { dates: LONG_DATES, panels: LONG_PANELS, samples: undefined },
+  args: {
+    dates: LONG_DATES,
+    panels: LONG_PANELS.map((panel) => ({ ...panel, samples: undefined })),
+  },
   play: async ({ canvas }) => {
     await expect((await canvas.findAllByText('11/29')).length).toBe(3);
     await expect((await canvas.findAllByText('10/25')).length).toBe(3);
