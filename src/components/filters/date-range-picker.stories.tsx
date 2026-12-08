@@ -109,6 +109,25 @@ export const Warning: Story = {
   },
 };
 
+// Behavior check, not a Figma variant (no node): reaching the last month with the keyboard turns
+// the next-month button off in place, so focus stays on it (regression: it fell to <body>).
+export const FocusStaysOnLastMonth: Story = {
+  name: 'Focus stays on the last month (behavior)',
+  args: { defaultValue: { start: new Date(2026, 9, 10), end: new Date(2026, 9, 16) } },
+  parameters: { design: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = canvas.getByRole('button', { name: '다음 달' });
+    next.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByText('2026년 11월', { selector: 'p' })).toBeVisible();
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByText('2026년 11월', { selector: 'p' })).toBeVisible();
+  },
+};
+
 // Behavior check, not a Figma variant (no node): pick 11.03 then 11.05 and apply.
 export const PickAndApply: Story = {
   name: 'Pick and apply (behavior)',

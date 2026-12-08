@@ -195,18 +195,16 @@ export function DateRangePicker({
         >
           {formatMonthTitle(month)}
         </p>
-        {!canGoNext && nextHint ? (
-          <HintTooltip text={nextHint}>
-            <IconButton icon="chevron-right" label="다음 달" aria-disabled />
-          </HintTooltip>
-        ) : (
+        {/* Always the same node, so keyboard focus stays on it when the last month turns it off:
+            only aria-disabled (IconButton ignores the click) and the hint change. */}
+        <HintTooltip text={nextHint} disabled={canGoNext || !nextHint}>
           <IconButton
             icon="chevron-right"
             label="다음 달"
-            disabled={!canGoNext}
+            aria-disabled={!canGoNext || undefined}
             onClick={() => setMonth(addMonths(month, 1))}
           />
-        )}
+        </HintTooltip>
       </div>
 
       <div

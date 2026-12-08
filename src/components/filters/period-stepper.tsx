@@ -98,18 +98,16 @@ export function PeriodStepper({
         warning={warning}
         today={today}
       />
-      {noNext && range && nextHint ? (
-        <HintTooltip text={nextHint}>
-          <IconButton icon="chevron-right" label="다음 기간" aria-disabled />
-        </HintTooltip>
-      ) : (
+      {/* Always the same node, so keyboard focus stays on it when stepping onto the last period:
+          only aria-disabled (IconButton ignores the click) and the hint change. */}
+      <HintTooltip text={nextHint} disabled={!noNext || !range || !nextHint}>
         <IconButton
           icon="chevron-right"
           label="다음 기간"
-          disabled={noNext}
+          aria-disabled={noNext || undefined}
           onClick={() => range && change(shiftRange(range, 1))}
         />
-      )}
+      </HintTooltip>
     </div>
   );
 }

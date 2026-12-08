@@ -1,6 +1,9 @@
+import { useState } from 'react';
+
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { compareDay, type DateRange } from './date-range';
 import { PeriodStepper } from './period-stepper';
 
 const FIGMA_FILE = 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new';
@@ -136,5 +139,45 @@ export const StepBack: Story = {
       start: new Date(2026, 10, 3),
       end: new Date(2026, 10, 9),
     });
+  },
+};
+
+const LAST_DAY = new Date(2026, 10, 16);
+
+// The page decides the boundary from the period, as the header does.
+function SteppingToEnd() {
+  const [range, setRange] = useState<DateRange>({
+    start: new Date(2026, 10, 3),
+    end: new Date(2026, 10, 9),
+  });
+  return (
+    <PeriodStepper
+      label="조회 기간"
+      value={range}
+      onValueChange={setRange}
+      boundary={compareDay(range.end, LAST_DAY) >= 0 ? 'end' : 'none'}
+      maxDate={LAST_DAY}
+      today={LAST_DAY}
+    />
+  );
+}
+
+// Behavior check, not a Figma variant (no node): stepping onto the last period with the keyboard
+// turns the next button off in place, so focus stays on it (regression: it fell to <body>).
+export const FocusStaysAtEnd: Story = {
+  name: 'Focus stays at the last period (behavior)',
+  parameters: { design: undefined },
+  render: () => <SteppingToEnd />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = canvas.getByRole('button', { name: '다음 기간' });
+    next.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByText('11.10 – 11.16 · 7일')).toBeVisible();
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toHaveFocus();
+    // Off now: Enter does nothing more.
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByText('11.10 – 11.16 · 7일')).toBeVisible();
   },
 };

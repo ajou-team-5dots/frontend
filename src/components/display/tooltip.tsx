@@ -101,6 +101,11 @@ interface HintTooltipProps {
   anchor?: RefObject<Element | null>;
   /** Open from the start (stories showing the Figma Hint variant). */
   defaultOpen?: boolean;
+  /**
+   * Turns the hint off without changing the control's node (e.g. the next button while it is
+   * on), so keyboard focus stays on the control when its state changes.
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -115,11 +120,15 @@ export function HintTooltip({
   align = 'end',
   anchor,
   defaultOpen,
+  disabled = false,
 }: HintTooltipProps) {
   const descriptionId = useId();
   return (
-    <TooltipPrimitive.Root defaultOpen={defaultOpen}>
-      <TooltipPrimitive.Trigger render={children} aria-describedby={descriptionId} />
+    <TooltipPrimitive.Root defaultOpen={defaultOpen} disabled={disabled}>
+      <TooltipPrimitive.Trigger
+        render={children}
+        aria-describedby={disabled ? undefined : descriptionId}
+      />
       <span id={descriptionId} hidden>
         {text}
       </span>
