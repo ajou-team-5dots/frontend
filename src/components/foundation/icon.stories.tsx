@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 
 import { Icon } from './icon';
 
@@ -358,6 +359,16 @@ export const TriangleRight16: Story = {
       type: 'figma',
       url: 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=965-6330',
     },
+  },
+  play: async ({ canvasElement }) => {
+    const path = canvasElement.querySelector('svg path');
+    if (!(path instanceof SVGPathElement)) throw new Error('Icon path not found');
+    const box = path.getBBox();
+    // Figma 965:6330 draws the triangle as fill only, 6×8 at (5.5, 4) on the 16 grid.
+    await expect({
+      stroke: getComputedStyle(path).stroke,
+      box: [box.x, box.y, box.width, box.height],
+    }).toEqual({ stroke: 'none', box: [5.5, 4, 6, 8] });
   },
 };
 
