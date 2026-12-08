@@ -213,7 +213,7 @@ export function DifficultyCard({
           helper={`이 표에만 적용 · 기본은 직전 ${period.days}일\n취소선 날짜 = 조회 기간(겹칠 수 없음)`}
         />
       }
-      footnote="칸 = 비교 기준 기간 대비 변화율 · – = 값 없음 · 칸을 누르면 두 기간 값"
+      footnote="칸 = 비교 기준 기간 대비 변화율 · – = 값 없음·비교 값 0 · 칸을 누르면 두 기간 값"
       className={className}
     >
       {data.empty ? (

@@ -40,7 +40,7 @@ const DIRECTION_LABEL: Record<ChangeDirection, string> = {
   up: '증가',
   down: '감소',
   zero: '변화 없음',
-  empty: '값 없음',
+  empty: '값 없음·비교 값 0',
 };
 
 /**
