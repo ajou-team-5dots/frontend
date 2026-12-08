@@ -1,7 +1,8 @@
 import { SkeletonChart } from '@/components/feedback/skeleton-chart';
+import { cn } from '@/lib/utils';
 import type { ScreenApiError } from '@/server/data/screen-api';
 
-import { type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
+import { cardPlace, type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
 
 /** ErrorState description for each failure; the status code is shown so it can be reported. */
 export function describeScreenApiError(error: ScreenApiError): string {
@@ -39,12 +40,13 @@ export const BLOCK_REVEAL = 'animate-in fade-in duration-0 fill-mode-backwards d
 
 /**
  * Suspense fallback of one card (Figma Loading / 메인 1104:6095): the card's Skeleton / Chart at
- * the card's Figma height. SkeletonChart keeps the place empty for the first second by itself.
+ * the card's Figma height, in a place as tall as the loaded card will be (min-height with the
+ * row's share of a taller screen). SkeletonChart keeps the place empty for the first second.
  */
 export function CardSkeleton({ card }: { card: OverviewCardKey }) {
-  const { title, span, height, skeleton } = OVERVIEW_CARDS[card];
+  const { title, height, skeleton } = OVERVIEW_CARDS[card];
   return (
-    <section aria-label={title} aria-busy className={span}>
+    <section aria-label={title} aria-busy className={cn('flex flex-col', cardPlace(card))}>
       <SkeletonChart chart={skeleton} height={height} label={`${title} 불러오는 중`} />
     </section>
   );

@@ -191,7 +191,9 @@ export function SkeletonChart({
       data-slot="skeleton-chart"
       data-state={shown ? 'shown' : 'waiting'}
       className={cn(
-        'w-full',
+        // flex-1: in a flex column taller than the silhouette (a card place that holds its loaded
+        // height) the white box fills it; the silhouette stays at its height, top-aligned.
+        'w-full flex-1',
         step > 0 && [REVEAL, DELAY_CLASS[step]],
         showBox && 'rounded-lg bg-ak-bg-skeleton px-ak-20',
         showBox && (spec.padY === 16 ? 'py-ak-16' : 'py-ak-20'),

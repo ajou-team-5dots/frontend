@@ -15,6 +15,11 @@ export interface OverviewCardLayout {
   /** Card height in Figma (row 1: 588, row 2: 467). */
   height: number;
   /**
+   * The card's min-height: the Figma height plus the row's share of a taller screen (CSS
+   * variables in globals.css), the same for the skeleton, the error panel and the card.
+   */
+  minHeight: string;
+  /**
    * Height of the card's content slot in Figma (between header and footnote). An empty or error
    * panel keeps it, so the card does not jump.
    */
@@ -28,6 +33,7 @@ export const OVERVIEW_CARDS: Record<OverviewCardKey, OverviewCardLayout> = {
     title: '던전별 전투 추이',
     span: 'col-span-12 2xl:col-span-8',
     height: 588,
+    minHeight: 'min-h-(--overview-card-row-1)',
     contentHeight: 423,
     skeleton: 'multi-line',
   },
@@ -35,6 +41,7 @@ export const OVERVIEW_CARDS: Record<OverviewCardKey, OverviewCardLayout> = {
     title: '특정 기간과 달라진 난이도',
     span: 'col-span-12 2xl:col-span-4',
     height: 588,
+    minHeight: 'min-h-(--overview-card-row-1)',
     // Table key 20 + 16 + table 371.
     contentHeight: 407,
     skeleton: 'change-heatmap-table',
@@ -43,6 +50,7 @@ export const OVERVIEW_CARDS: Record<OverviewCardKey, OverviewCardLayout> = {
     title: '처치 · 채집 진행 현황',
     span: 'col-span-12 xl:col-span-6',
     height: 467,
+    minHeight: 'min-h-(--overview-card-row-2)',
     contentHeight: 302,
     skeleton: 'grouped-stacked-column',
   },
@@ -50,9 +58,14 @@ export const OVERVIEW_CARDS: Record<OverviewCardKey, OverviewCardLayout> = {
     title: '던전별 플레이 양상',
     span: 'col-span-12 xl:col-span-6',
     height: 467,
+    minHeight: 'min-h-(--overview-card-row-2)',
     contentHeight: 302,
     skeleton: 'categorical-share-bar',
   },
 };
 
 export const OVERVIEW_CARD_KEYS = ['trend', 'difficulty', 'progress', 'play'] as const;
+
+/** Grid placement and min-height of a card (its section's className). */
+export const cardPlace = (card: OverviewCardKey) =>
+  `${OVERVIEW_CARDS[card].span} ${OVERVIEW_CARDS[card].minHeight}`;

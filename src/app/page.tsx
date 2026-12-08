@@ -5,7 +5,7 @@ import { PageHeader, PageHeaderField } from '@/components/layout/page-header';
 import { CardError } from '@/components/overview/card-error';
 import { CardSkeleton, BLOCK_REVEAL } from '@/components/overview/card-states';
 import { DifficultyCard } from '@/components/overview/difficulty-card';
-import { OVERVIEW_CARD_KEYS, OVERVIEW_CARDS } from '@/components/overview/overview-layout';
+import { cardPlace, OVERVIEW_CARD_KEYS } from '@/components/overview/overview-layout';
 import { OverviewPeriodFilter } from '@/components/overview/overview-period-filter';
 import { PlayCard } from '@/components/overview/play-card';
 import { ProgressCard } from '@/components/overview/progress-card';
@@ -30,7 +30,7 @@ const TITLE = '전체 대시보드';
 async function TrendSlot({ args }: { args: PeriodArgs }) {
   const result = await getTrendCard(args);
   return result.ok ? (
-    <TrendCard data={result.data} className={OVERVIEW_CARDS.trend.span} />
+    <TrendCard data={result.data} className={cardPlace('trend')} />
   ) : (
     <CardError card="trend" error={result.error} />
   );
@@ -44,7 +44,7 @@ async function DifficultySlot({ args, catalog }: { args: DifficultyArgs; catalog
       customCompare={args.compareTo !== undefined}
       minDate={catalog.dates.from}
       maxDate={catalog.dates.to}
-      className={OVERVIEW_CARDS.difficulty.span}
+      className={cardPlace('difficulty')}
     />
   ) : (
     <CardError card="difficulty" error={result.error} />
@@ -54,7 +54,7 @@ async function DifficultySlot({ args, catalog }: { args: DifficultyArgs; catalog
 async function ProgressSlot({ args }: { args: PeriodArgs }) {
   const result = await getProgressCard(args);
   return result.ok ? (
-    <ProgressCard data={result.data} className={OVERVIEW_CARDS.progress.span} />
+    <ProgressCard data={result.data} className={cardPlace('progress')} />
   ) : (
     <CardError card="progress" error={result.error} />
   );
@@ -63,7 +63,7 @@ async function ProgressSlot({ args }: { args: PeriodArgs }) {
 async function PlaySlot({ args, catalog }: { args: PeriodArgs; catalog: CatalogData }) {
   const result = await getPlayCard(args, catalog.dungeonNames);
   return result.ok ? (
-    <PlayCard data={result.data} className={OVERVIEW_CARDS.play.span} />
+    <PlayCard data={result.data} className={cardPlace('play')} />
   ) : (
     <CardError card="play" error={result.error} />
   );

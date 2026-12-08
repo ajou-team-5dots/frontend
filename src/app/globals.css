@@ -102,3 +102,20 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Overview card rows (Figma 338:603 at 1920 × 1080: row 1 588, row 2 467, page 1227). On the
+   Figma layout (2xl, 96rem) a screen taller than the page gives each row half of the spare
+   height. Cards, their skeletons and error panels take these as min-height, so the height is the
+   same before hydration and does not change when the data arrives; use-row-stretch.ts adds the
+   same amount to the chart plots. Figma has no variables for these heights. */
+:root {
+  --overview-row-stretch: 0px;
+  --overview-card-row-1: calc(588px + var(--overview-row-stretch));
+  --overview-card-row-2: calc(467px + var(--overview-row-stretch));
+}
+
+@media (width >= 96rem) {
+  :root {
+    --overview-row-stretch: max(0px, calc((100dvh - 1227px) / 2));
+  }
+}

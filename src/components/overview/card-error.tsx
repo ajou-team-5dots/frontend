@@ -8,7 +8,7 @@ import type { ScreenApiError } from '@/server/data/screen-api';
 
 import { describeScreenApiError, isRetryable } from './card-states';
 import { HeldHeight, OverviewCard } from './overview-card';
-import { type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
+import { cardPlace, type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
 
 /**
  * Card height outside the content slot of an error card: border 1 × 2, padding 20 × 2, Card
@@ -28,7 +28,7 @@ interface CardErrorProps {
  * content slot, which stays while the button goes away.
  */
 export function CardError({ card, error }: CardErrorProps) {
-  const { title, span, height } = OVERVIEW_CARDS[card];
+  const { title, height } = OVERVIEW_CARDS[card];
   const router = useRouter();
   const contentRef = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
@@ -37,7 +37,7 @@ export function CardError({ card, error }: CardErrorProps) {
     startTransition(() => router.refresh());
   };
   return (
-    <OverviewCard title={title} contentRef={contentRef} busy={pending} className={span}>
+    <OverviewCard title={title} contentRef={contentRef} busy={pending} className={cardPlace(card)}>
       <HeldHeight height={height - CARD_CHROME}>
         <ErrorState
           description={describeScreenApiError(error)}
