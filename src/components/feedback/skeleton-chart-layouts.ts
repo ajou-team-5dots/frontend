@@ -1,3 +1,5 @@
+import { RADIUS } from '@/styles/tokens';
+
 // Silhouettes of Figma Skeleton / Chart (1171:6800), one layout per Chart value. Every number is
 // read from the Figma variant (700 wide unless noted): text bars keep their height (and width),
 // plots and tracks stretch with the box, marks inside a plot scale with it.
@@ -93,7 +95,14 @@ interface Box {
 
 const r1 = (v: number) => Math.round(v * 100) / 100;
 
-function bar(x: number, y: number, w: number, h: number, r = 4, fill: SkeletonFill = 'shape') {
+function bar(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number = RADIUS.sm,
+  fill: SkeletonFill = 'shape',
+) {
   return { kind: 'rect', x: r1(x), y: r1(y), w: r1(w), h: r1(h), r, fill } satisfies RectShape;
 }
 
@@ -141,7 +150,7 @@ function scaler(box: Box, fw: number, fh: number) {
     sx,
     sy,
     /** Plot mark (bar, track fill): position and size both stretch. */
-    rect: (x: number, y: number, w: number, h: number, r = 2) =>
+    rect: (x: number, y: number, w: number, h: number, r: number = RADIUS.xs) =>
       bar(box.x + x * sx, box.y + y * sy, w * sx, h * sy, r),
     /** Text bar inside a plot: keeps its size, its centre follows the plot. */
     label: (x: number, y: number, w: number, h: number) =>
@@ -280,7 +289,7 @@ const smallMultiples: Spec['draw'] = (w, h, showHeader) => {
   lines.forEach(([ox, oy, verts], p) => {
     const px = p * (panelW + 24);
     // Panel head 36: title 72×12 and subtitle 130×8 (radius 2), then gap 10.
-    out.push(bar(px, y + 2, 72, 12, 2), bar(px, y + 26, 130, 8, 2));
+    out.push(bar(px, y + 2, 72, 12, RADIUS.xs), bar(px, y + 26, 130, 8, RADIUS.xs));
     const top = y + 46;
     const marksH = h - top - 18;
     const areaX = px + 30;
@@ -653,7 +662,7 @@ const sankey: Spec['draw'] = (w, h, showHeader) => {
     [594, 297.4, 64, 6, 'shape'],
   ];
   labels.forEach(([x, ly, lw, lh, fill]) => {
-    out.push(bar(x * sx, top + ly * sy, lw, lh, 4, fill));
+    out.push(bar(x * sx, top + ly * sy, lw, lh, RADIUS.sm, fill));
   });
   return out;
 };
@@ -699,7 +708,7 @@ const annotatedBar: Spec['draw'] = (w, h, showHeader) => {
     const mid = row.y + row.h / 2;
     const [a, b, len] = data[i];
     out.push(bar(0, mid - 12, a, 10), bar(0, mid + 4, b, 8));
-    out.push(bar(156, mid - 7, (len * trackW) / 416, 14, 2));
+    out.push(bar(156, mid - 7, (len * trackW) / 416, 14, RADIUS.xs));
     out.push(bar(w - 56, mid - 5, 56, 10));
   });
   return out;
@@ -757,7 +766,7 @@ const rangeDot: Spec['draw'] = (w, h, showHeader) => {
     out.push(bar(0, mid - 5, labelW, 10));
     out.push(bar(156 + avgX * k, top, 37.3, 6));
     out.push(bar(156 + rx * k, top + 13, rw * k, 10));
-    out.push(bar(156 + tickX * k, top + 10, 2, 16, 0, 'box'));
+    out.push(bar(156 + tickX * k, top + 10, 2, 16, RADIUS.none, 'box'));
     // Dot 10 with a 2 outside stroke in white (Figma stroke OUTSIDE).
     out.push({
       kind: 'circle',
@@ -789,15 +798,15 @@ const inlineTableBar: Spec['draw'] = (w, h, showHeader) => {
     [40, 64],
     [72, 88],
   ].forEach(([a, b], i) => out.push(bar(colX[i], y, a, 8), bar(colX[i], y + 12, b, 6)));
-  out.push(bar(0, y + 30, w, 1, 0));
+  out.push(bar(0, y + 30, w, 1, RADIUS.none));
   const fills: [number[], number, number][] = [
     [[38.4, 73.6], 31.4, 7.8],
     [[40, 7.2], 2.8, 2.8],
   ];
   const mini = (x: number, my: number, len: number, fill: number, label: number) => {
     out.push(
-      bar(x, my + 3, len, 4, 2),
-      bar(x, my, fill, 10, 2),
+      bar(x, my + 3, len, 4, RADIUS.xs),
+      bar(x, my, fill, 10, RADIUS.xs),
       bar(x + len + 8, my + 1, label, 8),
     );
   };
@@ -827,7 +836,10 @@ const ratioTrackBar: Spec['draw'] = (w, h, showHeader) => {
   rows(y, h - y, 3, 12).forEach((row, i) => {
     const mid = row.y + row.h / 2;
     out.push(bar(0, mid - 5, data[i][0], 10), bar(88, mid - 5, 28, 10));
-    out.push(bar(144, mid - 2, trackW, 4, 2), bar(144, mid - 4, (data[i][1] * trackW) / 452, 8));
+    out.push(
+      bar(144, mid - 2, trackW, 4, RADIUS.xs),
+      bar(144, mid - 4, (data[i][1] * trackW) / 452, 8),
+    );
   });
   return out;
 };
@@ -867,7 +879,7 @@ const radialHeatmap: Spec['draw'] = (w, h, showHeader) => {
   // Scale legend: 24, seven 20×8 swatches (radius 2), 96; gap 6.
   const ly = h - 8;
   out.push(bar(0, ly, 24, 8));
-  for (let i = 0; i < 7; i += 1) out.push(bar(30 + i * 26, ly, 20, 8, 2));
+  for (let i = 0; i < 7; i += 1) out.push(bar(30 + i * 26, ly, 20, 8, RADIUS.xs));
   out.push(bar(212, ly, 96, 8));
   return out;
 };
@@ -883,10 +895,10 @@ const changeHeatmapTable: Spec['draw'] = (w, h, showHeader) => {
   [72, 56, 56, 56, 56].forEach((labelW, r) => {
     const ry = y + 52 + r * 64;
     out.push(bar(0, ry + 26, labelW, 12));
-    for (let i = 0; i < 4; i += 1) out.push(bar(cellCx(i) - 36, ry + 20, 72, 24, 8));
+    for (let i = 0; i < 4; i += 1) out.push(bar(cellCx(i) - 36, ry + 20, 72, 24, RADIUS.md));
   });
   // Footnote at the bottom: padding 12 then a 360×8 bar (radius 2).
-  out.push(bar(0, h - 8, 360, 8, 2));
+  out.push(bar(0, h - 8, 360, 8, RADIUS.xs));
   return out;
 };
 
@@ -902,7 +914,7 @@ const kpiCard: Spec['draw'] = (_w, h) => {
 };
 
 const monsterInfo: Spec['draw'] = (w, h) => {
-  const out: SkeletonShape[] = [bar(0, (h - 120) / 2, 120, 120, 12)];
+  const out: SkeletonShape[] = [bar(0, (h - 120) / 2, 120, 120, RADIUS.lg)];
   const colW = (w - 216) / 3;
   const top = (h - 50) / 2;
   [
@@ -922,7 +934,7 @@ const table: Spec['draw'] = (w, h, showHeader) => {
   const ends = [w - 192, w - 96, w];
   out.push(bar(0, y, 120, 8));
   ends.forEach((end) => out.push(bar(end - 48, y, 48, 8)));
-  out.push(bar(0, y + 20, w, 1, 0));
+  out.push(bar(0, y + 20, w, 1, RADIUS.none));
   const names = [200, 170, 190, 150, 180, 160, 140];
   rows(y + 33, h - y - 33, 7, 12).forEach((row, i) => {
     const mid = row.y + row.h / 2;
