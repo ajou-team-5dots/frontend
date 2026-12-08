@@ -10,11 +10,13 @@ import {
   DialogTrigger,
 } from '@/components/display/dialog';
 import { InfoTrigger } from '@/components/display/info-trigger';
+import { EmptyState } from '@/components/feedback/state-panel';
 import type { PlayCardData } from '@/server/data/overview-transform';
 
 import { OverviewCard } from './overview-card';
+import { OVERVIEW_CARDS } from './overview-layout';
 
-const TITLE = '던전별 플레이 양상';
+const { title: TITLE, contentHeight } = OVERVIEW_CARDS.play;
 
 interface PlayCardProps {
   data: PlayCardData;
@@ -23,8 +25,9 @@ interface PlayCardProps {
 
 /**
  * 던전별 플레이 양상 (Figma 980:12873): per dungeon, the share of gathering · mixed · combat runs
- * over the view period (classified runs = 100%), with the classified and excluded run counts.
- * A row's chevron opens that dungeon.
+ * over the view period (classified runs = 100%), with classified and excluded runs per day.
+ * Under 30 classified runs a row is hatched (home.js). The row name (Row Link ›) opens the
+ * dungeon.
  */
 export function PlayCard({ data, className }: PlayCardProps) {
   const router = useRouter();
@@ -51,15 +54,19 @@ export function PlayCard({ data, className }: PlayCardProps) {
           </DialogContent>
         </Dialog>
       }
-      footnote={`조회 기간 ${data.days}일 합으로 비율 계산 · 분류 / 제외 = 기간 합 런 수 · 제외 런 = 분류에서 뺀 1분 미만 짧은 런`}
+      footnote={`조회 기간 ${data.days}일 합으로 비율 계산 · 제외 런 = 분류에서 뺀 1분 미만 짧은 런`}
       className={className}
     >
-      <CategoricalShareBarChart
-        label={TITLE}
-        rows={data.rows}
-        formatShare={(value) => `${Math.round(value)}%`}
-        onSelectRow={(key) => router.push(`/dungeons/${key}`)}
-      />
+      {data.empty ? (
+        <EmptyState height={contentHeight} />
+      ) : (
+        <CategoricalShareBarChart
+          label={TITLE}
+          rows={data.rows}
+          formatShare={(value) => `${Math.round(value)}%`}
+          onSelectRow={(key) => router.push(`/dungeons/${key}`)}
+        />
+      )}
     </OverviewCard>
   );
 }
