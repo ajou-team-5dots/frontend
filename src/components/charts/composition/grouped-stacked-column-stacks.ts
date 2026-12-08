@@ -25,11 +25,14 @@ export const KILL_STACK: ColumnStack = {
   bins: ['필드', '1단계', '2단계', '3단계', '4단계', '5단계'],
 };
 
-/** Material gathering by rarity, seq-gold 1–4 (Figma 326:1165 right column, "재료 수집"). */
+/**
+ * Material gathering by rarity, seq-gold 1–4 (Figma 326:1165 right column). The term is the
+ * plan's "채집" (Figma writes "수집"; user decision 12/09).
+ */
 export const GATHER_STACK: ColumnStack = {
   key: 'gather',
-  label: '수집',
-  legendTitle: '오른쪽 막대 · 재료 수집',
+  label: '채집',
+  legendTitle: '오른쪽 막대 · 재료 채집',
   scale: 'gold',
   bins: ['일반', '고급', '희귀', '유일'],
 };

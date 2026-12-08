@@ -58,7 +58,7 @@ const meta = {
   title: 'Charts/구성/묶은 누적 세로 막대',
   component: GroupedStackedColumnChart,
   args: {
-    label: '처치 · 수집 진행 현황',
+    label: '처치 · 채집 진행 현황',
     data: WEEK,
   },
   parameters: {
@@ -103,7 +103,7 @@ export const LongPeriod: Story = {
   args: { data: TWO_WEEKS },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('region', { name: '처치 · 수집 진행 현황, 가로로 스크롤' }),
+      canvas.getByRole('region', { name: '처치 · 채집 진행 현황, 가로로 스크롤' }),
     ).toBeInTheDocument();
   },
 };
@@ -124,7 +124,7 @@ export const TitledLegend: Story = {
     await expect(getComputedStyle(head).fontSize).toBe('13px');
     await expect(getComputedStyle(head).fontWeight).toBe('700');
     await expect(head.getBoundingClientRect().width).toBe(140);
-    const second = canvas.getByText('오른쪽 막대 · 재료 수집');
+    const second = canvas.getByText('오른쪽 막대 · 재료 채집');
     // Groups 8 apart, one per line (20 tall rows).
     await expect(
       second.parentElement!.getBoundingClientRect().top -
