@@ -111,6 +111,11 @@ export const Default: Story = {
     // 5단계 (24 runs): hatch + chips, name in text/tertiary.
     await expect(getComputedStyle(canvas.getByText('5단계')).color).toBe('rgb(106, 128, 143)');
     await expect(canvasElement.querySelectorAll('[data-slot="chart-hatch"]')).toHaveLength(5);
+    // Stage rows 34 apart (Figma 326:1417: bars 24, 10 between).
+    const bars = [...canvasElement.querySelectorAll('tbody .recharts-surface')].map(
+      (bar) => bar.getBoundingClientRect().top,
+    );
+    bars.slice(2).forEach((top, i) => expect(top - bars[i + 1]).toBe(34));
   },
 };
 

@@ -155,9 +155,11 @@ export function SequentialShareBarChart({
               const isTotal = i === 0;
               const low = row.lowSample;
               const cell = cn(
-                // Figma 오타 판단: Figma 10 has no token, so rows are 8 apart (space/8) and the
-                // overall row's divider sits in 4 + 1 + 4.
+                // Figma 326:1417: bars 10 apart (pitch 34) = space/8 above + space/2 below each
+                // stage row but the last. The overall row's divider sits in 4 + 1 + 4 (Figma
+                // 4.5 + 1 + 4.5, half pixels), so that one step is 33.
                 i === 1 ? 'pt-ak-4' : i > 1 && 'pt-ak-8',
+                i >= 1 && i < rows.length - 1 && 'pb-ak-2',
                 isTotal &&
                   rows.length > 1 &&
                   'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-ak-4',
