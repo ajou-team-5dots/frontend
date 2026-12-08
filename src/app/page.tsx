@@ -65,7 +65,7 @@ async function ProgressSlot({ args }: { args: PeriodArgs }) {
   const { title, span } = CARDS.progress;
   const result = await getProgressCard(args);
   return result.ok ? (
-    <ProgressCard data={result.data} className={span} />
+    <ProgressCard data={result.data.days} className={span} />
   ) : (
     <CardError title={title} error={result.error} className={span} />
   );

@@ -28,6 +28,18 @@ export type ScreenApiResult<T> = { ok: true; data: T } | { ok: false; error: Scr
 
 export type ScreenQuery = Readonly<Record<string, string | number | undefined>>;
 
+/** A query that failed validation before the call (the backend would answer 400). */
+export const INVALID_QUERY = {
+  ok: false,
+  error: { kind: 'bad-request', status: null, retryAfter: null },
+} as const satisfies ScreenApiResult<never>;
+
+/** Card data from a response; a failure passes through unchanged. */
+export const mapResult = <T, U>(
+  result: ScreenApiResult<T>,
+  map: (data: T) => U,
+): ScreenApiResult<U> => (result.ok ? { ok: true, data: map(result.data) } : result);
+
 /** Cache lifetime of a failed call: not kept, so the next request asks again. */
 const NOT_KEPT = { stale: 0, revalidate: 0, expire: 0 };
 

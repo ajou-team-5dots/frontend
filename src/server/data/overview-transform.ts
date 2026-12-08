@@ -51,6 +51,8 @@ export interface TrendCardData {
   /** One series set per metric of the card's segmented control. */
   metrics: Record<TrendMetric, DungeonTrendDatum[]>;
   patches: ChartPatch[];
+  /** No encounter and no run in any dungeon on any day: the card shows the empty state. */
+  empty: boolean;
 }
 
 /** Patches inside the axis, as dashed lines ("패치 11/17"); the label text stays in the title. */
@@ -84,17 +86,32 @@ export function toTrendCard(trend: OverviewResponse['trend']): TrendCardData {
   return {
     metrics: { enc: series('enc'), runs: series('runs'), death: series('death') },
     patches: toChartPatches(trend.events),
+    empty: DUNGEON_IDS.every(
+      (id) =>
+        trend.kinds[id].enc.every((n) => n === 0) && trend.kinds[id].runs.every((n) => n === 0),
+    ),
   };
 }
 
-// ---------- 처치 · 수집 진행 현황 ----------
+// ---------- 처치 · 채집 진행 현황 ----------
 
-/** Per day: kills by place (field, stage 1–5) and mining by rarity, as counted that day. */
-export function toProgressCard(progress: OverviewResponse['progress']): GroupedStackDatum[] {
-  return progress.days.map((day, i) => ({
-    date: toAxisDate(day),
-    values: { [KILL_STACK.key]: progress.kill[i], [GATHER_STACK.key]: progress.mine[i] },
-  }));
+export interface ProgressCardData {
+  /** Per day: kills by place (field, stage 1–5) and mining by rarity, as counted that day. */
+  days: GroupedStackDatum[];
+  /** No kill and no mining on any day: the card shows the empty state. */
+  empty: boolean;
+}
+
+export function toProgressCard(progress: OverviewResponse['progress']): ProgressCardData {
+  const total = (rows: readonly (readonly number[])[]) =>
+    rows.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
+  return {
+    days: progress.days.map((day, i) => ({
+      date: toAxisDate(day),
+      values: { [KILL_STACK.key]: progress.kill[i], [GATHER_STACK.key]: progress.mine[i] },
+    })),
+    empty: total(progress.kill) + total(progress.mine) === 0,
+  };
 }
 
 // ---------- 던전별 플레이 양상 ----------
@@ -103,6 +120,8 @@ export interface PlayCardData {
   /** The days the shares add up (the response period, cut at the first day). */
   days: number;
   rows: CategoricalShareRow[];
+  /** No classified run in any dungeon: the card shows the empty state. */
+  empty: boolean;
 }
 
 /** Shares per play style; null (no classified run) → no segments rather than 0% bars. */
@@ -115,6 +134,7 @@ function shares(pct: readonly number[] | null): Record<string, number> {
 export function toPlayCard(overview: OverviewResponse, names: DungeonNames): PlayCardData {
   return {
     days: overview.period.days,
+    empty: DUNGEON_IDS.every((id) => overview.play.kinds[id].pct == null),
     rows: DUNGEON_IDS.map((id) => {
       const play = overview.play.kinds[id];
       const series = DUNGEON_SERIES[CHART_DUNGEON[id]];
@@ -163,6 +183,8 @@ export interface DifficultyCardData {
   /** null when there is nothing before the view to compare with. */
   compare: Period | null;
   rows: DifficultyRowData[];
+  /** No value in the viewed period for any row or metric: the card shows the empty state. */
+  empty: boolean;
 }
 
 /**
@@ -186,6 +208,9 @@ export function toDifficultyCard(
   return {
     period: difficulty.period,
     compare: difficulty.compare,
+    empty: difficulty.rows.every((row) =>
+      DIFFICULTY_METRICS.every((metric) => row.cells[metric].view == null),
+    ),
     rows: difficulty.rows.map((row) => ({
       key: row.scope,
       label: row.scope === 'all' ? '던전 전체' : names[row.scope],

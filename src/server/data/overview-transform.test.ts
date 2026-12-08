@@ -61,10 +61,32 @@ describe('toTrendCard', () => {
 
 describe('toProgressCard', () => {
   it('stacks kills by place and mining by rarity per day', () => {
-    expect(toProgressCard(overview.progress)[0]).toEqual({
+    const progress = toProgressCard(overview.progress);
+    expect(progress.empty).toBe(false);
+    expect(progress.days[0]).toEqual({
       date: '11/23',
       values: { kill: [1, 0, 19, 484, 13, 1245], gather: [3432, 503, 806, 149] },
     });
+  });
+});
+
+describe('empty periods', () => {
+  it('flags a card with nothing to draw', () => {
+    const zeros = (n: number) => Array.from({ length: 2 }, () => Array<number>(n).fill(0));
+    expect(
+      toProgressCard({ days: ['2026-10-12', '2026-10-13'], kill: zeros(6), mine: zeros(4) }).empty,
+    ).toBe(true);
+    const quiet = { enc: [0], runs: [0], death: [null], deathN: [[0, 0]] as [number, number][] };
+    expect(
+      toTrendCard({
+        days: ['2026-10-12'],
+        kinds: { forest: quiet, mountain: quiet, mine: quiet, nether: quiet },
+        events: [],
+      }).empty,
+    ).toBe(true);
+    expect(toTrendCard(overview.trend).empty).toBe(false);
+    expect(toPlayCard(overview, names).empty).toBe(false);
+    expect(toDifficultyCard(difficulty, names).empty).toBe(false);
   });
 });
 

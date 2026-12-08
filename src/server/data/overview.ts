@@ -2,11 +2,11 @@ import 'server-only';
 
 import type { DifficultyResponse, OverviewResponse } from '@/types/screen-api';
 
-import type { GroupedStackDatum } from '@/components/charts/composition/grouped-stacked-column-stacks';
 import {
   type DifficultyCardData,
   type DungeonNames,
   type PlayCardData,
+  type ProgressCardData,
   type TrendCardData,
   toDifficultyCard,
   toPlayCard,
@@ -14,11 +14,16 @@ import {
   toTrendCard,
 } from './overview-transform';
 import { difficultyQuerySchema, periodQuerySchema } from './period';
-import { getScreenApi, type ScreenApiResult } from './screen-api';
+import { getScreenApi, INVALID_QUERY, mapResult, type ScreenApiResult } from './screen-api';
 
 // One function per overview card (SCREEN_API_GUIDE.md 5장: 카드 하나 = 호출 하나). The page
 // passes each card only the values it needs. Trend, progress and play share GET /overview: the
 // cached call has the same key, so the backend is asked once per period and data version.
+//
+// The dungeon and monster screens follow the same steps in their own file (dungeon.ts,
+// monster.ts): an args interface with only that card's values (+ v), a zod schema for the query
+// (period.ts), getScreenApi(path, query) (cached, tagged 'screen-data', failures not kept),
+// mapResult with a pure transform (unit tested on a real response), INVALID_QUERY on a bad query.
 
 export interface PeriodArgs {
   to: string;
@@ -32,17 +37,9 @@ export interface DifficultyArgs extends PeriodArgs {
   compareDays?: number;
 }
 
-const invalidQuery = {
-  ok: false,
-  error: { kind: 'bad-request', status: null, retryAfter: null },
-} as const;
-
-const mapResult = <T, U>(result: ScreenApiResult<T>, map: (data: T) => U): ScreenApiResult<U> =>
-  result.ok ? { ok: true, data: map(result.data) } : result;
-
 async function getOverview(args: PeriodArgs): Promise<ScreenApiResult<OverviewResponse>> {
   const query = periodQuerySchema.safeParse(args);
-  if (!query.success) return invalidQuery;
+  if (!query.success) return INVALID_QUERY;
   const { to, days, v } = query.data;
   return getScreenApi<OverviewResponse>('/overview', { to, days, v });
 }
@@ -52,10 +49,10 @@ export async function getTrendCard(args: PeriodArgs): Promise<ScreenApiResult<Tr
   return mapResult(await getOverview(args), (data) => toTrendCard(data.trend));
 }
 
-/** 처치 · 수집 진행 현황. */
+/** 처치 · 채집 진행 현황. */
 export async function getProgressCard(
   args: PeriodArgs,
-): Promise<ScreenApiResult<GroupedStackDatum[]>> {
+): Promise<ScreenApiResult<ProgressCardData>> {
   return mapResult(await getOverview(args), (data) => toProgressCard(data.progress));
 }
 
@@ -73,7 +70,7 @@ export async function getDifficultyCard(
   names: DungeonNames,
 ): Promise<ScreenApiResult<DifficultyCardData>> {
   const query = difficultyQuerySchema.safeParse(args);
-  if (!query.success) return invalidQuery;
+  if (!query.success) return INVALID_QUERY;
   const { to, days, v, compareTo, compareDays } = query.data;
   const result = await getScreenApi<DifficultyResponse>('/overview/difficulty', {
     to,
