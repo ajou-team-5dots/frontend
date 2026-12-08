@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fireEvent, fn, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
 
 import { probeTooltip, probeYTicks } from '../parts/chart-probes';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
@@ -136,7 +136,7 @@ export const TitledLegend: Story = {
 // Clicking a date hands it to the card, which opens the per-bin counts dialog (Figma note).
 export const SelectDate: Story = {
   args: { onSelectDate: fn() },
-  play: async ({ args, canvasElement }) => {
+  play: async ({ args, canvasElement, userEvent }) => {
     const plot = canvasElement.querySelector('.recharts-wrapper');
     const firstBar = canvasElement.querySelector('.recharts-bar-rectangle .recharts-rectangle');
     if (!plot || !firstBar) throw new Error('chart not rendered');
@@ -144,6 +144,11 @@ export const SelectDate: Story = {
     fireEvent.mouseMove(plot, { clientX: bar.right, clientY: bar.top + 2 });
     fireEvent.click(plot, { clientX: bar.right, clientY: bar.top + 2 });
     await waitFor(() => expect(args.onSelectDate).toHaveBeenCalledWith('11/23'));
+    // Keyboard: each date has a (screen-reader) button; Enter opens it.
+    const button = within(canvasElement).getByRole('button', { name: '11/25 분류별 횟수' });
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelectDate).toHaveBeenLastCalledWith('11/25');
   },
 };
 

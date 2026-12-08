@@ -267,6 +267,18 @@ export function GroupedStackedColumnChart({
           )}
         </ChartScroll>
       )}
+      {onSelectDate && rows.length > 0 && (
+        // Keyboard and screen-reader way to the per-bin counts: the bars only take a click.
+        <ul aria-label={`${label} 날짜별 상세`} className="sr-only">
+          {rows.map((row) => (
+            <li key={row.date}>
+              <button type="button" onClick={() => onSelectDate(row.date)}>
+                {`${row.date} 분류별 횟수`}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <ChartLiveRegion text={announcement} />
     </ChartContainer>
   );
