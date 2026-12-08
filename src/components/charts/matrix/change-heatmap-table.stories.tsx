@@ -121,6 +121,13 @@ export const Default: Story = {
       'href',
       '#mine',
     );
+    // Figma Row Link 112×52, 6 above and below in the 64 row.
+    const link = (await canvas.findByRole('link', { name: /광산/ })).getBoundingClientRect();
+    const mineRow = rows[3].getBoundingClientRect();
+    await expect(link.height).toBe(52);
+    await expect(link.width).toBe(112);
+    // The collapsed row box starts in the middle of the 1px line above: 6 below the line.
+    await expect(link.y - mineRow.y - 0.5).toBe(6);
     await expect(canvas.queryByRole('link', { name: /던전 전체/ })).toBeNull();
     // Badges by direction; 네더 is faded, with "–" for its missing value.
     const badge = (direction: string, sample = 'default') =>

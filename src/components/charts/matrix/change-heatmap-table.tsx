@@ -154,7 +154,7 @@ function CellBadge({ cell }: { cell: ChangeCell }) {
 function RowName({ row }: { row: ChangeHeatmapRow }) {
   if (row.total) {
     return (
-      <span className="flex h-ak-48 items-center pl-ak-6 text-ak-label-l-strong text-ak-text-primary">
+      <span className="flex h-13 items-center pl-ak-6 text-ak-label-l-strong text-ak-text-primary">
         {row.label}
       </span>
     );
@@ -178,9 +178,10 @@ function RowName({ row }: { row: ChangeHeatmapRow }) {
       <Icon name="chevron-right" className="text-ak-text-secondary" />
     </>
   );
-  // Figma Row Link here is 52 high: no 52 token, so space/48 (Figma 오타 판단).
+  // Figma Row Link instance 112×52 in the 64 row, 6 from the top (the row's 1px line takes one of
+  // the 6 below). 52: no space token, so the Tailwind scale h-13.
   const box =
-    'group/row-link flex h-ak-48 items-center gap-ak-6 rounded-sm px-ak-6 hover:bg-ak-bg-surface-subtle';
+    'group/row-link flex h-13 items-center gap-ak-6 rounded-sm px-ak-6 hover:bg-ak-bg-surface-subtle';
   return row.href ? (
     <Link href={row.href} className={cn(box, 'outline-hidden focus-visible:shadow-ak-focus-ring')}>
       {content}
@@ -240,7 +241,7 @@ export function ChangeHeatmapTable({
       <TableBody>
         {rows.map((row) => (
           <tr key={row.key} className={cn(LINE, row.total && 'bg-ak-bg-surface-subtle')}>
-            <th scope="row" className="h-ak-64 p-ak-0 text-left font-normal">
+            <th scope="row" className="h-ak-64 p-ak-0 pt-ak-6 text-left align-top font-normal">
               <RowName row={row} />
             </th>
             {columns.map((column) => {
