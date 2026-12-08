@@ -21,7 +21,11 @@ interface ChangeCellBase {
 interface ValueChangeCell extends ChangeCellBase {
   /** Change Badge Direction: up = grew (red), down = shrank (teal), zero = no change. */
   direction: 'up' | 'down' | 'zero';
-  /** Already formatted, unit included: %p for rates, 초 for kill time (e.g. "0.3%p", "0.0초"). */
+  /**
+   * Already formatted |change| with its unit; the arrow comes from the direction. The screens
+   * use the relative change (viewed − comparison) ÷ comparison × 100 with one decimal, as home.js
+   * writes it ("0.3%", zero "0.0%"); computed by the data layer.
+   */
   value: string;
 }
 
@@ -37,7 +41,7 @@ export interface ChangeHeatmapColumn {
   key: string;
   /** AK/Label/S-Strong text/primary, e.g. "사망률". */
   label: string;
-  /** AK/Caption text/secondary line under the name: the unit of the cells (%p, 초). */
+  /** AK/Caption text/secondary line under the name: the unit of the cells (e.g. %). */
   unit: string;
 }
 
@@ -72,11 +76,13 @@ interface ChangeHeatmapTableProps {
   className?: string;
 }
 
+// Cells are the relative change in % for every metric (기획서, user decision 12/08), not Figma
+// 326:2077's %p · 초; the unit line follows the values.
 export const CHANGE_HEATMAP_COLUMNS: readonly ChangeHeatmapColumn[] = [
-  { key: 'deathRate', label: '사망률', unit: '%p' },
-  { key: 'killRate', label: '처치율', unit: '%p' },
-  { key: 'killTime', label: '처치 시간', unit: '초' },
-  { key: 'hpLost', label: 'HP 소모', unit: '%p' },
+  { key: 'deathRate', label: '사망률', unit: '%' },
+  { key: 'killRate', label: '처치율', unit: '%' },
+  { key: 'killTime', label: '처치 시간', unit: '%' },
+  { key: 'hpLost', label: 'HP 소모', unit: '%' },
 ];
 
 /** Empty state keeps the Figma height: header 51 + 5 rows of 64. */
@@ -187,7 +193,7 @@ function RowName({ row }: { row: ChangeHeatmapRow }) {
 /**
  * Figma Chart / 공간과 매트릭스 / 변화 히트맵 표 (326:2077): rows (total + dungeons) × difficulty
  * metrics, each cell a Change Badge with the change between the viewed and the comparison period
- * (rates in %p, kill time in 초), colored by direction. Its own frame in Figma: a head row (6
+ * (relative %, given as text), colored by direction. Its own frame in Figma: a head row (6
  * top, 8 bottom) with the metric name over its unit, 64 rows, viz/axis/grid lines, a 112
  * row-name column and metric columns sharing the rest. Cells under 30 encounters are faded
  * badges; with onCellClick each cell is a button that opens the detail.

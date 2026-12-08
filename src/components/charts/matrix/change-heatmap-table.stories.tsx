@@ -30,21 +30,22 @@ function cells(
   return { deathRate, killRate, killTime, hpLost } satisfies Record<Metric, ChangeCell>;
 }
 
-// Fixed example values drawn in Figma 326:2077. 네더 has under 30 encounters (faded cells, the
-// name in text/tertiary); its kill-time cell has no value.
+// Figma 326:2077's numbers, written as the relative change in % (기획서, user decision 12/08;
+// Figma writes %p · 초). 네더 has under 30 encounters (faded cells, the name in text/tertiary);
+// its kill-time cell has no value.
 const ROWS: ChangeHeatmapRow[] = [
   {
     key: 'all',
     label: '던전 전체',
     total: true,
-    cells: cells(down('0.3%p', 4000), up('0.9%p', 4000), up('0.6초', 4000), down('0.3%p', 4000)),
+    cells: cells(down('0.3%', 4000), up('0.9%', 4000), up('0.6%', 4000), down('0.3%', 4000)),
   },
   {
     key: 'forest',
     label: '숲',
     marker: DUNGEON_SERIES.forest,
     href: '#forest',
-    cells: cells(down('0.2%p'), up('2.2%p'), up('0.1초'), down('0.2%p')),
+    cells: cells(down('0.2%'), up('2.2%'), up('0.1%'), down('0.2%')),
   },
   {
     key: 'rock',
@@ -52,10 +53,10 @@ const ROWS: ChangeHeatmapRow[] = [
     marker: DUNGEON_SERIES.rock,
     href: '#rock',
     cells: cells(
-      up('0.3%p'),
-      down('2.3%p'),
-      { direction: 'zero', value: '0.0초', encounters: 400 },
-      up('0.2%p'),
+      up('0.3%'),
+      down('2.3%'),
+      { direction: 'zero', value: '0.0%', encounters: 400 },
+      up('0.2%'),
     ),
   },
   {
@@ -63,7 +64,7 @@ const ROWS: ChangeHeatmapRow[] = [
     label: '광산',
     marker: DUNGEON_SERIES.mine,
     href: '#mine',
-    cells: cells(down('0.6%p'), up('2.1%p'), up('0.7초'), down('0.3%p')),
+    cells: cells(down('0.6%'), up('2.1%'), up('0.7%'), down('0.3%')),
   },
   {
     key: 'nether',
@@ -72,10 +73,10 @@ const ROWS: ChangeHeatmapRow[] = [
     href: '#nether',
     lowSample: true,
     cells: cells(
-      up('2.3%p', 12),
-      up('2.7%p', 12),
+      up('2.3%', 12),
+      up('2.7%', 12),
       { direction: 'empty', encounters: 12 },
-      up('0.9%p', 12),
+      up('0.9%', 12),
     ),
   },
 ];
@@ -109,7 +110,7 @@ export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     // Heads: name over its unit.
     await expect(
-      await canvas.findByRole('columnheader', { name: '처치 시간 초' }),
+      await canvas.findByRole('columnheader', { name: '처치 시간 %' }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText('HP 소모')).toHaveClass('text-ak-text-primary');
     // Rows 64 high; the total row on bg/surface-subtle without a link.
