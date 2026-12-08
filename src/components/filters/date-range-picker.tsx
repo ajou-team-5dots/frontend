@@ -4,6 +4,8 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/controls/button';
 import { IconButton } from '@/components/controls/icon-button';
+import { HintTooltip } from '@/components/display/tooltip';
+import { Icon } from '@/components/foundation/icon';
 import { cn } from '@/lib/utils';
 
 import { CalendarDay, type CalendarDaySelection } from './calendar-day';
@@ -59,6 +61,26 @@ interface DateRangePickerProps {
   maxDate?: Date;
   /** Other days without data. */
   isDateDisabled?: (date: Date) => boolean;
+  /**
+   * Figma Calendar Day Type=Blocked: days of the other period (the viewed period while picking
+   * the comparison period). Struck through and not selectable.
+   */
+  isDateBlocked?: (date: Date) => boolean;
+  /**
+   * Figma Show helper + Helper: one or two lines (AK/Caption, text/secondary) at the bottom on
+   * what the period applies to. "\n" breaks the line between phrases.
+   */
+  helper?: string;
+  /**
+   * Figma Show warning + Warning: info icon (status/warning) and AK/Caption above the buttons,
+   * e.g. when applying would move the comparison period. "\n" breaks the line between words.
+   */
+  warning?: string;
+  /**
+   * Figma Hint=Next month: Tooltip Type=Hint on the next-month button while it is off (no later
+   * data). The button stays focusable so the hint can be read.
+   */
+  nextHint?: string;
   /** Marks today (Figma Calendar Day Type=Today). Defaults to the current date. */
   today?: Date;
   onApply?: (range: DateRange) => void;
@@ -67,10 +89,11 @@ interface DateRangePickerProps {
 }
 
 /**
- * Figma Date Range Picker (392:1844). Month navigation, weekday row, day grid, then a summary
- * with Cancel/Apply. First click = start, second click = end, the days between get the band.
- * Arrow keys move between days. Width 328, padding 16, gap 12, radius 12, 1px border/subtle,
- * bg/surface, AK/Elevation/1.
+ * Figma Date Range Picker (1027:4424). Month navigation, weekday row, day grid, then an optional
+ * warning, a summary with Cancel/Apply and an optional helper. First click = start, second click
+ * = end, the days between get the band. Arrow keys move between days and skip days without data
+ * or blocked days. Width 328, padding 16, gap 12, radius 12, 1px border/subtle, bg/surface,
+ * AK/Elevation/1.
  */
 export function DateRangePicker({
   defaultValue = null,
@@ -78,6 +101,10 @@ export function DateRangePicker({
   minDate,
   maxDate,
   isDateDisabled,
+  isDateBlocked,
+  helper,
+  warning,
+  nextHint = '가장 최근 기간입니다',
   today = new Date(),
   onApply,
   onCancel,
@@ -97,10 +124,12 @@ export function DateRangePicker({
 
   const weeks = monthWeeks(month);
   const isOutside = (day: Date) => !isSameMonth(day, month);
-  const isUnavailable = (day: Date) =>
+  const isNoData = (day: Date) =>
     (minDate !== undefined && compareDay(day, minDate) < 0) ||
     (maxDate !== undefined && compareDay(day, maxDate) > 0) ||
     (isDateDisabled?.(day) ?? false);
+  const isBlocked = (day: Date) => !isNoData(day) && (isDateBlocked?.(day) ?? false);
+  const isUnavailable = (day: Date) => isNoData(day) || isBlocked(day);
   const isSelectable = (day: Date) => !isOutside(day) && !isUnavailable(day);
 
   const canGoPrevious = minDate === undefined || compareDay(month, startOfMonth(minDate)) > 0;
@@ -166,12 +195,18 @@ export function DateRangePicker({
         >
           {formatMonthTitle(month)}
         </p>
-        <IconButton
-          icon="chevron-right"
-          label="다음 달"
-          disabled={!canGoNext}
-          onClick={() => setMonth(addMonths(month, 1))}
-        />
+        {!canGoNext && nextHint ? (
+          <HintTooltip text={nextHint}>
+            <IconButton icon="chevron-right" label="다음 달" aria-disabled />
+          </HintTooltip>
+        ) : (
+          <IconButton
+            icon="chevron-right"
+            label="다음 달"
+            disabled={!canGoNext}
+            onClick={() => setMonth(addMonths(month, 1))}
+          />
+        )}
       </div>
 
       <div
@@ -211,7 +246,9 @@ export function DateRangePicker({
                       day={day.getDate()}
                       selection={selection}
                       today={isSameDay(day, today)}
-                      outside={isOutside(day)}
+                      // Figma: an outside day without data is Disabled, not Outside.
+                      outside={isOutside(day) && !isNoData(day)}
+                      blocked={!isOutside(day) && isBlocked(day)}
                       disabled={!isSelectable(day)}
                       dateLabel={formatFullDate(day)}
                       aria-current={isSameDay(day, today) ? 'date' : undefined}
@@ -228,6 +265,15 @@ export function DateRangePicker({
 
       <div aria-hidden className="h-px w-full bg-ak-border-subtle" />
 
+      {warning ? (
+        <p role="status" className="flex w-full items-start gap-ak-8">
+          <Icon name="info" size={16} className="shrink-0 text-ak-status-warning" />
+          <span className="min-w-0 flex-1 text-ak-caption whitespace-pre-line text-ak-text-primary">
+            {warning}
+          </span>
+        </p>
+      ) : null}
+
       <div className="flex w-full items-center gap-ak-8">
         <div className="flex min-w-0 flex-1 flex-col whitespace-nowrap">
           <span className="text-ak-caption text-ak-text-secondary">선택 기간</span>
@@ -242,6 +288,12 @@ export function DateRangePicker({
           적용
         </Button>
       </div>
+
+      {helper ? (
+        <p className="w-full text-ak-caption whitespace-pre-line text-ak-text-secondary">
+          {helper}
+        </p>
+      ) : null}
     </div>
   );
 }

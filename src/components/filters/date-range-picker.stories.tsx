@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { DateRangePicker } from './date-range-picker';
 
@@ -26,18 +26,86 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Single Figma component (no variants).
+// One story per Figma variant: Hint=Off|Next month, plus the Show helper / Show warning /
+// Blocked setups the Figma doc describes.
 export const DateRangePickerStory: Story = {
-  name: 'Date Range Picker',
+  name: 'Hint=Off',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // Figma 328×365 (five weeks).
     const picker = canvas.getByRole('grid').parentElement;
     const rect = picker?.getBoundingClientRect();
     await expect({ width: rect?.width, height: rect?.height }).toEqual({ width: 328, height: 365 });
-    await expect(canvas.getByRole('button', { name: '다음 달' })).toBeDisabled();
+    // No later data: the next month is off but focusable for its hint (Hint=Next month).
+    await expect(canvas.getByRole('button', { name: '다음 달' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await expect(canvas.getByRole('button', { name: '2026년 11월 17일' })).toBeDisabled();
     await expect(canvas.getByText('11.10 – 11.16 · 7일')).toBeVisible();
+  },
+};
+
+export const HintNextMonth: Story = {
+  name: 'Hint=Next month',
+  parameters: { design: { type: 'figma', url: `${FIGMA_FILE}?node-id=1027-4743` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = canvas.getByRole('button', { name: '다음 달' });
+    await userEvent.hover(next);
+    const hint = await screen.findByText('가장 최근 기간입니다', {
+      ignore: 'script, style, [hidden]',
+    });
+    // Figma 1027:4743: 8 under the next-month button, right edges aligned.
+    await waitFor(async () => {
+      const box = hint.getBoundingClientRect();
+      const button = next.getBoundingClientRect();
+      await expect({
+        gap: Math.round(box.top - button.bottom),
+        right: Math.abs(Math.round(box.right - button.right)),
+      }).toEqual({ gap: 8, right: 0 });
+    });
+  },
+};
+
+// Figma Calendar Button Open (1162:6695): the comparison period picker. Viewed period 11.23–11.29
+// is Blocked, helper on two lines (picker 413 high).
+export const BlockedWithHelper: Story = {
+  name: 'Blocked + Show helper',
+  args: {
+    defaultValue: { start: new Date(2026, 10, 16), end: new Date(2026, 10, 22) },
+    maxDate: new Date(2026, 10, 29),
+    today: new Date(2026, 10, 29),
+    isDateBlocked: (date: Date) => date >= new Date(2026, 10, 23),
+    helper: '이 표에만 적용 · 기본은 직전 7일\n취소선 날짜 = 조회 기간(겹칠 수 없음)',
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA_FILE}?node-id=1162-6695` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const picker = canvas.getByRole('grid').parentElement?.getBoundingClientRect();
+    await expect({ width: picker?.width, height: picker?.height }).toEqual({
+      width: 328,
+      height: 413,
+    });
+    await expect(canvas.getByRole('button', { name: '2026년 11월 23일' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '2026년 11월 22일' })).toBeEnabled();
+  },
+};
+
+// Figma Show warning (the header picker, when the new period would overlap a picked comparison).
+export const Warning: Story = {
+  name: 'Show warning',
+  args: {
+    warning: '적용하면 비교 기준 기간이\n11.09 – 11.15로 옮겨집니다.',
+    helper: '메인 · 던전 · 몬스터 화면 모두 이 기간으로 집계합니다',
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA_FILE}?node-id=1027-4424` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const warning = canvas.getByRole('status');
+    // Figma Warning row: info 16 + 8 + text 270 = 294, text two lines of AK/Caption (36).
+    const text = warning.lastElementChild?.getBoundingClientRect();
+    await expect({ width: text?.width, height: text?.height }).toEqual({ width: 270, height: 36 });
   },
 };
 

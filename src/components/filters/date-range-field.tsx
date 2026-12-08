@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { Popover } from '@base-ui/react/popover';
 
@@ -8,7 +8,7 @@ import { Icon } from '@/components/foundation/icon';
 import { cn } from '@/lib/utils';
 
 import { type DateRange, formatRange, type PeriodUnit } from './date-range';
-import { DateRangePicker } from './date-range-picker';
+import { DateRangePopup } from './date-range-popup';
 
 // Figma Date Range Field (291:186). Height 36, hugs its text, padding left 12 · right 16, gap 8,
 // radius 12, 1px border/subtle (Select uses border/control; kept as in Figma), AK/Label/M,
@@ -16,15 +16,6 @@ import { DateRangePicker } from './date-range-picker';
 // is open (Select Open has no ring in Figma, so only this field shows it).
 const TRIGGER_CLASS =
   'inline-flex h-(--ak-size-control-md) shrink-0 text-left cursor-pointer items-center justify-center gap-ak-8 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface pr-ak-16 pl-ak-12 text-ak-label-m whitespace-nowrap text-ak-text-primary transition-colors duration-150 ease-out outline-hidden select-none focus-visible:shadow-ak-focus-ring data-popup-open:shadow-ak-focus-ring motion-reduce:transition-none not-data-popup-open:hover:bg-ak-action-secondary-hover';
-
-// Popover motion (Figma doc rule): 120ms in, 80ms out, moving 4px up; none with reduced motion.
-const POPUP_CLASS =
-  'transition duration-120 ease-out outline-hidden data-ending-style:-translate-y-ak-4 data-ending-style:opacity-0 data-ending-style:duration-80 data-starting-style:-translate-y-ak-4 data-starting-style:opacity-0 motion-reduce:transition-none';
-
-/** FocusOptions.focusVisible (Chrome, Firefox) is not in the TypeScript DOM types yet. */
-interface FocusVisibleOptions extends FocusOptions {
-  focusVisible?: boolean;
-}
 
 interface DateRangeFieldProps {
   /** Selected period. Use with onValueChange (controlled). */
@@ -45,6 +36,11 @@ interface DateRangeFieldProps {
   minDate?: Date;
   maxDate?: Date;
   isDateDisabled?: (date: Date) => boolean;
+  isDateBlocked?: (date: Date) => boolean;
+  /** Picker Show helper, e.g. "메인 · 던전 · 몬스터 화면 모두 이 기간으로 집계합니다". */
+  helper?: string;
+  /** Picker Show warning. */
+  warning?: string;
   today?: Date;
   className?: string;
 }
@@ -65,12 +61,14 @@ export function DateRangeField({
   minDate,
   maxDate,
   isDateDisabled,
+  isDateBlocked,
+  helper,
+  warning,
   today,
   className,
 }: DateRangeFieldProps) {
   const [innerValue, setInnerValue] = useState(defaultValue);
   const [innerOpen, setInnerOpen] = useState(defaultOpen);
-  const popupRef = useRef<HTMLDivElement>(null);
   const range = value ?? innerValue;
   const isOpen = open ?? innerOpen;
 
@@ -94,41 +92,20 @@ export function DateRangeField({
           {range ? formatRange(range) : '기간 선택'}
         </span>
       </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
-          <Popover.Popup
-            ref={popupRef}
-            aria-label={`${label} 선택`}
-            // Focus the day in the tab order (selected start, today or first open day) rather than
-            // the previous-month button, which has no ring in Figma (392:1855). Focused here so the
-            // ring shows only when opened by keyboard (the day has no ring in Figma either).
-            initialFocus={(openType) => {
-              const day = popupRef.current?.querySelector<HTMLElement>(
-                '[role="grid"] button[tabindex="0"]',
-              );
-              if (!day) return true;
-              const options: FocusVisibleOptions = {
-                preventScroll: true,
-                focusVisible: openType === 'keyboard',
-              };
-              requestAnimationFrame(() => day.focus(options));
-              return false;
-            }}
-            className={POPUP_CLASS}
-          >
-            <DateRangePicker
-              defaultValue={range}
-              unit={unit}
-              minDate={minDate}
-              maxDate={maxDate}
-              isDateDisabled={isDateDisabled}
-              today={today}
-              onApply={apply}
-              onCancel={() => setOpen(false)}
-            />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
+      <DateRangePopup
+        label={`${label} 선택`}
+        value={range}
+        onApply={apply}
+        onCancel={() => setOpen(false)}
+        unit={unit}
+        minDate={minDate}
+        maxDate={maxDate}
+        isDateDisabled={isDateDisabled}
+        isDateBlocked={isDateBlocked}
+        helper={helper}
+        warning={warning}
+        today={today}
+      />
     </Popover.Root>
   );
 }

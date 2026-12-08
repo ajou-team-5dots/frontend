@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { PeriodStepper } from './period-stepper';
 
@@ -9,7 +9,8 @@ const figma = (nodeId: string) => ({
   design: { type: 'figma', url: `${FIGMA_FILE}?node-id=${nodeId}` },
 });
 
-// One story per Figma variant: Boundary=None|Start|End.
+// One story per Figma variant: Boundary=None|Start|End|Both × Hint=Off|Next. A next button off
+// at the boundary stays focusable (aria-disabled) for its hint.
 const meta = {
   title: 'Filters/Period Stepper',
   component: PeriodStepper,
@@ -58,9 +59,69 @@ export const End: Story = {
   parameters: figma('291-217'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: '다음 기간' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '다음 기간' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await expect(canvas.getByRole('button', { name: '이전 기간' })).toBeEnabled();
   },
+};
+
+export const Both: Story = {
+  args: { boundary: 'both' },
+  parameters: figma('964-7264'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: '이전 기간' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '다음 기간' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  },
+};
+
+const hintPlay: Story['play'] = async ({ canvasElement, args }) => {
+  const canvas = within(canvasElement);
+  const next = canvas.getByRole('button', { name: '다음 기간' });
+  await userEvent.hover(next);
+  const hint = await screen.findByText('가장 최근 기간입니다', {
+    ignore: 'script, style, [hidden]',
+  });
+  const stepper = canvas.getByRole('group', { name: '조회 기간' }).getBoundingClientRect();
+  // Figma 1027:5511: hint 8 under the stepper (36 + 8 = 44), right edges aligned.
+  await waitFor(async () => {
+    const box = hint.getBoundingClientRect();
+    await expect({
+      gap: Math.round(box.top - stepper.bottom),
+      right: Math.abs(Math.round(box.right - stepper.right)),
+    }).toEqual({ gap: 8, right: 0 });
+  });
+  // The hint is also the button's description; a click does nothing.
+  await expect(next).toHaveAccessibleDescription('가장 최근 기간입니다');
+  await userEvent.click(next);
+  await expect(args.onValueChange).not.toHaveBeenCalled();
+};
+
+export const EndHintNext: Story = {
+  name: 'End, Hint=Next',
+  args: { boundary: 'end' },
+  parameters: figma('1027-5511'),
+  decorators: [
+    (Story) => (
+      <div className="flex justify-center pb-ak-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: hintPlay,
+};
+
+export const BothHintNext: Story = {
+  name: 'Both, Hint=Next',
+  args: { boundary: 'both' },
+  parameters: figma('1027-5652'),
+  decorators: EndHintNext.decorators,
+  play: hintPlay,
 };
 
 // Behavior check, not a Figma variant (no node): previous moves the period back by 7 days.
