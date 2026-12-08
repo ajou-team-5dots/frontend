@@ -3,7 +3,7 @@ import { type ReactNode, Suspense } from 'react';
 import { SkeletonBlock } from '@/components/display/skeleton-block';
 import { PageHeader, PageHeaderField } from '@/components/layout/page-header';
 import { CardError } from '@/components/overview/card-error';
-import { CardSkeleton } from '@/components/overview/card-states';
+import { CardSkeleton, DELAYED_REVEAL } from '@/components/overview/card-states';
 import { DifficultyCard } from '@/components/overview/difficulty-card';
 import { OVERVIEW_CARD_KEYS, OVERVIEW_CARDS } from '@/components/overview/overview-layout';
 import { OverviewPeriodFilter } from '@/components/overview/overview-period-filter';
@@ -87,7 +87,15 @@ function OverviewLoading() {
   return (
     <>
       <HeaderTop>
-        <PageHeader title={TITLE} filters={<SkeletonBlock className="h-14.5 w-64" />} aria-busy />
+        <PageHeader
+          title={TITLE}
+          filters={
+            <div className={DELAYED_REVEAL}>
+              <SkeletonBlock className="h-14.5 w-64" />
+            </div>
+          }
+          aria-busy
+        />
       </HeaderTop>
       <CardGrid>
         {OVERVIEW_CARD_KEYS.map((key) => (

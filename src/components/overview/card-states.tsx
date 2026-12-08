@@ -31,15 +31,25 @@ export const isRetryable = (error: ScreenApiError) =>
   error.kind === 'network' || error.kind === 'unavailable' || error.kind === 'server';
 
 /**
+ * Figma 04.2: a load that ends within 1 second shows no skeleton. SkeletonChart's own `delay`
+ * runs in an effect, and a Suspense fallback streamed from the server is never hydrated while
+ * its content is pending, so that timer never fires there. The silhouette is rendered at once
+ * (delay 0) and this wrapper keeps it invisible for the first second with a CSS animation delay
+ * (tw-animate-css), which needs no script. The place keeps its height all along.
+ */
+export const DELAYED_REVEAL = 'animate-in fade-in fill-mode-backwards delay-1000';
+
+/**
  * Suspense fallback of one card (Figma Loading / 메인 1104:6095): the card's Skeleton / Chart at
- * the card's Figma height. Nothing shows for the first second (G SkeletonChart delay), and the
- * place keeps its height, so a fast load does not flash.
+ * the card's Figma height, shown after 1 second.
  */
 export function CardSkeleton({ card }: { card: OverviewCardKey }) {
   const { title, span, height, skeleton } = OVERVIEW_CARDS[card];
   return (
     <section aria-label={title} aria-busy className={span}>
-      <SkeletonChart chart={skeleton} height={height} label={`${title} 불러오는 중`} />
+      <div className={DELAYED_REVEAL}>
+        <SkeletonChart chart={skeleton} height={height} delay={0} label={`${title} 불러오는 중`} />
+      </div>
     </section>
   );
 }
