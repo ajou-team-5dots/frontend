@@ -1,6 +1,7 @@
 // Icon glyphs copied from Figma (03 · 컴포넌트 > 01 아이콘·마커, Icon/<name> sets, Size=16|20).
 // Each size keeps its own Figma path data (the 20px glyphs are drawn separately, not scaled).
-// Strokes are drawn with currentColor at stroke/icon (1.5); `fill: true` parts are solid dots.
+// Strokes are drawn with currentColor at stroke/icon (1.5); `fill: true` parts are solid (the dot
+// of info, the triangle-* glyphs, which Figma draws as fill only).
 
 export const ICON_NAMES = [
   'chevron-right',
@@ -18,6 +19,8 @@ export const ICON_NAMES = [
   'home',
   'minus',
   'plus',
+  'triangle-right',
+  'triangle-down',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -132,5 +135,14 @@ export const ICON_PATHS: Record<IconName, Record<IconSize, readonly IconPath[]>>
   plus: {
     16: [{ d: 'M8 3.5V12.5' }, { d: 'M3.5 8H12.5' }],
     20: [{ d: 'M10 4V16' }, { d: 'M4 10H16' }],
+  },
+  // Disclosure Link ▶ (collapsed) / ▼ (expanded).
+  'triangle-right': {
+    16: [{ d: 'M5.5 4L11.5 8L5.5 12Z', fill: true }],
+    20: [{ d: 'M6.75 5L14.25 10L6.75 15Z', fill: true }],
+  },
+  'triangle-down': {
+    16: [{ d: 'M4 5.5H12L8 11.5Z', fill: true }],
+    20: [{ d: 'M5 6.75H15L10 14.25Z', fill: true }],
   },
 };

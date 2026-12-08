@@ -36,7 +36,7 @@ pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트
 4. named export 사용. default export는 `page.tsx`, `layout.tsx` 등 Next.js 특수 파일과 스토리 파일(`*.stories.tsx`)의 meta만
 5. 파일명 kebab-case, 컴포넌트 PascalCase, 훅 `useXxx`, 상수 UPPER_SNAKE_CASE
 6. 기본은 Server Component. 필요할 때만 `'use client'`
-7. UI 부품은 `@base-ui/react` 부품(또는 네이티브 요소)을 감싸서 각 묶음 폴더(`src/components/<묶음>/`)에서 Figma 모양으로 만든다. shadcn 원본(`shadcn add`)은 `@shadcn/lint` 규칙과 충돌해 쓰지 않는다. 아이콘은 `src/components/foundation/icon`의 Figma 15종(`<Icon name size />`, currentColor)을 쓰고, 15종에 없는 것만 `lucide-react`를 `strokeWidth={1.5} absoluteStrokeWidth`로 쓴다
+7. UI 부품은 `@base-ui/react` 부품(또는 네이티브 요소)을 감싸서 각 묶음 폴더(`src/components/<묶음>/`)에서 Figma 모양으로 만든다. shadcn 원본(`shadcn add`)은 `@shadcn/lint` 규칙과 충돌해 쓰지 않는다. 아이콘은 `src/components/foundation/icon`의 Figma 17종(`<Icon name size />`, currentColor)을 쓰고, 17종에 없는 것만 `lucide-react`를 `strokeWidth={1.5} absoluteStrokeWidth`로 쓴다
 8. 클래스 조합은 `cn()`, 색은 CSS 변수 토큰만 (`bg-[#hex]` 금지). 디자인 변경(색, 불투명도, 글자 크기, 선 두께 등)은 `design-tokens/AGENTS.md`를 따른다
 9. **`any` 금지** (`unknown` + 좁히기), **객체 타입은 `interface`**, `type`은 유니온/유틸리티에만. `@ts-ignore` 금지
 10. zod 등 런타임 검증은 Server Action/Route Handler의 외부 입력에만. 계층은 components → server/actions → server/data, 별도 service/repository 계층을 만들지 않는다

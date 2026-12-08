@@ -349,3 +349,47 @@ export const Plus20: Story = {
     },
   },
 };
+
+export const TriangleRight16: Story = {
+  name: 'triangle-right / 16',
+  args: { name: 'triangle-right', size: 16 },
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=965-6330',
+    },
+  },
+};
+
+export const TriangleRight20: Story = {
+  name: 'triangle-right / 20',
+  args: { name: 'triangle-right', size: 20 },
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=965-6332',
+    },
+  },
+};
+
+export const TriangleDown16: Story = {
+  name: 'triangle-down / 16',
+  args: { name: 'triangle-down', size: 16 },
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=965-6337',
+    },
+  },
+};
+
+export const TriangleDown20: Story = {
+  name: 'triangle-down / 20',
+  args: { name: 'triangle-down', size: 20 },
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=965-6339',
+    },
+  },
+};
