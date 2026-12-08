@@ -41,10 +41,11 @@ interface EmptyChangeCell extends ChangeCellBase {
 export type ChangeCell = ValueChangeCell | EmptyChangeCell;
 
 /**
- * Cell for a metric from its viewed and comparison values, as home.js writes the change
- * ("차이" line 65): the relative change (view − cmp) ÷ cmp × 100 as |d| with one decimal and "%",
- * the direction apart. No value on either side or a comparison of 0 → empty ("–"); a change that
- * rounds to 0.0 → zero ("0.0%", no arrow). Pure, so the data layer can call it.
+ * Cell for a metric from its viewed and comparison values, as the analysis hub computes and writes
+ * the change (period.js line 75, home.js line 65): d = (view − cmp) ÷ cmp × 100 kept to 4 decimals,
+ * written as |d| with one decimal and "%", the direction from the sign of d. No value on either
+ * side or a comparison of 0 → empty ("–"); only d exactly 0 → zero ("0.0%", no arrow), so 0.04
+ * reads "↑ 0.0%" as in the hub. Pure, so the data layer can call it.
  */
 export function changeCellOf(
   view: number | null,
@@ -52,12 +53,12 @@ export function changeCellOf(
   encounters?: number,
 ): ChangeCell {
   if (view == null || cmp == null || cmp === 0) return { direction: 'empty', encounters };
-  const change = ((view - cmp) / Math.abs(cmp)) * 100;
+  const change = Math.round(((100 * (view - cmp)) / cmp) * 1e4) / 1e4;
+  if (change === 0) return { direction: 'zero', value: '0.0%', encounters };
   const text = `${Math.abs(change).toLocaleString('ko-KR', {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })}%`;
-  if (Math.round(change * 10) === 0) return { direction: 'zero', value: '0.0%', encounters };
   return { direction: change > 0 ? 'up' : 'down', value: text, encounters };
 }
 

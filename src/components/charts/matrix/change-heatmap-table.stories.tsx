@@ -166,7 +166,9 @@ export const ChangeFormat: Story = {
       value: '0.3%',
       encounters: 12,
     });
-    // No change → Zero "0.0%".
+    // Under 0.05 but not 0: the arrow stays and the text rounds ("↑ 0.0%", as the hub).
+    await expect(changeCellOf(100.04, 100)).toEqual({ direction: 'up', value: '0.0%' });
+    // Exactly no change → Zero "0.0%".
     await expect(changeCellOf(5, 5)).toEqual({ direction: 'zero', value: '0.0%' });
     // A missing value or a comparison of 0 → Empty "–".
     await expect(changeCellOf(null, 5)).toEqual({ direction: 'empty' });
