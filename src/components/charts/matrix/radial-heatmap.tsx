@@ -11,13 +11,13 @@ import { BORDER_WIDTH, COLOR, DATAVIZ, SPACE, STROKE } from '@/styles/tokens';
 /** One map: counts by distance ring (inside out) × direction sector (north first, clockwise). */
 export interface RadialHeatmapMap {
   key: string;
-  /** e.g. "이동 기록". The title adds the total: "이동 기록 · 182,093건". */
+  /** e.g. "이동 기록". The title adds the total: "이동 기록 · 14,660건". */
   label: string;
   /** All records of this map, including those beyond the last ring. */
   total: number;
   /** cells[ring][sector]; every ring has the same number of sectors. */
   cells: readonly (readonly number[])[];
-  /** Records beyond the last ring, e.g. "1,000건+" → "384블록 이상 1,000건+". */
+  /** Records beyond the last ring, e.g. "0건" → "384블록 이상 0건". */
   outsideText: string;
 }
 
@@ -28,15 +28,20 @@ interface RadialHeatmapProps {
   maps: readonly RadialHeatmapMap[];
   /** Outer edge of each distance ring, blocks (default 0–32 / 32–128 / 128–256 / 256–384). */
   distanceBins?: readonly number[];
+  /**
+   * Picked stage and the span counted, after "많음" at the end of the scale legend, e.g.
+   * "3단계 · 7일 합계" (Figma). The distance rings are explained in the card footnote.
+   */
+  scopeText?: string;
   className?: string;
 }
 
-// Figma 326:1924: fixed ring radii (not proportional to the distance bins), center 11 above the
-// middle of the 238 plot, north up.
-const RING_RADII = [18, 42, 66, 90] as const;
+// Figma 326:1924: fixed ring radii (ring frames 40 · 88 · 136 · 184, not proportional to the
+// distance bins), center 9 above the middle of the 238 plot, north up.
+const RING_RADII = [20, 44, 68, 92] as const;
 const PLOT_HEIGHT = 238;
 const PLOT_WIDTH = 222;
-const CENTER_Y = PLOT_HEIGHT / 2 - 11;
+const CENTER_Y = PLOT_HEIGHT / 2 - 9;
 const VIEW_BOX = `${-PLOT_WIDTH / 2} ${-CENTER_Y} ${PLOT_WIDTH} ${PLOT_HEIGHT}`;
 const OUTER = RING_RADII[RING_RADII.length - 1];
 /** Entrance dot 10 across: radius 4 + 2 bg/surface ring. */
@@ -53,16 +58,36 @@ const TOOLTIP_HEIGHT = 100;
 const HALF_LINE = CHART_GEOMETRY.captionHalfLine;
 const DEFAULT_BINS = [32, 128, 256, 384] as const;
 const COMPASS_8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'] as const;
+/** 12 sectors of 30°, as the analysis dashboard names them (dungeon.js polar). */
+const COMPASS_12 = [
+  '북',
+  '북북동',
+  '동북동',
+  '동',
+  '동남동',
+  '남남동',
+  '남',
+  '남남서',
+  '서남서',
+  '서',
+  '서북서',
+  '북북서',
+] as const;
+const LEVELS = 6;
 
-/** 0 = no records (viz/track), 1–5 = share of the map's own maximum in fifths (seq-blue 2–6). */
+/**
+ * 0 = no records (viz/track), 1–6 = share of the map's own maximum in sixths (seq-blue 1–6),
+ * as dungeon.js polar: min(5, floor(v / max × 6)) + 1.
+ */
 function levelOf(count: number, max: number): number {
   if (count <= 0 || max <= 0) return 0;
-  return Math.min(5, Math.max(1, Math.ceil((count / max) * 5)));
+  return Math.min(LEVELS, Math.max(1, Math.ceil((count / max) * LEVELS)));
 }
 
-const LEVEL_COLORS = [DATAVIZ.track, ...DATAVIZ.seqBlue.slice(1)] as const;
+const LEVEL_COLORS = [DATAVIZ.track, ...DATAVIZ.seqBlue] as const;
 
 function sectorName(sector: number, sectors: number): string {
+  if (sectors === 12) return COMPASS_12[sector];
   return sectors === 8 ? COMPASS_8[sector] : `${Math.round((sector * 360) / sectors)}°`;
 }
 
@@ -221,10 +246,10 @@ function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProp
           <text y={-OUTER - SPACE['2'] - HALF_LINE} textAnchor="middle" dominantBaseline="central">
             북
           </text>
-          <text y={OUTER + SPACE['6'] + HALF_LINE} textAnchor="middle" dominantBaseline="central">
+          <text y={OUTER + SPACE['2'] + HALF_LINE} textAnchor="middle" dominantBaseline="central">
             남
           </text>
-          {/* 서·동 are 6.9 out in Figma (stretched ellipse): 6 (Figma 오타 판단). */}
+          {/* 서·동 are 6 out, 북·남 2 (Figma). */}
           <text x={-OUTER - SPACE['6']} textAnchor="end" dominantBaseline="central">
             서
           </text>
@@ -267,6 +292,7 @@ function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProp
 }
 
 const SCALE_STEPS = [
+  'bg-ak-viz-seq-blue-1',
   'bg-ak-viz-seq-blue-2',
   'bg-ak-viz-seq-blue-3',
   'bg-ak-viz-seq-blue-4',
@@ -276,15 +302,16 @@ const SCALE_STEPS = [
 
 /**
  * Figma Chart / 공간과 매트릭스 / 방사형 히트맵 (326:1924): maps around the dungeon entrance,
- * direction sectors × distance rings, each cell shaded by its count in five steps of that map's
- * own maximum (seq-blue 2–6, 0 = viz/track). Maps share rings and sectors; only the scale differs.
- * Hovering a cell shows direction · distance · count · share; a hidden table gives screen readers
- * the counts.
+ * direction sectors (12 × 30°, north centered) × distance rings, each cell shaded by its count in
+ * six steps of that map's own maximum (seq-blue 1–6, 0 = viz/track). Maps share rings and
+ * sectors; only the scale differs. Hovering a cell shows direction · distance · count · share; a
+ * hidden table gives screen readers the counts.
  */
 export function RadialHeatmap({
   label,
   maps,
   distanceBins = DEFAULT_BINS,
+  scopeText,
   className,
 }: RadialHeatmapProps) {
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
@@ -310,18 +337,15 @@ export function RadialHeatmap({
           />
         ))}
       </div>
+      {/* Scale legend: swatches 24×12, 4 apart. */}
       <div className="flex items-center gap-ak-4 text-ak-caption text-ak-text-secondary">
         <span>없음</span>
-        <span className="h-ak-12 w-ak-20 bg-ak-viz-track" />
+        <span className="h-ak-12 w-ak-24 bg-ak-viz-track" data-part="swatch" />
         {SCALE_STEPS.map((step) => (
-          <span key={step} className={cn('h-ak-12 w-(--ak-size-control-sm)', step)} />
+          <span key={step} className={cn('h-ak-12 w-ak-24', step)} data-part="swatch" />
         ))}
-        <span>많음 · 지도별 최댓값 기준</span>
+        <span>{scopeText ? `많음 · ${scopeText}` : '많음'}</span>
       </div>
-      <p className="text-ak-caption text-ak-text-secondary">
-        거리 구간 {bins.map((bin, i) => `${i === 0 ? 0 : bins[i - 1]}–${bin}`).join(' / ')}블록.{' '}
-        {bins[bins.length - 1]}블록 이상은 지도 아래 건수로 표시.
-      </p>
     </div>
   );
 }
