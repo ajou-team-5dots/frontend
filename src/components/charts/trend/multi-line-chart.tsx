@@ -16,7 +16,6 @@ import {
 } from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
-import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
@@ -131,7 +130,14 @@ export function MultiLineChart({
             markerClassName={vizTextClass(DUNGEON_SERIES[key].color)}
           />
         ))}
-        {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hollow" />}
+        {lowSampleLabel && (
+          <LegendItem
+            label={lowSampleLabel}
+            shape="circle"
+            fill="hollow"
+            markerClassName="text-ak-viz-axis-label"
+          />
+        )}
       </div>
       {axisTitle && <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>}
       {rows.length === 0 ? (

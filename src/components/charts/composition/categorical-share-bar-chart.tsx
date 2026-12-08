@@ -10,7 +10,6 @@ import { SIZE } from '@/styles/tokens';
 
 import { ACTIVITY_SERIES, vizTextClass, type ChartConfig } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
-import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartStackSegment } from '../parts/stack-segment';
 import { MISSING } from '../parts/tooltip';
 import { ChartEmpty } from '../trend/chart-empty';
@@ -208,7 +207,14 @@ export function CategoricalShareBarChart({
             markerClassName={vizTextClass(item.color)}
           />
         ))}
-        {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hatch" />}
+        {lowSampleLabel && (
+          <LegendItem
+            label={lowSampleLabel}
+            shape="bar"
+            fill="hatch"
+            markerClassName="text-ak-viz-axis-label"
+          />
+        )}
       </div>
       {rows.length === 0 ? (
         <ChartEmpty height={BAR_HEIGHT * 4} />

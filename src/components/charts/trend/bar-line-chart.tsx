@@ -17,7 +17,6 @@ import { ChartAxisTick, useReportTickWidth } from '../parts/chart-axis-tick';
 import { ChartBar } from '../parts/bar';
 import { ChartContainer } from '../parts/chart-container';
 import { chartActiveDot, chartDot } from '../parts/chart-dot';
-import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
@@ -182,7 +181,14 @@ export function BarLineChart({
         {showPatches && patches.length > 0 && (
           <LegendItem label="패치" shape="dash" markerClassName="text-ak-viz-annotation-patch" />
         )}
-        {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hollow" />}
+        {lowSampleLabel && (
+          <LegendItem
+            label={lowSampleLabel}
+            shape="circle"
+            fill="hollow"
+            markerClassName="text-ak-viz-axis-label"
+          />
+        )}
       </div>
       {data.length === 0 ? (
         <ChartEmpty height={plotHeight} />

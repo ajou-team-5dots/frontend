@@ -108,7 +108,11 @@ export const Default: Story = {
 // the low-sample legend item last.
 export const LowSample: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText('표본 부족(분류한 런 30 미만)')).toBeInTheDocument();
+    // Legend Item with Marker Bar · Hatch in viz/axis/label (Figma 1073:16918).
+    const item = canvas.getByText('표본 부족(분류한 런 30 미만)');
+    const swatch = item.querySelector('svg');
+    await expect(swatch).toHaveAttribute('data-fill', 'hatch');
+    await expect(getComputedStyle(swatch as Element).color).toBe('rgb(76, 98, 113)');
     const low = canvasElement.querySelectorAll('tr[data-low-sample]');
     await expect(low).toHaveLength(1);
     await expect(low[0].querySelectorAll('[data-slot="chart-hatch"]')).toHaveLength(3);
