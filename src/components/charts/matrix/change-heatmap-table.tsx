@@ -37,6 +37,27 @@ interface EmptyChangeCell extends ChangeCellBase {
 /** One row × metric cell: the change between the viewed and the comparison period. */
 export type ChangeCell = ValueChangeCell | EmptyChangeCell;
 
+/**
+ * Cell for a metric from its viewed and comparison values, as home.js writes the change
+ * ("차이" line 65): the relative change (view − cmp) ÷ cmp × 100 as |d| with one decimal and "%",
+ * the direction apart. No value on either side or a comparison of 0 → empty ("–"); a change that
+ * rounds to 0.0 → zero ("0.0%", no arrow). Pure, so the data layer can call it.
+ */
+export function changeCellOf(
+  view: number | null,
+  cmp: number | null,
+  encounters?: number,
+): ChangeCell {
+  if (view == null || cmp == null || cmp === 0) return { direction: 'empty', encounters };
+  const change = ((view - cmp) / Math.abs(cmp)) * 100;
+  const text = `${Math.abs(change).toLocaleString('ko-KR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })}%`;
+  if (Math.round(change * 10) === 0) return { direction: 'zero', value: '0.0%', encounters };
+  return { direction: change > 0 ? 'up' : 'down', value: text, encounters };
+}
+
 export interface ChangeHeatmapColumn {
   key: string;
   /** AK/Label/S-Strong text/primary, e.g. "사망률". */

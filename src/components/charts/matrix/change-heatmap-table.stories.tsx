@@ -3,7 +3,12 @@ import { expect, fn, userEvent } from 'storybook/test';
 
 import { DUNGEON_SERIES } from '@/components/charts/parts/chart-config';
 
-import { ChangeHeatmapTable, type ChangeCell, type ChangeHeatmapRow } from './change-heatmap-table';
+import {
+  ChangeHeatmapTable,
+  changeCellOf,
+  type ChangeCell,
+  type ChangeHeatmapRow,
+} from './change-heatmap-table';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -148,6 +153,25 @@ export const CellClick: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(await canvas.findByRole('button', { name: /광산 사망률/ }));
     await expect(args.onCellClick).toHaveBeenCalledWith('mine', 'deathRate');
+  },
+};
+
+// Cell formatting (changeCellOf, home.js "차이"): relative change, |d| with one decimal + "%".
+export const ChangeFormat: Story = {
+  play: async () => {
+    // 0.3% up: 100.3 against 100.
+    await expect(changeCellOf(100.3, 100)).toEqual({ direction: 'up', value: '0.3%' });
+    await expect(changeCellOf(9.97, 10, 12)).toEqual({
+      direction: 'down',
+      value: '0.3%',
+      encounters: 12,
+    });
+    // No change → Zero "0.0%".
+    await expect(changeCellOf(5, 5)).toEqual({ direction: 'zero', value: '0.0%' });
+    // A missing value or a comparison of 0 → Empty "–".
+    await expect(changeCellOf(null, 5)).toEqual({ direction: 'empty' });
+    await expect(changeCellOf(5, null)).toEqual({ direction: 'empty' });
+    await expect(changeCellOf(5, 0)).toEqual({ direction: 'empty' });
   },
 };
 
