@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { Table, TableBody } from '@/components/display/table';
-
 import { MonsterCheckRow } from './monster-check-row';
+import { Table, TableBody } from './table';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -11,14 +10,14 @@ const FIGMA =
 // Figma Sample=Low text is text/tertiary (about 4.1:1, under 4.5:1). Kept as in Figma and
 // recorded as a hold; only the low-sample row skips the color-contrast rule.
 const LOW_A11Y = {
-  config: { rules: [{ id: 'color-contrast', selector: '*:not([data-sample="low"] *)' }] },
+  config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
 };
 
 // One story per Figma variant: State=Default|Hover × Sample=Default|Low. Hover is forced with
 // storybook-addon-pseudo-states (bg/surface-subtle and › icon/action; the test browser does not
 // apply it, so those two have no play). Values are the Figma sample row.
 const meta = {
-  title: 'Tables/Table Row · 몬스터 점검',
+  title: 'Display/Table Row · 몬스터 점검',
   component: MonsterCheckRow,
   args: {
     name: '고대의 균열 추적자',
@@ -73,19 +72,20 @@ const check =
       line: ['1px', 'rgb(220, 228, 237)'],
       bg,
     });
-    const first = getComputedStyle(cells[0]);
-    const number = getComputedStyle(cells[2]);
+    // Table Cell puts the text style and color on the cell's inner box.
+    const inner = cells.map((c) => c.firstElementChild as HTMLElement);
+    const first = getComputedStyle(inner[0]);
     await expect({
       font: [first.fontSize, first.lineHeight, first.fontWeight],
-      padding: [first.paddingLeft, first.paddingRight],
-      inks: cells.slice(0, 7).map((c) => getComputedStyle(c).color),
-      align: number.textAlign,
+      padding: [getComputedStyle(cells[0]).paddingLeft, getComputedStyle(cells[2]).paddingRight],
+      inks: inner.slice(0, 7).map((c) => getComputedStyle(c).color),
+      align: getComputedStyle(inner[2]).justifyContent,
       icon: getComputedStyle(link).color,
     }).toEqual({
       font: ['15px', '20px', '400'],
       padding: ['12px', '12px'],
       inks: Array(7).fill(ink),
-      align: 'right',
+      align: 'flow-end',
       icon,
     });
   };
