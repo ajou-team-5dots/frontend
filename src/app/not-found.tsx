@@ -19,8 +19,8 @@ export default function NotFound() {
       </div>
       <div className="flex flex-col items-start gap-ak-12">
         <EmptyState
-          title="페이지를 찾을 수 없습니다"
-          description="주소가 바뀌었거나 없는 화면입니다. 전체 대시보드에서 다시 찾아 보세요."
+          title="없는 주소입니다"
+          description="주소가 바뀌었을 수 있습니다. 전체 대시보드에서 다시 찾아 보세요."
           height={PANEL_HEIGHT}
         />
         <TextLink label="전체 대시보드로" href="/" />
