@@ -219,6 +219,14 @@ export const CHART_GEOMETRY = {
   barRadius: RADIUS.xs,
   /** Minimum segment width that fits an inside label (100% stacked bars). */
   stackLabelMinWidth: SPACE['32'],
+  /** Low-sample segments: the label chip is 4 wider on each side, so 40 (Figma 327:1140). */
+  stackChipMinWidth: SPACE['40'],
+  /**
+   * Line charts: the first and last point sit this far inside the plot, so their centered x
+   * labels stay in the chart. Figma 326:842 draws 14 (grid 44, first point 58; no token): the
+   * nearest token, 16.
+   */
+  pointInset: SPACE['16'],
   /** Patch line: label above the line, 4 apart. */
   patchLabelGap: SPACE['4'],
   /**

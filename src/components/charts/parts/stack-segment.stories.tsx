@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { BarChart, XAxis, YAxis } from 'recharts';
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import { DATAVIZ } from '@/styles/tokens';
 
@@ -15,7 +15,7 @@ const FIGMA =
 // ZeroLastSegment (63 + 37 + 0 = 100).
 const DATA = [{ row: '숲', share: 63, mixed: 37, combat: 0 }];
 
-// One story per Figma variant (Ink=Dark|Light). Figma frame 160×36: one segment filling a
+// One story per Figma variant (Ink=Dark|Light × Sample=Default|Low). Figma frame 160×36: one segment filling a
 // single-row horizontal bar chart. The fill is overridden per use, as in Figma.
 const meta = {
   title: 'ChartParts/Stack Segment',
@@ -82,16 +82,68 @@ export const CaptionLabel: Story = {
   },
 };
 
-// Not a Figma variant: a segment with fewer than 30 samples. Only the fill fades to
-// opacity/low-sample (0.4); the label keeps full opacity.
-export const LowSample: Story = {
-  args: { fill: DATAVIZ.activity.gather, lowSample: true },
-  play: async ({ canvas, canvasElement }) => {
+// Checks the Sample=Low look: hatch over the fill, the label in a bg/surface chip as
+// text/primary (Figma 962:4181), chip 4 wider than the text on each side and 20 tall.
+function expectLowSample(): Story['play'] {
+  return async ({ canvas, canvasElement }) => {
+    await document.fonts.ready;
     const label = await canvas.findByText('63%');
-    const segment = canvasElement.querySelector('.recharts-bar-rectangle rect');
-    if (!segment) throw new Error('segment not found');
-    await expect(getComputedStyle(segment).opacity).toBe('0.4');
-    await expect(getComputedStyle(label).opacity).toBe('1');
+    await expect(label).toHaveClass('fill-ak-text-primary');
+    await expect(canvasElement.querySelector('[data-slot="chart-hatch"]')).toHaveAttribute(
+      'data-variant',
+      'subtle',
+    );
+    const chip = canvasElement.querySelector<SVGRectElement>('[data-slot="value-chip"]');
+    if (!chip) throw new Error('value chip not found');
+    await expect(getComputedStyle(chip).fill).toBe('rgb(255, 255, 255)');
+    await expect(chip.getAttribute('rx')).toBe('4');
+    await expect(chip.getBBox().height).toBe(20);
+    const text = (label as unknown as SVGTextElement).getComputedTextLength();
+    await expect(Math.abs(chip.getBBox().width - text - 8)).toBeLessThanOrEqual(0.5);
+  };
+}
+
+export const DarkLow: Story = {
+  args: { fill: DATAVIZ.activity.gather, lowSample: true },
+  parameters: { design: { type: 'figma', url: `${FIGMA}962-4180` } },
+  play: expectLowSample(),
+};
+
+// Light ink only applies to Sample=Default: a low-sample label is text/primary in its chip.
+export const LightLow: Story = {
+  args: { fill: DATAVIZ.seqBlue[5], lowSample: true },
+  parameters: { design: { type: 'figma', url: `${FIGMA}962-4184` } },
+  play: expectLowSample(),
+};
+
+// Figma Hover Target Kind=Segment (1043:13865) on a segment: 2px text/primary outline inside
+// it and a Value tooltip 8 above, centered.
+export const Hover: Story = {
+  args: { fill: DATAVIZ.activity.gather, formatTooltip: (value: number) => `수집 위주 ${value}%` },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-13865` } },
+  decorators: [
+    (Story) => (
+      <div className="pt-ak-64">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement, userEvent }) => {
+    await document.fonts.ready;
+    const target = canvasElement.querySelector('[data-slot="hover-target"] rect');
+    if (!target) throw new Error('hover target not found');
+    await userEvent.hover(target);
+    const outline = canvasElement.querySelector<SVGRectElement>('[data-slot="hover-outline"]');
+    if (!outline) throw new Error('outline not found');
+    await expect(getComputedStyle(outline).stroke).toBe('rgb(25, 45, 58)');
+    await expect(outline.getAttribute('stroke-width')).toBe('2');
+    const tooltip = await within(canvasElement).findByText('수집 위주 63%');
+    const box = tooltip.getBoundingClientRect();
+    const segment = target.getBoundingClientRect();
+    await expect(Math.abs(segment.top - box.bottom - 8)).toBeLessThanOrEqual(0.5);
+    const center = box.left + box.width / 2;
+    await expect(Math.abs(center - (segment.left + segment.width / 2))).toBeLessThanOrEqual(0.5);
+    await expect(box.height).toBe(34);
   },
 };
 
