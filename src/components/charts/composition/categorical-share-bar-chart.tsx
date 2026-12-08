@@ -122,7 +122,8 @@ function RowName({ row, lowSample, onSelect }: RowNameProps) {
       </span>
     </>
   );
-  const box = 'flex h-(--ak-size-control-md) items-center gap-ak-6 rounded-sm px-ak-6';
+  // Figma Row Link is 100 wide (no token: min-w-25 = 100), longer names grow it.
+  const box = 'flex h-(--ak-size-control-md) min-w-25 items-center gap-ak-6 rounded-sm px-ak-6';
   if (!onSelect) return <span className={box}>{content}</span>;
   return (
     <button

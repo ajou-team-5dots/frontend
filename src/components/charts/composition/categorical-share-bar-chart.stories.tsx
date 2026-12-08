@@ -95,6 +95,10 @@ export const Default: Story = {
     // Row Link: 36 tall, name + chevron, opens the detail.
     const link = canvas.getByRole('button', { name: '숲 상세' });
     await expect(link.getBoundingClientRect().height).toBe(36);
+    // Figma Row Link 100 wide; bars start 6 after it (106).
+    await expect(link.getBoundingClientRect().width).toBe(100);
+    const figure = canvas.getByRole('figure').getBoundingClientRect();
+    await expect(bar.getBoundingClientRect().left - figure.left).toBe(106);
     await userEvent.click(link);
     await expect(args.onSelectRow).toHaveBeenCalledWith('forest');
   },

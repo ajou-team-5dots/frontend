@@ -205,7 +205,7 @@ export function BarLineChart({
               bandBarSize(plotWidth, data.length, BAR_MAX_SHARE) ?? BAR_WIDTH,
             )}
             barCategoryGap={BAR_CATEGORY_GAP}
-            margin={CHART_GEOMETRY.margin}
+            margin={{ ...CHART_GEOMETRY.margin, bottom: 0 }}
           >
             <ChartYAxis yAxisId="left" ticks={countTicks} />
             <ChartYAxis
