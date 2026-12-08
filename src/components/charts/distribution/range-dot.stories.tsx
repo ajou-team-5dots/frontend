@@ -1,49 +1,58 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { formatCount } from '@/components/charts/parts/chart-config';
-
 import { RangeDot, type RangeDotRow } from './range-dot';
+import { formatFixed } from './scale';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Fixed example values drawn in Figma 326:1762; means as on the screen frame (M 314:719), with
-// the kill-time mean at 2.53 so the difference reads ▼17% as in the component.
+// Units and decimals as the analysis dashboard writes them (monster.js m2).
+const perDay = (value: number) => `${formatFixed(value, 1)}회/일`;
+const deaths = (value: number) => `${formatFixed(value, 2)}회`;
+const percent = (value: number) => `${formatFixed(value, 1)}%`;
+const seconds = (value: number) => `${formatFixed(value, 1)}초`;
+
+// Fixed example values drawn in Figma 326:1762. The kill-time dot is faded (under 30 encounters).
 const ROWS: RangeDotRow[] = [
   {
     key: 'encounters',
-    label: '교전 수',
-    value: 6576,
-    range: { min: 39, mean: 1178, max: 4072 },
-    formatValue: (value) => `${formatCount(value)}회`,
+    label: '교전 수(일평균)',
+    value: 95.7,
+    range: { min: 4.7, mean: 23.7, max: 57 },
+    formatValue: perDay,
+    formatScale: perDay,
   },
   {
     key: 'deaths',
-    label: '교전 100회당 사망',
-    value: 0.85,
-    range: { min: 0, mean: 0.7, max: 3.84 },
-    formatValue: (value) => `${value}회`,
+    label: '100교전당 사망',
+    value: 0,
+    range: { min: 0, mean: 0.07, max: 1.01 },
+    formatValue: deaths,
+    formatScale: deaths,
   },
   {
     key: 'kill-rate',
-    label: '처치 비율',
-    value: 95.7,
-    range: { min: 42.4, mean: 87.6, max: 96.8 },
-    formatValue: (value) => `${value}%`,
+    label: '처치율',
+    value: 98.2,
+    range: { min: 73.7, mean: 90.2, max: 100 },
+    formatValue: percent,
+    formatScale: percent,
   },
   {
     key: 'kill-time',
-    label: '처치 시간(혼자·중앙값)',
-    value: 2.1,
-    range: { min: 0.3, mean: 2.53, max: 6 },
-    formatValue: (value) => `${value}초`,
+    label: '처치 시간(혼자 · 중앙값)',
+    value: 1.4,
+    range: { min: 0.2, mean: 1.9, max: 4.6 },
+    lowSample: true,
+    formatValue: seconds,
+    formatScale: seconds,
   },
   {
     key: 'level',
-    label: '교전 플레이어 레벨',
-    value: 87,
-    range: { min: 55, mean: 88, max: 100 },
+    label: '교전 플레이어 레벨(중앙값)',
+    value: 246,
+    range: { min: 134, mean: 197, max: 252 },
   },
 ];
 
@@ -51,7 +60,7 @@ const ROWS: RangeDotRow[] = [
 const meta = {
   title: 'Charts/분포와 비교/범위 점 그래프',
   component: RangeDot,
-  args: { label: '지표별 비교 대상 범위 · 평균 · 선택 몬스터', rows: ROWS },
+  args: { label: '지표별 비교 대상 범위 · 평균 · 이 몬스터', rows: ROWS },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-1762` },
   },
@@ -68,18 +77,39 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Left and width of an element inside the 700 chart, px. */
+function boxIn(element: Element, chart: Element) {
+  const box = element.getBoundingClientRect();
+  return { x: box.x - chart.getBoundingClientRect().x, width: box.width };
+}
+
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText('최대 4,072')).toBeInTheDocument();
-    // Figma bands: 360×16 in range; 교전 수 is out of range, so its scale is [39, 6,576 × 1.05].
+    const chart = canvasElement.querySelector('[role="figure"]');
+    if (!chart) throw new Error('chart not found');
+    await expect(await canvas.findByText('평균 23.7회/일')).toBeInTheDocument();
+    await expect(await canvas.findByText('최대 57.0회/일')).toBeInTheDocument();
+    await expect(await canvas.findByText('평균보다 ▲304%')).toBeInTheDocument();
+    await expect(await canvas.findByText('평균보다 ▼100%')).toBeInTheDocument();
+    // Figma bands (plot x 170–530): 교전 수 on 0–100 → 186.9–375.2, 처치율 on 50–100 →
+    // 340.6–530, 레벨 on 100–252 → 250.5–530.
     const bands = [...canvasElement.querySelectorAll('rect[data-part="band"]')].map((band) =>
-      band.getBoundingClientRect(),
+      boxIn(band, chart),
     );
+    await expect(bands[0].x).toBeCloseTo(186.9, 0);
+    await expect(bands[0].width).toBeCloseTo(188.3, 0);
     await expect(bands[1].width).toBeCloseTo(360, 0);
-    await expect(bands[1].height).toBeCloseTo(16, 0);
-    await expect(bands[0].width / bands[1].width).toBeCloseTo((4072 - 39) / (6576 * 1.05 - 39), 2);
-    await expect(await canvas.findByText('평균보다 ▲458%')).toBeInTheDocument();
-    await expect(await canvas.findByText('평균보다 ▼17%')).toBeInTheDocument();
+    await expect(bands[2].x).toBeCloseTo(340.6, 0);
+    await expect(bands[4].x).toBeCloseTo(250.5, 0);
+    // Rows every 74: the second band starts 74 below the first.
+    const tops = [...canvasElement.querySelectorAll('rect[data-part="band"]')].map(
+      (band) => band.getBoundingClientRect().y,
+    );
+    await expect(tops[1] - tops[0]).toBe(74);
+    // The kill-time dot is faded, and the legend ends with the low-sample item.
+    const dots = canvasElement.querySelectorAll('circle[data-part="dot"]');
+    await expect(dots[3].getAttribute('opacity')).toBe('0.4');
+    await expect(await canvas.findByText('표본 부족(교전 30회 미만)')).toBeInTheDocument();
   },
 };
 
@@ -89,20 +119,20 @@ export const NoComparator: Story = {
     rows: [ROWS[0], { ...ROWS[2], range: null }],
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('비교 대상 없음')).toBeInTheDocument();
+    await expect(await canvas.findByText('비교할 값 없음')).toBeInTheDocument();
   },
 };
 
-// Boundary: a value of 0 below the range (0 < min) pads the scale by 5% of the range:
-// band = (4072 − 39) / (4072 − (0 − 0.05 × 4033)) of the row.
+// Boundary: a value of 0 below the range starts the scale at 0 (Figma 100교전당 사망 row).
 export const ZeroBelowRange: Story = {
-  args: { rows: [{ ...ROWS[0], value: 0 }] },
+  args: { rows: [{ ...ROWS[0], value: 0, range: { min: 4.7, mean: 23.7, max: 57 } }] },
   play: async ({ canvasElement }) => {
     const band = canvasElement.querySelector('rect[data-part="band"]');
     const plot = band?.closest('svg');
     if (!band || !plot) throw new Error('band not found');
     const ratio = band.getBoundingClientRect().width / plot.getBoundingClientRect().width;
-    await expect(ratio).toBeCloseTo((4072 - 39) / (4072 + 0.05 * (4072 - 39)), 2);
+    // Step 20 for 57 over 3 steps: scale 0–57.
+    await expect(ratio).toBeCloseTo((57 - 4.7) / 57, 2);
   },
 };
 

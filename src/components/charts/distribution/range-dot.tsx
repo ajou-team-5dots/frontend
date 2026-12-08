@@ -1,11 +1,16 @@
 import { useId } from 'react';
 
-import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
+import {
+  CHART_GEOMETRY,
+  LOW_SAMPLE_MIN,
+  formatCount,
+} from '@/components/charts/parts/chart-config';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, RADIUS, SPACE } from '@/styles/tokens';
 
 import { ChartEmpty } from './chart-empty';
+import { niceStep } from './scale';
 
 /** Comparison group spread for one metric. */
 export interface RangeDotRange {
@@ -17,14 +22,22 @@ export interface RangeDotRange {
 /** One metric row: its own scale, the comparison range and the selected monster's value. */
 export interface RangeDotRow {
   key: string;
-  /** AK/Label/S-Strong, e.g. "교전 수". */
+  /** AK/Label/S-Strong, e.g. "교전 수(일평균)". */
   label: string;
   value: number;
   /** null when there is no comparison group (no band, no difference). */
   range: RangeDotRange | null;
-  /** Value text, e.g. 6576 → "6,576회". Default thousands separators. */
+  /**
+   * The selected monster has under 30 encounters: the dot is faded (opacity/low-sample) and
+   * the legend says so.
+   */
+  lowSample?: boolean;
+  /** Value text, e.g. 95.7 → "95.7회/일". Default thousands separators. */
   formatValue?: (value: number) => string;
-  /** Min/max text under the band. Default thousands separators ("최대 4,072"). */
+  /**
+   * Mean, min and max text with the unit ("평균 23.7회/일", "최소 4.7회/일"; level has none).
+   * Default thousands separators.
+   */
   formatScale?: (value: number) => string;
 }
 
@@ -35,10 +48,13 @@ interface RangeDotProps {
   className?: string;
 }
 
-// Figma 326:1762: rows every 54; in a row the band is 16 high at y 10, the mean tick 2×24 at
-// y 6, the dot 12 across centered at y 18, min/max labels at y 30.
-const ROW_HEIGHT = 54;
-const BAND_TOP = 10;
+// Figma 326:1762 Plot 360: rows every 74 (the last one 64 high). In a row the mean label is on
+// top (0–18), the mean tick 2×24 at y 20, the band 16 high at y 24, the dot 12 across centered
+// at y 32 and the min/max labels at y 44 (18 line box, centered like ChartAxisTick).
+const ROW_PITCH = 74;
+const ROW_HEIGHT = 64;
+const MEAN_LABEL_MIDDLE = CHART_GEOMETRY.captionHalfLine;
+const BAND_TOP = 24;
 const BAND_HEIGHT = 16;
 const BAND_CENTER = BAND_TOP + BAND_HEIGHT / 2;
 const TICK_OVERHANG = SPACE['4'];
@@ -46,56 +62,66 @@ const TICK_WIDTH = 2;
 /** Dot 12 across: radius 5 + 2 bg/surface ring (stroke centered on r 5). */
 const DOT_RADIUS = 5;
 const DOT_RING = 2;
-/** Min/max labels: 18 line box from y 30, centered like ChartAxisTick. */
-/** Out-of-range values get 5% room past the dot (Figma 300:869–871). */
-const OUT_OF_RANGE_PAD = 0.05;
 const SCALE_LABEL_MIDDLE = BAND_TOP + BAND_HEIGHT + SPACE['4'] + CHART_GEOMETRY.captionHalfLine;
+/** Steps the row's scale is rounded to (see rowScale). */
+const SCALE_STEPS = 3;
 
 function percentAt(value: number, lo: number, hi: number): number {
   return hi === lo ? 50 : ((value - lo) / (hi - lo)) * 100;
 }
 
-/** "평균보다 ▲458%" / "▼17%"; arrows in text/secondary, no direction color (Figma). */
-function differenceText(value: number, mean: number): string | null {
-  if (mean === 0) return null;
-  const diff = Math.round(((value - mean) / Math.abs(mean)) * 100);
-  if (diff === 0) return '평균과 같음';
-  return `평균보다 ${diff > 0 ? '▲' : '▼'}${formatCount(Math.abs(diff))}%`;
+/**
+ * Row scale. Figma 326:1762 starts each row at a round number at or below the smaller of the
+ * range min and the value, and ends it at the range max, or at a round number past the value
+ * when the value is out of range (4.7–57 with 95.7 → 0–100, 73.7–100 → 50–100, 134–252 → 100–252).
+ * The round step is 1 · 2 · 2.5 · 5 × 10ⁿ for 3 steps of the larger end.
+ */
+function rowScale(value: number, range: RangeDotRange): { lo: number; hi: number } {
+  const step = niceStep(Math.max(Math.abs(range.max), Math.abs(value)), SCALE_STEPS);
+  const lo = Math.floor(Math.min(range.min, value) / step) * step;
+  const hi = value > range.max ? Math.ceil(value / step) * step : range.max;
+  return { lo, hi };
 }
 
-function RowPlot({ row }: { row: RangeDotRow }) {
+/**
+ * "평균보다 ▲304%" / "▼25%" / "0%", rounded (monster.js m2); arrows in text/secondary, no
+ * direction color (Figma). A mean of 0 has no ratio: "–".
+ */
+function differenceText(value: number, mean: number): string {
+  if (mean === 0) return '평균보다 –';
+  const diff = Math.round(((value - mean) / Math.abs(mean)) * 100);
+  const arrow = diff > 0 ? '▲' : '▼';
+  return `평균보다 ${diff === 0 ? '' : arrow}${formatCount(Math.abs(diff))}%`;
+}
+
+function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
   const clipId = `range-band-${useId().replace(/[^\w-]/g, '')}`;
   const format = row.formatValue ?? formatCount;
   const formatScale = row.formatScale ?? formatCount;
   const { range } = row;
   if (!range) {
     return (
-      <svg height={ROW_HEIGHT} className="min-w-0 flex-1 overflow-visible">
+      <svg height={height} className="min-w-0 flex-1 overflow-visible">
         <text
           x={0}
           y={BAND_CENTER}
           dominantBaseline="central"
           className="fill-ak-text-secondary text-ak-caption"
         >
-          비교 대상 없음
+          비교할 값 없음
         </text>
       </svg>
     );
   }
-  // Out of range: the row's scale grows 5% past the value so the dot sits outside a shorter
-  // band (Figma 300:869–871: [39, 6,576 × 1.05]).
-  // A value of 0 has no size of its own, so it pads by 5% of the comparison range instead.
-  const pad = (Math.abs(row.value) || range.max - range.min) * OUT_OF_RANGE_PAD;
-  const lo = row.value < range.min ? row.value - pad : range.min;
-  const hi = row.value > range.max ? row.value + pad : range.max;
+  const { lo, hi } = rowScale(row.value, range);
   const minAt = percentAt(range.min, lo, hi);
   const maxAt = percentAt(range.max, lo, hi);
   const meanAt = `${percentAt(range.mean, lo, hi)}%`;
   const valueAt = `${percentAt(row.value, lo, hi)}%`;
-  const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 선택 몬스터 ${format(row.value)}`;
+  const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 이 몬스터 ${format(row.value)}`;
   return (
     <svg
-      height={ROW_HEIGHT}
+      height={height}
       role="img"
       aria-label={summary}
       className="min-w-0 flex-1 overflow-visible"
@@ -132,6 +158,7 @@ function RowPlot({ row }: { row: RangeDotRow }) {
         y2={BAND_TOP + BAND_HEIGHT + TICK_OVERHANG}
         stroke={DATAVIZ.emphasis.reference}
         strokeWidth={TICK_WIDTH}
+        data-part="mean"
       />
       <circle
         cx={valueAt}
@@ -140,8 +167,13 @@ function RowPlot({ row }: { row: RangeDotRow }) {
         fill={DATAVIZ.emphasis.value}
         stroke={COLOR.bg.surface}
         strokeWidth={DOT_RING}
+        opacity={row.lowSample ? OPACITY.lowSample : undefined}
+        data-part="dot"
       />
       <g className="fill-ak-text-secondary text-ak-caption">
+        <text x={meanAt} y={MEAN_LABEL_MIDDLE} textAnchor="middle" dominantBaseline="central">
+          평균 {formatScale(range.mean)}
+        </text>
         <text x={`${minAt}%`} y={SCALE_LABEL_MIDDLE} dominantBaseline="central">
           최소 {formatScale(range.min)}
         </text>
@@ -154,10 +186,10 @@ function RowPlot({ row }: { row: RangeDotRow }) {
 }
 
 /**
- * Figma Chart / 분포와 비교 / 범위 점 그래프 (326:1762): per metric, where the selected monster
- * sits in its comparison group. Each row has its own scale: band = group min–max, tick = group
- * mean, dot = this monster (outside the band when out of range). The value and the difference
- * from the mean are written on the right.
+ * Figma Chart / 분포와 비교 / 범위 점 그래프 (326:1762): per metric, where this monster sits in
+ * its comparison group. Each row has its own scale: band = group min–max, tick = group mean
+ * (labelled above it), dot = this monster (outside the band when out of range, faded under 30
+ * encounters). The value and the difference from the mean are written on the right.
  */
 export function RangeDot({ label, rows, className }: RangeDotProps) {
   if (rows.length === 0) {
@@ -178,19 +210,29 @@ export function RangeDot({ label, rows, className }: RangeDotProps) {
           shape="line"
           markerClassName="text-ak-viz-emphasis-reference"
         />
-        <LegendItem label="선택 몬스터" shape="circle" />
+        <LegendItem label="이 몬스터" shape="circle" />
+        {/* Legend Item rule: a chart with a faded mark ends its legend with the low-sample item. */}
+        {rows.some((row) => row.lowSample) && (
+          <LegendItem
+            label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
+            shape="circle"
+            markerClassName="opacity-(--ak-opacity-low-sample)"
+          />
+        )}
       </div>
       <ul>
-        {rows.map((row) => {
+        {rows.map((row, i) => {
           const difference = row.range ? differenceText(row.value, row.range.mean) : null;
+          const height = i === rows.length - 1 ? ROW_HEIGHT : ROW_PITCH;
           return (
             <li key={row.key} className="flex items-start">
-              {/* Figma name at y 9: no 9 token, so 8 (Figma 오타 판단). Columns 170: no token. */}
-              <span className="w-42.5 shrink-0 pt-ak-8 pr-ak-8 text-ak-label-s-strong text-ak-text-primary">
+              {/* Name centered on the band (y 32 of the 64 row). Columns 170: no token. */}
+              <span className="flex h-ak-64 w-42.5 shrink-0 items-center pr-ak-8 text-ak-label-s-strong text-ak-text-primary">
                 {row.label}
               </span>
-              <RowPlot row={row} />
-              <span className="flex w-42.5 shrink-0 flex-col items-end gap-ak-2 pt-ak-8 text-right">
+              <RowPlot row={row} height={height} />
+              {/* Value 20 line centered on the band (y 22), difference 2 under it (y 44). */}
+              <span className="flex w-42.5 shrink-0 flex-col items-end gap-ak-2 pt-ak-20 text-right">
                 <span className="pt-ak-2 text-ak-label-m-strong text-ak-text-primary">
                   {(row.formatValue ?? formatCount)(row.value)}
                 </span>
