@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { IconButton } from './icon-button';
 
@@ -79,4 +80,20 @@ export const TonalDisabled: Story = {
   name: 'Tonal / Disabled',
   args: { variant: 'tonal', disabled: true },
   parameters: figma('288-224'),
+};
+
+// Not a Figma variant: Disabled look with aria-disabled (the next button at the last period, with
+// its Hint). It stays focusable, but a click or Enter does nothing.
+export const AriaDisabled: Story = {
+  name: 'Outline / Disabled (aria-disabled, behavior)',
+  args: { variant: 'outline', 'aria-disabled': true, onClick: fn() },
+  parameters: figma('288-194'),
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole('button', { name: '다음 기간' });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(button);
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
 };
