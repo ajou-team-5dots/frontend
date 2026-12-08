@@ -13,11 +13,11 @@ import {
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import { formatCount, readNumber, vizTextClass, type ChartSeries } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartTooltipContent } from '../parts/tooltip';
-import { ChartEmpty } from '../trend/chart-empty';
 
 /** A state in the flow (column = steps from the start). */
 export interface FlowNode {
@@ -441,7 +441,7 @@ export function SankeyChart({
         ))}
       </div>
       {shownLinks.length === 0 ? (
-        <ChartEmpty height={PLOT_HEIGHT} />
+        <EmptyState height={PLOT_HEIGHT} />
       ) : (
         <ResponsiveContainer width="100%" height={height}>
           <Sankey

@@ -4,12 +4,12 @@ import {
   vizTextClass,
   type DataVizColor,
 } from '@/components/charts/parts/chart-config';
-import { ChartEmpty } from '@/components/charts/distribution/chart-empty';
 import { ChangeBadge } from '@/components/display/change-badge';
 import { Table, TableBody } from '@/components/display/table';
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { RowLink } from '@/components/layout/row-link';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 interface ChangeCellBase {
   /**
@@ -168,7 +168,11 @@ export function ChangeHeatmapTable({
   className,
 }: ChangeHeatmapTableProps) {
   if (rows.length === 0) {
-    return <ChartEmpty label={label} height={EMPTY_HEIGHT} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={EMPTY_HEIGHT} />
+      </div>
+    );
   }
   return (
     <Table className={cn('table-fixed', className)}>

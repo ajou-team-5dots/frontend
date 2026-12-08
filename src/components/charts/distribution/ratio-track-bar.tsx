@@ -1,7 +1,6 @@
 import { cn } from '@/lib/utils';
 import { DATAVIZ } from '@/styles/tokens';
-
-import { ChartEmpty } from './chart-empty';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 /** One category and its share, 0–100. */
 export interface RatioTrackRow {
@@ -35,7 +34,11 @@ const TRACK_RADIUS = TRACK_HEIGHT / 2;
  */
 export function RatioTrackBar({ label, rows, className }: RatioTrackBarProps) {
   if (rows.length === 0) {
-    return <ChartEmpty label={label} height={ROW_HEIGHT} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={ROW_HEIGHT} />
+      </div>
+    );
   }
   // Rows 42 apart in Figma (gap 22): no 22 token, so gap 20 (Figma 오타 판단). Label column 140
   // (w-35) has no token either.

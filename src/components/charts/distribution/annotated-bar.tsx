@@ -6,8 +6,8 @@ import {
 } from '@/components/charts/parts/chart-config';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
-import { ChartEmpty } from './chart-empty';
 import { formatFixed, formatPercent, niceStep } from './scale';
 
 /** One category: name with its definition under it, share of the whole and the raw count. */
@@ -117,7 +117,11 @@ function RowBar({ share, max, color }: { share: number; max: number; color: stri
  */
 export function AnnotatedBar({ label, rows, max, countUnit = '회', className }: AnnotatedBarProps) {
   if (rows.length === 0) {
-    return <ChartEmpty label={label} height={TICK_ROW_HEIGHT + ROW_HEIGHT} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={TICK_ROW_HEIGHT + ROW_HEIGHT} />
+      </div>
+    );
   }
   // A max of 0 (or less) would divide by zero, so it falls back to the data's nice top.
   const scale = scaleOf(Math.max(0, ...rows.map((row) => row.share)));

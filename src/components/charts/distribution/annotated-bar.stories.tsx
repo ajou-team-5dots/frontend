@@ -126,6 +126,6 @@ export const MaxZero: Story = {
 export const Empty: Story = {
   args: { rows: [] },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('표시할 데이터가 없습니다.')).toBeInTheDocument();
+    await expect(await canvas.findByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };

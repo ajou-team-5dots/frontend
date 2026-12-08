@@ -69,7 +69,7 @@ export const Default: Story = {
 export const Empty: Story = {
   args: { data: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('표시할 데이터가 없습니다.')).toBeInTheDocument();
+    await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
 

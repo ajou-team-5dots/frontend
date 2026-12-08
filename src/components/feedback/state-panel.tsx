@@ -42,17 +42,39 @@ interface EmptyStateProps {
   title?: string;
   /** What to do next. */
   description?: string;
+  /**
+   * Height to keep in px, e.g. the plot a chart draws when it has data, so the card does not
+   * jump. Without it the panel fills its parent. It grows if the text needs more room.
+   */
+  height?: number;
 }
 
 /**
  * Figma 빈 데이터 (306:1015): the card has no records for the period. Not drawn as 0: "no
- * record" and "0 times" mean different things. Title text/primary.
+ * record" and "0 times" mean different things. Title text/primary. Charts with no data use it
+ * in place of the plot (with `height`).
  */
 export function EmptyState({
   title = '조회 기간에 기록이 없습니다',
   description = '조회 기간을 넓히거나 다른 던전 단계를 선택해 보세요.',
+  height,
 }: EmptyStateProps) {
-  return <StatePanel title={title} description={description} tone="default" />;
+  const panel = <StatePanel title={title} description={description} tone="default" />;
+  if (height === undefined) return panel;
+  // The height comes from an invisible svg in the same grid cell (numbers only; no inline
+  // style or arbitrary class), so the panel can still grow past it.
+  return (
+    <div className="grid w-full">
+      <svg
+        aria-hidden
+        focusable="false"
+        width={0}
+        height={height}
+        className="col-start-1 row-start-1"
+      />
+      <div className="col-start-1 row-start-1">{panel}</div>
+    </div>
+  );
 }
 
 interface ErrorStateProps {

@@ -3,8 +3,8 @@ import { LegendItem } from '@/components/display/legend-item';
 import { Table, TableBody } from '@/components/display/table';
 import { cn } from '@/lib/utils';
 import { DATAVIZ } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
-import { ChartEmpty } from './chart-empty';
 import { formatFixed, niceTop } from './scale';
 
 /** One attack type of the monster. Shares and rates are %. */
@@ -212,7 +212,11 @@ export function InlineTableBar({
   className,
 }: InlineTableBarProps) {
   if (rows.length === 0) {
-    return <ChartEmpty label={label} height={PLOT_HEIGHT} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={PLOT_HEIGHT} />
+      </div>
+    );
   }
   // Column scales: a rate column is fixed 0–100%; the amount column rounds up its largest.
   const hitTop = hitRateMax ?? 100;

@@ -6,6 +6,7 @@ import { Bar, ComposedChart, Line, Rectangle, XAxis } from 'recharts';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { DATAVIZ } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
   CHART_GEOMETRY,
@@ -22,7 +23,6 @@ import { ChartContainer } from '../parts/chart-container';
 import { ChartTooltip } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from '../trend/chart-announcer';
-import { ChartEmpty } from '../trend/chart-empty';
 import { axisTicks } from '../trend/chart-scale';
 import { ChartPlotWidth, bandBarSize } from '../trend/chart-band';
 import { ChartScroll } from '../trend/chart-scroll';
@@ -200,7 +200,7 @@ export function GroupedStackedColumnChart({
       </div>
       <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>
       {rows.length === 0 ? (
-        <ChartEmpty height={plotHeight} />
+        <EmptyState height={plotHeight} />
       ) : (
         <ChartScroll count={rows.length} pitch={DATE_PITCH} label={label}>
           {(width) => (

@@ -5,12 +5,12 @@ import { BarChart, XAxis, YAxis } from 'recharts';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { DATAVIZ, SIZE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import { sequentialSeries, vizTextClass, type ChartConfig } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartStackSegment } from '../parts/stack-segment';
 import { MISSING } from '../parts/tooltip';
-import { ChartEmpty } from '../trend/chart-empty';
 
 /** An ordered bin (level range, armor slots, encounter count, time) or a non-ordered extra. */
 export interface ShareBin {
@@ -146,7 +146,7 @@ export function SequentialShareBarChart({
       </div>
       {title && <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>}
       {rows.length === 0 ? (
-        <ChartEmpty height={BAR_HEIGHT * 5} />
+        <EmptyState height={BAR_HEIGHT * 5} />
       ) : (
         <table className="w-full border-collapse">
           <caption className="sr-only">{label}</caption>

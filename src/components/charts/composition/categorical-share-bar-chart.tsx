@@ -7,12 +7,12 @@ import { Icon } from '@/components/foundation/icon';
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
 import { SIZE } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
 import { ACTIVITY_SERIES, vizTextClass, type ChartConfig } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartStackSegment } from '../parts/stack-segment';
 import { MISSING } from '../parts/tooltip';
-import { ChartEmpty } from '../trend/chart-empty';
 
 /** One group (row): shares per category in percent, plus the runs behind them. */
 export interface CategoricalShareRow {
@@ -217,7 +217,7 @@ export function CategoricalShareBarChart({
         )}
       </div>
       {rows.length === 0 ? (
-        <ChartEmpty height={BAR_HEIGHT * 4} />
+        <EmptyState height={BAR_HEIGHT * 4} />
       ) : (
         <table className="w-full border-collapse">
           <caption className="sr-only">{label}</caption>

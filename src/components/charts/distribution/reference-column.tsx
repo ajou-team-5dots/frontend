@@ -16,8 +16,8 @@ import { ChartYAxis } from '@/components/charts/parts/y-axis';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { COLOR, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
 
-import { ChartEmpty } from './chart-empty';
 import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
 
 /** One ordered group (level band, armor or weapon tier). */
@@ -205,7 +205,11 @@ export function ReferenceColumn({
   className,
 }: ReferenceColumnProps) {
   if (data.length === 0) {
-    return <ChartEmpty label={label} height={height} className={className} />;
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={height} />
+      </div>
+    );
   }
   const values = data.map((datum) => datum.value);
   const largest = Math.max(0, reference?.value ?? 0, ...values.map((value) => value ?? 0));
