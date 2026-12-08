@@ -11,7 +11,7 @@
 | `--ak-bg-canvas` | `#fbfbfb` | 페이지 바탕 (Figma 값 그대로) |
 | `--ak-bg-surface` | `#ffffff` | 카드·팝오버·사이드바 바탕 (Figma 값 그대로) |
 | `--ak-bg-surface-subtle` | `#f0f4f9` | 보조 표면 바탕 (Figma 값 그대로) |
-| `--ak-bg-surface-muted` | `#e8eff5` | 비강조 표면·스켈레톤·트랙 바탕 (Figma 값 그대로) |
+| `--ak-bg-surface-muted` | `#e8eff5` | 비강조 표면·트랙 바탕 (Figma 값 그대로) |
 | `--ak-bg-selected` | `#e7effc` | 선택 상태 바탕 (Figma 값 그대로) |
 | `--ak-bg-inverse` | `#192d3a` | 반전 바탕 (Figma 값 그대로) |
 | `--ak-bg-skeleton` | `#ffffff` | 불러오는 중 스켈레톤의 흰 박스 (Figma 값 그대로) |
