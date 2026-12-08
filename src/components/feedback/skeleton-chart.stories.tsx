@@ -67,7 +67,7 @@ const check =
       bg: 'rgb(255, 255, 255)',
       hidden: 'true',
     });
-    const shapes = Array.from(svg.querySelectorAll('rect:not([data-slot="shimmer"])'));
+    const shapes = Array.from(svg.querySelectorAll('rect'));
     await expect({
       rects: shapes.length,
       circles: svg.querySelectorAll('circle').length,

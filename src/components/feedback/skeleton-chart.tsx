@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -102,9 +102,8 @@ function Shape({ shape }: { shape: SkeletonShape }) {
  * bg/skeleton-shape: title, subtitle and legend bars, axis ticks, grid lines and the line, bar,
  * band or dot shapes. No numbers, text or color. Drawn on its own (no chart component), sized to
  * its place: the width follows the parent, the plot stretches, text bars keep their size.
- * A bright band passes over the silhouettes (shimmer, 1.5s linear, repeat; none with reduced
- * motion); on the white box it does not show. Hidden from screen readers: put aria-busy on the
- * region that loads.
+ * No shimmer: Figma names it but gives no values, so it is not drawn. Hidden from screen readers:
+ * put aria-busy on the region that loads.
  */
 export function SkeletonChart({
   chart,
@@ -117,7 +116,6 @@ export function SkeletonChart({
   const padY = showBox ? spec.padY : 0;
   const ref = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<number | null>(null);
-  const gradientId = useId();
 
   useLayoutEffect(() => {
     const node = ref.current;
@@ -147,34 +145,6 @@ export function SkeletonChart({
         {shapes.map((shape) => (
           <Shape key={JSON.stringify(shape)} shape={shape} />
         ))}
-        <defs>
-          <linearGradient
-            id={gradientId}
-            gradientUnits="userSpaceOnUse"
-            x1={-w / 2}
-            x2={0}
-            className="text-ak-bg-skeleton"
-          >
-            <stop offset={0} stopColor="currentColor" stopOpacity={0} />
-            <stop offset={0.5} stopColor="currentColor" stopOpacity={0.6} />
-            <stop offset={1} stopColor="currentColor" stopOpacity={0} />
-            <animateTransform
-              attributeName="gradientTransform"
-              type="translate"
-              from="0 0"
-              to={`${w * 1.5} 0`}
-              dur="1.5s"
-              repeatCount="indefinite"
-            />
-          </linearGradient>
-        </defs>
-        <rect
-          data-slot="shimmer"
-          width={w}
-          height={h}
-          fill={`url(#${gradientId})`}
-          className="motion-reduce:hidden"
-        />
       </svg>
     </div>
   );
