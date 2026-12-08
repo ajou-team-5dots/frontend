@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { formatCount } from '@/components/charts/parts/chart-config';
+import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
 import { MultiLineChart } from '@/components/charts/trend/multi-line-chart';
 import { SegmentedControl } from '@/components/controls/segmented-control';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -16,6 +16,13 @@ const { title: TITLE, contentHeight } = OVERVIEW_CARDS.trend;
 
 /** Figma 980:13201 Plot 351 (y axis 330 + date labels): the card reaches 588. */
 const PLOT_HEIGHT = 351;
+
+/**
+ * Patch labels above the plot make the chart taller by this much (its top margin grows from 4 to
+ * the caption line + 4), so the plot gives it back and the card keeps its height (no jump from the
+ * skeleton when a period has a patch).
+ */
+const PATCH_LABEL_ROOM = CHART_GEOMETRY.patchMarginTop - CHART_GEOMETRY.margin.top;
 
 const METRICS: readonly { value: TrendMetric; label: string }[] = [
   { value: 'enc', label: '교전 수' },
@@ -100,7 +107,11 @@ export function TrendCard({ data, className }: TrendCardProps) {
           patches={data.patches}
           axisTitle={text.axisTitle}
           lowSampleLabel={text.lowSampleLabel}
-          plotHeight={PLOT_HEIGHT + stretch}
+          plotHeight={
+            PLOT_HEIGHT +
+            stretch -
+            (data.patches.some((patch) => patch.label) ? PATCH_LABEL_ROOM : 0)
+          }
         />
       )}
     </OverviewCard>
