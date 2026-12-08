@@ -167,7 +167,14 @@ export const RangeDot: Story = {
   name: '범위 점 그래프',
   args: { chart: 'range-dot' },
   parameters: { design: { type: 'figma', url: `${FIGMA}1169-6893` } },
-  play: check({ width: 700, height: 518, rects: 45, circles: 5 }),
+  play: async (context) => {
+    await check({ width: 700, height: 518, rects: 45, circles: 5 })(context);
+    // Captions sit under both ends of the range: row 1 ends at Figma 360.5 (content 340.5).
+    const captions = Array.from(context.canvasElement.querySelectorAll('svg rect')).filter(
+      (r) => r.getAttribute('y') === '155.8' && r.getAttribute('width') === '31.1',
+    );
+    await expect(captions.map((r) => Number(r.getAttribute('x')))).toEqual([175.6, 340.5]);
+  },
 };
 
 export const InlineTableBar: Story = {

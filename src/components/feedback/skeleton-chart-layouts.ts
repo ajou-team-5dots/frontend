@@ -768,7 +768,11 @@ const rangeDot: Spec['draw'] = (w, h, showHeader) => {
       stroke: 'box',
       width: 2,
     });
-    out.push(bar(156 + capX * k, top + 30, 31.1, 6), bar(156 + rangeW - 31.1, top + 30, 31.1, 6));
+    // Captions under both ends of the range.
+    out.push(
+      bar(156 + capX * k, top + 30, 31.1, 6),
+      bar(156 + (rx + rw) * k - 31.1, top + 30, 31.1, 6),
+    );
     out.push(bar(w - 56, mid - 12, 56, 12), bar(w - 64, mid + 4, 64, 8));
   });
   return out;
