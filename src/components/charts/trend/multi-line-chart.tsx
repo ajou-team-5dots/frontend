@@ -73,6 +73,8 @@ interface MultiLineChartProps {
   lowSampleLabel?: string;
   /** Opens the tooltip on this date index at first (stories). */
   defaultTooltipIndex?: number;
+  /** svg height (plot + date labels), to fit a card. Default Figma 230 (date labels included). */
+  plotHeight?: number;
 }
 
 /**
@@ -94,6 +96,7 @@ export function MultiLineChart({
   axisTitle,
   lowSampleLabel,
   defaultTooltipIndex,
+  plotHeight = PLOT_HEIGHT,
 }: MultiLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
   const rows = data.map((datum) => ({
@@ -108,7 +111,7 @@ export function MultiLineChart({
   const top = patches.some((patch) => patch.label)
     ? CHART_GEOMETRY.patchMarginTop
     : CHART_GEOMETRY.margin.top;
-  const height = PLOT_HEIGHT + top - CHART_GEOMETRY.margin.top;
+  const height = plotHeight + top - CHART_GEOMETRY.margin.top;
   const describe = (date: unknown, points: readonly unknown[]) =>
     [
       `${String(date)} · ${metricLabel}`,
@@ -132,7 +135,7 @@ export function MultiLineChart({
       </div>
       {axisTitle && <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>}
       {rows.length === 0 ? (
-        <ChartEmpty height={PLOT_HEIGHT} />
+        <ChartEmpty height={plotHeight} />
       ) : (
         <ChartScroll
           count={rows.length}

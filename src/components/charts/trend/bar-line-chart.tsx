@@ -112,6 +112,8 @@ interface BarLineChartProps {
   /** Queried days inside a padded 7-day range, as a viz/emphasis/band band. */
   highlight?: ChartDateRange;
   defaultTooltipIndex?: number;
+  /** svg height (plot + date labels), to fit a card. Default Figma 247 (under the 26 unit row; date labels included). */
+  plotHeight?: number;
 }
 
 /**
@@ -140,6 +142,7 @@ export function BarLineChart({
   showPatches = true,
   highlight,
   defaultTooltipIndex,
+  plotHeight = SVG_HEIGHT,
 }: BarLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
   const [plotWidth, setPlotWidth] = useState<number>();
@@ -182,7 +185,7 @@ export function BarLineChart({
         {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hollow" />}
       </div>
       {data.length === 0 ? (
-        <ChartEmpty height={SVG_HEIGHT} />
+        <ChartEmpty height={plotHeight} />
       ) : (
         <div className="flex flex-col gap-ak-8">
           {/* Units over the axis tops: left one right-aligned with the left tick labels. */}
@@ -195,7 +198,7 @@ export function BarLineChart({
           <ComposedChart
             responsive
             width="100%"
-            height={SVG_HEIGHT}
+            height={plotHeight}
             data={[...data]}
             barSize={Math.min(
               BAR_WIDTH,
