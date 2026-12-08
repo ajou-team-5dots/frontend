@@ -9,7 +9,10 @@ export type ChangeSample = 'default' | 'low';
 
 interface ChangeBadgeValueProps {
   direction: 'up' | 'down' | 'zero';
-  /** Figma Value, already formatted: %p for rates, the metric's own unit otherwise (0.3%p, 0.6초). */
+  /**
+   * Figma Value, already formatted: the relative change (viewed − comparison) ÷ comparison × 100
+   * with one decimal and "%" (rates such as the kill rate too), e.g. "3.3%". No value → Empty.
+   */
   value: string;
   sample?: ChangeSample;
   className?: string;

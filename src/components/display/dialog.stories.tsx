@@ -49,7 +49,7 @@ export const Default: Story = {
       <DialogContent overline="특정 기간과 달라진 난이도" title="바위산 · 처치율">
         <DialogRow label="비교 기준 기간 (11.16 – 11.22)" value="69.5%" sample="교전 1,433회" />
         <DialogRow label="조회 기간 (11.23 – 11.29)" value="67.2%" sample="교전 1,540회" />
-        <DialogRow label="변화" value={<ChangeBadge direction="down" value="2.3%p" />} />
+        <DialogRow label="변화" value={<ChangeBadge direction="down" value="3.3%" />} />
         <DialogFooter>
           <TextLink label="바위산 상세 보기" href="/dungeons/rock" />
         </DialogFooter>
