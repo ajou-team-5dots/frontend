@@ -223,11 +223,15 @@ export const CHART_GEOMETRY = {
   /** Low-sample segments: the label chip is 4 wider on each side, so 40 (Figma 327:1140). */
   stackChipMinWidth: SPACE['40'],
   /**
-   * Line charts: the first and last point sit this far inside the plot, so their centered x
-   * labels stay in the chart. Figma 326:842 draws 14 (grid 44, first point 58; no token): the
-   * nearest token, 16.
+   * Multi-line chart: the first and last point sit 14 inside the plot (Figma 326:842: grid 44,
+   * first point 58), so their centered x labels stay in the chart. No 14 token: 12 + 2.
    */
-  pointInset: SPACE['16'],
+  pointInset: SPACE['12'] + SPACE['2'],
+  /**
+   * Small multiples: points 16 inside each panel. Figma 326:984 draws 10 on the left and 19 on
+   * the right (no token, uneven), so one token on both sides.
+   */
+  smallMultiplePointInset: SPACE['16'],
   /** Patch line: label above the line, 4 apart. */
   patchLabelGap: SPACE['4'],
   /**

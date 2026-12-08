@@ -129,8 +129,8 @@ export function SmallMultiplesChart({
                       ticks={ticks}
                       height={X_AXIS_HEIGHT}
                       padding={{
-                        left: CHART_GEOMETRY.pointInset,
-                        right: CHART_GEOMETRY.pointInset,
+                        left: CHART_GEOMETRY.smallMultiplePointInset,
+                        right: CHART_GEOMETRY.smallMultiplePointInset,
                       }}
                       axisLine={false}
                       tickLine={false}
