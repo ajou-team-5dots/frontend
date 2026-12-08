@@ -15,33 +15,33 @@ const dungeon = (key: keyof typeof DUNGEON_SERIES) => ({
 });
 
 // Figma 326:1330 example: shares over the 7-day period, runs per day on the right. Nether has
-// 6 classified runs (under 30): hatched segments with value chips, name in text/tertiary.
+// 6 classified runs (under 30, lowSample): hatched segments with value chips, name in text/tertiary.
 const ROWS: CategoricalShareRow[] = [
   {
     ...dungeon('forest'),
     values: { gather: 21, mixed: 66, combat: 13 },
-    classified: 47,
+    lowSample: false,
     classifiedPerDay: 6.7,
     excludedPerDay: 0.4,
   },
   {
     ...dungeon('rock'),
     values: { gather: 8, mixed: 36, combat: 56 },
-    classified: 45,
+    lowSample: false,
     classifiedPerDay: 6.4,
     excludedPerDay: 1.3,
   },
   {
     ...dungeon('mine'),
     values: { gather: 85, mixed: 10, combat: 5 },
-    classified: 80,
+    lowSample: false,
     classifiedPerDay: 11.4,
     excludedPerDay: 2.4,
   },
   {
     ...dungeon('nether'),
     values: { gather: 9, mixed: 9, combat: 82 },
-    classified: 6,
+    lowSample: true,
     classifiedPerDay: 0.9,
     excludedPerDay: 0.1,
   },

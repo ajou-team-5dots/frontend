@@ -19,8 +19,8 @@ const row = (key: string, label: string, shares: number[], total: number): Seque
   key,
   label,
   values: Object.fromEntries(shares.map((share, i) => [`b${String(i + 1)}`, share])),
-  total,
   perDay: Math.round((total / 7) * 10) / 10,
+  lowSample: total < 30,
 });
 
 // Figma 326:1417 example. 2단계 80–99 (4%) is under 32 wide, so it has no label; 5단계 has 24

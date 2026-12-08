@@ -8,12 +8,7 @@ import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
 import { SIZE } from '@/styles/tokens';
 
-import {
-  ACTIVITY_SERIES,
-  isLowSample,
-  vizTextClass,
-  type ChartConfig,
-} from '../parts/chart-config';
+import { ACTIVITY_SERIES, vizTextClass, type ChartConfig } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartStackSegment } from '../parts/stack-segment';
@@ -30,13 +25,11 @@ export interface CategoricalShareRow {
   /** Percent per series key over the query period (sums to 100). 0 draws no segment. */
   values: Readonly<Record<string, number>>;
   /**
-   * Low-sample row (the server's call, e.g. classified runs in the period under 30): every
-   * segment gets the hatch with its value in a chip, and the row name turns text/tertiary.
-   * Without it, `classified` under 30 decides.
+   * Low-sample row, decided by the data layer (analysis home.js: classified runs in the
+   * period under 30): every segment gets the hatch with its value in a chip, and the row name
+   * turns text/tertiary.
    */
-  lowSample?: boolean;
-  /** Classified runs in the period (the share's denominator). */
-  classified?: number;
+  lowSample: boolean;
   /** Classified runs per day (right column, "런/일"); null reads "–". */
   classifiedPerDay: number | null;
   /** Excluded (short, under 1 minute) runs per day; null reads "–". */
@@ -232,7 +225,7 @@ export function CategoricalShareBarChart({
           </thead>
           <tbody>
             {rows.map((row, i) => {
-              const low = row.lowSample ?? isLowSample(row.classified);
+              const low = row.lowSample;
               // Header to rows 8 (Figma Plot gap), rows 20 apart.
               const cell = cn('p-ak-0', i === 0 ? 'pt-ak-8' : 'pt-ak-20');
               return (

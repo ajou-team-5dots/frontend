@@ -6,12 +6,7 @@ import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { DATAVIZ, SIZE } from '@/styles/tokens';
 
-import {
-  isLowSample,
-  sequentialSeries,
-  vizTextClass,
-  type ChartConfig,
-} from '../parts/chart-config';
+import { sequentialSeries, vizTextClass, type ChartConfig } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartStackSegment } from '../parts/stack-segment';
 import { MISSING } from '../parts/tooltip';
@@ -29,12 +24,13 @@ export interface SequentialShareRow {
   label: string;
   /** Percent per bin key over the query period (sums to 100). */
   values: Readonly<Record<string, number>>;
-  /** Runs in the period (the share's denominator); under 30 is low-sample unless `lowSample`. */
-  total?: number;
   /** Runs per day (right column, "7.1런/일"); null reads "–". */
   perDay: number | null;
-  /** Low-sample row (the server's call): hatch + value chips, name in text/tertiary. */
-  lowSample?: boolean;
+  /**
+   * Low-sample row, decided by the data layer (analysis dungeon.js: under 30 runs in the
+   * period): hatch + value chips, name in text/tertiary.
+   */
+  lowSample: boolean;
 }
 
 const formatPerDay = (value: number | null) =>
@@ -157,7 +153,7 @@ export function SequentialShareBarChart({
           <tbody>
             {rows.map((row, i) => {
               const isTotal = i === 0;
-              const low = row.lowSample ?? isLowSample(row.total);
+              const low = row.lowSample;
               const cell = cn(
                 // Figma 오타 판단: Figma 10 has no token, so rows are 8 apart (space/8) and the
                 // overall row's divider sits in 4 + 1 + 4.
