@@ -1,0 +1,157 @@
+{
+  "dataVersion": "77487209d06a",
+  "period": { "from": "2026-11-23", "to": "2026-11-29", "days": 7 },
+  "compare": { "from": "2026-11-16", "to": "2026-11-22", "days": 7 },
+  "rows": [
+    {
+      "scope": "all",
+      "cells": {
+        "death": {
+          "view": 0.1345,
+          "cmp": 0.1754,
+          "nView": 8920,
+          "nCmp": 18241,
+          "diff": -23.3181,
+          "low": false
+        },
+        "kill": {
+          "view": 91.0538,
+          "cmp": 89.8854,
+          "nView": 8920,
+          "nCmp": 18241,
+          "diff": 1.2999,
+          "low": false
+        },
+        "ttk": { "view": 0.6, "cmp": 0.4, "nView": 8068, "nCmp": 16173, "diff": 50, "low": false },
+        "hp": {
+          "view": 3.6234,
+          "cmp": 4.1694,
+          "nView": 8920,
+          "nCmp": 18241,
+          "diff": -13.0954,
+          "low": false
+        }
+      }
+    },
+    {
+      "scope": "forest",
+      "cells": {
+        "death": {
+          "view": 0.0695,
+          "cmp": 0.2024,
+          "nView": 4316,
+          "nCmp": 5928,
+          "diff": -65.6621,
+          "low": false
+        },
+        "kill": {
+          "view": 93.9991,
+          "cmp": 91.7679,
+          "nView": 4316,
+          "nCmp": 5928,
+          "diff": 2.4314,
+          "low": false
+        },
+        "ttk": { "view": 0.7, "cmp": 0.5, "nView": 4005, "nCmp": 5440, "diff": 40, "low": false },
+        "hp": {
+          "view": 3.001,
+          "cmp": 3.8427,
+          "nView": 4316,
+          "nCmp": 5928,
+          "diff": -21.9039,
+          "low": false
+        }
+      }
+    },
+    {
+      "scope": "mountain",
+      "cells": {
+        "death": {
+          "view": 0.1967,
+          "cmp": 0.2496,
+          "nView": 1525,
+          "nCmp": 1202,
+          "diff": -21.1939,
+          "low": false
+        },
+        "kill": {
+          "view": 89.1803,
+          "cmp": 87.2712,
+          "nView": 1525,
+          "nCmp": 1202,
+          "diff": 2.1875,
+          "low": false
+        },
+        "ttk": { "view": 0.3, "cmp": 0.3, "nView": 1360, "nCmp": 963, "diff": 0, "low": false },
+        "hp": {
+          "view": 4.8869,
+          "cmp": 7.113,
+          "nView": 1525,
+          "nCmp": 1202,
+          "diff": -31.2962,
+          "low": false
+        }
+      }
+    },
+    {
+      "scope": "mine",
+      "cells": {
+        "death": {
+          "view": 0.0614,
+          "cmp": 0.2848,
+          "nView": 1629,
+          "nCmp": 5267,
+          "diff": -78.441,
+          "low": false
+        },
+        "kill": {
+          "view": 92.5107,
+          "cmp": 92.7093,
+          "nView": 1629,
+          "nCmp": 5267,
+          "diff": -0.2142,
+          "low": false
+        },
+        "ttk": { "view": 1.4, "cmp": 1, "nView": 1505, "nCmp": 4813, "diff": 40, "low": false },
+        "hp": {
+          "view": 5.063,
+          "cmp": 5.1504,
+          "nView": 1629,
+          "nCmp": 5267,
+          "diff": -1.697,
+          "low": false
+        }
+      }
+    },
+    {
+      "scope": "nether",
+      "cells": {
+        "death": {
+          "view": 0.2387,
+          "cmp": 0.0383,
+          "nView": 1257,
+          "nCmp": 5227,
+          "diff": 523.2376,
+          "low": false
+        },
+        "kill": {
+          "view": 83.214,
+          "cmp": 84.7714,
+          "nView": 1257,
+          "nCmp": 5227,
+          "diff": -1.8372,
+          "low": false
+        },
+        "ttk": { "view": 0.2, "cmp": 0.2, "nView": 1046, "nCmp": 4389, "diff": 0, "low": false },
+        "hp": {
+          "view": 2.6339,
+          "cmp": 3.136,
+          "nView": 1257,
+          "nCmp": 5227,
+          "diff": -16.0108,
+          "low": false
+        }
+      }
+    }
+  ]
+}

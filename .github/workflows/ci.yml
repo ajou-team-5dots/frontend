@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+# A new push to the same PR (or branch) cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Required status check name: keep it "check".
+  check:
+    runs-on: ubuntu-latest
+    # A hung step fails the job after 15 minutes instead of waiting for GitHub's 6-hour limit.
+    timeout-minutes: 15
+    # Chromium and its OS packages come preinstalled in the official Playwright image, so the job
+    # skips `playwright install --with-deps` (its apt-get step is what hung for 10+ minutes).
+    # The tag must match the `playwright` version in pnpm-lock.yaml exactly: bump both together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test:unit
+      - run: pnpm build
+      # Story tests run in a real Chromium (Vitest browser mode), taken from the container image.
+      - run: pnpm build-storybook
+      - run: pnpm test:stories

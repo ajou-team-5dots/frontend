@@ -1,0 +1,280 @@
+'use client';
+
+import { useLayoutEffect, useRef, useState } from 'react';
+import { BarChart, LabelList, XAxis } from 'recharts';
+
+import { ChartBar } from '@/components/charts/parts/bar';
+import {
+  CHART_GEOMETRY,
+  LOW_SAMPLE_MIN,
+  formatCount,
+  type ChartConfig,
+} from '@/components/charts/parts/chart-config';
+import { ChartContainer } from '@/components/charts/parts/chart-container';
+import { ChartReferenceLine } from '@/components/charts/parts/reference-line';
+import { ChartYAxis } from '@/components/charts/parts/y-axis';
+import { LegendItem } from '@/components/display/legend-item';
+import { cn } from '@/lib/utils';
+import { COLOR, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { EmptyState } from '@/components/feedback/state-panel';
+
+import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
+
+/** One ordered group (level band, armor or weapon tier). */
+export interface ReferenceColumnDatum {
+  group: string;
+  /** null when the group has no encounters: no bar, "–" over the baseline (not 0). */
+  value: number | null;
+  /** Distinct players, shown under the group name ("n명"). */
+  players: number;
+  /** Encounters behind the value. Under 30 draws the bar in viz/low-sample. */
+  encounters: number;
+}
+
+interface ReferenceColumnProps {
+  /** Accessible name of the chart (role="figure"), e.g. "처치 비율". */
+  label: string;
+  data: readonly ReferenceColumnDatum[];
+  /** Legend name of the bars, e.g. "처치 비율". */
+  seriesLabel: string;
+  /** The monster's overall value as a dashed line, e.g. { value: 95.9, label: '전체 95.9%' }. */
+  reference?: { value: number; label: string };
+  /**
+   * Keep the reference label's right gutter without a line, so charts placed 2×2 share one plot
+   * width and the same group sits at the same x (Figma description).
+   */
+  referenceGutter?: boolean;
+  /** Top of the value axis (ticks 0 · half · max). Default: a nice number above the largest. */
+  max?: number;
+  /**
+   * Unit after each bar value: '%' → "93.7%", '회/일' → "63.6회/일", '초' → "2.1초", '' → "0.81".
+   * A string, not a formatter, so a Server Component can pass it (no function props). Axis
+   * ticks are plain numbers with thousands separators (0 · 40 · 80), with "%" on a % axis.
+   */
+  valueSuffix?: string;
+  /**
+   * Decimals of the bar values, always written (monster.js prep): 1 for rates, encounters per
+   * day and seconds ("100.0%", "0.0회/일"), 2 for deaths per 100 ("0.00").
+   */
+  decimals?: number;
+  /** Hide the legend when a section shows one legend for a 2×2 small multiple. */
+  showLegend?: boolean;
+  /** Plot height, px (Figma Plot 220). */
+  height?: number;
+  className?: string;
+}
+
+const LINE_HEIGHT = TYPOGRAPHY.caption.lineHeight;
+// Figma 326:1692 Plot 220: top grid (100) at y 8, baseline at y 180; group name 6 under the
+// baseline and "n명" 16 under the name (two AK/Caption lines, 180 + 6 + 16 + 18 = 220).
+const NAME_GAP = SPACE['6'];
+const PLAYERS_OFFSET = 16;
+const X_AXIS_HEIGHT = NAME_GAP + PLAYERS_OFFSET + LINE_HEIGHT;
+const PLOT_TOP = SPACE['8'];
+/** Figma bar width 48 (56% of an 85.7 group, document 03.3 "50–60%"), centered in the group. */
+const BAR_SIZE = SPACE['48'];
+// Figma leaves 60 right of the plot (description: about 76), and "전체 95.9%" spills 10 past the
+// 700 frame (Figma 오타 판단): the label gets 6 + 64 so it stays inside.
+const REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'];
+// Value label backgrounds (Figma 1043:13756, 315:708): bg/surface 16 high, 1 inside the 18 line
+// box, the text plus about 7 each side ("1.1초" in a 40 box); 6, the nearest token (Figma 오타
+// 판단). A label over the reference line breaks the line.
+const LABEL_BG_HEIGHT = SPACE['16'];
+const LABEL_BG_PAD = SPACE['6'];
+/** Above the reference line (zIndex 400) and the bars (300), like recharts labels. */
+const LABEL_Z_INDEX = 2000;
+
+interface ValueLabelProps {
+  formatValue: (value: number | null) => string;
+  values: readonly (number | null)[];
+  // Filled in by recharts when it clones the label element.
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  index?: number;
+}
+
+/**
+ * Bar value AK/Caption text/primary 4 above the bar, on a bg/surface box that breaks the
+ * reference line where they cross (Figma description). The box is measured from the text.
+ */
+function ValueLabel({ formatValue, values, x, y, width, index }: ValueLabelProps) {
+  const textRef = useRef<SVGTextElement>(null);
+  const [textWidth, setTextWidth] = useState(0);
+  const text = index == null ? '' : formatValue(values[index] ?? null);
+  useLayoutEffect(() => {
+    let mounted = true;
+    const measure = () => {
+      if (mounted) setTextWidth(textRef.current?.getBBox().width ?? 0);
+    };
+    measure();
+    // Measure again once the web font is in, so the box fits Pretendard and not the fallback.
+    document.fonts.ready.then(measure).catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [text]);
+  if (x == null || y == null || index == null) return null;
+  const cx = Number(x) + Number(width ?? 0) / 2;
+  const middle = Number(y) - CHART_GEOMETRY.barLabelGap - CHART_GEOMETRY.captionHalfLine;
+  return (
+    <g data-part="value-label">
+      {textWidth > 0 && (
+        <rect
+          x={cx - textWidth / 2 - LABEL_BG_PAD}
+          y={middle - LABEL_BG_HEIGHT / 2}
+          width={textWidth + LABEL_BG_PAD * 2}
+          height={LABEL_BG_HEIGHT}
+          fill={COLOR.bg.surface}
+        />
+      )}
+      <text
+        ref={textRef}
+        x={cx}
+        y={middle}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-text-primary text-ak-caption"
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+interface GroupTickProps {
+  playersByGroup: ReadonlyMap<string, number>;
+  // Filled in by recharts when it clones the tick element.
+  x?: number | string;
+  y?: number | string;
+  payload?: { value?: unknown };
+}
+
+/**
+ * Two-line x label: group name (viz/axis/label) over "n명" (text/secondary), AK/Caption, each
+ * centered on its 18 line box like ChartAxisTick.
+ */
+function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
+  if (x == null || y == null) return null;
+  const group = String(payload?.value ?? '');
+  const players = playersByGroup.get(group);
+  const nameY = Number(y) + CHART_GEOMETRY.captionHalfLine;
+  return (
+    <g className="text-ak-caption">
+      <text
+        x={x}
+        y={nameY}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-viz-axis-label"
+      >
+        {group}
+      </text>
+      {players != null && (
+        <text
+          x={x}
+          y={nameY + PLAYERS_OFFSET}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="fill-ak-text-secondary"
+        >
+          {formatCount(players)}명
+        </text>
+      )}
+    </g>
+  );
+}
+
+/**
+ * Figma Chart / 분포와 비교 / 기준선 세로 막대 (326:1692): a value per ordered group on a 0-based
+ * axis, the monster's overall value as a dashed reference line, and the players behind each group
+ * under its name. Groups under 30 encounters are drawn in viz/low-sample (the legend says so);
+ * groups without encounters (null) have no bar and read "–".
+ */
+export function ReferenceColumn({
+  label,
+  data,
+  seriesLabel,
+  reference,
+  referenceGutter = false,
+  max,
+  valueSuffix = '',
+  decimals = 0,
+  showLegend = true,
+  height = 220,
+  className,
+}: ReferenceColumnProps) {
+  if (data.length === 0) {
+    return (
+      <div role="figure" aria-label={label} className={cn('w-full', className)}>
+        <EmptyState height={height} />
+      </div>
+    );
+  }
+  const values = data.map((datum) => datum.value);
+  const largest = Math.max(0, reference?.value ?? 0, ...values.map((value) => value ?? 0));
+  const top = max ?? niceMax(largest);
+  const config: ChartConfig = {
+    value: { label: seriesLabel, color: DATAVIZ.emphasis.value, marker: 'bar' },
+  };
+  const playersByGroup = new Map(data.map((datum) => [datum.group, datum.players]));
+  // A null group still gets a 0 bar slot so its "–" label sits over the baseline.
+  const bars = data.map((datum) => ({ ...datum, value: datum.value ?? 0 }));
+  const formatValue = (value: number | null) =>
+    value == null ? '–' : `${formatFixed(value, decimals)}${valueSuffix}`;
+  return (
+    <ChartContainer
+      config={config}
+      label={label}
+      className={cn('flex flex-col gap-ak-16', className)}
+    >
+      {showLegend && (
+        <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
+          <LegendItem label={seriesLabel} markerClassName="text-ak-viz-emphasis-value" />
+          <LegendItem
+            label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
+            markerClassName="text-ak-viz-low-sample"
+          />
+          {reference && <LegendItem label={reference.label} shape="dash" />}
+        </div>
+      )}
+      <BarChart
+        responsive
+        width="100%"
+        height={height}
+        data={bars}
+        barSize={BAR_SIZE}
+        margin={{
+          top: PLOT_TOP,
+          right: reference || referenceGutter ? REFERENCE_MARGIN : 0,
+          bottom: 0,
+          left: 0,
+        }}
+      >
+        <ChartYAxis
+          max={top}
+          ticks={ticksTo(top)}
+          formatValue={valueSuffix === '%' ? formatPercent : formatCount}
+        />
+        <XAxis
+          dataKey="group"
+          height={X_AXIS_HEIGHT}
+          axisLine={false}
+          tickLine={false}
+          tickSize={0}
+          tickMargin={NAME_GAP}
+          interval={0}
+          tick={<GroupTick playersByGroup={playersByGroup} />}
+        />
+        <ChartBar dataKey="value" name={seriesLabel} sampleKey="encounters" showValue={false}>
+          <LabelList
+            dataKey="value"
+            zIndex={LABEL_Z_INDEX}
+            content={<ValueLabel formatValue={formatValue} values={values} />}
+          />
+        </ChartBar>
+        {reference && <ChartReferenceLine y={reference.value} label={reference.label} />}
+      </BarChart>
+    </ChartContainer>
+  );
+}

@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { parseRetryAfter, requestScreenApi } from './screen-api';
+
+const BASE = 'http://127.0.0.1:3011';
+const KEY = 'test-key-not-a-secret';
+
+describe('parseRetryAfter', () => {
+  it('reads delta seconds and ignores anything else', () => {
+    expect(parseRetryAfter('5')).toBe(5);
+    expect(parseRetryAfter(' 30 ')).toBe(30);
+    expect(parseRetryAfter(null)).toBeNull();
+    expect(parseRetryAfter('Wed, 21 Oct 2026 07:28:00 GMT')).toBeNull();
+    expect(parseRetryAfter('-1')).toBeNull();
+  });
+});
+
+describe('requestScreenApi', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubEnv('API_BASE_URL', BASE);
+    vi.stubEnv('API_KEY', KEY);
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it('sends the key header and the query, and returns the body', async () => {
+    fetchMock.mockResolvedValue(Response.json({ dataVersion: 'abc' }));
+    const result = await requestScreenApi('/overview', { to: '2026-11-29', days: 7, v: undefined });
+
+    expect(result).toEqual({ ok: true, data: { dataVersion: 'abc' } });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(`${BASE}/overview?to=2026-11-29&days=7`);
+    expect(new Headers(init?.headers).get('x-api-key')).toBe(KEY);
+  });
+
+  it.each([
+    [400, 'bad-request'],
+    [401, 'unauthorized'],
+    [404, 'not-found'],
+    [500, 'server'],
+  ] as const)('maps status %i to %s', async (status, kind) => {
+    fetchMock.mockResolvedValue(Response.json({ statusCode: status }, { status }));
+    expect(await requestScreenApi('/catalog', {})).toEqual({
+      ok: false,
+      error: { kind, status, retryAfter: null },
+    });
+  });
+
+  it('keeps Retry-After on a 503', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ statusCode: 503 }, { status: 503, headers: { 'retry-after': '5' } }),
+    );
+    expect(await requestScreenApi('/catalog', {})).toEqual({
+      ok: false,
+      error: { kind: 'unavailable', status: 503, retryAfter: 5 },
+    });
+  });
+
+  it('turns a failed fetch into a network error', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    expect(await requestScreenApi('/catalog', {})).toEqual({
+      ok: false,
+      error: { kind: 'network', status: null, retryAfter: null },
+    });
+  });
+
+  it('does not call the backend without a key', async () => {
+    vi.stubEnv('API_KEY', '');
+    expect(await requestScreenApi('/catalog', {})).toEqual({
+      ok: false,
+      error: { kind: 'config', status: null, retryAfter: null },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

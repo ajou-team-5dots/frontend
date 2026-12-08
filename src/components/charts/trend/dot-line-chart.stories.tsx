@@ -1,0 +1,91 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, waitFor } from 'storybook/test';
+
+import { probeTooltip } from '../parts/chart-probes';
+import { DotLineChart, type StageRateDatum } from './dot-line-chart';
+
+const FIGMA =
+  'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+// Figma 326:1120 example: value = count / total (43/337 = 12.8%); 5단계 has 26 runs (low-sample).
+const STAGES: StageRateDatum[] = [
+  { stage: '2단계', count: 43, total: 337 },
+  { stage: '3단계', count: 24, total: 198 },
+  { stage: '4단계', count: 17, total: 152 },
+  { stage: '5단계', count: 5, total: 26 },
+];
+
+const meta = {
+  title: 'Charts/추이/점 선 그래프(값 라벨)',
+  component: DotLineChart,
+  args: {
+    label: '단계별 사망 경험 비율',
+    data: STAGES,
+  },
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}326-1120` },
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-175">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof DotLineChart>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('12.8%')).toBeInTheDocument();
+    await expect(await canvas.findByText('43/337런')).toBeInTheDocument();
+    await expect(await canvas.findByText('25%')).toBeInTheDocument();
+    // Points sit in the middle of equal stage bands (Figma 124 for the first at 700 wide),
+    // not at the plot edge (48).
+    await expect(Number(canvas.getByText('2단계').getAttribute('x'))).toBeGreaterThan(100);
+    // 5단계 (26 runs): value in text/tertiary, hollow point, the segment to it at 40%.
+    await expect(canvas.getByText('19.2%')).toHaveClass('fill-ak-text-tertiary');
+    const faded = [...canvasElement.querySelectorAll('.recharts-line-curve')].filter(
+      (curve) => curve.getAttribute('stroke-opacity') === '0.4',
+    );
+    await expect(faded).toHaveLength(1);
+    await expect(faded[0]).toHaveAttribute('stroke', 'var(--ak-viz-emphasis-value)');
+    // The full-strength line stops at 4단계 (it never runs under the faded segment).
+    const solid = [...canvasElement.querySelectorAll('.recharts-line-curve')].find(
+      (curve) =>
+        curve.getAttribute('stroke') === 'var(--ak-viz-emphasis-value)' &&
+        !curve.hasAttribute('stroke-opacity'),
+    );
+    if (!solid) throw new Error('line not found');
+    await expect(solid.getBoundingClientRect().right).toBeLessThan(
+      faded[0].getBoundingClientRect().right - 100,
+    );
+  },
+};
+
+export const Empty: Story = {
+  args: { data: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
+  },
+};
+
+export const Tooltip: Story = {
+  args: { defaultTooltipIndex: 2 },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('11.2% · 17/152런')).toBeInTheDocument();
+    // The tooltip stays inside the chart box, unclipped.
+    await waitFor(() => {
+      const probe = probeTooltip(canvasElement);
+      if (!probe) throw new Error('tooltip not found');
+      expect(probe.clippedBy).toBeNull();
+      expect(probe.tooltip.left).toBeGreaterThanOrEqual(probe.chart.left);
+      expect(probe.tooltip.right).toBeLessThanOrEqual(probe.chart.right);
+      expect(probe.tooltip.top).toBeGreaterThanOrEqual(probe.chart.top);
+      expect(probe.tooltip.bottom).toBeLessThanOrEqual(probe.chart.bottom);
+    });
+  },
+};

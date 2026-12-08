@@ -1,0 +1,184 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn, userEvent } from 'storybook/test';
+
+import { DUNGEON_SERIES } from '@/components/charts/parts/chart-config';
+
+import {
+  ChangeHeatmapTable,
+  changeCellOf,
+  type ChangeCell,
+  type ChangeHeatmapRow,
+} from './change-heatmap-table';
+
+const FIGMA =
+  'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+type Metric = 'deathRate' | 'killRate' | 'killTime' | 'hpLost';
+
+const up = (value: string, encounters = 400): ChangeCell => ({
+  direction: 'up',
+  value,
+  encounters,
+});
+const down = (value: string, encounters = 400): ChangeCell => ({
+  direction: 'down',
+  value,
+  encounters,
+});
+
+function cells(
+  deathRate: ChangeCell,
+  killRate: ChangeCell,
+  killTime: ChangeCell,
+  hpLost: ChangeCell,
+) {
+  return { deathRate, killRate, killTime, hpLost } satisfies Record<Metric, ChangeCell>;
+}
+
+// Figma 326:2077's numbers, written as the relative change in % (기획서, user decision 12/08;
+// Figma writes %p · 초). 네더 has under 30 encounters (faded cells, the name in text/tertiary);
+// its kill-time cell has no value.
+const ROWS: ChangeHeatmapRow[] = [
+  {
+    key: 'all',
+    label: '던전 전체',
+    total: true,
+    cells: cells(down('0.3%', 4000), up('0.9%', 4000), up('0.6%', 4000), down('0.3%', 4000)),
+  },
+  {
+    key: 'forest',
+    label: '숲',
+    marker: DUNGEON_SERIES.forest,
+    href: '#forest',
+    cells: cells(down('0.2%'), up('2.2%'), up('0.1%'), down('0.2%')),
+  },
+  {
+    key: 'rock',
+    label: '바위산',
+    marker: DUNGEON_SERIES.rock,
+    href: '#rock',
+    cells: cells(
+      up('0.3%'),
+      down('2.3%'),
+      { direction: 'zero', value: '0.0%', encounters: 400 },
+      up('0.2%'),
+    ),
+  },
+  {
+    key: 'mine',
+    label: '광산',
+    marker: DUNGEON_SERIES.mine,
+    href: '#mine',
+    cells: cells(down('0.6%'), up('2.1%'), up('0.7%'), down('0.3%')),
+  },
+  {
+    key: 'nether',
+    label: '네더',
+    marker: DUNGEON_SERIES.nether,
+    href: '#nether',
+    lowSample: true,
+    cells: cells(
+      up('2.3%', 12),
+      up('2.7%', 12),
+      { direction: 'empty', encounters: 12 },
+      up('0.9%', 12),
+    ),
+  },
+];
+
+// Single Figma component (no variants): one story for it, plus boundary stories.
+const meta = {
+  title: 'Charts/공간과 매트릭스/변화 히트맵 표',
+  component: ChangeHeatmapTable,
+  args: { label: '평소와 달라진 난이도', rows: ROWS },
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}326-2077` },
+    // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류). Row Link marks
+    // a low-sample name with data-low-sample.
+    a11y: {
+      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-175">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof ChangeHeatmapTable>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    // Heads: name over its unit.
+    await expect(
+      await canvas.findByRole('columnheader', { name: '처치 시간 %' }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText('HP 소모')).toHaveClass('text-ak-text-primary');
+    // Rows 64 high; the total row on bg/surface-subtle without a link.
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows[0].getBoundingClientRect().height).toBe(64);
+    await expect(rows[0]).toHaveClass('bg-ak-bg-surface-subtle');
+    await expect(await canvas.findByRole('link', { name: /광산/ })).toHaveAttribute(
+      'href',
+      '#mine',
+    );
+    // Figma Row Link 112×52, 6 above and below in the 64 row.
+    const link = (await canvas.findByRole('link', { name: /광산/ })).getBoundingClientRect();
+    const mineRow = rows[3].getBoundingClientRect();
+    await expect(link.height).toBe(52);
+    await expect(link.width).toBe(112);
+    // The collapsed row box starts in the middle of the 1px line above: 6 below the line.
+    await expect(link.y - mineRow.y - 0.5).toBe(6);
+    await expect(canvas.queryByRole('link', { name: /던전 전체/ })).toBeNull();
+    // Badges by direction; 네더 is faded, with "–" for its missing value.
+    const badge = (direction: string, sample = 'default') =>
+      canvasElement.querySelectorAll(`[data-direction="${direction}"][data-sample="${sample}"]`);
+    await expect(badge('zero')).toHaveLength(1);
+    await expect(badge('up', 'low')).toHaveLength(3);
+    await expect(badge('empty', 'low')).toHaveLength(1);
+    await expect(badge('up')[0]).toHaveClass('bg-ak-viz-diverging-increase-fill');
+    await expect(await canvas.findByText('네더')).toHaveClass('text-ak-text-tertiary');
+    // Change Badge height 28.
+    await expect(badge('down')[0].getBoundingClientRect().height).toBe(28);
+  },
+};
+
+// Interaction: clicking a cell opens its detail (both periods' values and samples).
+export const CellClick: Story = {
+  args: { onCellClick: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /광산 사망률/ }));
+    await expect(args.onCellClick).toHaveBeenCalledWith('mine', 'deathRate');
+  },
+};
+
+// Cell formatting (changeCellOf, home.js "차이"): relative change, |d| with one decimal + "%".
+export const ChangeFormat: Story = {
+  play: async () => {
+    // 0.3% up: 100.3 against 100.
+    await expect(changeCellOf(100.3, 100)).toEqual({ direction: 'up', value: '0.3%' });
+    await expect(changeCellOf(9.97, 10, 12)).toEqual({
+      direction: 'down',
+      value: '0.3%',
+      encounters: 12,
+    });
+    // Under 0.05 but not 0: the arrow stays and the text rounds ("↑ 0.0%", as the hub).
+    await expect(changeCellOf(100.04, 100)).toEqual({ direction: 'up', value: '0.0%' });
+    // Exactly no change → Zero "0.0%".
+    await expect(changeCellOf(5, 5)).toEqual({ direction: 'zero', value: '0.0%' });
+    // A missing value or a comparison of 0 → Empty "–".
+    await expect(changeCellOf(null, 5)).toEqual({ direction: 'empty' });
+    await expect(changeCellOf(5, null)).toEqual({ direction: 'empty' });
+    await expect(changeCellOf(5, 0)).toEqual({ direction: 'empty' });
+  },
+};
+
+// Boundary: no data.
+export const Empty: Story = {
+  args: { rows: [] },
+};
