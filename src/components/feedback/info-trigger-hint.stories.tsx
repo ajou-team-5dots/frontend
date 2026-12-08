@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { InfoTriggerHint } from './info-trigger-hint';
 
@@ -48,6 +48,16 @@ export const HintOff: Story = {
     await expect(Math.abs(box.width - (textWidth(label) + 4 + 16))).toBeLessThanOrEqual(0.5);
     await expect(trigger).toHaveAccessibleDescription(HINT);
     await expect(document.querySelector('[data-slot="info-trigger-hint"]')).toBeNull();
+    // Keyboard: Tab focuses the trigger and opens the hint, Escape closes it.
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="info-trigger-hint"]')).not.toBeNull(),
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="info-trigger-hint"]')).toBeNull(),
+    );
   },
 };
 
