@@ -27,3 +27,13 @@ export function axisTicks(max: number | undefined, dataMax: number, segments: nu
   if (max == null) return niceTicks(dataMax, segments);
   return Array.from({ length: segments + 1 }, (_, i) => (max * i) / segments);
 }
+
+/**
+ * Which dates get an x label: every step-th date and always the last one, about `count` labels
+ * (a label too close before the last is dropped). With `count` or fewer dates, all of them.
+ */
+export function labelDates(dates: readonly string[], count: number): string[] {
+  const step = Math.max(1, Math.ceil((dates.length - 1) / Math.max(1, count - 1)));
+  const last = dates.length - 1;
+  return dates.filter((_, i) => i === last || (i % step === 0 && last - i >= step / 2));
+}

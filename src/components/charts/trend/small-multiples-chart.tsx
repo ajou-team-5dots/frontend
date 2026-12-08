@@ -4,19 +4,20 @@ import { useState } from 'react';
 import { Line, LineChart, ReferenceArea, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
-import { DATAVIZ, SPACE, STROKE } from '@/styles/tokens';
+import { DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 
 import { CHART_GEOMETRY, NO_ANIMATION, formatCount, readNumber } from '../parts/chart-config';
+import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
-import { chartActiveDot } from '../parts/chart-dot';
+import { chartActiveDot, chartDot } from '../parts/chart-dot';
+import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartPatchLine } from '../parts/patch-line';
-import { ChartTooltip } from '../parts/tooltip';
-import { ChartXAxisLabels } from '../parts/x-axis-labels';
+import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
 import { ChartEmpty } from './chart-empty';
 import type { ChartDateRange, ChartPatch } from './chart-patch';
-import { axisTicks } from './chart-scale';
+import { axisTicks, labelDates } from './chart-scale';
 
 /** One small multiple: a metric over the shared dates. */
 export interface SmallMultiplePanel {
@@ -31,16 +32,30 @@ export interface SmallMultiplePanel {
   formatValue?: (value: number) => string;
 }
 
-/** Figma 326:984 Plot 150 = svg + 4 + x label row 20. */
+/**
+ * Figma 326:984 Plot 150: top grid at 4, baseline at 126, date labels (AK/Caption, 18) 6 under
+ * it (132–150). The labels are the svg's x axis, centered under the points.
+ */
 const PLOT_HEIGHT = 150;
-const SVG_HEIGHT = PLOT_HEIGHT - SPACE['4'] - CHART_GEOMETRY.xAxisHeight;
+const X_LABEL_GAP = SPACE['6'];
+const X_AXIS_HEIGHT = X_LABEL_GAP + TYPOGRAPHY.caption.lineHeight;
+/** Figma labels every other day of the 7 (11/23 · 25 · 27 · 29): about 4 labels a panel. */
+const X_LABELS = 4;
 
 interface SmallMultiplesChartProps {
   /** Accessible name of the whole figure, e.g. "던전의 최근 변화". */
   label: string;
-  /** Shared x (MM/DD). Only the first and last are labeled. */
+  /** Shared x (MM/DD): the query period, 7 days in Figma. About every other date is labeled. */
   dates: readonly string[];
   panels: readonly SmallMultiplePanel[];
+  /**
+   * Encounters per date (same order as `dates`): under 30 draws that day's point hollow in
+   * every panel (Marker Fill=Hollow). Days without encounters have null values: no point, and
+   * the line breaks.
+   */
+  samples?: readonly (number | null)[];
+  /** Legend item for the hollow points, e.g. "표본 부족(그날 교전 30회 미만)". Omit for none. */
+  lowSampleLabel?: string;
   /** Patch lines, at the same x in every panel. */
   patches?: readonly ChartPatch[];
   /** The card's patch checkbox: false hides the lines and their legend item. */
@@ -50,22 +65,26 @@ interface SmallMultiplesChartProps {
 }
 
 /**
- * Figma Chart / 추이 / 작은 배수 선 그래프 (326:984): 2–4 metrics side by side over the same days.
- * Each panel: "지표 · 단위" title (AK/Label/S-Strong), its own 0-based axis with 3 ticks, one
- * 1.5 line in viz/emphasis/value, first/last date labels. Patch lines sit at the same dates in
- * every panel and can be hidden; an optional band marks the queried days.
+ * Figma Chart / 추이 / 작은 배수 선 그래프 (326:984): 2–4 metrics side by side over the query's 7
+ * days. Each panel: "지표 · 단위" title (AK/Label/S-Strong), its own 0-based axis with 3 ticks, one
+ * 1.5 line in viz/emphasis/value with a filled point each day (hollow under 30 encounters, none
+ * and a break on days without encounters), every other date labeled under its point. Legend
+ * "일별 값" (+ "패치" when patch lines show, at the same dates in every panel); an optional band
+ * marks the queried days.
  */
 export function SmallMultiplesChart({
   label,
   dates,
   panels,
+  samples,
+  lowSampleLabel,
   patches = [],
   showPatches = true,
   highlight,
 }: SmallMultiplesChartProps) {
   const [announcement, setAnnouncement] = useState('');
   const shownPatches = showPatches ? patches : [];
-  const edgeLabels = dates.length > 1 ? [dates[0], dates[dates.length - 1]] : [...dates];
+  const ticks = labelDates(dates, X_LABELS);
   return (
     <div role="figure" aria-label={label} className="flex flex-col gap-ak-16">
       <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
@@ -73,6 +92,7 @@ export function SmallMultiplesChart({
         {shownPatches.length > 0 && (
           <LegendItem label="패치" shape="dash" markerClassName="text-ak-viz-annotation-patch" />
         )}
+        {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hollow" />}
       </div>
       {dates.length === 0 ? (
         <ChartEmpty height={PLOT_HEIGHT} />
@@ -81,8 +101,12 @@ export function SmallMultiplesChart({
           {panels.map((panel) => {
             const format = panel.formatValue ?? formatCount;
             const dataMax = Math.max(0, ...panel.values.map((value) => value ?? 0));
-            const ticks = axisTicks(panel.max, dataMax, 2);
-            const rows = dates.map((date, i) => ({ date, value: panel.values[i] }));
+            const valueTicks = axisTicks(panel.max, dataMax, 2);
+            const rows = dates.map((date, i) => ({
+              date,
+              value: panel.values[i],
+              n: samples?.[i] ?? undefined,
+            }));
             return (
               <div key={panel.key} className="flex min-w-0 flex-1 flex-col gap-ak-6">
                 <p className="text-ak-label-s-strong text-ak-text-primary">{panel.title}</p>
@@ -95,12 +119,26 @@ export function SmallMultiplesChart({
                   <LineChart
                     responsive
                     width="100%"
-                    height={SVG_HEIGHT}
+                    height={PLOT_HEIGHT}
                     data={rows}
-                    margin={CHART_GEOMETRY.margin}
+                    margin={{ ...CHART_GEOMETRY.margin, bottom: 0 }}
                   >
-                    <ChartYAxis tickCount={3} ticks={ticks} formatValue={format} />
-                    <XAxis dataKey="date" hide />
+                    <ChartYAxis tickCount={3} ticks={valueTicks} formatValue={format} />
+                    <XAxis
+                      dataKey="date"
+                      ticks={ticks}
+                      height={X_AXIS_HEIGHT}
+                      padding={{
+                        left: CHART_GEOMETRY.pointInset,
+                        right: CHART_GEOMETRY.pointInset,
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickSize={0}
+                      tickMargin={X_LABEL_GAP}
+                      interval={0}
+                      tick={<ChartAxisTick axis="x" />}
+                    />
                     {highlight && (
                       <ReferenceArea
                         x1={highlight.from}
@@ -120,7 +158,7 @@ export function SmallMultiplesChart({
                       strokeWidth={STROKE.chartReference}
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      dot={false}
+                      dot={chartDot({ sampleKey: 'n' })}
                       activeDot={chartActiveDot()}
                       {...NO_ANIMATION}
                     />
@@ -131,16 +169,12 @@ export function SmallMultiplesChart({
                     <ChartAnnouncer
                       describe={(date, points) => {
                         const value = readNumber(points[0], 'value');
-                        const text = value == null ? '값 없음' : format(value);
+                        const text = value == null ? MISSING : format(value);
                         return `${String(date)} · ${panel.title} ${text}`;
                       }}
                       onAnnounce={setAnnouncement}
                     />
                   </LineChart>
-                  <ChartXAxisLabels
-                    labels={edgeLabels}
-                    className="mt-ak-4 pl-(--ak-chart-y-label-width,var(--ak-space-48))"
-                  />
                 </ChartContainer>
               </div>
             );

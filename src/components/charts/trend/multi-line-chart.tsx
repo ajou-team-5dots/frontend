@@ -14,10 +14,11 @@ import {
   readNumber,
   vizTextClass,
 } from '../parts/chart-config';
+import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
+import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartPatchLine } from '../parts/patch-line';
-import { ChartTooltip } from '../parts/tooltip';
-import { ChartXAxisLabels } from '../parts/x-axis-labels';
+import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
 import { ChartEmpty } from './chart-empty';
@@ -39,9 +40,12 @@ export interface DungeonTrendDatum {
   samples?: Partial<Record<DungeonKey, number>>;
 }
 
-/** Figma 326:842 Plot 230 = svg (plot inset 4 + plot + 4) + 4 + x label row 20. */
+/**
+ * Figma 326:842 Plot 230: baseline at 200, date labels 8 under it (208–228), 2 below them.
+ * The labels are the svg's x axis (8 + 20 + 2), centered under the points.
+ */
 const PLOT_HEIGHT = 230;
-const SVG_HEIGHT = PLOT_HEIGHT - SPACE['4'] - CHART_GEOMETRY.xAxisHeight;
+const X_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + CHART_GEOMETRY.xAxisHeight + SPACE['2'];
 /** Date spacing when the chart scrolls: Figma 326:842 spreads 7 dates over 620 (620 / 6). */
 const DATE_PITCH = 620 / 6;
 
@@ -60,6 +64,13 @@ interface MultiLineChartProps {
   /** Top of the value axis (4 equal steps). Default: rounded up from the data. */
   max?: number;
   patches?: readonly ChartPatch[];
+  /** Value-axis title above the plot, "지표 (단위)", e.g. "교전 수 (회)" (Figma 1073:17556). */
+  axisTitle?: string;
+  /**
+   * Legend item for the hollow points, last in the legend, e.g. "표본 부족(그날 교전 30회
+   * 미만)" (Figma Legend Item rule). Omit for none.
+   */
+  lowSampleLabel?: string;
   /** Opens the tooltip on this date index at first (stories). */
   defaultTooltipIndex?: number;
 }
@@ -67,9 +78,10 @@ interface MultiLineChartProps {
 /**
  * Figma Chart / 추이 / 다중 선 그래프 (326:842): one line per dungeon (≤4) over days. Lines 2.5 in
  * viz/dungeon/*, every point a 12 legend marker (circle, square, diamond, triangle), hollow under
- * 30 encounters. Legend on top, value axis from 0 with 5 ticks, x labels in the parts' HTML row,
- * optional dashed patch lines, hover tooltip with every dungeon (also read out through a live
- * region). More than 7 dates scroll sideways; no dates shows the empty state.
+ * 30 encounters. Legend on top, then the axis title "지표 (단위)", value axis from 0 with 5
+ * ticks, date labels centered under the points, optional dashed patch lines, hover guide and
+ * tooltip with every dungeon (a missing value reads "–"; also read out through a live region).
+ * More than 7 dates scroll sideways; no dates shows the empty state.
  */
 export function MultiLineChart({
   label,
@@ -79,6 +91,8 @@ export function MultiLineChart({
   formatValue = formatCount,
   max,
   patches = [],
+  axisTitle,
+  lowSampleLabel,
   defaultTooltipIndex,
 }: MultiLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
@@ -94,13 +108,13 @@ export function MultiLineChart({
   const top = patches.some((patch) => patch.label)
     ? CHART_GEOMETRY.patchMarginTop
     : CHART_GEOMETRY.margin.top;
-  const height = SVG_HEIGHT + top - CHART_GEOMETRY.margin.top;
+  const height = PLOT_HEIGHT + top - CHART_GEOMETRY.margin.top;
   const describe = (date: unknown, points: readonly unknown[]) =>
     [
       `${String(date)} · ${metricLabel}`,
       ...series.flatMap((key) => {
         const value = readNumber(points[0], key);
-        return value == null ? [] : [`${DUNGEON_SERIES[key].label} ${formatValue(value)}`];
+        return [`${DUNGEON_SERIES[key].label} ${value == null ? MISSING : formatValue(value)}`];
       }),
     ].join(', ');
   return (
@@ -114,56 +128,67 @@ export function MultiLineChart({
             markerClassName={vizTextClass(DUNGEON_SERIES[key].color)}
           />
         ))}
+        {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hollow" />}
       </div>
+      {axisTitle && <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>}
       {rows.length === 0 ? (
         <ChartEmpty height={PLOT_HEIGHT} />
       ) : (
-        <ChartScroll count={rows.length} pitch={DATE_PITCH} scale="point" label={label}>
+        <ChartScroll
+          count={rows.length}
+          pitch={DATE_PITCH}
+          scale="point"
+          inset={CHART_GEOMETRY.pointInset}
+          label={label}
+        >
           {(width) => (
-            <>
-              <LineChart
-                responsive={width === '100%'}
-                width={width}
-                height={height}
-                data={rows}
-                margin={{ ...CHART_GEOMETRY.margin, top }}
-              >
-                <ChartYAxis tickCount={5} ticks={ticks} />
-                <XAxis dataKey="date" hide />
-                {patches.map((patch) => (
-                  <ChartPatchLine key={patch.date} x={patch.date} label={patch.label} />
-                ))}
-                {series.map((key) => (
-                  <Line
-                    key={key}
-                    dataKey={key}
-                    name={DUNGEON_SERIES[key].label}
-                    stroke={DUNGEON_SERIES[key].color}
-                    strokeWidth={STROKE.chartLine}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    dot={markerDot({
-                      shape: DUNGEON_SERIES[key].marker,
-                      sampleKey: sampleKey(key),
-                    })}
-                    // Every point already shows its legend marker; no extra hover dot.
-                    activeDot={false}
-                    {...NO_ANIMATION}
-                  />
-                ))}
-                <ChartTooltip
-                  defaultIndex={defaultTooltipIndex}
-                  formatTitle={(date) => `${String(date)} · ${metricLabel}`}
-                  formatValue={(value) => formatValue(value)}
-                />
-                <ChartAnnouncer describe={describe} onAnnounce={setAnnouncement} />
-              </LineChart>
-              {/* 4 under the plot inset (4) = 8 below the baseline, inset by the y label column. */}
-              <ChartXAxisLabels
-                labels={rows.map((row) => row.date)}
-                className="mt-ak-4 pl-(--ak-chart-y-label-width,var(--ak-space-48))"
+            <LineChart
+              responsive={width === '100%'}
+              width={width}
+              height={height}
+              data={rows}
+              margin={{ ...CHART_GEOMETRY.margin, top, bottom: 0 }}
+            >
+              <ChartYAxis tickCount={5} ticks={ticks} />
+              <XAxis
+                dataKey="date"
+                height={X_AXIS_HEIGHT}
+                padding={{ left: CHART_GEOMETRY.pointInset, right: CHART_GEOMETRY.pointInset }}
+                axisLine={false}
+                tickLine={false}
+                tickSize={0}
+                tickMargin={CHART_GEOMETRY.tickGap}
+                interval={0}
+                tick={<ChartAxisTick axis="x" />}
               />
-            </>
+              {patches.map((patch) => (
+                <ChartPatchLine key={patch.date} x={patch.date} label={patch.label} />
+              ))}
+              {series.map((key) => (
+                <Line
+                  key={key}
+                  dataKey={key}
+                  name={DUNGEON_SERIES[key].label}
+                  stroke={DUNGEON_SERIES[key].color}
+                  strokeWidth={STROKE.chartLine}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  dot={markerDot({
+                    shape: DUNGEON_SERIES[key].marker,
+                    sampleKey: sampleKey(key),
+                  })}
+                  // Every point already shows its legend marker; no extra hover dot.
+                  activeDot={false}
+                  {...NO_ANIMATION}
+                />
+              ))}
+              <ChartTooltip
+                defaultIndex={defaultTooltipIndex}
+                formatTitle={(date) => `${String(date)} · ${metricLabel}`}
+                formatValue={(value) => formatValue(value)}
+              />
+              <ChartAnnouncer describe={describe} onAnnounce={setAnnouncement} />
+            </LineChart>
           )}
         </ChartScroll>
       )}
