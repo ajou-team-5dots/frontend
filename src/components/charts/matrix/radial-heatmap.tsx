@@ -77,7 +77,7 @@ const LEVELS = 6;
 
 /**
  * 0 = no records (viz/track), 1–6 = share of the map's own maximum in sixths (seq-blue 1–6),
- * as dungeon.js polar: min(5, floor(v / max × 6)) + 1.
+ * ceil(v / max × 6), as dungeon.js polar (line 132).
  */
 function levelOf(count: number, max: number): number {
   if (count <= 0 || max <= 0) return 0;

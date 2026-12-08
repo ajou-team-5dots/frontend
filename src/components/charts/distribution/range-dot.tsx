@@ -74,7 +74,8 @@ function percentAt(value: number, lo: number, hi: number): number {
  * Row scale. Figma 326:1762 starts each row at a round number at or below the smaller of the
  * range min and the value, and ends it at the range max, or at a round number past the value
  * when the value is out of range (4.7–57 with 95.7 → 0–100, 73.7–100 → 50–100, 134–252 → 100–252).
- * The round step is 1 · 2 · 2.5 · 5 × 10ⁿ for 3 steps of the larger end.
+ * The round step is 1 · 2 · 2.5 · 5 × 10ⁿ for 3 steps of the larger end. The axis range follows
+ * Figma; the analysis js (0 to max × 1.05) differs (a matter of shape).
  */
 function rowScale(value: number, range: RangeDotRange): { lo: number; hi: number } {
   const step = niceStep(Math.max(Math.abs(range.max), Math.abs(value)), SCALE_STEPS);

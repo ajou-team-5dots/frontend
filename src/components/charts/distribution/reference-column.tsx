@@ -103,7 +103,16 @@ function ValueLabel({ formatValue, values, x, y, width, index }: ValueLabelProps
   const [textWidth, setTextWidth] = useState(0);
   const text = index == null ? '' : formatValue(values[index] ?? null);
   useLayoutEffect(() => {
-    setTextWidth(textRef.current?.getBBox().width ?? 0);
+    let mounted = true;
+    const measure = () => {
+      if (mounted) setTextWidth(textRef.current?.getBBox().width ?? 0);
+    };
+    measure();
+    // Measure again once the web font is in, so the box fits Pretendard and not the fallback.
+    document.fonts.ready.then(measure).catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, [text]);
   if (x == null || y == null || index == null) return null;
   const cx = Number(x) + Number(width ?? 0) / 2;

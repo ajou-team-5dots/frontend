@@ -14,7 +14,10 @@ import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
 
 interface ChangeCellBase {
-  /** Encounters behind the cell. Under 30 the badge is faded (Change Badge Sample=Low). */
+  /**
+   * The smaller encounter count of the two periods (kill time: encounters killed alone). Under 30
+   * the badge is faded (Change Badge Sample=Low).
+   */
   encounters?: number;
 }
 
