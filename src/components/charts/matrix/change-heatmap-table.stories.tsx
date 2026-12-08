@@ -93,9 +93,10 @@ const meta = {
   args: { label: '평소와 달라진 난이도', rows: ROWS },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-2077` },
-    // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류).
+    // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류). Row Link marks
+    // a low-sample name with data-low-sample.
     a11y: {
-      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-contrast-hold])' }] },
+      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
     },
   },
   decorators: [

@@ -26,15 +26,7 @@ interface ChangeBadgeEmptyProps {
   className?: string;
 }
 
-/**
- * @deprecated Old Figma Tone × Direction API (before 12/08). Figma now colors by direction only;
- * tone is ignored and neutral shows as Zero with "평소". Use `direction` + `value` instead.
- */
-type LegacyChangeBadgeProps =
-  | { tone: 'neutral'; className?: string }
-  | { tone: 'harder' | 'easier'; direction: 'up' | 'down'; value: string; className?: string };
-
-type ChangeBadgeProps = ChangeBadgeValueProps | ChangeBadgeEmptyProps | LegacyChangeBadgeProps;
+type ChangeBadgeProps = ChangeBadgeValueProps | ChangeBadgeEmptyProps;
 
 // Fill and ink by direction (Figma viz/diverging/increase-* = red, decrease-* = teal).
 const DIRECTION_CLASS: Record<ChangeDirection, { fill?: string; ink: string }> = {
@@ -51,14 +43,6 @@ const DIRECTION_LABEL: Record<ChangeDirection, string> = {
   empty: '값 없음',
 };
 
-const normalize = (props: ChangeBadgeProps): ChangeBadgeValueProps | ChangeBadgeEmptyProps => {
-  if (!('tone' in props)) return props;
-  if (props.tone === 'neutral') {
-    return { direction: 'zero', value: '평소', className: props.className };
-  }
-  return { direction: props.direction, value: props.value, className: props.className };
-};
-
 /**
  * Figma Change Badge (292:286): change between two periods, colored by direction. Height 28,
  * radius/md, 12 sides, icon–value gap 4, AK/Label/M-Strong. Zero has no fill and a 1px
@@ -68,13 +52,15 @@ const normalize = (props: ChangeBadgeProps): ChangeBadgeValueProps | ChangeBadge
  * Strokes are inside in Figma, so they are drawn without changing the size (outline or SVG).
  */
 export function ChangeBadge(props: ChangeBadgeProps) {
-  const { direction, value, sample = 'default', className } = normalize(props);
+  const { direction, value, sample = 'default', className } = props;
   const low = sample === 'low';
   const { fill, ink } = DIRECTION_CLASS[direction];
   const plain = direction === 'zero' || direction === 'empty';
 
   return (
     <span
+      data-direction={direction}
+      data-sample={sample}
       className={cn(
         'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md px-ak-12 text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
         ink,
