@@ -1,11 +1,14 @@
 'use client';
 
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Bar, type BarProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import { DATAVIZ, STROKE } from '@/styles/tokens';
+import { COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 
 import { CHART_GEOMETRY, NO_ANIMATION, inkFor, readNumber, type ChartInk } from './chart-config';
+import { ChartHatch } from './hatch';
+import { ChartSegmentHoverTarget } from './hover-target';
 
 /**
  * Outside label for segments under 32 wide: connector 10 long (Figma 326:1330 hard value, no
@@ -30,6 +33,12 @@ const LABEL_TEXT_CLASS: Record<ChartStackLabelText, string> = {
   caption: 'text-ak-caption',
 };
 
+/** Line box of each label style: the chip is as tall as it (Figma chip py 0). */
+const LABEL_LINE_HEIGHT: Record<ChartStackLabelText, number> = {
+  'label-m-strong': TYPOGRAPHY.label.mStrong.lineHeight,
+  caption: TYPOGRAPHY.caption.lineHeight,
+};
+
 interface StackSegmentStyle {
   dataKey?: string;
   ink: ChartInk;
@@ -38,6 +47,61 @@ interface StackSegmentStyle {
   showValue: boolean;
   narrowLabel: 'outside' | 'none';
   formatValue: (value: number) => string;
+  /** Hover tooltip text from the value; undefined turns the hover target off. */
+  formatTooltip?: (value: number) => string;
+}
+
+/** Chip padding left and right (Figma Value chip 1061:7658: space/4, radius/sm). */
+const CHIP_PAD_X = SPACE['4'];
+
+interface SegmentLabelProps {
+  x: number;
+  y: number;
+  text: string;
+  className: string;
+  /** Low-sample: a bg/surface chip behind the text (Figma Value chip). */
+  chip: boolean;
+  lineHeight: number;
+}
+
+/** Inside label, centered on (x, y); on a low-sample segment it sits in a bg/surface chip. */
+function SegmentLabel({ x, y, text, className, chip, lineHeight }: SegmentLabelProps) {
+  const ref = useRef<SVGTextElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!chip) return undefined;
+    const label = ref.current;
+    if (!label) return undefined;
+    const measure = () => setWidth(label.getComputedTextLength());
+    measure();
+    document.fonts.addEventListener('loadingdone', measure);
+    return () => document.fonts.removeEventListener('loadingdone', measure);
+  }, [chip, text]);
+  return (
+    <g>
+      {chip && width > 0 && (
+        <rect
+          data-slot="value-chip"
+          x={x - width / 2 - CHIP_PAD_X}
+          y={y - lineHeight / 2}
+          width={width + CHIP_PAD_X * 2}
+          height={lineHeight}
+          rx={RADIUS.sm}
+          fill={COLOR.bg.surface}
+        />
+      )}
+      <text
+        ref={ref}
+        x={x}
+        y={y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className={className}
+      >
+        {text}
+      </text>
+    </g>
+  );
 }
 
 interface StackSegmentShapeProps extends StackSegmentStyle {
@@ -68,6 +132,7 @@ function StackSegmentShape({
   showValue,
   narrowLabel,
   formatValue,
+  formatTooltip,
 }: StackSegmentShapeProps) {
   // recharts 3 does not drop zero-width bars when a custom shape is set. A 0% segment at the
   // row end would otherwise count as the rightmost narrow one and draw a connector and "0%".
@@ -76,34 +141,28 @@ function StackSegmentShape({
   const raw = dataKey ? readNumber(payload, dataKey) : undefined;
   const shown = raw ?? (Array.isArray(value) ? value[1] - value[0] : value);
   const cy = y + height / 2;
-  const fits = width >= CHART_GEOMETRY.stackLabelMinWidth;
+  const fits =
+    width >= (lowSample ? CHART_GEOMETRY.stackChipMinWidth : CHART_GEOMETRY.stackLabelMinWidth);
   // Only the rightmost segment has free space past its end; a narrow middle segment's outside
   // label would sit on the next segment, so it gets no label.
   const rowEnd = (background?.x ?? 0) + (background?.width ?? 0);
   const isRightmost = background?.width == null || x + width >= rowEnd - 0.5;
+  // Low-sample labels are text/primary in the chip whatever the ink (Figma 962:4181).
+  const inkClass =
+    ink === 'light' && !lowSample ? 'fill-ak-text-on-action' : 'fill-ak-text-primary';
   return (
     <g>
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        fill={fill}
-        className={cn(lowSample && 'opacity-(--ak-opacity-low-sample)')}
-      />
+      <rect x={x} y={y} width={width} height={height} fill={fill} />
+      {lowSample && <ChartHatch x={x} y={y} width={width} height={height} />}
       {showValue && shown != null && fits && (
-        <text
+        <SegmentLabel
           x={x + width / 2}
           y={cy}
-          textAnchor="middle"
-          dominantBaseline="central"
-          className={cn(
-            LABEL_TEXT_CLASS[labelText],
-            ink === 'light' ? 'fill-ak-text-on-action' : 'fill-ak-text-primary',
-          )}
-        >
-          {formatValue(shown)}
-        </text>
+          text={formatValue(shown)}
+          className={cn(LABEL_TEXT_CLASS[labelText], inkClass)}
+          chip={lowSample}
+          lineHeight={LABEL_LINE_HEIGHT[labelText]}
+        />
       )}
       {showValue && shown != null && !fits && narrowLabel === 'outside' && isRightmost && (
         <>
@@ -125,6 +184,15 @@ function StackSegmentShape({
           </text>
         </>
       )}
+      {formatTooltip && shown != null && (
+        <ChartSegmentHoverTarget
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          value={formatTooltip(shown)}
+        />
+      )}
     </g>
   );
 }
@@ -143,8 +211,9 @@ interface ChartStackSegmentProps extends Omit<
   /** Inside label style, default 'label-m-strong' (Figma); 'caption' for sequential bars. */
   labelText?: ChartStackLabelText;
   /**
-   * Under 30 samples: the segment fill fades to opacity/low-sample (0.4); the label stays fully
-   * opaque so it remains readable. Use this instead of restyling the rect from outside.
+   * Figma Sample=Low (under 30 runs): Chart Part / Hatch Style=Subtle over the segment's own
+   * color, and the value in a bg/surface chip as text/primary whatever the ink. Needs 40 wide
+   * for the label (the chip is 4 wider on each side).
    */
   lowSample?: boolean;
   /**
@@ -155,11 +224,17 @@ interface ChartStackSegmentProps extends Omit<
    */
   narrowLabel?: 'outside' | 'none';
   formatValue?: (value: number) => string;
+  /**
+   * Figma Hover Target Kind=Segment: hovering the segment outlines it and shows this text in a
+   * Value tooltip above it, e.g. (v) => `수집 위주 ${v}%`. Omit for no hover target.
+   */
+  formatTooltip?: (value: number) => string;
 }
 
 /**
  * Figma Chart Part / Stack Segment (327:1140): one segment of a 100% stacked horizontal bar
  * (BarChart layout="vertical", height 36). No radius, no gap between segments. Width = share.
+ * Variants: Ink=Dark|Light × Sample=Default|Low (hatch + value chip).
  */
 export function ChartStackSegment({
   dataKey,
@@ -170,6 +245,7 @@ export function ChartStackSegment({
   showValue = true,
   narrowLabel = 'outside',
   formatValue = (value: number) => `${value}%`,
+  formatTooltip,
   stackId = 'stack',
   ...props
 }: ChartStackSegmentProps) {
@@ -187,6 +263,7 @@ export function ChartStackSegment({
           showValue={showValue}
           narrowLabel={narrowLabel}
           formatValue={formatValue}
+          formatTooltip={formatTooltip}
         />
       }
       {...NO_ANIMATION}

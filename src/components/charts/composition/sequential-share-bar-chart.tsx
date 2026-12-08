@@ -6,14 +6,10 @@ import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { DATAVIZ, SIZE } from '@/styles/tokens';
 
-import {
-  formatCount,
-  sequentialSeries,
-  vizTextClass,
-  type ChartConfig,
-} from '../parts/chart-config';
+import { sequentialSeries, vizTextClass, type ChartConfig } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartStackSegment } from '../parts/stack-segment';
+import { MISSING } from '../parts/tooltip';
 import { ChartEmpty } from '../trend/chart-empty';
 
 /** An ordered bin (level range, armor slots, encounter count, time) or a non-ordered extra. */
@@ -26,20 +22,31 @@ export interface ShareBin {
 export interface SequentialShareRow {
   key: string;
   label: string;
+  /** Percent per bin key over the query period (sums to 100). */
   values: Readonly<Record<string, number>>;
-  total: number;
+  /** Runs per day (right column, "7.1런/일"); null reads "–". */
+  perDay: number | null;
+  /**
+   * Low-sample row, decided by the data layer (analysis dungeon.js: under 30 runs in the
+   * period): hatch + value chips, name in text/tertiary.
+   */
+  lowSample: boolean;
 }
+
+const formatPerDay = (value: number | null) =>
+  value == null ? MISSING : value.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 
 /** Bar height 24 (Figma 03.5 Spec 299:844, dense detail bars) = size/target/min. */
 const BAR_HEIGHT = SIZE.target.min;
 
 interface ShareBarProps {
   row: SequentialShareRow;
+  lowSample: boolean;
   config: ChartConfig;
   formatShare: (value: number) => string;
 }
 
-function ShareBar({ row, config, formatShare }: ShareBarProps) {
+function ShareBar({ row, lowSample, config, formatShare }: ShareBarProps) {
   const keys = Object.keys(config).filter((key) => (row.values[key] ?? 0) > 0);
   return (
     <BarChart
@@ -67,7 +74,9 @@ function ShareBar({ row, config, formatShare }: ShareBarProps) {
           fill={config[key].color}
           labelText="caption"
           narrowLabel="none"
+          lowSample={lowSample}
           formatValue={formatShare}
+          formatTooltip={(value) => `${config[key].label} ${formatShare(value)}`}
         />
       ))}
     </BarChart>
@@ -85,7 +94,7 @@ interface SequentialShareBarChartProps {
   rows: readonly SequentialShareRow[];
   /** Line above the plot, e.g. "입장 시 레벨 · 입장 시점 기준 · 단계별 분포". */
   title?: string;
-  /** Unit after the run count, "855런". */
+  /** Unit after the runs per day, "7.1런/일". */
   unit?: string;
   /** The stage picked elsewhere on the page gets a highlight outline (issue #12; 확인 필요). */
   selectedRowKey?: string;
@@ -94,9 +103,11 @@ interface SequentialShareBarChartProps {
 
 /**
  * Figma Chart / 구성 / 100% 누적 가로 막대 · 순차형 (326:1417): per stage, the share of each
- * ordered bin in one 100% bar (height 24, no radius, no gaps), seq-blue light → dark = low →
- * high; non-ordered extras in viz/emphasis/muted. Percent inside (AK/Caption, white on seq-blue
- * 5–6), no label under 32 wide. Overall row first with a divider, run count on the right.
+ * ordered bin over the query period in one 100% bar (height 24, no radius, no gaps), seq-blue
+ * light → dark = low → high (5 bins: seq-blue/2–6); non-ordered extras in viz/emphasis/muted.
+ * Percent inside (AK/Caption, text/on-action on seq-blue 5–6), none under 32 wide (hover shows
+ * it). Overall row first with a divider, runs per day on the right. Rows under 30 runs get the
+ * hatch (Style=Subtle) with value chips and a text/tertiary name.
  */
 export function SequentialShareBarChart({
   label,
@@ -104,7 +115,7 @@ export function SequentialShareBarChart({
   extraBins = [],
   rows,
   title,
-  unit = '런',
+  unit = '런/일',
   selectedRowKey,
   formatShare = (value) => `${value}%`,
 }: SequentialShareBarChartProps) {
@@ -142,10 +153,13 @@ export function SequentialShareBarChart({
           <tbody>
             {rows.map((row, i) => {
               const isTotal = i === 0;
+              const low = row.lowSample;
               const cell = cn(
-                // Figma 오타 판단: Figma 10 has no token, so rows are 8 apart (space/8) and the
-                // overall row's divider sits in 4 + 1 + 4.
+                // Figma 326:1417: bars 10 apart (pitch 34) = space/8 above + space/2 below each
+                // stage row but the last. The overall row's divider sits in 4 + 1 + 4 (Figma
+                // 4.5 + 1 + 4.5, half pixels), so that one step is 33.
                 i === 1 ? 'pt-ak-4' : i > 1 && 'pt-ak-8',
+                i >= 1 && i < rows.length - 1 && 'pb-ak-2',
                 isTotal &&
                   rows.length > 1 &&
                   'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-ak-4',
@@ -154,9 +168,11 @@ export function SequentialShareBarChart({
                 <tr key={row.key}>
                   <th
                     scope="row"
+                    data-low-sample={low || undefined}
                     className={cn(
-                      'pr-ak-32 text-left whitespace-nowrap text-ak-text-primary',
+                      'pr-ak-32 text-left whitespace-nowrap',
                       isTotal ? 'text-ak-label-s-strong' : 'text-ak-body-s',
+                      low ? 'text-ak-text-tertiary' : 'text-ak-text-primary',
                       cell,
                     )}
                   >
@@ -173,20 +189,26 @@ export function SequentialShareBarChart({
                           'ring-(length:--ak-border-width-thick) ring-ak-border-selected',
                       )}
                     >
-                      <ShareBar row={row} config={config} formatShare={formatShare} />
+                      <ShareBar
+                        row={row}
+                        lowSample={low}
+                        config={config}
+                        formatShare={formatShare}
+                      />
                     </div>
                     <span className="sr-only">
                       {describe(row)}
                       {row.key === selectedRowKey ? ', 선택한 단계' : ''}
+                      {low ? ', 표본 부족' : ''}
                     </span>
                   </td>
                   <td
                     className={cn(
-                      'pl-ak-64 text-right text-ak-caption whitespace-nowrap text-ak-text-secondary',
+                      'pl-ak-32 text-right text-ak-caption whitespace-nowrap text-ak-text-secondary',
                       cell,
                     )}
                   >
-                    {`${formatCount(row.total)}${unit}`}
+                    {row.perDay == null ? MISSING : `${formatPerDay(row.perDay)}${unit}`}
                   </td>
                 </tr>
               );

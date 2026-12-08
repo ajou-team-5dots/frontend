@@ -88,40 +88,45 @@ interface TooltipPlacement {
   anchor: RefObject<SVGGElement | null>;
   /** Half the hovered band's width: the tooltip sits beside the band, not over its bars. */
   halfBand: number;
+  /** Top of the plot in svg pixels: the tooltip's top edge (Figma Tooltip anchor top 0). */
+  plotTop: number;
 }
 
-/** Gap between the tooltip and the hovered band or line, and the pointer. */
+/** Gap between the tooltip and the hovered guide or band (Figma Tooltip anchor ±8). */
 const TOOLTIP_GAP = SPACE['8'];
+
+/** Shown for a missing value: no data is not 0. */
+export const MISSING = '–';
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /**
- * Puts the tooltip inside the tooltip layer (the whole ChartContainer): right of the hovered
- * band or line, or left of it when the right side has no room, and below the pointer, or above
- * it. A tooltip taller (or wider) than the container keeps its top (left) edge at the
- * container's and runs past the other edge; nothing in the chart clips it. Returns the offset
- * of the content in layer pixels.
+ * Puts the tooltip inside the tooltip layer (the whole ChartContainer), as Figma Chart Part /
+ * Hover Target Kind=Column places it: top edge at the plot top, 8 right of the hovered guide
+ * (Column right), or 8 left of it when the right side has no room (Column left, the last
+ * dates). Bar charts keep it 8 beside the hovered band instead, so it never covers the bars. A
+ * tooltip taller (or wider) than the container keeps its top (left) edge at the container's
+ * and runs past the other edge; nothing in the chart clips it. Returns the offset of the
+ * content in layer pixels.
  */
 function placeTooltip(
   content: HTMLElement,
-  { layer, anchor, halfBand }: TooltipPlacement,
-  coordinate: { x: number; y: number },
+  { layer, anchor, halfBand, plotTop }: TooltipPlacement,
+  coordinate: { x: number },
 ): { x: number; y: number } | undefined {
   const svg = anchor.current?.ownerSVGElement;
   if (!svg) return undefined;
   const box = layer.getBoundingClientRect();
   const plot = svg.getBoundingClientRect();
   const x = plot.left - box.left + coordinate.x;
-  const y = plot.top - box.top + coordinate.y;
+  const top = plot.top - box.top + plotTop;
   const width = content.offsetWidth;
   const height = content.offsetHeight;
   const right = x + halfBand + TOOLTIP_GAP;
   const left = x - halfBand - TOOLTIP_GAP - width;
   let tx = right;
   if (right + width > box.width) tx = left >= 0 ? left : Math.max(0, box.width - width);
-  let ty = y + TOOLTIP_GAP;
-  if (ty + height > box.height) ty = y - TOOLTIP_GAP - height;
-  ty = height > box.height ? 0 : clamp(ty, 0, box.height - height);
+  const ty = height > box.height ? 0 : clamp(top, 0, box.height - height);
   return { x: tx, y: ty };
 }
 
@@ -141,14 +146,13 @@ function ChartTooltipAdapter({
   const config = useChartConfig();
   const contentRef = useRef<HTMLDivElement>(null);
   const x = coordinate?.x;
-  const y = coordinate?.y;
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
   useLayoutEffect(() => {
     const content = contentRef.current;
-    if (!content || !placement || x == null || y == null) return undefined;
+    if (!content || !placement || x == null) return undefined;
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      const offset = placeTooltip(content, placement, { x, y });
+      const offset = placeTooltip(content, placement, { x });
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
@@ -163,12 +167,14 @@ function ChartTooltipAdapter({
     const key = String(entry.dataKey ?? entry.name ?? '');
     const series = config[key];
     // Series drawn with tooltipType="none" (helper lines, invisible carriers) get no row.
-    if (entry.type === 'none' || typeof entry.value !== 'number') return [];
+    if (entry.type === 'none') return [];
+    // A missing value (no encounters that day) reads "–", never 0.
+    if (entry.value != null && typeof entry.value !== 'number') return [];
     return [
       {
         key,
         label: series?.label ?? String(entry.name ?? key),
-        value: formatValue(entry.value, key, entry.payload),
+        value: entry.value == null ? MISSING : formatValue(entry.value, key, entry.payload),
         color: series?.color ?? (typeof entry.color === 'string' ? entry.color : undefined),
         marker: series?.marker,
       },
@@ -274,19 +280,28 @@ function BandCursor(props: BandCursorProps) {
 }
 
 /**
- * Hover cursor. 'line': 1px viz/axis/grid line at the hovered x (line charts). 'band':
- * viz/track band behind the hovered category (bar and composed charts with a category axis).
- * Both override recharts' grey #ccc.
+ * Hover cursor. 'line': Figma Hover Target guide (1043:13816), a 1px viz/axis/baseline line at
+ * the hovered x across the plot (line charts). 'band': viz/track band behind the hovered
+ * category (not in Figma; kept for charts that use it). false: no guide, as Figma bar charts
+ * ("Show guide" off). All override recharts' grey #ccc.
  */
 export type ChartTooltipCursor = 'line' | 'band';
 
 const CURSOR = {
-  line: { stroke: DATAVIZ.axis.grid, strokeWidth: BORDER_WIDTH.thin, fill: 'none' },
+  line: { stroke: DATAVIZ.axis.baseline, strokeWidth: BORDER_WIDTH.thin, fill: 'none' },
   band: <BandCursor />,
 } as const;
 
 type ChartTooltipProps = TooltipFormatters &
-  Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & { cursor?: ChartTooltipCursor | false };
+  Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & {
+    cursor?: ChartTooltipCursor | false;
+    /**
+     * Places the tooltip 8 beside the hovered category band rather than 8 beside its center,
+     * so it never covers the bars. Default on with the band cursor; bar charts without a guide
+     * (cursor false) turn it on.
+     */
+    besideBand?: boolean;
+  };
 
 /** Width of one category band along x (vertical bars), 0 for other layouts. */
 function useBandWidth(): number {
@@ -295,6 +310,11 @@ function useBandWidth(): number {
   const count = useXAxisDomain()?.length ?? 0;
   if (layout !== 'horizontal' || !plot || count === 0) return 0;
   return plot.width / count;
+}
+
+/** Top of the plot area in svg pixels (inside the chart margin). */
+function usePlotTop(): number {
+  return usePlotArea()?.y ?? 0;
 }
 
 /**
@@ -310,19 +330,23 @@ export function ChartTooltip({
   formatTitle,
   formatValue,
   cursor = 'line',
+  besideBand = cursor === 'band',
   ...props
 }: ChartTooltipProps) {
   const layer = useChartTooltipLayer();
   const anchor = useRef<SVGGElement>(null);
   const bandWidth = useBandWidth();
+  const plotTop = usePlotTop();
   const placement: TooltipPlacement | undefined = layer
-    ? { layer, anchor, halfBand: cursor === 'band' ? bandWidth / 2 : 0 }
+    ? { layer, anchor, halfBand: besideBand ? bandWidth / 2 : 0, plotTop }
     : undefined;
   return (
     <>
       <g ref={anchor} />
       <Tooltip
         isAnimationActive={false}
+        // Keep series without a value: their row reads "–" (no data is not 0).
+        filterNull={false}
         cursor={cursor === false ? false : CURSOR[cursor]}
         portal={layer ?? undefined}
         content={

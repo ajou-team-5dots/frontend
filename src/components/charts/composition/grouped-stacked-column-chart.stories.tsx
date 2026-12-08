@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fireEvent, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
 
-import { probeBandCursor, probeTooltip, probeYTicks } from '../parts/chart-probes';
+import { probeTooltip, probeYTicks } from '../parts/chart-probes';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
 import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
 
@@ -11,32 +11,32 @@ const FIGMA =
 // Figma 326:1165 example (segment heights read back to counts, ±10).
 const WEEK: GroupedStackDatum[] = [
   {
-    date: '11/10',
+    date: '11/23',
     values: { kill: [506, 660, 1232, 924, 616, 770], gather: [2000, 640, 336, 168] },
   },
-  { date: '11/11', values: { kill: [242, 198, 330, 264, 220, 242], gather: [560, 264, 192, 80] } },
+  { date: '11/24', values: { kill: [242, 198, 330, 264, 220, 242], gather: [560, 264, 192, 80] } },
   {
-    date: '11/12',
+    date: '11/25',
     values: { kill: [528, 726, 1320, 945, 660, 704], gather: [2080, 880, 656, 320] },
   },
   {
-    date: '11/13',
+    date: '11/26',
     values: { kill: [330, 418, 682, 528, 396, 440], gather: [1120, 448, 328, 184] },
   },
-  { date: '11/14', values: { kill: [264, 352, 506, 396, 308, 374], gather: [736, 344, 208, 112] } },
+  { date: '11/27', values: { kill: [264, 352, 506, 396, 308, 374], gather: [736, 344, 208, 112] } },
   {
-    date: '11/15',
+    date: '11/28',
     values: { kill: [352, 418, 726, 550, 396, 572], gather: [1520, 704, 448, 208] },
   },
   {
-    date: '11/16',
+    date: '11/29',
     values: { kill: [242, 330, 528, 374, 308, 264], gather: [1080, 448, 288, 128] },
   },
 ];
 
 // 14 days: more than 7 dates, so the plot scrolls sideways (issue #12 rule).
 const TWO_WEEKS: GroupedStackDatum[] = [
-  ...WEEK.map((datum, i) => ({ ...datum, date: `11/${String(3 + i).padStart(2, '0')}` })),
+  ...WEEK.map((datum, i) => ({ ...datum, date: `11/${String(16 + i).padStart(2, '0')}` })),
   ...WEEK,
 ];
 
@@ -115,7 +115,44 @@ export const Empty: Story = {
   },
 };
 
-// Keyboard/initial tooltip on 11/12: both columns' bins and totals.
+// Dashboard card (Figma 1043:14755): one legend group per line, each led by its head.
+export const TitledLegend: Story = {
+  args: { legend: 'titled', plotHeight: 202 },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-14755` } },
+  play: async ({ canvas }) => {
+    const head = canvas.getByText('왼쪽 막대 · 몬스터 처치');
+    await expect(getComputedStyle(head).fontSize).toBe('13px');
+    await expect(getComputedStyle(head).fontWeight).toBe('700');
+    await expect(head.getBoundingClientRect().width).toBe(140);
+    const second = canvas.getByText('오른쪽 막대 · 재료 채집');
+    // Groups 8 apart, one per line (20 tall rows).
+    await expect(
+      second.parentElement!.getBoundingClientRect().top -
+        head.parentElement!.getBoundingClientRect().bottom,
+    ).toBe(8);
+  },
+};
+
+// Clicking a date hands it to the card, which opens the per-bin counts dialog (Figma note).
+export const SelectDate: Story = {
+  args: { onSelectDate: fn() },
+  play: async ({ args, canvasElement, userEvent }) => {
+    const plot = canvasElement.querySelector('.recharts-wrapper');
+    const firstBar = canvasElement.querySelector('.recharts-bar-rectangle .recharts-rectangle');
+    if (!plot || !firstBar) throw new Error('chart not rendered');
+    const bar = firstBar.getBoundingClientRect();
+    fireEvent.mouseMove(plot, { clientX: bar.right, clientY: bar.top + 2 });
+    fireEvent.click(plot, { clientX: bar.right, clientY: bar.top + 2 });
+    await waitFor(() => expect(args.onSelectDate).toHaveBeenCalledWith('11/23'));
+    // Keyboard: each date has a (screen-reader) button; Enter opens it.
+    const button = within(canvasElement).getByRole('button', { name: '11/25 분류별 횟수' });
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelectDate).toHaveBeenLastCalledWith('11/25');
+  },
+};
+
+// Keyboard/initial tooltip on 11/25: both columns' bins and totals.
 export const Tooltip: Story = {
   args: { defaultTooltipIndex: 2 },
   play: async ({ canvas }) => {
@@ -125,49 +162,39 @@ export const Tooltip: Story = {
 };
 
 /**
- * The tooltip stays in the chart box, beside the band, and nothing clips it. This one (12 rows,
- * 380 tall) is taller than the whole chart, so it keeps its top at the chart's top and runs
- * past the bottom, unclipped (it used to be cut off at the scrolling plot's bottom).
+ * The tooltip stays in the chart box, beside the hovered date's bars (a bar chart: no guide), and
+ * nothing clips it. This one (12 rows, 380 tall) is taller than the whole chart, so it keeps its
+ * top at the chart's top and runs past the bottom, unclipped.
  */
 async function expectTooltipInChart(canvasElement: HTMLElement) {
   await waitFor(() => {
     const probe = probeTooltip(canvasElement);
-    if (!probe?.band) throw new Error('tooltip or band cursor not found');
-    const { tooltip, chart, band, clippedBy } = probe;
+    if (!probe) throw new Error('tooltip not found');
+    const { tooltip, chart, clippedBy } = probe;
     expect(clippedBy).toBeNull();
     expect(tooltip.left).toBeGreaterThanOrEqual(chart.left);
     expect(tooltip.right).toBeLessThanOrEqual(chart.right);
     expect(tooltip.top).toBeGreaterThanOrEqual(chart.top);
     if (tooltip.height <= chart.height) expect(tooltip.bottom).toBeLessThanOrEqual(chart.bottom);
     else expect(tooltip.top).toBe(chart.top);
-    // Beside the hovered band, not over its bars.
-    expect(tooltip.right <= band.left || tooltip.left >= band.right).toBe(true);
+    expect(canvasElement.querySelector('.recharts-tooltip-cursor')).toBeNull();
   });
 }
 
-// Hover held on 11/21 of a long, large-count period (the main screen case). The hovered date's
-// segments stay visible: the band cursor is drawn before (under) every bar.
+// Hover held on 11/21 of a long, large-count period (the main screen case).
 export const TooltipLargeValues: Story = {
   args: { data: LARGE, defaultTooltipIndex: 4 },
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('처치 합계')).toBeInTheDocument();
     await expect(await canvas.findByText('20,000')).toBeInTheDocument();
-    // Five-digit labels widen the 48 label column instead of running past the svg's left edge
-    // (the scrolling plot clipped "20,000" to "0,000").
+    // Five-digit labels widen the 48 label column instead of running past the svg's left edge.
     await waitFor(() => {
       const probe = probeYTicks(canvasElement);
       expect(probe?.ticks.map((tick) => tick.text)).toEqual(['0', '10,000', '20,000']);
       probe?.ticks.forEach((tick) => expect(tick.box.left).toBeGreaterThanOrEqual(probe.svg.left));
     });
-    await waitFor(() => {
-      const probe = probeBandCursor(canvasElement);
-      expect(probe).not.toBeNull();
-      // 6 kill stages + 4 gathering rarities, none under the cursor.
-      expect(probe?.barsInBand).toHaveLength(10);
-      expect(probe?.barsUnderCursor).toBe(0);
-    });
     await expectTooltipInChart(canvasElement);
-    // Mouse hover on the first date: the tooltip moves right of its band and stays in the box.
+    // Mouse hover on the first date: the tooltip sits right of its bars and stays in the box.
     const plot = canvasElement.querySelector('.recharts-wrapper');
     const firstBar = canvasElement.querySelector('.recharts-bar-rectangle .recharts-rectangle');
     if (!plot || !firstBar) throw new Error('chart not rendered');
@@ -176,6 +203,7 @@ export const TooltipLargeValues: Story = {
     await expect(await canvas.findByText('11/17', { selector: 'p' })).toBeInTheDocument();
     await expectTooltipInChart(canvasElement);
     const probe = probeTooltip(canvasElement);
-    await expect(probe?.tooltip.left).toBeGreaterThanOrEqual(probe?.band?.right ?? Infinity);
+    // Right of the pair (gold column right edge = kill right + 6 + width).
+    await expect(probe?.tooltip.left).toBeGreaterThan(bar.right + 6 + bar.width);
   },
 };

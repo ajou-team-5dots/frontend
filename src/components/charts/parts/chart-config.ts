@@ -42,13 +42,14 @@ export const OUTCOME_SERIES = {
 } as const satisfies ChartConfig;
 
 /**
- * Which seq-blue steps (1-based) to use for n ordered bins: 3–5 from the Figma 03.5 note,
- * 6 from the grouped stacked column (326:1165). Other counts have no rule yet.
+ * Which seq-blue steps (1-based) to use for n ordered bins: 3–4 from the Figma 03.5 note, 5 from
+ * the sequential 100% bar (326:1417: seq-blue/2–6, as on the dungeon detail; a label on step 4
+ * is an allowed in-bar exception), 6 from the grouped stacked column (326:1165).
  */
 const SEQ_BLUE_STEPS: Record<number, readonly number[]> = {
   3: [2, 3, 6],
   4: [2, 3, 5, 6],
-  5: [1, 2, 3, 5, 6],
+  5: [2, 3, 4, 5, 6],
   6: [1, 2, 3, 4, 5, 6],
 };
 
@@ -78,7 +79,7 @@ function spreadSteps(steps: readonly number[], count: number): number[] {
 }
 
 /**
- * Colors for n ordered bins, light to dark (low to high). seq-blue skips step 4 when it can,
+ * Colors for n ordered bins, light to dark (low to high). With 3–4 bins seq-blue skips step 4,
  * because labels inside a step-4 segment are short of contrast (Figma 03.5 note).
  *
  * Each chart fixes its bin count, so call it with a documented count: seq-blue 3–6, seq-gold 4.
@@ -160,10 +161,6 @@ const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-diverging-increase-ink)': 'text-ak-viz-diverging-increase-ink',
   'var(--ak-viz-diverging-decrease-fill)': 'text-ak-viz-diverging-decrease-fill',
   'var(--ak-viz-diverging-decrease-ink)': 'text-ak-viz-diverging-decrease-ink',
-  'var(--ak-viz-diverging-harder-fill)': 'text-ak-viz-diverging-harder-fill',
-  'var(--ak-viz-diverging-harder-ink)': 'text-ak-viz-diverging-harder-ink',
-  'var(--ak-viz-diverging-easier-fill)': 'text-ak-viz-diverging-easier-fill',
-  'var(--ak-viz-diverging-easier-ink)': 'text-ak-viz-diverging-easier-ink',
   'var(--ak-viz-diverging-neutral-ink)': 'text-ak-viz-diverging-neutral-ink',
   'var(--ak-viz-emphasis-value)': 'text-ak-viz-emphasis-value',
   'var(--ak-viz-emphasis-reference)': 'text-ak-viz-emphasis-reference',
@@ -219,6 +216,18 @@ export const CHART_GEOMETRY = {
   barRadius: RADIUS.xs,
   /** Minimum segment width that fits an inside label (100% stacked bars). */
   stackLabelMinWidth: SPACE['32'],
+  /** Low-sample segments: the label chip is 4 wider on each side, so 40 (Figma 327:1140). */
+  stackChipMinWidth: SPACE['40'],
+  /**
+   * Multi-line chart: the first and last point sit 14 inside the plot (Figma 326:842: grid 44,
+   * first point 58), so their centered x labels stay in the chart. No 14 token: 12 + 2.
+   */
+  pointInset: SPACE['12'] + SPACE['2'],
+  /**
+   * Small multiples: points 16 inside each panel. Figma 326:984 draws 10 on the left and 19 on
+   * the right (no token, uneven), so one token on both sides.
+   */
+  smallMultiplePointInset: SPACE['16'],
   /** Patch line: label above the line, 4 apart. */
   patchLabelGap: SPACE['4'],
   /**

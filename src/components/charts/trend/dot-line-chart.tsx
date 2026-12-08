@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { LabelList, Line, LineChart, XAxis, type DotItemDotProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import { DATAVIZ, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { DATAVIZ, OPACITY, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 
 import {
   CHART_GEOMETRY,
@@ -89,7 +89,10 @@ interface ValueLabelProps {
   index?: number;
 }
 
-/** Value above each point: AK/Label/S-Strong text/primary (text/secondary when low-sample). */
+/**
+ * Value above each point: AK/Label/S-Strong text/primary; text/tertiary when low-sample (Figma
+ * 298:954, a weakened low-sample mark: contrast exception, 01.7).
+ */
 function ValueLabel({ x, y, index = 0, rows, formatRate }: ValueLabelProps) {
   const row = rows[index];
   if (x == null || y == null || !row) return null;
@@ -101,7 +104,7 @@ function ValueLabel({ x, y, index = 0, rows, formatRate }: ValueLabelProps) {
       dominantBaseline="central"
       className={cn(
         'text-ak-label-s-strong',
-        isLowSample(row.total) ? 'fill-ak-text-secondary' : 'fill-ak-text-primary',
+        isLowSample(row.total) ? 'fill-ak-text-tertiary' : 'fill-ak-text-primary',
       )}
     >
       {formatRate(row.rate)}
@@ -115,7 +118,7 @@ interface DotLineChartProps {
   data: readonly StageRateDatum[];
   /** Series name in the tooltip. */
   metricLabel?: string;
-  /** Unit after the denominator, "43/337명". */
+  /** Unit after the denominator, "43/337런" (runs with a death / all runs of the stage). */
   unit?: string;
   /** Top of the value axis in percent (steps of 5). Default: rounded up with room for labels. */
   max?: number;
@@ -125,14 +128,15 @@ interface DotLineChartProps {
 /**
  * Figma Chart / 추이 / 점 선 그래프(값 라벨) (326:1120): a rate over ordered stages (≤8). One
  * 2.5 viz/emphasis/value line with circle markers, the value above each point, the stage and
- * its denominator under the axis. A stage with fewer than 30 runs gets a hollow marker and the
- * line segments touching it are drawn in viz/low-sample.
+ * its denominator under the axis. A stage with fewer than 30 runs gets a hollow marker, its value
+ * in text/tertiary, and the line segments touching it fade to opacity/low-sample (Figma
+ * 964:9163: same color at 40%).
  */
 export function DotLineChart({
   label,
   data,
   metricLabel = '사망 경험 비율',
-  unit = '명',
+  unit = '런',
   max,
   defaultTooltipIndex,
 }: DotLineChartProps) {
@@ -147,8 +151,11 @@ export function DotLineChart({
   const lowSegments = rows.flatMap((row, i) =>
     i > 0 && (isLowSample(row.total) || isLowSample(rows[i - 1].total)) ? [i] : [],
   );
+  // The full-strength line skips every segment touching a low-sample stage (null breaks it),
+  // so the faded overlays are not drawn over it.
   const chartRows = rows.map((row, i) => ({
     ...row,
+    solid: isLowSample(row.total) ? null : row.rate,
     ...Object.fromEntries(
       lowSegments.flatMap((end) => (i === end || i === end - 1 ? [[`low${end}`, row.rate]] : [])),
     ),
@@ -193,7 +200,7 @@ export function DotLineChart({
             tick={<StageTick rows={rows} unit={unit} />}
           />
           <Line
-            dataKey="rate"
+            dataKey="solid"
             stroke={DATAVIZ.emphasis.value}
             strokeWidth={STROKE.chartLine}
             strokeLinecap="round"
@@ -207,8 +214,10 @@ export function DotLineChart({
             <Line
               key={end}
               dataKey={`low${end}`}
-              stroke={DATAVIZ.lowSample}
+              stroke={DATAVIZ.emphasis.value}
+              strokeOpacity={OPACITY.lowSample}
               strokeWidth={STROKE.chartLine}
+              strokeLinejoin="round"
               strokeLinecap="round"
               dot={false}
               activeDot={false}

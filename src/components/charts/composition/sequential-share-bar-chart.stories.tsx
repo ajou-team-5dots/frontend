@@ -11,22 +11,26 @@ const LEVEL_BINS = [
   { key: 'b2', label: '50–79' },
   { key: 'b3', label: '80–99' },
   { key: 'b4', label: '100' },
+  { key: 'b5', label: '101 이상' },
 ];
 
+// Runs in the 7-day period and runs per day (total / 7).
 const row = (key: string, label: string, shares: number[], total: number): SequentialShareRow => ({
   key,
   label,
   values: Object.fromEntries(shares.map((share, i) => [`b${String(i + 1)}`, share])),
-  total,
+  perDay: Math.round((total / 7) * 10) / 10,
+  lowSample: total < 30,
 });
 
-// Figma 326:1417 example. 2단계 80–99 (5%) is under 32 wide, so it has no label.
+// Figma 326:1417 example. 2단계 80–99 (4%) is under 32 wide, so it has no label; 5단계 has 24
+// runs (under 30): hatched with value chips, name in text/tertiary.
 const LEVEL_ROWS = [
-  row('all', '전체', [32, 22, 12, 34], 855),
-  row('s2', '2단계', [48, 17, 5, 30], 335),
-  row('s3', '3단계', [32, 25, 14, 29], 199),
-  row('s4', '4단계', [19, 11, 15, 55], 152),
-  row('s5', '5단계', [12, 37, 21, 30], 169),
+  row('all', '전체', [28, 20, 12, 22, 18], 710),
+  row('s2', '2단계', [45, 16, 4, 20, 14], 335),
+  row('s3', '3단계', [30, 22, 13, 20, 15], 199),
+  row('s4', '4단계', [17, 10, 14, 34, 25], 152),
+  row('s5', '5단계', [12, 30, 18, 22, 18], 24),
 ];
 
 // Dungeon detail "첫 전투 뒤 다음 전투까지" (312:635): 4 time bins + "다음 없음" (muted).
@@ -87,13 +91,31 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('34%')).toBeInTheDocument();
-    await expect(canvas.getByText('855런')).toBeInTheDocument();
-    // The 5% segment is narrower than 32: no label inside or outside (Figma node), but the
+    // Runs per day on the right (AK/Caption text/secondary).
+    await expect(canvas.getByText('101.4런/일')).toBeInTheDocument();
+    // The 4% segment is narrower than 32: no label inside or outside (Figma node), but the
     // row's screen-reader sentence still reads it.
-    await expect(canvas.queryByText('5%')).not.toBeInTheDocument();
-    await expect(canvas.getByText(/80–99 5%/)).toHaveClass('sr-only');
+    await expect(canvas.queryByText('4%')).not.toBeInTheDocument();
+    await expect(canvas.getByText(/80–99 4%/)).toHaveClass('sr-only');
+    // 5 bins: seq-blue/2–6 (Figma 326:1417), step 4 included.
+    const fills = new Set(
+      [...canvasElement.querySelectorAll('rect[fill^="var(--ak-viz-seq-blue"]')].map((rect) =>
+        rect.getAttribute('fill'),
+      ),
+    );
+    await expect([...fills].sort()).toEqual(
+      [2, 3, 4, 5, 6].map((step) => `var(--ak-viz-seq-blue-${String(step)})`),
+    );
+    // 5단계 (24 runs): hatch + chips, name in text/tertiary.
+    await expect(getComputedStyle(canvas.getByText('5단계')).color).toBe('rgb(106, 128, 143)');
+    await expect(canvasElement.querySelectorAll('[data-slot="chart-hatch"]')).toHaveLength(5);
+    // Stage rows 34 apart (Figma 326:1417: bars 24, 10 between).
+    const bars = [...canvasElement.querySelectorAll('tbody .recharts-surface')].map(
+      (bar) => bar.getBoundingClientRect().top,
+    );
+    bars.slice(2).forEach((top, i) => expect(top - bars[i + 1]).toBe(34));
   },
 };
 

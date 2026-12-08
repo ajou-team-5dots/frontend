@@ -21,6 +21,8 @@ interface ChartScrollProps {
    * 'band' (bar charts, default): each date owns a band, so the plot is count × pitch.
    */
   scale?: 'point' | 'band';
+  /** Point charts: the x axis padding on each side (CHART_GEOMETRY.pointInset), added to the width. */
+  inset?: number;
   /** Chart name for the scroll region, e.g. "던전별 전투 추이" → "던전별 전투 추이, 가로로 스크롤". */
   label: string;
   children: (width: ChartWidth) => ReactNode;
@@ -33,13 +35,20 @@ interface ChartScrollProps {
  * scrollable-region-focusable; eslint allows tabIndex on role="region"), so keyboard users
  * scroll it with ← →; the focus ring shows on the region.
  */
-export function ChartScroll({ count, pitch, scale = 'band', label, children }: ChartScrollProps) {
+export function ChartScroll({
+  count,
+  pitch,
+  scale = 'band',
+  inset = 0,
+  label,
+  children,
+}: ChartScrollProps) {
   // The y label column is 48, or wider when ChartYAxis widened it for long labels.
   const yLabelWidth = useChartYLabelColumn().width;
   // One flex item either way, so a parent's gap does not split the chart from its label row.
   if (count <= MAX_UNSCROLLED_POINTS) return <div>{children('100%')}</div>;
   const steps = scale === 'point' ? count - 1 : count;
-  const width = yLabelWidth + CHART_GEOMETRY.margin.right + steps * pitch;
+  const width = yLabelWidth + CHART_GEOMETRY.margin.right + steps * pitch + inset * 2;
   return (
     <div
       role="region"

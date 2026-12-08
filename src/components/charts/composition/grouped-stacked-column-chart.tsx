@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Bar, ComposedChart, Line, Rectangle, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
+import { cn } from '@/lib/utils';
 import { DATAVIZ } from '@/styles/tokens';
 
 import {
@@ -91,6 +92,16 @@ interface GroupedStackedColumnChartProps {
   stacks?: readonly ColumnStack[];
   /** Value-axis title above the plot. */
   axisTitle?: string;
+  /**
+   * 'inline' (Figma component 326:1165): the two legend groups on one line, 32 apart. 'titled'
+   * (dashboard card 1043:14755): one group per line, 8 apart, each led by its stack's
+   * legendTitle (AK/Label/S-Strong text/secondary, 140 wide).
+   */
+  legend?: 'inline' | 'titled';
+  /** svg height (plot + date labels). Default Figma 230; the dashboard card uses 202. */
+  plotHeight?: number;
+  /** Clicking a date opens its per-bin counts (Figma: 막대를 누르면 분류별 횟수 대화상자). */
+  onSelectDate?: (date: string) => void;
   /** Top of the value axis (3 ticks). Default: rounded up from the column totals. */
   max?: number;
   formatValue?: (value: number) => string;
@@ -101,15 +112,18 @@ interface GroupedStackedColumnChartProps {
  * Figma Chart / 구성 / 묶은 누적 세로 막대 (326:1165): per date, two stacked columns side by side
  * (6 apart): kill stages in seq-blue 1–6 and gathering rarity in seq-gold 1–4, lightest at the
  * bottom, no gaps between segments, radius/xs on top. Grouped legend (32 between groups), axis
- * title above the plot, 0-based axis with 3 ticks. Hover shows every bin and each column's
- * total (invisible carrier lines, so the parts tooltip lists them after their bins).
- * More than 7 dates scroll sideways.
+ * title above the plot, 0-based axis with 3 ticks, dates centered under each pair. Hover shows
+ * every bin and each column's total (invisible carrier lines, so the parts tooltip lists them
+ * after their bins); a click can open the date's counts. More than 7 dates scroll sideways.
  */
 export function GroupedStackedColumnChart({
   label,
   data,
   stacks = [KILL_STACK, GATHER_STACK],
   axisTitle = '횟수 (회)',
+  legend = 'inline',
+  plotHeight = PLOT_HEIGHT,
+  onSelectDate,
   max,
   formatValue = (value) => `${formatCount(value)}회`,
   defaultTooltipIndex,
@@ -159,9 +173,20 @@ export function GroupedStackedColumnChart({
     ].join(', ');
   return (
     <ChartContainer config={config} label={label} className="flex flex-col gap-ak-16">
-      <div className="flex flex-wrap gap-x-ak-32 gap-y-ak-8">
-        {seriesByStack.map((series) => (
-          <div key={series[0]?.[0]} className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
+      <div
+        className={cn(
+          'flex gap-y-ak-8',
+          legend === 'titled' ? 'flex-col' : 'flex-wrap gap-x-ak-32',
+        )}
+      >
+        {seriesByStack.map((series, i) => (
+          <div key={series[0]?.[0]} className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
+            {legend === 'titled' && stacks[i].legendTitle && (
+              // Figma 1043:15010: 140 wide (no token), so the two groups' items line up.
+              <span className="w-35 text-ak-label-s-strong text-ak-text-secondary">
+                {stacks[i].legendTitle}
+              </span>
+            )}
             {series.map(([key, item]) => (
               <LegendItem
                 key={key}
@@ -175,15 +200,21 @@ export function GroupedStackedColumnChart({
       </div>
       <p className="text-ak-body-s text-ak-viz-axis-label">{axisTitle}</p>
       {rows.length === 0 ? (
-        <ChartEmpty height={PLOT_HEIGHT} />
+        <ChartEmpty height={plotHeight} />
       ) : (
         <ChartScroll count={rows.length} pitch={DATE_PITCH} label={label}>
           {(width) => (
             <ComposedChart
               responsive={width === '100%'}
               width={width}
-              height={PLOT_HEIGHT}
+              height={plotHeight}
               data={rows}
+              onClick={(state) => {
+                const index = Number(state?.activeIndex);
+                const date = state?.activeLabel ?? rows[index]?.date;
+                if (onSelectDate && date != null) onSelectDate(String(date));
+              }}
+              className={cn(onSelectDate && 'cursor-pointer')}
               barGap={BAR_GAP}
               barSize={bandBarSize(plotWidth, rows.length, BAR_SHARE)}
               barCategoryGap={BAR_CATEGORY_GAP}
@@ -222,8 +253,10 @@ export function GroupedStackedColumnChart({
                   {...NO_ANIMATION}
                 />,
               ])}
+              {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip beside the date. */}
               <ChartTooltip
-                cursor="band"
+                cursor={false}
+                besideBand
                 defaultIndex={defaultTooltipIndex}
                 formatTitle={(date) => String(date)}
                 formatValue={(value) => formatValue(value)}
@@ -233,6 +266,18 @@ export function GroupedStackedColumnChart({
             </ComposedChart>
           )}
         </ChartScroll>
+      )}
+      {onSelectDate && rows.length > 0 && (
+        // Keyboard and screen-reader way to the per-bin counts: the bars only take a click.
+        <ul aria-label={`${label} 날짜별 상세`} className="sr-only">
+          {rows.map((row) => (
+            <li key={row.date}>
+              <button type="button" onClick={() => onSelectDate(row.date)}>
+                {`${row.date} 분류별 횟수`}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <ChartLiveRegion text={announcement} />
     </ChartContainer>

@@ -77,35 +77,41 @@ export function probeYTicks(root: Element): YTickProbe | null {
   };
 }
 
-/** Each chart's line ends, y label column and HTML x label row (ChartXAxisLabels). */
+/** Each chart's line ends, y label column and x labels (svg x axis ticks or ChartXAxisLabels). */
 export interface XLabelRowProbe {
-  /** Plot left − svg left: the y label column width. */
+  /** Plot left (the baseline's left end) − svg left: the y label column width. */
   yColumn: number;
   /** x of the first and last points (the line curves' outer ends). */
   firstPoint: number;
   lastPoint: number;
   firstLabel: DOMRect;
   lastLabel: DOMRect;
+  /** Every x label, left to right. */
+  labels: DOMRect[];
 }
 
 export function probeXLabelRows(root: Element): XLabelRowProbe[] {
   return [...root.querySelectorAll('[data-slot="chart"]')].flatMap((chart) => {
     const svg = chart.querySelector('svg.recharts-surface');
+    const baseline = chart.querySelector('[data-chart-line="baseline"]');
     const curves = [...chart.querySelectorAll('.recharts-line-curve')].map((curve) =>
       curve.getBoundingClientRect(),
     );
-    const labels = [...chart.querySelectorAll('[data-slot="chart-x-labels"] > *')];
+    const ticks = [...chart.querySelectorAll('.recharts-xAxis-tick-labels text')];
+    const labels = (
+      ticks.length > 0 ? ticks : [...chart.querySelectorAll('[data-slot="chart-x-labels"] > *')]
+    ).map((label) => label.getBoundingClientRect());
     const first = labels.at(0);
     const last = labels.at(-1);
-    if (!svg || curves.length === 0 || !first || !last) return [];
-    const firstPoint = Math.min(...curves.map((box) => box.left));
+    if (!svg || !baseline || curves.length === 0 || !first || !last) return [];
     return [
       {
-        yColumn: firstPoint - svg.getBoundingClientRect().left,
-        firstPoint,
+        yColumn: baseline.getBoundingClientRect().left - svg.getBoundingClientRect().left,
+        firstPoint: Math.min(...curves.map((box) => box.left)),
         lastPoint: Math.max(...curves.map((box) => box.right)),
-        firstLabel: first.getBoundingClientRect(),
-        lastLabel: last.getBoundingClientRect(),
+        firstLabel: first,
+        lastLabel: last,
+        labels,
       },
     ];
   });

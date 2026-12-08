@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
-import { CartesianGrid, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
+import { CartesianGrid, DefaultZIndexes, ReferenceLine, YAxis, type YAxisProps } from 'recharts';
 
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
@@ -157,9 +157,12 @@ export function ChartYAxis({
         />
       </TickWidthContext>
       {grid && (
+        // Figma 326:1049: the baseline sits under bars, lines and points (just above the grid),
+        // so a line or point at 0 stays visible on it.
         <ReferenceLine
           y={0}
           yAxisId={yAxisId}
+          zIndex={DefaultZIndexes.grid + 1}
           stroke={DATAVIZ.axis.baseline}
           strokeWidth={BORDER_WIDTH.thin}
           shape={<PixelLine part="baseline" />}
