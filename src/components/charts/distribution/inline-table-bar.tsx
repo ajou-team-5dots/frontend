@@ -203,16 +203,11 @@ export function InlineTableBar({
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
   return (
     <div role="figure" aria-label={label} className={cn('flex flex-col gap-ak-16', className)}>
-      {/* "비교 중앙값" is a Tick marker in Figma; until the Marker has a tick shape the legend
-          uses the solid Line marker. "적음" has no marker. */}
+      {/* "비교 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="사용 비중" markerClassName="text-ak-viz-seq-blue-3" />
         <LegendItem label="피해 비중" markerClassName="text-ak-viz-outcome-death" />
-        <LegendItem
-          label="비교 중앙값"
-          shape="line"
-          markerClassName="text-ak-viz-emphasis-reference"
-        />
+        <LegendItem label="비교 중앙값" shape="tick" />
         <span className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
           적음 = 시전·명중 30회 미만
         </span>

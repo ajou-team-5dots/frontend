@@ -201,15 +201,11 @@ export function RangeDot({ label, rows, className }: RangeDotProps) {
       aria-label={label}
       className={cn('flex w-full flex-col gap-ak-16 font-sans', className)}
     >
-      {/* Figma 오타 판단: the legend shows a dashed mean (Dash) but the mark is a solid tick, so
-          the legend uses the solid Line marker. */}
+      {/* Figma 오타 판단: the legend shows a dashed mean (Dash) but the mark is a solid tick; the
+          Marker's Tick (the reference swatch for range charts) matches the mark. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="비교 대상 최소–최대" markerClassName="text-ak-viz-emphasis-band" />
-        <LegendItem
-          label="비교 대상 평균"
-          shape="line"
-          markerClassName="text-ak-viz-emphasis-reference"
-        />
+        <LegendItem label="비교 대상 평균" shape="tick" />
         <LegendItem label="이 몬스터" shape="circle" />
         {/* Legend Item rule: a chart with a faded mark ends its legend with the low-sample item. */}
         {rows.some((row) => row.lowSample) && (
