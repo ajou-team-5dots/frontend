@@ -65,6 +65,10 @@ interface ErrorStateProps {
 /**
  * Figma 오류 (306:1043): the card's data failed to load. Title text/danger, then a Secondary
  * 다시 시도 button. Announced as an alert; only this card shows it, the others still render.
+ *
+ * Focus on retry: the button goes away when the card turns to its loading state, so in
+ * `onRetry` move focus to the card content area (an element with `tabIndex={-1}` that stays),
+ * or keyboard focus falls to the page body. See the story 다시 시도 뒤 초점.
  */
 export function ErrorState({
   title = '데이터를 불러오지 못했습니다',

@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { useRef, useState } from 'react';
 
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+
+import { SkeletonChart } from './skeleton-chart';
 import { EmptyState, ErrorState } from './state-panel';
 
 const FIGMA =
@@ -85,5 +88,49 @@ export const LoadError: Story = {
     await expect(button.getBoundingClientRect().height).toBe(36);
     await userEvent.click(button);
     await expect(retry).toHaveBeenCalled();
+  },
+};
+
+/** A card content area that fails, then reloads on 다시 시도 with focus kept on the area. */
+function RetryFlow() {
+  const area = useRef<HTMLElement>(null);
+  const [loading, setLoading] = useState(false);
+  return (
+    <section
+      ref={area}
+      tabIndex={-1}
+      aria-label="던전별 전투 추이"
+      aria-busy={loading}
+      className="size-full outline-hidden"
+    >
+      {loading ? (
+        <SkeletonChart chart="multi-line" showHeader={false} height={180} />
+      ) : (
+        <ErrorState
+          onRetry={() => {
+            setLoading(true);
+            area.current?.focus();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+// Not a Figma variant: the keyboard flow the ErrorState doc asks for. Pressing 다시 시도 swaps the
+// panel for the loading skeleton and focus moves to the card area instead of the page body.
+export const RetryFocus: Story = {
+  name: '다시 시도 뒤 초점',
+  parameters: { design: { type: 'figma', url: `${FIGMA}306-1041` } },
+  render: () => <RetryFlow />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const area = canvas.getByRole('region', { name: '던전별 전투 추이' });
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: '다시 시도' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(area).toHaveAttribute('aria-busy', 'true'));
+    await expect(area).toHaveFocus();
+    await expect(canvas.queryByRole('button', { name: '다시 시도' })).toBeNull();
   },
 };
