@@ -54,7 +54,7 @@ async function DifficultySlot({ args, catalog }: { args: DifficultyArgs; catalog
 async function ProgressSlot({ args }: { args: PeriodArgs }) {
   const result = await getProgressCard(args);
   return result.ok ? (
-    <ProgressCard data={result.data.days} className={OVERVIEW_CARDS.progress.span} />
+    <ProgressCard data={result.data} className={OVERVIEW_CARDS.progress.span} />
   ) : (
     <CardError card="progress" error={result.error} />
   );
