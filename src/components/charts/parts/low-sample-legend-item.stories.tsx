@@ -30,7 +30,9 @@ export const Hatch: Story = {
     await expect(getComputedStyle(item).columnGap).toBe('6px');
     const swatch = canvasElement.querySelector('svg');
     await expect(swatch?.getAttribute('width')).toBe('12');
-    await expect(canvasElement.querySelector('[data-slot="chart-hatch"]')).not.toBeNull();
+    await expect(swatch).toHaveAttribute('data-fill', 'hatch');
+    // Swatch color viz/axis/label (Figma 1073:16918).
+    await expect(getComputedStyle(swatch as Element).color).toBe('rgb(76, 98, 113)');
   },
 };
 
@@ -38,9 +40,6 @@ export const Hatch: Story = {
 export const Hollow: Story = {
   args: { label: '표본 부족(그날 교전 30회 미만)', swatch: 'hollow' },
   play: async ({ canvasElement }) => {
-    const ring = canvasElement.querySelector('circle');
-    if (!ring) throw new Error('ring not found');
-    await expect(ring.getAttribute('r')).toBe('3.25');
-    await expect(ring.getAttribute('stroke-width')).toBe('1.5');
+    await expect(canvasElement.querySelector('svg')).toHaveAttribute('data-fill', 'hollow');
   },
 };

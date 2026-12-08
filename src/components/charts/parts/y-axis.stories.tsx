@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Line, LineChart, XAxis } from 'recharts';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { CHART_GEOMETRY, DUNGEON_SERIES, NO_ANIMATION } from './chart-config';
 import { ChartContainer } from './chart-container';
@@ -55,6 +55,10 @@ type Story = StoryObj<typeof meta>;
 function expectLines(gridTops: number[], baselineTop: number): Story['play'] {
   return async ({ canvas, canvasElement }) => {
     await canvas.findByText('0');
+    // The baseline sits in a lower z-index layer, which can mount a render later.
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-chart-line="baseline"]')).not.toBeNull(),
+    );
     const box = (line: Element) => ({
       top: Number(line.getAttribute('y1')) - Number(line.getAttribute('stroke-width')) / 2,
       x1: Number(line.getAttribute('x1')),
