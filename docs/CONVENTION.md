@@ -129,7 +129,7 @@ type RunSummary = Pick<RunEvent, 'blueprintId'>; // 유틸리티: type
 규칙:
 
 1. **DB, 파일, 외부 API 접근은 `src/server/data/`에만 둔다.** 컴포넌트, Server Action, Route Handler는 모두 이 함수를 호출만 한다
-2. `src/server/data/` 파일 맨 위에 `import 'server-only';` (클라이언트에서 import하면 빌드가 실패한다). 이 패키지는 아직 설치하지 않았다. 첫 `src/server/data` 파일을 만들 때 `pnpm add server-only`
+2. `src/server/data/` 파일 맨 위에 `import 'server-only';` (클라이언트에서 import하면 빌드가 실패한다). 이 파일의 순수 함수 단위 테스트(`*.test.ts`, `pnpm test:unit`)에서는 `vitest.config.mts`가 이 패키지를 빈 모듈로 바꾼다
 3. **`process.env`는 `src/server/` 안에서만 읽는다.** 밖에서 쓰면 lint 에러 (`n/no-process-env`)
 4. data 함수는 화면에 필요한 필드만 담은 객체를 반환한다. DB 문서를 통째로 넘기지 않는다 (지갑 주소, 채팅 원문이 클라이언트로 새는 것을 막는다)
 5. 우리 화면을 위해 `app/api`를 만들고 Server Component에서 그걸 다시 `fetch`하지 않는다. 같은 서버 안에서 HTTP를 한 번 더 타는 낭비다. data 함수를 직접 호출한다

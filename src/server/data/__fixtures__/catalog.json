@@ -1,0 +1,136 @@
+{
+  "dataVersion": "77487209d06a",
+  "dates": {
+    "from": "2026-10-12",
+    "to": "2026-11-29",
+    "list": [
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-10-31",
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29"
+    ]
+  },
+  "patches": [
+    { "date": "2026-10-14", "label": "몬스터 HP·피해 상향(17종)" },
+    { "date": "2026-10-15", "label": "장비 재료비 인하" },
+    { "date": "2026-10-22", "label": "HP 상향(7종)" },
+    { "date": "2026-11-17", "label": "대개편(레벨 상한 500·총기 등)" }
+  ],
+  "dungeons": [
+    { "id": "forest", "name": "숲", "stages": [2, 3, 4, 5] },
+    { "id": "mountain", "name": "바위산", "stages": [2, 3, 4, 5] },
+    { "id": "mine", "name": "광산", "stages": [2, 3, 4, 5] },
+    { "id": "nether", "name": "네더", "stages": [2, 3, 4, 5] }
+  ],
+  "monsters": [
+    {
+      "id": "blink_imp",
+      "name": "각성한 균열 추적자",
+      "role": "mob",
+      "grade": "medium",
+      "places": [
+        { "area": "forest", "stage": 3 },
+        { "area": "forest", "stage": 2 },
+        { "area": "forest", "stage": 5 },
+        { "area": "mine", "stage": 3 },
+        { "area": "forest", "stage": 4 },
+        { "area": "mine", "stage": 4 },
+        { "area": "mine", "stage": 5 },
+        { "area": "nether", "stage": 4 },
+        { "area": "mine", "stage": 2 },
+        { "area": "field", "stage": 0 },
+        { "area": "nether", "stage": 3 }
+      ]
+    },
+    {
+      "id": "rift_stalker_weak",
+      "name": "낡은 균열 추적자",
+      "role": "mob",
+      "grade": "weak",
+      "places": [
+        { "area": "forest", "stage": 2 },
+        { "area": "unknown", "stage": 1 },
+        { "area": "forest", "stage": 3 },
+        { "area": "mine", "stage": 2 },
+        { "area": "mine", "stage": 3 },
+        { "area": "field", "stage": 0 },
+        { "area": "nether", "stage": 2 }
+      ]
+    },
+    {
+      "id": "abyss_beast_medium",
+      "name": "각성한 심연 야수",
+      "role": "midboss",
+      "grade": "medium",
+      "places": [
+        { "area": "mountain", "stage": 4 },
+        { "area": "mine", "stage": 4 },
+        { "area": "forest", "stage": 4 },
+        { "area": "nether", "stage": 4 },
+        { "area": "forest", "stage": 3 },
+        { "area": "mine", "stage": 3 },
+        { "area": "mountain", "stage": 3 },
+        { "area": "nether", "stage": 3 }
+      ]
+    },
+    {
+      "id": "elderroot_stage_1",
+      "name": "고목뿌리 · 1단계",
+      "role": "boss",
+      "grade": "boss",
+      "places": [{ "area": "forest", "stage": 2 }]
+    },
+    {
+      "id": "elderroot_core_stage_3",
+      "name": "Rootcore(소환) · 3단계",
+      "role": "summon",
+      "grade": "summon",
+      "places": [{ "area": "forest", "stage": 4 }]
+    }
+  ]
+}

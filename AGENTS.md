@@ -26,6 +26,7 @@ pnpm format         # Prettier 적용
 pnpm storybook      # Storybook 개발 서버 (http://localhost:6006)
 pnpm build-storybook   # Storybook 정적 빌드 → storybook-static/
 pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트 (처음 한 번 pnpm exec playwright install chromium)
+pnpm test:unit      # 함수 단위 테스트(src/**/*.test.ts, Node)
 ```
 
 ## 코드 규칙 (Airbnb 기반)
@@ -56,8 +57,9 @@ pnpm test:stories   # 모든 스토리를 브라우저(Chromium)에서 테스트
 1. **읽기는 Server Component에서 `src/server/data/` 함수를 직접 호출.** 우리 화면용 `app/api` route를 만들지 않는다
 2. **쓰기는 Server Action** (`src/server/actions/`, `'use server'`)
 3. **Route Handler(`app/api/**/route.ts`)는 외부 호출, 웹훅, 클라이언트 폴링, 파일 다운로드일 때만**
-4. DB/파일/외부 API 접근과 `process.env`는 `src/server/` 안에서만. data 파일은 `import 'server-only';`로 시작. 이 패키지는 아직 설치하지 않았으니 첫 `src/server/data` 파일을 만들 때 `pnpm add server-only`
+4. DB/파일/외부 API 접근과 `process.env`는 `src/server/` 안에서만. data 파일은 `import 'server-only';`로 시작
 5. data 함수는 화면에 필요한 필드만 반환 (지갑 주소, 채팅 원문 금지)
+6. 백엔드 화면 API는 `src/server/data/screen-api.ts`로만 부른다. 주소와 키는 `.env.local`의 `API_BASE_URL`, `API_KEY`(이름은 `.env.example`)이고 클라이언트로 넘기지 않는다. 응답 타입은 backend `src/types/screen-api.ts`를 복사한 `src/types/screen-api.ts`
 
 ## 폴더
 

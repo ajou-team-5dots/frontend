@@ -9,6 +9,21 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: [
+      // Unit tests of plain functions (src/**/*.test.ts) in Node. 'server-only' throws outside a
+      // React Server bundle, so it is swapped for an empty module here.
+      {
+        resolve: {
+          alias: {
+            '@': path.join(import.meta.dirname, 'src'),
+            'server-only': path.join(import.meta.dirname, 'src/test/server-only-stub.ts'),
+          },
+        },
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
       {
         extends: true,
         plugins: [storybookTest({ configDir: path.join(import.meta.dirname, '.storybook') })],
