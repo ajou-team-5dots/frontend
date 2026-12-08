@@ -10,6 +10,13 @@ import { describeScreenApiError, isRetryable } from './card-states';
 import { HeldHeight, OverviewCard } from './overview-card';
 import { type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
 
+/**
+ * Card height outside the content slot of an error card: border 1 × 2, padding 20 × 2, Card
+ * Header 36 (title only), header–content gap 16. The panel fills the rest, so the card keeps its
+ * Figma height (04.2: the card keeps its height).
+ */
+const CARD_CHROME = 94;
+
 interface CardErrorProps {
   card: OverviewCardKey;
   error: ScreenApiError;
@@ -21,7 +28,7 @@ interface CardErrorProps {
  * content slot, which stays while the button goes away.
  */
 export function CardError({ card, error }: CardErrorProps) {
-  const { title, span, contentHeight } = OVERVIEW_CARDS[card];
+  const { title, span, height } = OVERVIEW_CARDS[card];
   const router = useRouter();
   const contentRef = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
@@ -31,7 +38,7 @@ export function CardError({ card, error }: CardErrorProps) {
   };
   return (
     <OverviewCard title={title} contentRef={contentRef} busy={pending} className={span}>
-      <HeldHeight height={contentHeight}>
+      <HeldHeight height={height - CARD_CHROME}>
         <ErrorState
           description={describeScreenApiError(error)}
           onRetry={isRetryable(error) && !pending ? retry : undefined}
