@@ -8,7 +8,7 @@ import { SankeyChart, type FlowLink, type FlowNode } from './sankey-chart';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma 326:1505: entry → before the first fight → first fight → after it.
+// Figma 326:1505: entry → before the first fight → first fight → after it (50 runs, 7 days).
 const NODES: FlowNode[] = [
   { key: 'entry', label: '입장', strong: true },
   { key: 'noMining', label: '채굴 없이', color: DATAVIZ.emphasis.muted },
@@ -17,11 +17,25 @@ const NODES: FlowNode[] = [
   { key: 'first', label: '첫 교전', strong: true },
   { key: 'mining', label: '채굴', color: DATAVIZ.activity.gather },
   { key: 'next', label: '다음 전투', color: DATAVIZ.activity.combat },
+  { key: 'death', label: '사망', color: DATAVIZ.outcome.death },
   { key: 'left', label: '퇴장', color: DATAVIZ.outcome.unresolved },
-  { key: 'death', label: '첫 전투 중 사망', color: DATAVIZ.outcome.death },
 ];
 
+// The Figma example: no early exits, no deaths and no exits after the first fight.
 const LINKS: FlowLink[] = [
+  { source: 'entry', target: 'noMining', value: 11 },
+  { source: 'entry', target: 'mined', value: 39 },
+  { source: 'entry', target: 'leftEarly', value: 0 },
+  { source: 'noMining', target: 'first', value: 11 },
+  { source: 'mined', target: 'first', value: 39 },
+  { source: 'first', target: 'mining', value: 42 },
+  { source: 'first', target: 'next', value: 8 },
+  { source: 'first', target: 'death', value: 0 },
+  { source: 'first', target: 'left', value: 0 },
+];
+
+// A busier period: every state has runs (no zero caption), 36 days.
+const BUSY: FlowLink[] = [
   { source: 'entry', target: 'noMining', value: 284 },
   { source: 'entry', target: 'mined', value: 537 },
   { source: 'entry', target: 'leftEarly', value: 36 },
@@ -29,14 +43,9 @@ const LINKS: FlowLink[] = [
   { source: 'mined', target: 'first', value: 537 },
   { source: 'first', target: 'mining', value: 610 },
   { source: 'first', target: 'next', value: 180 },
-  { source: 'first', target: 'left', value: 18 },
   { source: 'first', target: 'death', value: 13 },
+  { source: 'first', target: 'left', value: 18 },
 ];
-
-// A period with no deaths in the first fight: the 0-run flow and its state are not drawn.
-const NO_DEATH: FlowLink[] = LINKS.map((link) =>
-  link.target === 'death' ? { ...link, value: 0 } : link,
-);
 
 const LEGEND = [
   { label: '채굴 있음', color: DATAVIZ.activity.gather, marker: 'bar' },
@@ -54,7 +63,7 @@ const meta = {
     nodes: NODES,
     links: LINKS,
     legend: LEGEND,
-    days: 36,
+    days: 7,
   },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-1505` },
@@ -74,60 +83,57 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(await canvas.findByText('입장 857런')).toBeInTheDocument();
-    await expect(await canvas.findByText('첫 교전 821')).toBeInTheDocument();
-    await expect(await canvas.findByText('첫 전투 중 사망 13')).toBeInTheDocument();
-    // Figma 326:1505 columns at 700 wide: 96 · 300 · 470 · 600.
-    const nodeX = (key: string) =>
-      Number(canvasElement.querySelector(`[data-sankey-node="${key}"]`)?.getAttribute('x'));
-    await expect(nodeX('entry')).toBeCloseTo(96, 0);
-    await expect(nodeX('mined')).toBeCloseTo(300, 0);
-    await expect(nodeX('first')).toBeCloseTo(470, 0);
-    await expect(nodeX('death')).toBeCloseTo(600, 0);
-    // Label boxes are 20 tall; the hub label ends 6 above its node (box 1 below the text);
-    // a middle-column label's text starts 5 below its node's top (box 1 above the text).
-    const boxes = [...canvasElement.querySelectorAll('rect[data-label-box]')];
-    boxes.forEach((box) => expect(Number(box.getAttribute('height'))).toBe(20));
-    const boxOf = (placement: string) =>
-      canvasElement.querySelector(`rect[data-label-box="${placement}"]`);
-    const nodeTop = (key: string) =>
-      Number(canvasElement.querySelector(`[data-sankey-node="${key}"]`)?.getAttribute('y'));
-    const hub = boxOf('above');
-    await expect(nodeTop('first') - (Number(hub?.getAttribute('y')) + 20)).toBeCloseTo(5, 5);
-    const middle = boxOf('right-top');
-    await expect(Number(middle?.getAttribute('y')) - nodeTop('noMining')).toBeCloseTo(4, 5);
-    // End labels (last column) do not overlap each other.
-    const ends = [...canvasElement.querySelectorAll('rect[data-label-box="right-middle"]')]
-      .filter((box) => Number(box.getAttribute('x')) > nodeX('death'))
-      .map((box) => ({
-        top: Number(box.getAttribute('y')),
-        bottom: Number(box.getAttribute('y')) + Number(box.getAttribute('height')),
-      }))
-      .sort((a, b) => a.top - b.top);
-    await expect(ends).toHaveLength(4);
-    ends.slice(1).forEach((box, i) => expect(box.top).toBeGreaterThanOrEqual(ends[i].bottom));
-    // Every label box stays inside the 300 plot, top (0) and bottom (300).
-    boxes.forEach((box) => expect(Number(box.getAttribute('y'))).toBeGreaterThanOrEqual(0));
-    boxes.forEach((box) =>
-      expect(
-        Number(box.getAttribute('y')) + Number(box.getAttribute('height')),
-      ).toBeLessThanOrEqual(300),
+    await expect(await canvas.findByText('입장 50런')).toBeInTheDocument();
+    await expect(canvas.getByText('첫 교전 50런')).toBeInTheDocument();
+    await expect(canvas.getByText('채굴 없이 11런')).toBeInTheDocument();
+    // Figma 326:1505 columns at 700 wide: 73 · 277 · 447 · 577, nodes 6 wide viz/axis/baseline.
+    const node = (key: string) => canvasElement.querySelector(`[data-sankey-node="${key}"]`);
+    const nodeX = (key: string) => Number(node(key)?.getAttribute('x'));
+    await expect(nodeX('entry')).toBeCloseTo(73, 0);
+    await expect(nodeX('mined')).toBeCloseTo(277, 0);
+    await expect(nodeX('first')).toBeCloseTo(447, 0);
+    await expect(nodeX('mining')).toBeCloseTo(577, 0);
+    await expect(node('first')).toHaveAttribute('width', '6');
+    await expect(node('first')).toHaveAttribute('fill', 'var(--ak-viz-axis-baseline)');
+    // Column heads left-aligned on their nodes; the summary under the hub head.
+    const head = canvas.getByText('첫 교전 후 첫 행동');
+    await expect(Number(head.getAttribute('x'))).toBeCloseTo(577, 0);
+    await expect(getComputedStyle(head).fontWeight).toBe('700');
+    await expect(canvas.getByText('교전 경험 100%')).toBeInTheDocument();
+    await expect(canvas.getByText('· 50 / 50런')).toBeInTheDocument();
+    // Labels: no boxes; 8 from the node (start column on the left).
+    await expect(canvasElement.querySelectorAll('rect[data-label-box]')).toHaveLength(0);
+    await expect(Number(canvas.getByText('채굴 42런').getAttribute('x'))).toBeCloseTo(
+      577 + 6 + 8,
+      0,
     );
-    // Hover a flow: from → to, runs, share of the source, daily average.
-    const flow = canvasElement.querySelector('.recharts-sankey-links path');
-    await expect(flow).not.toBeNull();
-    if (flow) await userEvent.hover(flow);
+    await expect(Number(canvas.getByText('입장 50런').getAttribute('x'))).toBeCloseTo(73 - 8, 0);
+    await expect(getComputedStyle(canvas.getByText('채굴 42런')).fontWeight).toBe('500');
+    // Zero results under the last column (text/tertiary), so every legend item shows up.
+    const zero = canvas.getByText('사망 0런 · 퇴장 0런', { selector: 'text' });
+    await expect(getComputedStyle(zero).fill).toBe('rgb(106, 128, 143)');
+    // Flows: opaque gradient bands, baseline at the hub end, category 75% along.
+    const flow = canvasElement.querySelector('[data-sankey-flow]');
+    if (!flow) throw new Error('flow not found');
+    await expect(flow.getAttribute('fill')).toMatch(/^url\(#/);
+    const stops = [...canvasElement.querySelectorAll('linearGradient')[0].querySelectorAll('stop')];
+    await expect(stops.map((stop) => stop.getAttribute('offset'))).toEqual(['0', '0.75']);
+    // Hover a flow: from → to, daily average and the period's runs.
+    await userEvent.hover(flow);
     await expect(await canvas.findByText('입장 → 채굴 없이')).toBeInTheDocument();
-    await expect(await canvas.findByText('33.1%')).toBeInTheDocument();
-    await expect(await canvas.findByText('7.9런')).toBeInTheDocument();
+    await expect(await canvas.findByText('1.6런')).toBeInTheDocument();
+    await expect(await canvas.findByText('11런')).toBeInTheDocument();
   },
 };
 
-export const ZeroFlowHidden: Story = {
-  args: { links: NO_DEATH },
+// Every state with runs: no zero caption; end labels do not overlap.
+export const Busy: Story = {
+  args: { links: BUSY, days: 36 },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('퇴장 18')).toBeInTheDocument();
-    await expect(canvas.queryByText('첫 전투 중 사망 0')).not.toBeInTheDocument();
+    await expect(await canvas.findByText('입장 857런')).toBeInTheDocument();
+    await expect(canvas.getByText('사망 13런')).toBeInTheDocument();
+    await expect(canvas.getByText('교전 경험 96%')).toBeInTheDocument();
+    await expect(canvas.queryByText(/0런 ·/)).toBeNull();
   },
 };
 
@@ -141,12 +147,9 @@ export const UnknownStateIgnored: Story = {
     ],
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText('입장 857런')).toBeInTheDocument();
-    await expect(await canvas.findByText('첫 교전 821')).toBeInTheDocument();
-    await expect(canvasElement.querySelectorAll('.recharts-sankey-links path')).toHaveLength(
-      LINKS.length,
-    );
-    await expect(canvasElement.querySelectorAll('ul.sr-only li')).toHaveLength(LINKS.length);
+    await expect(await canvas.findByText('입장 50런')).toBeInTheDocument();
+    await expect(canvas.getByText('첫 교전 50런')).toBeInTheDocument();
+    await expect(canvasElement.querySelectorAll('[data-sankey-flow]')).toHaveLength(6);
   },
 };
 

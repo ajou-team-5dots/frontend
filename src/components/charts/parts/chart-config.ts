@@ -42,13 +42,14 @@ export const OUTCOME_SERIES = {
 } as const satisfies ChartConfig;
 
 /**
- * Which seq-blue steps (1-based) to use for n ordered bins: 3–5 from the Figma 03.5 note,
- * 6 from the grouped stacked column (326:1165). Other counts have no rule yet.
+ * Which seq-blue steps (1-based) to use for n ordered bins: 3–4 from the Figma 03.5 note, 5 from
+ * the sequential 100% bar (326:1417: seq-blue/2–6, as on the dungeon detail; a label on step 4
+ * is an allowed in-bar exception), 6 from the grouped stacked column (326:1165).
  */
 const SEQ_BLUE_STEPS: Record<number, readonly number[]> = {
   3: [2, 3, 6],
   4: [2, 3, 5, 6],
-  5: [1, 2, 3, 5, 6],
+  5: [2, 3, 4, 5, 6],
   6: [1, 2, 3, 4, 5, 6],
 };
 
@@ -78,7 +79,7 @@ function spreadSteps(steps: readonly number[], count: number): number[] {
 }
 
 /**
- * Colors for n ordered bins, light to dark (low to high). seq-blue skips step 4 when it can,
+ * Colors for n ordered bins, light to dark (low to high). With 3–4 bins seq-blue skips step 4,
  * because labels inside a step-4 segment are short of contrast (Figma 03.5 note).
  *
  * Each chart fixes its bin count, so call it with a documented count: seq-blue 3–6, seq-gold 4.

@@ -5,56 +5,66 @@ import { BarChart, XAxis, YAxis } from 'recharts';
 import { LegendItem } from '@/components/display/legend-item';
 import { Icon } from '@/components/foundation/icon';
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
-import { SIZE, SPACE } from '@/styles/tokens';
+import { cn } from '@/lib/utils';
+import { SIZE } from '@/styles/tokens';
 
 import {
   ACTIVITY_SERIES,
-  formatCount,
   isLowSample,
   vizTextClass,
   type ChartConfig,
 } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
+import { ChartLowSampleLegendItem } from '../parts/low-sample-legend-item';
 import { ChartStackSegment } from '../parts/stack-segment';
+import { MISSING } from '../parts/tooltip';
 import { ChartEmpty } from '../trend/chart-empty';
 
-/** One group (row): shares per category in percent, plus the counts behind them. */
+/** One group (row): shares per category in percent, plus the runs behind them. */
 export interface CategoricalShareRow {
   key: string;
   label: string;
   /** Row-head marker (dungeon shape), drawn in `color`. */
   marker?: MarkerShape;
   color?: string;
-  /** Percent per series key (sums to 100). 0 draws no segment. */
+  /** Percent per series key over the query period (sums to 100). 0 draws no segment. */
   values: Readonly<Record<string, number>>;
   /**
-   * Classified runs (the denominator). Under 30 the bar segments dim to opacity/low-sample and
-   * the row reads "표본 부족" (text/secondary); labels stay at full contrast.
+   * Low-sample row (the server's call, e.g. classified runs in the period under 30): every
+   * segment gets the hatch with its value in a chip, and the row name turns text/tertiary.
+   * Without it, `classified` under 30 decides.
    */
-  classified: number;
-  /** Runs left out of the classification. */
-  excluded: number;
+  lowSample?: boolean;
+  /** Classified runs in the period (the share's denominator). */
+  classified?: number;
+  /** Classified runs per day (right column, "런/일"); null reads "–". */
+  classifiedPerDay: number | null;
+  /** Excluded (short, under 1 minute) runs per day; null reads "–". */
+  excludedPerDay: number | null;
 }
 
-/** Bar height 36 (Figma 03.5 Spec 299:746) = size/control/md. */
-const BAR_HEIGHT = SIZE.control.md;
-/**
- * Room right of the bar for an outside label on a segment under 32 (connector 10 + gap 4 +
- * label ≈ 26): Figma's 1% label runs past the bar end (526) into the count column.
- */
-const OUTSIDE_LABEL_ROOM = SPACE['48'];
+/** Bar height 40 (Figma 326:1330 rows) = size/control/lg. */
+const BAR_HEIGHT = SIZE.control.lg;
+
+const formatPerDay = (value: number | null) =>
+  value == null ? MISSING : value.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 
 interface ShareBarProps {
   row: CategoricalShareRow;
-  /** Under 30 classified runs: segments fade to opacity/low-sample, labels stay opaque. */
   lowSample: boolean;
   series: ChartConfig;
   formatShare: (value: number) => string;
 }
 
-/** One 100% bar: segments in series order, label inside (or outside with a connector if narrow). */
+/**
+ * One 100% bar: segments in series order, value inside when it fits (32, or 40 with a chip);
+ * narrower segments show their value on hover (Figma 326:1330 draws no outside label there).
+ */
 function ShareBar({ row, lowSample, series, formatShare }: ShareBarProps) {
   const keys = Object.keys(series).filter((key) => (row.values[key] ?? 0) > 0);
+  if (keys.length === 0) {
+    return <p className="text-ak-caption text-ak-text-secondary">기록 없음</p>;
+  }
   return (
     <BarChart
       responsive
@@ -64,7 +74,7 @@ function ShareBar({ row, lowSample, series, formatShare }: ShareBarProps) {
       layout="vertical"
       stackOffset="expand"
       barCategoryGap={0}
-      margin={{ top: 0, right: OUTSIDE_LABEL_ROOM, bottom: 0, left: 0 }}
+      margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
       accessibilityLayer={false}
     >
       <XAxis type="number" hide domain={[0, 1]} />
@@ -74,12 +84,61 @@ function ShareBar({ row, lowSample, series, formatShare }: ShareBarProps) {
           key={key}
           dataKey={key}
           fill={series[key].color}
-          narrowLabel="outside"
+          narrowLabel="none"
           lowSample={lowSample}
           formatValue={formatShare}
+          formatTooltip={(value) => `${series[key].label} ${formatShare(value)}`}
         />
       ))}
     </BarChart>
+  );
+}
+
+interface RowNameProps {
+  row: CategoricalShareRow;
+  lowSample: boolean;
+  onSelect?: (key: string) => void;
+}
+
+/**
+ * Figma Row Link (1043:13922): marker + name (AK/Label/L-Strong) + chevron 16, 36 tall, 6
+ * padding and gaps, radius/sm. Hover: bg/surface-subtle and an underlined name. Low-sample rows
+ * have the name in text/tertiary. Without onSelect, marker and name only (no link).
+ */
+function RowName({ row, lowSample, onSelect }: RowNameProps) {
+  const content = (
+    <>
+      {row.marker && (
+        <Marker shape={row.marker} className={row.color ? vizTextClass(row.color) : undefined} />
+      )}
+      <span
+        className={cn(
+          'text-ak-label-l-strong whitespace-nowrap',
+          lowSample ? 'text-ak-text-tertiary' : 'text-ak-text-primary',
+          onSelect && 'group-hover/row-link:underline',
+        )}
+      >
+        {row.label}
+      </span>
+    </>
+  );
+  const box = 'flex h-(--ak-size-control-md) items-center gap-ak-6 rounded-sm px-ak-6';
+  if (!onSelect) return <span className={box}>{content}</span>;
+  return (
+    <button
+      type="button"
+      aria-label={`${row.label} 상세`}
+      onClick={() => onSelect(row.key)}
+      className={cn(
+        box,
+        'group/row-link outline-hidden hover:bg-ak-bg-surface-subtle focus-visible:shadow-ak-focus-ring',
+      )}
+    >
+      {content}
+      <span className="text-ak-text-secondary">
+        <Icon name="chevron-right" size={16} />
+      </span>
+    </button>
   );
 }
 
@@ -89,28 +148,38 @@ interface CategoricalShareBarChartProps {
   rows: readonly CategoricalShareRow[];
   /** Categories left to right. Default the run play styles (activity/gather·mixed·combat). */
   series?: ChartConfig;
-  /** Column headers. */
+  /** Header over the row names. */
   rowHeader?: string;
-  countHeader?: string;
-  /** Opens the row's detail; draws a chevron button at the row end (Figma → 상세). */
+  /** Headers of the two value columns (each with the unit line under it). */
+  classifiedHeader?: string;
+  excludedHeader?: string;
+  /** Unit line under each value header. */
+  unit?: string;
+  /** Legend item for hatched rows, last in the legend (Figma 1073:16918). Empty string: none. */
+  lowSampleLabel?: string;
+  /** Opens the row's detail: the row name becomes a Row Link (name + ›). */
   onSelectRow?: (key: string) => void;
   formatShare?: (value: number) => string;
 }
 
 /**
  * Figma Chart / 구성 / 100% 누적 가로 막대 · 범주형 (326:1330): per group (dungeon) the share of
- * each category in one 100% bar (height 36, rows 12 apart, no radius, no gaps). Percent inside
- * each segment (AK/Label/M-Strong); a segment under 32 wide gets an outside label with a
- * connector. Row head = marker + name (AK/Label/L-Strong), right = "분류 / 제외" counts
- * (AK/Body/M) and a chevron to the detail. Rows under 30 classified runs dim their segments
- * and read "표본 부족".
+ * each category over the query period in one 100% bar (40 tall, no radius, no gaps), rows 20
+ * apart. Percent inside each segment (AK/Label/M-Strong); narrower segments show it on hover
+ * (Hover Target Segment). Row head = Row Link (marker + name + ›). Right: classified and
+ * excluded runs per day (AK/Body/M, 48 columns 16 apart, under "분류 런 · 런/일" headers). Rows
+ * under 30 classified runs get the hatch with value chips and a text/tertiary name; the legend
+ * ends with "표본 부족(분류한 런 30 미만)".
  */
 export function CategoricalShareBarChart({
   label,
   rows,
   series = ACTIVITY_SERIES,
   rowHeader = '던전',
-  countHeader = '분류 / 제외',
+  classifiedHeader = '분류 런',
+  excludedHeader = '제외 런',
+  unit = '런/일',
+  lowSampleLabel = '표본 부족(분류한 런 30 미만)',
   onSelectRow,
   formatShare = (value) => `${value}%`,
 }: CategoricalShareBarChartProps) {
@@ -118,6 +187,14 @@ export function CategoricalShareBarChart({
     Object.entries(series)
       .map(([key, item]) => `${item.label} ${formatShare(row.values[key] ?? 0)}`)
       .join(', ');
+  const valueHead = (title: string) => (
+    <th scope="col" className="w-ak-48 min-w-ak-48 p-ak-0 align-bottom">
+      <span className="flex flex-col items-end gap-ak-2 text-right whitespace-nowrap text-ak-text-secondary">
+        <span className="text-ak-label-s-strong">{title}</span>
+        <span className="text-ak-caption">{unit}</span>
+      </span>
+    </th>
+  );
   return (
     <ChartContainer config={series} label={label} className="flex flex-col gap-ak-16">
       <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
@@ -129,6 +206,7 @@ export function CategoricalShareBarChart({
             markerClassName={vizTextClass(item.color)}
           />
         ))}
+        {lowSampleLabel && <ChartLowSampleLegendItem label={lowSampleLabel} swatch="hatch" />}
       </div>
       {rows.length === 0 ? (
         <ChartEmpty height={BAR_HEIGHT * 4} />
@@ -139,51 +217,30 @@ export function CategoricalShareBarChart({
             <tr>
               <th
                 scope="col"
-                className="p-ak-0 text-left text-ak-label-s-strong text-ak-text-secondary"
+                colSpan={2}
+                className="p-ak-0 text-left align-bottom text-ak-label-s-strong text-ak-text-secondary"
               >
                 {rowHeader}
+                <span className="sr-only"> · 구성 비율</span>
               </th>
-              <th scope="col">
-                <span className="sr-only">구성 비율</span>
-              </th>
-              <th
-                scope="col"
-                className="text-right text-ak-label-s-strong whitespace-nowrap text-ak-text-secondary"
-              >
-                {countHeader}
-              </th>
-              {onSelectRow && (
-                <th scope="col">
-                  <span className="sr-only">상세</span>
-                </th>
-              )}
+              <td aria-hidden className="w-ak-24 min-w-ak-24 p-ak-0" />
+              {valueHead(classifiedHeader)}
+              <td aria-hidden className="w-ak-16 min-w-ak-16 p-ak-0" />
+              {valueHead(excludedHeader)}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
-              const low = isLowSample(row.classified);
+            {rows.map((row, i) => {
+              const low = row.lowSample ?? isLowSample(row.classified);
+              // Header to rows 8 (Figma Plot gap), rows 20 apart.
+              const cell = cn('p-ak-0', i === 0 ? 'pt-ak-8' : 'pt-ak-20');
               return (
-                <tr key={row.key}>
-                  <th scope="row" className="pt-ak-12 text-left">
-                    {/*
-                      Figma 326:1330: bars start at 96 = space/48 × 2. The head is 48 wide plus
-                      48 after it, so the column is 96 whatever the name; names overflow into
-                      the 48 gap.
-                    */}
-                    <span className="mr-ak-48 flex w-ak-48 items-center gap-ak-6 whitespace-nowrap">
-                      {row.marker && (
-                        <Marker
-                          shape={row.marker}
-                          className={row.color ? vizTextClass(row.color) : undefined}
-                        />
-                      )}
-                      <span className="text-ak-label-l-strong whitespace-nowrap text-ak-text-primary">
-                        {row.label}
-                      </span>
-                    </span>
+                <tr key={row.key} data-low-sample={low || undefined}>
+                  <th scope="row" className={cn(cell, 'pr-ak-6 text-left')}>
+                    <RowName row={row} lowSample={low} onSelect={onSelectRow} />
                   </th>
-                  <td className="w-full pt-ak-12">
-                    <div aria-hidden data-low-sample={low || undefined}>
+                  <td className={cn(cell, 'w-full')}>
+                    <div aria-hidden>
                       <ShareBar
                         row={row}
                         lowSample={low}
@@ -191,28 +248,29 @@ export function CategoricalShareBarChart({
                         formatShare={formatShare}
                       />
                     </div>
-                    <span className="sr-only">{describe(row)}</span>
+                    <span className="sr-only">
+                      {describe(row)}
+                      {low ? `, ${lowSampleLabel || '표본 부족'}` : ''}
+                    </span>
                   </td>
-                  <td className="pt-ak-12 text-right text-ak-body-m whitespace-nowrap text-ak-text-primary">
-                    {low && (
-                      <span className="mr-ak-8 text-ak-body-s text-ak-text-secondary">
-                        표본 부족
-                      </span>
+                  <td aria-hidden className={cell} />
+                  <td
+                    className={cn(
+                      cell,
+                      'text-right text-ak-body-m whitespace-nowrap text-ak-text-primary',
                     )}
-                    {`${formatCount(row.classified)} / ${formatCount(row.excluded)}`}
+                  >
+                    {formatPerDay(row.classifiedPerDay)}
                   </td>
-                  {onSelectRow && (
-                    <td className="pt-ak-12 pr-ak-8 pl-ak-16">
-                      <button
-                        type="button"
-                        aria-label={`${row.label} 상세`}
-                        onClick={() => onSelectRow(row.key)}
-                        className="flex size-(--ak-size-target-min) items-center justify-center rounded-sm text-ak-icon-secondary outline-hidden focus-visible:shadow-ak-focus-ring"
-                      >
-                        <Icon name="chevron-right" size={16} />
-                      </button>
-                    </td>
-                  )}
+                  <td aria-hidden className={cell} />
+                  <td
+                    className={cn(
+                      cell,
+                      'text-right text-ak-body-m whitespace-nowrap text-ak-text-secondary',
+                    )}
+                  >
+                    {formatPerDay(row.excludedPerDay)}
+                  </td>
                 </tr>
               );
             })}

@@ -4,8 +4,13 @@
 /** One stacked column per date: ordered bins, light (bottom) to dark (top). */
 export interface ColumnStack {
   key: string;
-  /** Group name, e.g. "처치" (tooltip and totals; not shown in the Figma legend). */
+  /** Group name, e.g. "처치" (tooltip and totals). */
   label: string;
+  /**
+   * Legend group head on the dashboard card (Figma 1043:15010, "왼쪽 막대 · 몬스터 처치"), shown
+   * with legend="titled". The component (326:1165) has no heads.
+   */
+  legendTitle?: string;
   scale: 'blue' | 'gold';
   /** Bin names, low to high. seq-blue takes 3–6 bins, seq-gold 4. */
   bins: readonly string[];
@@ -15,14 +20,16 @@ export interface ColumnStack {
 export const KILL_STACK: ColumnStack = {
   key: 'kill',
   label: '처치',
+  legendTitle: '왼쪽 막대 · 몬스터 처치',
   scale: 'blue',
   bins: ['필드', '1단계', '2단계', '3단계', '4단계', '5단계'],
 };
 
-/** Gathering by rarity, seq-gold 1–4 (Figma 326:1165 right column). */
+/** Material gathering by rarity, seq-gold 1–4 (Figma 326:1165 right column, "재료 수집"). */
 export const GATHER_STACK: ColumnStack = {
   key: 'gather',
-  label: '채집',
+  label: '수집',
+  legendTitle: '오른쪽 막대 · 재료 수집',
   scale: 'gold',
   bins: ['일반', '고급', '희귀', '유일'],
 };
