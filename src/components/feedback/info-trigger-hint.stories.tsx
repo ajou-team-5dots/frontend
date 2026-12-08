@@ -28,6 +28,15 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** The open hint popup (the hidden description span holds the same text, so skip it). */
+function findHint() {
+  return (
+    Array.from(document.querySelectorAll<HTMLElement>('body *')).find(
+      (el) => !el.hidden && el.children.length === 0 && el.textContent === HINT,
+    ) ?? null
+  );
+}
+
 function textWidth(node: Node) {
   const range = document.createRange();
   range.selectNodeContents(node);
@@ -47,17 +56,13 @@ export const HintOff: Story = {
     await expect(box.height).toBe(24);
     await expect(Math.abs(box.width - (textWidth(label) + 4 + 16))).toBeLessThanOrEqual(0.5);
     await expect(trigger).toHaveAccessibleDescription(HINT);
-    await expect(document.querySelector('[data-slot="info-trigger-hint"]')).toBeNull();
+    await expect(findHint()).toBeNull();
     // Keyboard: Tab focuses the trigger and opens the hint, Escape closes it.
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
-    await waitFor(() =>
-      expect(document.querySelector('[data-slot="info-trigger-hint"]')).not.toBeNull(),
-    );
+    await waitFor(() => expect(findHint()).not.toBeNull());
     await userEvent.keyboard('{Escape}');
-    await waitFor(() =>
-      expect(document.querySelector('[data-slot="info-trigger-hint"]')).toBeNull(),
-    );
+    await waitFor(() => expect(findHint()).toBeNull());
   },
 };
 
@@ -69,7 +74,7 @@ export const HintOn: Story = {
     await document.fonts.ready;
     const trigger = within(canvasElement).getByRole('button', { name: '위치 기준' });
     const popup = await waitFor(() => {
-      const node = document.querySelector<HTMLElement>('[data-slot="info-trigger-hint"]');
+      const node = findHint();
       if (!node) throw new Error('Hint not open');
       return node;
     });
