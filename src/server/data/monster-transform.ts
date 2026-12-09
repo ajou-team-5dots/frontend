@@ -9,6 +9,7 @@ import { formatCount, LOW_SAMPLE_MIN } from '@/components/charts/parts/chart-con
 import type { ChartDateRange, ChartPatch } from '@/components/charts/trend/chart-patch';
 import type { BarLineDatum } from '@/components/charts/trend/bar-line-chart';
 import type { InfoColumnRow } from '@/components/display/info-column';
+import { ALL_PLACES } from '@/components/monster/monster-layout';
 import type {
   ComparisonMetricName,
   MonsterAbilitiesResponse,
@@ -94,7 +95,7 @@ export const scopeNote = (scope: Scope, period: Period) =>
 // ---------- 기본 정보 ----------
 
 export interface MonsterPlaceOption {
-  /** "forest:5"; "" is every place. */
+  /** "forest:5"; "all" is every place. */
   value: string;
   label: string;
 }
@@ -103,6 +104,7 @@ export interface MonsterInfoData {
   id: string;
   name: string;
   role: string | null;
+  grade: string | null;
   /** Breadcrumb level, e.g. "일반 몬스터". */
   roleGroup: string;
   /** Info Column 역할 · 등급 value. */
@@ -142,6 +144,7 @@ export function toMonsterInfo(info: MonsterInfoResponse, names: DungeonNames): M
     id: info.id,
     name: info.name,
     role: info.role,
+    grade: info.grade,
     roleGroup: roleGroupLabel(info.role),
     roleGrade: roleGradeLabel(info.role, info.grade),
     codexRows: CODEX_ROWS.map(({ key, name, digits, unit }) => {
@@ -169,9 +172,9 @@ export function toMonsterInfo(info: MonsterInfoResponse, names: DungeonNames): M
   };
 }
 
-/** Select value of a place: "forest:5", "" for every place. */
+/** Select value of a place: "forest:5", "all" for every place. */
 export const placeValue = (place: MonsterPlace | null) =>
-  place == null ? '' : `${place.area}:${place.stage}`;
+  place == null ? ALL_PLACES : `${place.area}:${place.stage}`;
 
 /** 집계 범위 options: every place, then the monster's places (most encounters first). */
 export function placeOptions(
@@ -179,7 +182,7 @@ export function placeOptions(
   names: DungeonNames,
 ): MonsterPlaceOption[] {
   return [
-    { value: '', label: placeLabel(null, names) },
+    { value: ALL_PLACES, label: placeLabel(null, names) },
     ...places.map((place) => ({
       value: placeValue(place),
       label: placeLabel(place, names),
@@ -356,6 +359,8 @@ export interface MonsterComparisonData {
   mePlace: MonsterPlace | null;
   /** "이 몬스터 · 숲 5단계". */
   selfLabel: string;
+  /** Hint on where the values come from (monster.js m2); null without a place. */
+  selfHint: string | null;
   /** Segment label of the same-place group: "같은 장소(숲 · 5단계)의 모든 몬스터". */
   areaPeersLabel: string;
   /** "일반 · 강함(고대의) 몬스터의 장소별 기록 15건과 비교 · 교전 30회 미만 제외 · 조회 기간 7일". */
@@ -412,6 +417,9 @@ export function toComparisonCard(
     peers: comparison.peers,
     mePlace,
     selfLabel: mePlace ? `이 몬스터 · ${placeShortLabel(mePlace, names)}` : '이 몬스터',
+    selfHint: mePlace
+      ? `이 몬스터 값 = ${placeLabel(mePlace, names)} 기준(비교 대상과 같은 몬스터×장소 단위, 모든 장소면 교전이 가장 많은 장소)\n위 핵심 숫자는 집계 범위 전체 합입니다`
+      : null,
     areaPeersLabel: mePlace
       ? `같은 장소(${placeLabel(mePlace, names)})의 모든 몬스터`
       : '같은 장소의 모든 몬스터',

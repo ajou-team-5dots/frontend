@@ -97,7 +97,7 @@ describe('toMonsterInfo', () => {
 
   it('offers every place first, then the monster places', () => {
     const options = placeOptions(info.places, names);
-    expect(options[0]).toEqual({ value: '', label: '모든 장소 · 전체 단계' });
+    expect(options[0]).toEqual({ value: 'all', label: '모든 장소 · 전체 단계' });
     expect(options[1]).toEqual({ value: 'forest:5', label: '숲 · 5단계' });
     expect(options.at(-1)).toEqual({ value: 'field:0', label: '필드' });
   });
