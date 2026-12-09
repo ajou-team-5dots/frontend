@@ -11,6 +11,8 @@ import {
 } from '@/components/display/dialog';
 import { InfoTrigger } from '@/components/display/info-trigger';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { usePeriodParams } from '@/hooks/use-period-params';
+import { dungeonHref, isDungeonId } from '@/lib/screen-links';
 import type { PlayCardData } from '@/server/data/overview-transform';
 
 import { OverviewCard } from './overview-card';
@@ -27,10 +29,11 @@ interface PlayCardProps {
  * 던전별 플레이 양상 (Figma 980:12873): per dungeon, the share of gathering · mixed · combat runs
  * over the view period (classified runs = 100%), with classified and excluded runs per day.
  * Under 30 classified runs a row is hatched (home.js). The row name (Row Link ›) opens the
- * dungeon.
+ * dungeon on the same view period.
  */
 export function PlayCard({ data, className }: PlayCardProps) {
   const router = useRouter();
+  const period = usePeriodParams();
   return (
     <OverviewCard
       title={TITLE}
@@ -64,7 +67,9 @@ export function PlayCard({ data, className }: PlayCardProps) {
           label={TITLE}
           rows={data.rows}
           formatShare={(value) => `${Math.round(value)}%`}
-          onSelectRow={(key) => router.push(`/dungeons/${key}`)}
+          onSelectRow={(key) => {
+            if (isDungeonId(key)) router.push(dungeonHref(key, period));
+          }}
         />
       )}
     </OverviewCard>

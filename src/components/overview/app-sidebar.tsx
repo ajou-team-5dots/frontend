@@ -1,6 +1,6 @@
 import { getCatalog } from '@/server/data/catalog';
 
-import { SidebarNav } from './sidebar-nav';
+import { SidebarNav, SidebarNavFallback } from './sidebar-nav';
 
 /** Sidebar filled from /catalog. Without the catalog it still shows 전체 대시보드. */
 export async function AppSidebar() {
@@ -17,5 +17,5 @@ export async function AppSidebar() {
 
 /** Suspense fallback: the empty Sidebar frame. */
 export function AppSidebarFallback() {
-  return <SidebarNav dungeons={[]} monsterGroups={[]} />;
+  return <SidebarNavFallback />;
 }
