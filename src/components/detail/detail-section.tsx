@@ -4,7 +4,10 @@ import { CardFootnote } from '@/components/display/card-footnote';
 import { CardHeader } from '@/components/display/card-header';
 import { cn } from '@/lib/utils';
 
-/** A caption + control pair (Figma Field / Toggle row): AK/Label/XS-Strong text/secondary. */
+/**
+ * A caption + control pair (Figma Field / Toggle row): AK/Label/XS-Strong text/secondary, as in
+ * 던전 Field · 지도 단계 (1043:15827) and 몬스터 Field · 비교 집단 (1043:13698).
+ */
 export interface DetailSectionControl {
   /** Caption, e.g. "아래 두 그래프 집계 기간", "비교 집단". */
   label: string;
@@ -131,7 +134,7 @@ export function DetailSection({
         ) : null}
         {field ? (
           <div data-slot="detail-section-field" className="flex flex-col items-start gap-ak-6">
-            <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-primary">
+            <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-secondary">
               {field.label}
             </span>
             {field.control}
