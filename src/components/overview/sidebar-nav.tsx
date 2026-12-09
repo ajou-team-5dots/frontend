@@ -42,8 +42,11 @@ export function SidebarNav({ dungeons, monsterGroups }: SidebarNavProps) {
   );
 }
 
-/** Suspense fallback: the empty Sidebar frame (no search params read here). */
+/**
+ * Suspense fallback: the empty Sidebar frame. It reads no URL data (path or search params): a
+ * fallback is part of the static shell, and URL data there blocks the route (Next "Blocking
+ * Route"). The current item shows once SidebarNav replaces it.
+ */
 export function SidebarNavFallback() {
-  const pathname = usePathname();
-  return <Sidebar overview={OVERVIEW} dungeons={[]} monsterGroups={[]} currentHref={pathname} />;
+  return <Sidebar overview={OVERVIEW} dungeons={[]} monsterGroups={[]} />;
 }
