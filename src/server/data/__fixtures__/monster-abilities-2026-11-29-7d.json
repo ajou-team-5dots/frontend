@@ -1,0 +1,37 @@
+{
+  "dataVersion": "fde387554c2d",
+  "period": { "from": "2026-11-23", "to": "2026-11-29", "days": 7 },
+  "scope": "period",
+  "rows": [
+    {
+      "ability": "rift_stalker_strong_melee",
+      "name": "근접 공격",
+      "kind": "근접 공격",
+      "use": 1539,
+      "useShare": 49.3269,
+      "dmgShare": 91.3206,
+      "hitRate": 28.655,
+      "pct": 6.5745,
+      "pct1": 4.8465,
+      "hit": 441,
+      "multiShare": 25.3968,
+      "evPerHit": 1.3855,
+      "bench": { "n": 4, "same": false, "hitRate": 28.8798, "pct": 7.3667 }
+    },
+    {
+      "ability": "rift_stalker_strong_attack",
+      "name": "순간이동 공격",
+      "kind": "순간이동 공격",
+      "use": 1581,
+      "useShare": 50.6731,
+      "dmgShare": 8.6794,
+      "hitRate": 3.3523,
+      "pct": 4.8773,
+      "pct1": 4.0109,
+      "hit": 53,
+      "multiShare": 18.8679,
+      "evPerHit": 1.3396,
+      "bench": { "n": 4, "same": false, "hitRate": 28.8798, "pct": 7.3667 }
+    }
+  ]
+}
