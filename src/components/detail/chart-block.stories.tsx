@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 
 import { InfoTrigger } from '@/components/display/info-trigger';
+import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
 
 import { ChartBlock } from './chart-block';
 
@@ -53,5 +54,20 @@ export const WithAction: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}312-374` } },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('button', { name: /런 분류 기준/ })).toBeVisible();
+  },
+};
+
+/** An icon right after the title, 4 apart (몬스터 상세 1043:13375). */
+export const WithTitleAside: Story = {
+  args: {
+    title: '공격 패턴별 부담',
+    subtitle: '어떤 공격이 피해를 많이 주나?',
+    titleAside: <InfoTriggerHint label="계산 방법" hint="공격 한 번에 잃은 HP 평균" iconOnly />,
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-13375` } },
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByRole('heading', { level: 3 });
+    const aside = title.nextElementSibling?.getBoundingClientRect();
+    await expect((aside?.left ?? 0) - title.getBoundingClientRect().right).toBe(4);
   },
 };

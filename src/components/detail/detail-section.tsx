@@ -15,6 +15,34 @@ export interface DetailSectionControl {
   control: ReactNode;
 }
 
+interface DetailSectionToggleRowProps extends DetailSectionControl {
+  /** Status / 업데이트 중, 8 left of the caption, while the charts under the row reload. */
+  status?: ReactNode;
+}
+
+/**
+ * Figma Toggle row: a 1px solid border/subtle divider, 16, then the caption (with an optional
+ * status 8 before it) on the left and the control on the right. DetailSection's `toggleRow` puts
+ * it at the top of the body; put it among the children when it sits between charts (몬스터 상세
+ * S1 309:268: chart → toggle row → two charts).
+ */
+export function DetailSectionToggleRow({ label, control, status }: DetailSectionToggleRowProps) {
+  return (
+    <div data-slot="detail-section-toggle-row" className="flex flex-col gap-ak-16">
+      <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
+      <div className="flex items-center justify-between gap-ak-16">
+        <div className="flex items-center gap-ak-8">
+          {status}
+          <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-secondary">
+            {label}
+          </span>
+        </div>
+        {control}
+      </div>
+    </div>
+  );
+}
+
 interface DetailSectionProps {
   /** Anchor id, the target of the page's Anchor Tab (e.g. "flow"). */
   id?: string;
@@ -43,7 +71,7 @@ interface DetailSectionProps {
    * Figma Toggle row at the top of the body (no toggle in the header): a 1px solid divider, 16,
    * then the caption on the left and the control on the right.
    */
-  toggleRow?: DetailSectionControl;
+  toggleRow?: DetailSectionToggleRowProps;
   /** Figma Field as the body's first line: caption, 6, control (e.g. 비교 집단 Segmented). */
   field?: DetailSectionControl;
   /** Figma Card Footnote text at the bottom. */
@@ -121,17 +149,7 @@ export function DetailSection({
         aria-busy={busy || undefined}
         className="flex min-w-0 flex-1 flex-col gap-ak-20 outline-hidden"
       >
-        {toggleRow ? (
-          <div data-slot="detail-section-toggle-row" className="flex flex-col gap-ak-16">
-            <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
-            <div className="flex items-center justify-between gap-ak-16">
-              <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-secondary">
-                {toggleRow.label}
-              </span>
-              {toggleRow.control}
-            </div>
-          </div>
-        ) : null}
+        {toggleRow ? <DetailSectionToggleRow {...toggleRow} /> : null}
         {field ? (
           <div data-slot="detail-section-field" className="flex flex-col items-start gap-ak-6">
             <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-secondary">

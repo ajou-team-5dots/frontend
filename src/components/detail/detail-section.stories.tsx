@@ -5,7 +5,7 @@ import { SegmentedControl } from '@/components/controls/segmented-control';
 import { StatusUpdating } from '@/components/display/status-updating';
 
 import { ChartBlock } from './chart-block';
-import { DetailSection } from './detail-section';
+import { DetailSection, DetailSectionToggleRow } from './detail-section';
 import { ScopeToggle } from './scope-toggle';
 
 const FIGMA =
@@ -140,5 +140,33 @@ export const Field: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-209` } },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('group', { name: '비교 집단' })).toBeVisible();
+  },
+};
+
+/** A toggle row between charts, with its status (몬스터 상세 S1 309:268). */
+export const ToggleRowBetweenCharts: Story = {
+  args: {
+    title: '전투 결과와 최근 변화',
+    subtitle: '이 몬스터와의 전투는 어떻게 끝났나?',
+    children: (
+      <>
+        <div className="h-24 bg-ak-bg-surface-subtle" />
+        <DetailSectionToggleRow
+          label="아래 두 그래프 집계 기간"
+          status={<StatusUpdating />}
+          control={
+            <ScopeToggle value="all" onValueChange={noop} label="아래 두 그래프 집계 기간" />
+          }
+        />
+        {BODY}
+      </>
+    ),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-268` } },
+  play: async ({ canvasElement }) => {
+    const status = within(canvasElement).getByRole('status');
+    const caption = within(canvasElement).getByText('아래 두 그래프 집계 기간');
+    const gap = caption.getBoundingClientRect().left - status.getBoundingClientRect().right;
+    await expect(gap).toBe(8);
   },
 };

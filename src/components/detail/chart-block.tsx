@@ -7,7 +7,12 @@ interface ChartBlockProps {
   title: string;
   /** Figma Chart header subtitle (AK/Body/S text/secondary), e.g. "입장 시점 기준 · 단계별 분포". */
   subtitle?: ReactNode;
-  /** Right of the header, top-aligned: an Info Trigger (Figma "런 분류 기준"). */
+  /**
+   * Right after the title, 4 apart and centered on the title line: e.g. an Info Trigger · Hint icon
+   * (몬스터 상세 1043:13375).
+   */
+  titleAside?: ReactNode;
+  /** Right end of the header, top-aligned: an Info Trigger (Figma "런 분류 기준"). */
   action?: ReactNode;
   /** Heading level of the title: 3 inside a DetailSection (its title is the h2). */
   headingLevel?: 3 | 4;
@@ -24,6 +29,7 @@ interface ChartBlockProps {
 export function ChartBlock({
   title,
   subtitle,
+  titleAside,
   action,
   headingLevel = 3,
   className,
@@ -34,7 +40,14 @@ export function ChartBlock({
     <div data-slot="chart-block" className={cn('flex min-w-0 flex-col gap-ak-12', className)}>
       <div className="flex items-start gap-ak-16">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-ak-2">
-          <Heading className="text-ak-title-nav text-ak-text-primary">{title}</Heading>
+          {titleAside ? (
+            <div className="flex items-center gap-ak-4">
+              <Heading className="text-ak-title-nav text-ak-text-primary">{title}</Heading>
+              {titleAside}
+            </div>
+          ) : (
+            <Heading className="text-ak-title-nav text-ak-text-primary">{title}</Heading>
+          )}
           {subtitle ? <p className="text-ak-body-s text-ak-text-secondary">{subtitle}</p> : null}
         </div>
         {action}
