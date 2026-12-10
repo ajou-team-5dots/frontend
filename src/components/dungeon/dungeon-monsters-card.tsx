@@ -65,6 +65,7 @@ const COLUMNS: readonly {
   label: string;
   sub?: string;
   width: string;
+  /** How the table reads sorted by it (largest first), e.g. "처치 시간 긴 순". */
   sortLabel: string;
   format: (value: number | null) => string | null;
 }[] = [
@@ -73,14 +74,14 @@ const COLUMNS: readonly {
     label: '교전 수',
     sub: '일평균',
     width: 'w-42.5',
-    sortLabel: '교전 수',
+    sortLabel: '교전 수 많은 순',
     format: fixed(1),
   },
   {
     key: 'death100',
     label: '100교전당 사망',
     width: 'w-47.5',
-    sortLabel: '100교전당 사망',
+    sortLabel: '100교전당 사망 많은 순',
     format: fixed(2),
   },
   {
@@ -88,7 +89,7 @@ const COLUMNS: readonly {
     label: '처치 시간(초)',
     sub: '혼자 처치 · 중앙값',
     width: 'w-45',
-    sortLabel: '처치 시간',
+    sortLabel: '처치 시간 긴 순',
     format: fixed(1),
   },
   {
@@ -96,7 +97,7 @@ const COLUMNS: readonly {
     label: 'HP 소모(%)',
     sub: '잃은 HP ÷ 최대 HP',
     width: 'w-42.5',
-    sortLabel: 'HP 소모',
+    sortLabel: 'HP 소모 큰 순',
     format: fixed(2),
   },
   {
@@ -104,7 +105,7 @@ const COLUMNS: readonly {
     label: '레벨',
     sub: '교전 플레이어 · 중앙값',
     width: 'w-42.5',
-    sortLabel: '레벨',
+    sortLabel: '레벨 높은 순',
     format: fixed(0),
   },
 ];
@@ -159,8 +160,11 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
   const { pending, scope, setScope } = useSectionScope('monstersScope', data.scope);
   const period = usePeriodParams();
   const [query, setQuery] = useTableParam('monstersQ');
-  const [role, setRole] = useTableParam('monstersRole');
-  const [grade, setGrade] = useTableParam('monstersGrade');
+  const [roleParam, setRole] = useTableParam('monstersRole');
+  const [gradeParam, setGrade] = useTableParam('monstersGrade');
+  // A value the filters do not offer (a shared URL) reads as 전체, like the page's other values.
+  const role = roleParam !== null && Object.hasOwn(ROLE_LABELS, roleParam) ? roleParam : null;
+  const grade = gradeParam !== null && Object.hasOwn(GRADE_LABELS, gradeParam) ? gradeParam : null;
   const [sortParam, setSort] = useTableParam('monstersSort');
   const [more, setMore] = useState(false);
   const sort: SortKey = isSortKey(sortParam) ? sortParam : 'encPerDay';
@@ -221,7 +225,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
             markerClassName="text-ak-viz-emphasis-value"
           />
           <p aria-live="polite" className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
-            {`${rows.length}종 · ${stage === undefined ? '전체 단계' : stageLabel(stage)} · ${sortColumn.sortLabel} 많은 순`}
+            {`${rows.length}종 · ${stage === undefined ? '전체 단계' : stageLabel(stage)} · ${sortColumn.sortLabel}`}
           </p>
         </div>
       </div>
@@ -236,7 +240,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
       {rows.length === 0 ? null : (
         <div className="flex flex-col">
           <Table>
-            <caption className="sr-only">{`${title} · ${sortColumn.sortLabel} 많은 순`}</caption>
+            <caption className="sr-only">{`${title} · ${sortColumn.sortLabel}`}</caption>
             <TableHeader>
               <tr>
                 <TableHeaderCell label="몬스터" />

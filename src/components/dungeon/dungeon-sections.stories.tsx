@@ -305,3 +305,24 @@ export const PageFilters: Story = {
     );
   },
 };
+
+/** A role and a grade the filters do not offer (a shared URL) read as 전체. */
+export const MonstersUnknownFilter: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}309-198` },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: { monstersRole: 'foo', monstersGrade: 'toString', monstersSort: 'ttk' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('combobox', { name: '역할' })).toHaveTextContent('역할 전체');
+    await expect(canvas.getByRole('combobox', { name: '등급' })).toHaveTextContent('등급 전체');
+    await expect(canvas.getByText('12종 · 전체 단계 · 처치 시간 긴 순')).toBeVisible();
+  },
+};
