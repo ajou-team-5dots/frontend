@@ -42,7 +42,7 @@ import { ComparisonSection } from './comparison-section';
 import { MonsterAnchorBar } from './monster-anchor-bar';
 import { MonsterInfoCard } from './monster-info-card';
 import { MonsterKpiRow } from './monster-kpi-row';
-import { MONSTER_INFO_HEIGHT, MONSTER_KPI_HEIGHT } from './monster-layout';
+import { MONSTER_INFO_HEIGHT, MONSTER_KPI_HEIGHT, MONSTER_SECTION_KEYS } from './monster-layout';
 import { MonsterPlaceSelect } from './monster-place-select';
 import { OutcomesSection } from './outcomes-section';
 import { ReadinessSection } from './readiness-section';
@@ -362,7 +362,8 @@ export async function MonsterScreen({ monsterId, query, route }: MonsterScreenPr
   const catalog = await getCatalog();
   const period = periodParams(query);
   if (!catalog.ok) {
-    // Without /catalog there is no data version or date range to ask the cards with.
+    // Without /catalog there is no data version or date range to ask the cards with: every card
+    // shows the error, as on 메인.
     return (
       <>
         <HeaderTop>
@@ -371,7 +372,12 @@ export async function MonsterScreen({ monsterId, query, route }: MonsterScreenPr
             breadcrumb={breadcrumbOf(route, period, null, monsterId, null, undefined)}
           />
         </HeaderTop>
+        <MonsterAnchorBar />
         <BlockError label="몬스터 정보" height={MONSTER_INFO_HEIGHT} error={catalog.error} />
+        <BlockError label="핵심 숫자" height={MONSTER_KPI_HEIGHT} error={catalog.error} />
+        {MONSTER_SECTION_KEYS.map((key) => (
+          <SectionError key={key} section={key} error={catalog.error} />
+        ))}
       </>
     );
   }
