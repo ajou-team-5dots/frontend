@@ -17,10 +17,13 @@ import { MONSTER_SECTIONS } from './monster-layout';
 
 const { id, title, subtitle } = MONSTER_SECTIONS.outcomes;
 
-/** Figma 314:568 Plot 304 = axis units 18 + 8 + chart 278 (date labels included). */
-const DAILY_PLOT_HEIGHT = 278;
-/** Figma 314:641 Plot 260. */
-const DURATION_PLOT_HEIGHT = 260;
+/**
+ * Figma 314:549: legend, 12, Plot 304 (axis units 18 + 8 + chart 278). The chart puts 16 between
+ * its legend and plot, so the plot gives back 4 and the block keeps Figma's 394.
+ */
+const DAILY_PLOT_HEIGHT = 274;
+/** Figma 314:628: legend, 12, Plot 260; the chart's legend gap is 16, so 256 keeps 350. */
+const DURATION_PLOT_HEIGHT = 256;
 
 /** Hint of the judging order (monster.js footnote; the API order is not the judging order). */
 const ORDER_HINT =

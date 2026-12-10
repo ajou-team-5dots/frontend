@@ -25,10 +25,11 @@ const AXES = [
 ] as const;
 
 /**
- * Figma 315:591 Plot 250: the top grid 18 below the frame top (10 more than the chart's 8, room
- * for a bar label at the top) and the "n명" line ending 6 above the bottom.
+ * Figma 315:591 Plot 250: top grid at 18, baseline at 204, "n명" ending at 244. The chart draws
+ * its top grid 8 below its top and its baseline 40 above its bottom, so it gets 234 inside 10 above
+ * (room for a bar label at the top) and 6 below (Tailwind 2.5 · 1.5).
  */
-const PLOT_HEIGHT = 244;
+const PLOT_HEIGHT = 234;
 
 interface ChartSpec {
   metric: ReadinessMetric;
@@ -135,7 +136,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
         <EmptyState
           title="이 기간에 교전 기록이 없습니다"
           description="조회 기간이나 집계 범위를 바꿔 보세요."
-          height={(PLOT_HEIGHT + 58) * 2 + 20}
+          height={(PLOT_HEIGHT + 16 + 58) * 2 + 20}
         />
       ) : (
         <div className="grid grid-cols-2 gap-x-ak-24 gap-y-ak-20">
@@ -147,25 +148,27 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
                 title={chart.title}
                 subtitle={chart.subtitle(data.axisLabel)}
               >
-                <ReferenceColumn
-                  label={`${data.axisLabel}별 ${chart.title}`}
-                  seriesLabel={chart.title}
-                  data={data.charts[chart.metric]}
-                  reference={
-                    chart.reference && overall != null
-                      ? {
-                          value: overall,
-                          label: `전체 ${formatFixed(overall, chart.decimals)}${chart.valueSuffix}`,
-                        }
-                      : undefined
-                  }
-                  referenceGutter={!chart.reference}
-                  max={chart.max}
-                  valueSuffix={chart.valueSuffix}
-                  decimals={chart.decimals}
-                  showLegend={false}
-                  height={PLOT_HEIGHT}
-                />
+                <div className="pt-2.5 pb-1.5">
+                  <ReferenceColumn
+                    label={`${data.axisLabel}별 ${chart.title}`}
+                    seriesLabel={chart.title}
+                    data={data.charts[chart.metric]}
+                    reference={
+                      chart.reference && overall != null
+                        ? {
+                            value: overall,
+                            label: `전체 ${formatFixed(overall, chart.decimals)}${chart.valueSuffix}`,
+                          }
+                        : undefined
+                    }
+                    referenceGutter={!chart.reference}
+                    max={chart.max}
+                    valueSuffix={chart.valueSuffix}
+                    decimals={chart.decimals}
+                    showLegend={false}
+                    height={PLOT_HEIGHT}
+                  />
+                </div>
               </ChartBlock>
             );
           })}
