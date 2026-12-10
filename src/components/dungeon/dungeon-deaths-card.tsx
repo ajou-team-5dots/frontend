@@ -17,7 +17,7 @@ import type { DungeonDeathsCardData } from '@/server/data/dungeon-transform';
 
 import { stageLabel } from './dungeon-bins';
 import { DUNGEON_SECTIONS, SECTION_CHROME } from './dungeon-layout';
-import { useSectionScope } from './dungeon-scope';
+import { scopeText, useSectionScope } from './dungeon-scope';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.deaths;
 
@@ -121,7 +121,7 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
             <RadialHeatmap
               label="입구 기준 이동·교전·사망 위치"
               maps={data.maps}
-              scopeText={`${stageLabel(shown)} · ${data.period.days}일 합계`}
+              scopeText={`${stageLabel(shown)} · ${scopeText(data.scope, data.period.days)} 합계`}
             />
           </ChartBlock>
         </div>
