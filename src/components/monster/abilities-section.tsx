@@ -51,7 +51,7 @@ export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
             height={PLOT_HEIGHT}
           />
         ) : (
-          <InlineTableBar label="공격 종류별 사용 · 피해 · 명중" rows={data.rows} />
+          <InlineTableBar label="공격 종류별 사용 · 피해 · 명중" rows={data.rows} layout="wide" />
         )}
       </ChartBlock>
     </DetailSection>
