@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
 import type {
@@ -243,6 +244,70 @@ export const Deaths: Story = {
   },
 };
 
+/** Whether anything in the section reaches past its right edge (a page scrolling sideways). */
+const overflowsRight = (section: Element | null) => {
+  if (!section) return true;
+  const { right } = section.getBoundingClientRect();
+  return [...section.querySelectorAll('*')].some(
+    (el) => !el.closest('.sr-only') && el.getBoundingClientRect().right > right + 0.5,
+  );
+};
+
+/**
+ * Narrow screens (the section is 1004 wide at 1280, 1090 at 1366): the map-stage note goes under
+ * the chips and the chart on the left gives way, so nothing sticks out of the page. The monster
+ * table's toolbar wraps the same way (MonstersAt1280).
+ */
+export const DeathsAt1280: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS} />,
+  decorators: [
+    (Story) => (
+      <div className="w-251">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1004);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+export const DeathsAt1366: Story = {
+  ...DeathsAt1280,
+  decorators: [
+    (Story) => (
+      <div className="w-272.5">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1090);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+export const MonstersAt1280: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
+  decorators: [
+    (Story) => (
+      <div className="w-251">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-198` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1004);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
 /** A stage chosen in the header: the other map chips are disabled and the note goes away. */
 export const DeathsStageChosen: Story = {
   render: () => <DungeonDeathsCard data={DEATHS} stage={3} />,
@@ -333,6 +398,32 @@ export const MonstersComposing: Story = {
       expect(canvas.getByText(/^\d+종 · 전체 단계/)).not.toHaveTextContent(/^12종/),
     );
     await expect(input).toHaveValue('고대의');
+  },
+};
+
+/**
+ * Two section toggles pressed within 100 ms, before the page shows the first URL: both reach the
+ * URL (each change builds on the last one asked for, not on the URL the page still shows).
+ */
+export const QuickToggles: Story = {
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      <DungeonPlayersCard data={PLAYERS} />
+      <DungeonFlowCard data={FLOW} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const sections = canvasElement.querySelectorAll('section');
+    const allDays = (section: Element) =>
+      within(section as HTMLElement).getByRole('button', { name: '전체 날짜' });
+    const { replace } = getRouter();
+    replace.mockClear();
+    await userEvent.click(allDays(sections[0]));
+    await userEvent.click(allDays(sections[1]));
+    await expect(replace).toHaveBeenCalledTimes(2);
+    const last = String(replace.mock.lastCall?.[0] ?? '');
+    const params = new URLSearchParams(last.split('?')[1]);
+    await expect([params.get('playersScope'), params.get('flowScope')]).toEqual(['all', 'all']);
   },
 };
 

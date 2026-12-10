@@ -1,13 +1,13 @@
 'use client';
 
-import { useOptimistic, useTransition } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useOptimistic } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/controls/button';
 import { HintTooltip } from '@/components/display/tooltip';
 import { Select } from '@/components/filters/select';
 import { PageHeaderField } from '@/components/layout/page-header';
-import { periodParams, screenHref } from '@/lib/screen-links';
+import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 
 import { DUNGEON_STAGES, stageLabel } from './dungeon-bins';
 import { DUNGEON_PAGE_PARAMS } from './dungeon-layout';
@@ -36,32 +36,24 @@ interface DungeonPageFiltersProps {
  * default, and its hint (Hint=Reset, 1030:4540) opens under it, start-aligned.
  */
 export function DungeonPageFilters({ stage }: DungeonPageFiltersProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const [pending, update] = useSearchParamUpdate();
   // The picked stage shows at once; the sections follow when they answer.
   const [shownStage, setShownStage] = useOptimistic(stage);
   const changed = DUNGEON_PAGE_PARAMS.some((name) => searchParams.has(name));
 
-  const go = (href: string, optimistic?: () => void) =>
-    startTransition(() => {
-      optimistic?.();
-      router.replace(href, { scroll: false });
-    });
-  const changeStage = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value === ALL_STAGES) params.delete('stage');
-    else params.set('stage', value);
-    // The map stage only applies to every stage; a chosen stage shows its own map.
-    params.delete('mapStage');
-    const search = params.toString();
-    go(search ? `${pathname}?${search}` : pathname, () =>
-      setShownStage(value === ALL_STAGES ? undefined : Number(value)),
+  const changeStage = (value: string) =>
+    update(
+      // The map stage only applies to every stage; a chosen stage shows its own map.
+      { stage: value === ALL_STAGES ? undefined : value, mapStage: undefined },
+      () => setShownStage(value === ALL_STAGES ? undefined : Number(value)),
     );
-  };
+  // Every page condition goes; the view period stays.
   const reset = () =>
-    go(screenHref(pathname, periodParams(searchParams)), () => setShownStage(undefined));
+    update(
+      (params) => DUNGEON_PAGE_PARAMS.forEach((name) => params.delete(name)),
+      () => setShownStage(undefined),
+    );
 
   return (
     <div aria-busy={pending || undefined} className="flex items-end gap-ak-16">

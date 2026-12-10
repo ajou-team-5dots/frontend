@@ -1,11 +1,11 @@
 'use client';
 
-import { useTransition } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useOptimistic } from 'react';
 
 import { type PeriodBoundary, PeriodStepper } from '@/components/filters/period-stepper';
+import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 
-import { fromIsoDate, toDateRange, withPeriod } from './period-url';
+import { fitRange, fromIsoDate, setPeriod, toDateRange, toIsoDate } from './period-url';
 
 /** Figma header picker helper: the period applies to every screen. */
 const HELPER = '메인 · 던전 · 몬스터 화면 모두 이 기간으로 집계합니다';
@@ -25,13 +25,13 @@ interface OverviewPeriodFilterProps {
  * period (if any) stays in the URL.
  */
 export function OverviewPeriodFilter({ from, to, minDate, maxDate }: OverviewPeriodFilterProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const [pending, update] = useSearchParamUpdate();
+  // The period shows the step at once, so quick clicks move from it (five "이전" = five steps)
+  // and the boundary stops at the first or last day before the page answers.
+  const [shown, setShown] = useOptimistic({ from, to });
 
-  const atStart = from <= minDate;
-  const atEnd = to >= maxDate;
+  const atStart = shown.from <= minDate;
+  const atEnd = shown.to >= maxDate;
   let boundary: PeriodBoundary = 'none';
   if (atStart && atEnd) boundary = 'both';
   else if (atEnd) boundary = 'end';
@@ -41,15 +41,18 @@ export function OverviewPeriodFilter({ from, to, minDate, maxDate }: OverviewPer
     <div aria-busy={pending || undefined}>
       <PeriodStepper
         label="조회 기간"
-        value={toDateRange(from, to)}
+        value={toDateRange(shown.from, shown.to)}
         boundary={boundary}
         minDate={fromIsoDate(minDate)}
         maxDate={fromIsoDate(maxDate)}
         today={fromIsoDate(maxDate)}
         helper={HELPER}
-        onValueChange={(range) => {
-          const search = withPeriod(searchParams.toString(), { to: 'to', days: 'days' }, range);
-          startTransition(() => router.replace(`${pathname}${search}`, { scroll: false }));
+        onValueChange={(picked) => {
+          const range = fitRange(picked, minDate, maxDate);
+          update(
+            (params) => setPeriod(params, { to: 'to', days: 'days' }, range),
+            () => setShown({ from: toIsoDate(range.start), to: toIsoDate(range.end) }),
+          );
         }}
       />
     </div>
