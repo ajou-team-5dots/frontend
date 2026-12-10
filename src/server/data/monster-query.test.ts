@@ -4,6 +4,7 @@ import type { MonsterPlaceEnc } from '@/types/screen-api';
 
 import {
   parseDungeonStage,
+  placeAmong,
   parseMonsterControls,
   parsePlaceParams,
   resolveDungeonPlace,
@@ -96,5 +97,32 @@ describe('parseMonsterControls', () => {
     expect(controls.comparisonPeers).toBe('grade');
     expect(controls.readinessBy).toBe('level');
     expect(controls.abilitiesScope).toBe('period');
+  });
+});
+
+describe('resolveDungeonPlace with /catalog places (no enc)', () => {
+  it('takes the first place of the dungeon (most encounters first)', () => {
+    const places = [
+      { area: 'forest', stage: 5 },
+      { area: 'mine', stage: 5 },
+      { area: 'forest', stage: 4 },
+    ] as const;
+    expect(resolveDungeonPlace('forest', undefined, places)).toEqual({ area: 'forest', stage: 5 });
+  });
+});
+
+describe('placeAmong', () => {
+  const places = [
+    { area: 'forest', stage: 5 },
+    { area: 'field', stage: 0 },
+  ] as const;
+
+  it('keeps a place the monster was fought at', () => {
+    expect(placeAmong({ area: 'forest', stage: 5 }, places)).toEqual({ area: 'forest', stage: 5 });
+  });
+
+  it('drops any other place to every place', () => {
+    expect(placeAmong({ area: 'nether', stage: 2 }, places)).toBeNull();
+    expect(placeAmong(null, places)).toBeNull();
   });
 });

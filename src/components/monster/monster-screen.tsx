@@ -10,6 +10,7 @@ import { OverviewPeriodFilter } from '@/components/overview/overview-period-filt
 import { dungeonTrail, homeCrumb } from '@/lib/breadcrumbs';
 import { periodParams, type PeriodParams } from '@/lib/screen-links';
 import { type CatalogData, getCatalog } from '@/server/data/catalog';
+import type { ScreenApiError, ScreenApiResult } from '@/server/data/screen-api';
 import {
   getAbilitiesCard,
   getComparisonCard,
@@ -18,6 +19,7 @@ import {
   getOutcomesCard,
   getReadinessCard,
   type MonsterCardArgs,
+  type RoleGrade,
 } from '@/server/data/monster';
 import {
   type MonsterControls,
@@ -25,6 +27,7 @@ import {
   parseDungeonStage,
   parseMonsterControls,
   parsePlaceParams,
+  placeAmong,
   resolveDungeonPlace,
 } from '@/server/data/monster-query';
 import {
@@ -33,9 +36,10 @@ import {
   placeLabel,
   placeOptions,
   placeValue,
+  roleGroupLabel,
 } from '@/server/data/monster-transform';
 import { resolveOverviewPeriod, type SearchParamValue } from '@/server/data/period';
-import type { DungeonId, MonsterPlace } from '@/types/screen-api';
+import type { CatalogMonster, DungeonId, MonsterPlace } from '@/types/screen-api';
 
 import { AbilitiesSection } from './abilities-section';
 import { ComparisonSection } from './comparison-section';
@@ -74,16 +78,6 @@ interface MonsterScreenProps {
 /** Figma content padding top 28: main 24 + 4 here (as on 메인 and 던전). */
 function HeaderTop({ children }: { children: ReactNode }) {
   return <div className="pt-ak-4">{children}</div>;
-}
-
-/** The monster's name and breadcrumb level from the sidebar list, for the loading header. */
-function sidebarEntry(catalog: CatalogData, monsterId: string) {
-  const href = `/monsters/${monsterId}`;
-  return catalog.sidebar.monsterGroups.flatMap((group) =>
-    group.monsters
-      .filter((monster) => monster.href === href)
-      .map((monster) => ({ name: monster.label, group: group.label })),
-  )[0];
 }
 
 function breadcrumbOf(
@@ -179,19 +173,20 @@ async function OutcomesSlot({
 async function ComparisonSlot({
   args,
   controls,
-  info,
+  grade,
   catalog,
   defaultPeers,
 }: {
   args: MonsterCardArgs;
   controls: MonsterControls;
-  info: MonsterInfoData | null;
+  /** Role and grade for the caption: from /catalog, or GET /monsters/{id} for a rare monster. */
+  grade: RoleGrade;
   catalog: CatalogData;
   defaultPeers: MonsterControls['comparisonPeers'];
 }) {
   const result = await getComparisonCard(
     { ...args, scope: controls.comparisonScope, peers: controls.comparisonPeers },
-    { role: info?.role ?? null, grade: info?.grade ?? null },
+    grade,
     catalog.dungeonNames,
   );
   return result.ok ? (
@@ -240,18 +235,12 @@ async function AbilitiesSlot({
 /** 집계 범위 options of the route: every place, or from a dungeon that dungeon's stages. */
 function scopeOptions(
   route: MonsterRoute,
-  info: MonsterInfoData | null,
+  places: readonly MonsterPlace[],
   place: MonsterPlace | null,
   catalog: CatalogData,
 ): MonsterPlaceOption[] {
-  const places = info?.places ?? [];
-  if (route.kind === 'monster') {
-    const options = placeOptions(places, catalog.dungeonNames);
-    // A place in a shared URL that is not one of the 20+ places still shows as selected.
-    return place && !options.some((option) => option.value === placeValue(place))
-      ? [...options, { value: placeValue(place), label: placeLabel(place, catalog.dungeonNames) }]
-      : options;
-  }
+  // /monsters: a place outside the monster's places is already every place (placeAmong).
+  if (route.kind === 'monster') return placeOptions(places, catalog.dungeonNames);
   const here: MonsterPlace[] = places.filter((item) => item.area === route.dungeonId);
   if (place && !here.some((item) => item.stage === place.stage)) here.push(place);
   here.sort((a, b) => a.stage - b.stage);
@@ -263,6 +252,28 @@ function scopeOptions(
     : placeOptions([], catalog.dungeonNames);
 }
 
+/** The info card, its own Suspense boundary (its call starts with the others). */
+async function InfoSlot({ info }: { info: Promise<ScreenApiResult<MonsterInfoData>> }) {
+  const result = await info;
+  return result.ok ? (
+    <MonsterInfoCard data={result.data} />
+  ) : (
+    <BlockError label="몬스터 정보" height={MONSTER_INFO_HEIGHT} error={result.error} />
+  );
+}
+
+/** Every place-dependent card shows why the place is not known (다시 시도 asks again). */
+function PlaceUnknown({ error }: { error: ScreenApiError }) {
+  return (
+    <>
+      <BlockError label="핵심 숫자" height={MONSTER_KPI_HEIGHT} error={error} />
+      {MONSTER_SECTION_KEYS.map((key) => (
+        <SectionError key={key} section={key} error={error} />
+      ))}
+    </>
+  );
+}
+
 async function MonsterBody({
   monsterId,
   query,
@@ -270,23 +281,36 @@ async function MonsterBody({
   catalog,
 }: MonsterScreenProps & { catalog: CatalogData }) {
   const v = catalog.dataVersion;
-  const infoResult = await getMonsterInfo({ monsterId, v }, catalog.dungeonNames);
-  if (!infoResult.ok && infoResult.error.kind === 'not-found') notFound();
-  const info = infoResult.ok ? infoResult.data : null;
+  // GET /monsters/{id} starts now and is awaited only where it is needed, so the cards are asked
+  // at the same time (SCREEN_API_GUIDE.md 5장: 화면을 열 때는 카드들을 동시에).
+  const infoPromise = getMonsterInfo({ monsterId, v }, catalog.dungeonNames);
+  const entry: CatalogMonster | undefined = catalog.monsters[monsterId];
+  // A monster under 30 encounters is not in /catalog: its name and places come from
+  // GET /monsters/{id} first (and an unknown id is a 404 there).
+  const infoFirst = entry ? null : await infoPromise;
+  if (infoFirst && !infoFirst.ok && infoFirst.error.kind === 'not-found') notFound();
+  const firstInfo = infoFirst?.ok ? infoFirst.data : null;
+  const places: readonly MonsterPlace[] = entry?.places ?? firstInfo?.places ?? [];
 
   const period = periodParams(query);
   const { view } = resolveOverviewPeriod(query, catalog.dates);
   const backStage = route.kind === 'dungeon' ? parseDungeonStage(query.stage) : undefined;
   const place =
     route.kind === 'dungeon'
-      ? resolveDungeonPlace(route.dungeonId, backStage, info?.places ?? [])
-      : parsePlaceParams(query);
+      ? resolveDungeonPlace(route.dungeonId, backStage, places)
+      : placeAmong(parsePlaceParams(query), places);
+  // Without /catalog's entry and GET /monsters/{id} the places are not known: the cards would
+  // silently add up every place, so they show the info card's error instead.
+  const placeError = infoFirst && !infoFirst.ok ? infoFirst.error : null;
   const defaultPeers = route.kind === 'dungeon' ? 'area' : 'grade';
   const controls = parseMonsterControls(query, defaultPeers);
   const args: MonsterCardArgs = { monsterId, to: view.to, days: view.days, v, place };
   const label = placeLabel(place, catalog.dungeonNames);
-  const fallbackName = sidebarEntry(catalog, monsterId);
-  const name = info?.name ?? fallbackName?.name ?? monsterId;
+  const name = entry?.name ?? firstInfo?.name ?? monsterId;
+  const role = entry ? entry.role : (firstInfo?.role ?? null);
+  const roleGrade: RoleGrade = entry
+    ? { role: entry.role, grade: entry.grade }
+    : { role: firstInfo?.role ?? null, grade: firstInfo?.grade ?? null };
 
   return (
     <>
@@ -298,14 +322,14 @@ async function MonsterBody({
             period,
             catalog,
             name,
-            info?.roleGroup ?? fallbackName?.group ?? null,
+            entry || firstInfo ? roleGroupLabel(role) : null,
             backStage,
           )}
           pageFilters={
             <PageHeaderField label="집계 범위">
               <MonsterPlaceSelect
                 value={placeValue(place)}
-                options={scopeOptions(route, info, place, catalog)}
+                options={scopeOptions(route, places, place, catalog)}
                 mode={route.kind === 'dungeon' ? 'dungeon-stage' : 'place'}
               />
             </PageHeaderField>
@@ -323,39 +347,45 @@ async function MonsterBody({
         />
       </HeaderTop>
       <MonsterAnchorBar />
-      {infoResult.ok ? (
-        <MonsterInfoCard data={infoResult.data} />
+      <Suspense fallback={<InfoSkeleton />}>
+        <InfoSlot info={infoPromise} />
+      </Suspense>
+      {placeError ? (
+        <PlaceUnknown error={placeError} />
       ) : (
-        <BlockError label="몬스터 정보" height={MONSTER_INFO_HEIGHT} error={infoResult.error} />
+        <>
+          <Suspense fallback={<KpiSkeleton />}>
+            <KpiSlot args={args} />
+          </Suspense>
+          <Suspense fallback={<SectionSkeleton section="outcomes" />}>
+            <OutcomesSlot args={args} controls={controls} allDays={catalog.dates.list.length} />
+          </Suspense>
+          <Suspense fallback={<SectionSkeleton section="comparison" />}>
+            <ComparisonSlot
+              args={args}
+              controls={controls}
+              grade={roleGrade}
+              catalog={catalog}
+              defaultPeers={defaultPeers}
+            />
+          </Suspense>
+          <Suspense fallback={<SectionSkeleton section="readiness" />}>
+            <ReadinessSlot args={args} controls={controls} label={label} />
+          </Suspense>
+          <Suspense fallback={<SectionSkeleton section="abilities" />}>
+            <AbilitiesSlot args={args} controls={controls} />
+          </Suspense>
+        </>
       )}
-      <Suspense fallback={<KpiSkeleton />}>
-        <KpiSlot args={args} />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton section="outcomes" />}>
-        <OutcomesSlot args={args} controls={controls} allDays={catalog.dates.list.length} />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton section="comparison" />}>
-        <ComparisonSlot
-          args={args}
-          controls={controls}
-          info={info}
-          catalog={catalog}
-          defaultPeers={defaultPeers}
-        />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton section="readiness" />}>
-        <ReadinessSlot args={args} controls={controls} label={label} />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton section="abilities" />}>
-        <AbilitiesSlot args={args} controls={controls} />
-      </Suspense>
     </>
   );
 }
 
 /**
- * The monster screen of either route. Waits for /catalog (cached, re-read every minute), then
- * for the info card (it names the page and holds the places), then streams the other cards.
+ * The monster screen of either route. Waits for /catalog (cached, re-read every minute): it names
+ * the monster and holds its places, so the info card and the other cards are then asked at once
+ * and stream in. Only a monster missing from /catalog (under 30 encounters) waits for
+ * GET /monsters/{id} first.
  */
 export async function MonsterScreen({ monsterId, query, route }: MonsterScreenProps) {
   if (!monsterIdSchema.safeParse(monsterId).success) notFound();
@@ -381,7 +411,8 @@ export async function MonsterScreen({ monsterId, query, route }: MonsterScreenPr
       </>
     );
   }
-  const known = sidebarEntry(catalog.data, monsterId);
+  const entry = catalog.data.monsters[monsterId];
+  const known = entry ? { name: entry.name, group: roleGroupLabel(entry.role) } : undefined;
   const backStage = route.kind === 'dungeon' ? parseDungeonStage(query.stage) : undefined;
   return (
     <Suspense

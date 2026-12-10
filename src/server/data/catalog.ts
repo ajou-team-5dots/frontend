@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { SidebarDungeon, SidebarMonsterGroup } from '@/components/layout/sidebar';
-import type { CatalogDates, CatalogResponse, DungeonId } from '@/types/screen-api';
+import type { CatalogDates, CatalogMonster, CatalogResponse, DungeonId } from '@/types/screen-api';
 
 import { CHART_DUNGEON, type DungeonNames } from './overview-transform';
 import { getCatalogApi, type ScreenApiResult } from './screen-api';
@@ -11,6 +11,12 @@ export interface CatalogData {
   dataVersion: string;
   dates: CatalogDates;
   dungeonNames: DungeonNames;
+  /**
+   * Monsters with 30+ encounters by id: name, role, grade and places (20+ encounters, most
+   * first). The monster screen names itself and picks its place from here without waiting for
+   * GET /monsters/{id}.
+   */
+  monsters: Readonly<Record<string, CatalogMonster>>;
   sidebar: {
     dungeons: SidebarDungeon[];
     monsterGroups: SidebarMonsterGroup[];
@@ -36,6 +42,7 @@ export function toCatalogData(catalog: CatalogResponse): CatalogData {
     dataVersion: catalog.dataVersion,
     dates: catalog.dates,
     dungeonNames: names,
+    monsters: Object.fromEntries(catalog.monsters.map((monster) => [monster.id, monster])),
     sidebar: {
       dungeons: catalog.dungeons.map((dungeon) => ({
         label: dungeon.name,

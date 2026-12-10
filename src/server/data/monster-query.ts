@@ -72,20 +72,37 @@ export function parseDungeonStage(value: SearchParamValue): number | undefined {
 /**
  * The place of /dungeons/{dungeonId}/monsters/{id} (SCREEN_API_GUIDE.md 5장 9번). A stage in
  * the URL is that stage. Without one (the dungeon on 전체) the monster's stage with the most
- * encounters in this dungeon over all days (`places[].enc`, 20 or more), or null (every place)
- * when it has none there. `places` come most encounters first; the first match wins a tie, as in
- * the reference (period.js picks the first maximum).
+ * encounters in this dungeon over all days (20 or more), or null (every place) when it has none
+ * there. `places` come most encounters first (/catalog and GET /monsters/{id} both); with `enc`
+ * the largest wins, and the first match wins a tie, as in the reference (period.js picks the
+ * first maximum).
  */
 export function resolveDungeonPlace(
   dungeon: DungeonId,
   stage: number | undefined,
-  places: readonly MonsterPlaceEnc[],
+  places: readonly (MonsterPlace | MonsterPlaceEnc)[],
 ): MonsterPlace | null {
   if (stage !== undefined) return { area: dungeon, stage };
   const here = places.filter((place) => place.area === dungeon);
   if (here.length === 0) return null;
-  const top = here.reduce((best, place) => (place.enc > best.enc ? place : best));
+  const encOf = (place: MonsterPlace | MonsterPlaceEnc) => ('enc' in place ? place.enc : 0);
+  const top = here.reduce((best, place) => (encOf(place) > encOf(best) ? place : best));
   return { area: top.area, stage: top.stage };
+}
+
+/**
+ * A place from a /monsters URL, kept only when the monster was fought there (its 20+ places):
+ * any other place would only answer zeros, and every such pair would be one more cached call.
+ * Otherwise null (every place).
+ */
+export function placeAmong(
+  place: MonsterPlace | null,
+  places: readonly MonsterPlace[],
+): MonsterPlace | null {
+  if (place == null) return null;
+  return places.some((item) => item.area === place.area && item.stage === place.stage)
+    ? place
+    : null;
 }
 
 /** Card controls of the monster screen, from the page URL. */

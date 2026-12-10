@@ -147,10 +147,16 @@ export async function getOutcomesCard(
   return mapResult(await getOutcomes(args), (data) => toOutcomesCard(data, allDays));
 }
 
+/** Role and grade of the monster, for the comparison caption ("일반 · 강함(고대의) 몬스터의 …"). */
+export interface RoleGrade {
+  role: string | null;
+  grade: string | null;
+}
+
 /** 다른 몬스터와의 차이. The same-place group compares at this monster's place (meArea·meStage). */
 export async function getComparisonCard(
   args: MonsterComparisonArgs,
-  monster: { role: string | null; grade: string | null },
+  monster: RoleGrade,
   names: DungeonNames,
 ): Promise<ScreenApiResult<MonsterComparisonData>> {
   const query = checked(args);
