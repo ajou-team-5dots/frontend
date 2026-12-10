@@ -1,36 +1,54 @@
-/** Axis steps in percent, smallest first (Figma 326:1120 uses 0–25% by 5). */
-export const RATE_STEPS = [5, 10, 20, 25] as const;
-/** Most intervals the axis shows before a wider step is used. */
-export const MAX_INTERVALS = 6;
+import { niceStep } from '../distribution/scale';
+
+/** Intervals the hub's nice() aims for (ui.js nice(max, n = 4)). */
+const NICE_INTERVALS = 4;
 /** A rate never goes past 100%, so neither does the axis. */
-export const RATE_CEILING = 100;
+const RATE_CEILING = 100;
+/** The hub never draws the axis below 5% (dungeon.js deathLine: Math.max(5, ...rates)). */
+const RATE_FLOOR = 5;
+/** Room above the highest point (dungeon.js deathLine: × 1.15). */
+const HEADROOM = 1.15;
 
 export interface RateScale {
   /** Highest tick (the domain top). */
   top: number;
+  step: number;
   ticks: number[];
-  /** True when the top was cut at 100%: the label room above the points comes from the margin. */
+  /**
+   * True when 100% cut the headroom: the highest point can sit at the top, so the value label
+   * needs room from the plot margin instead.
+   */
   capped: boolean;
 }
 
 /**
- * Y scale of the dot line chart. Each step leaves at least half a step above the highest rate
- * (room for the value label); the smallest step that keeps the axis at six intervals or fewer
- * wins. Rates up to 27.5% keep the Figma 5% step unchanged. The top stops at 100%.
+ * Y scale of the stage death-rate chart, as the analysis hub draws it (dungeon.js deathLine:
+ * `UI.nice(Math.min(100, Math.max(5, ...rates) * 1.15))`; ui.js nice: step 1, 2, 2.5, 5 or 10 ×
+ * 10^k for about four intervals, top = the next step at or above the target, ticks from 0).
  */
 export function rateScale(maxRate: number): RateScale {
-  const max = Math.max(0, maxRate);
-  const step =
-    RATE_STEPS.find(
-      (candidate) =>
-        Math.min(RATE_CEILING, candidate * Math.ceil(max / candidate + 0.5)) / candidate <=
-        MAX_INTERVALS,
-    ) ?? RATE_STEPS[RATE_STEPS.length - 1];
-  const uncapped = step * Math.ceil(max / step + 0.5);
-  const top = Math.min(RATE_CEILING, uncapped);
+  const wanted = Math.max(RATE_FLOOR, maxRate) * HEADROOM;
+  const target = Math.min(RATE_CEILING, wanted);
+  const step = niceStep(target, NICE_INTERVALS);
+  const top = Number((step * Math.ceil(target / step - 1e-9)).toPrecision(12));
   return {
     top,
-    ticks: Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => i * step),
-    capped: uncapped > top,
+    step,
+    ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) =>
+      Number((i * step).toPrecision(12)),
+    ),
+    capped: wanted > RATE_CEILING,
   };
+}
+
+/**
+ * Decimals of a tick label from the step (ui.js tickFmt: 0 for steps of 1 or more, 1 for 0.1 or
+ * more, else 2): a 2.5 step prints "2.5%".
+ */
+export function tickDecimals(step: number): number {
+  let digits = 0;
+  while (digits < 3 && Math.abs(step * 10 ** digits - Math.round(step * 10 ** digits)) > 1e-9) {
+    digits += 1;
+  }
+  return digits;
 }

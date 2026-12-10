@@ -42,7 +42,8 @@ export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('12.8%')).toBeInTheDocument();
     await expect(await canvas.findByText('43/337런')).toBeInTheDocument();
-    await expect(await canvas.findByText('25%')).toBeInTheDocument();
+    // Hub scale (dungeon.js deathLine): 19.2% × 1.15 → 0–30% by 10.
+    await expect(await canvas.findByText('30%')).toBeInTheDocument();
     // Points sit in the middle of equal stage bands (Figma 124 for the first at 700 wide),
     // not at the plot edge (48).
     await expect(Number(canvas.getByText('2단계').getAttribute('x'))).toBeGreaterThan(100);
@@ -132,8 +133,8 @@ export const TallPlot: Story = {
   },
 };
 
-// 네더 (운영에서 발견): 4단계 2/2런 = 100%. The axis widens its step (0–100% by 20) instead of
-// 22 ticks by 5 up to 105%, stops at 100%, and the "100.0%" label stays inside the chart.
+// 네더 (운영에서 발견): 4단계 2/2런 = 100%. Hub scale 0–100% by 25 instead of 22 ticks by 5 up
+// to 105%; the axis stops at 100% and the "100.0%" label stays inside the chart.
 export const FullRate: Story = {
   args: {
     data: [
@@ -146,7 +147,7 @@ export const FullRate: Story = {
   play: async ({ canvas, canvasElement }) => {
     const label = await canvas.findByText('100.0%');
     const axisTicks = canvas.getAllByText(/^\d+%$/).map((tick) => tick.textContent);
-    await expect(axisTicks).toEqual(['0%', '20%', '40%', '60%', '80%', '100%']);
+    await expect(axisTicks).toEqual(['0%', '25%', '50%', '75%', '100%']);
     await expect(canvas.queryByText('105%')).not.toBeInTheDocument();
     const surface = canvasElement.querySelector('svg.recharts-surface');
     if (!surface) throw new Error('chart not found');

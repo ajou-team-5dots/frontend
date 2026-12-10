@@ -19,7 +19,8 @@ import { ChartDot } from '../parts/chart-dot';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
-import { rateScale } from './dot-line-scale';
+import { rateScale, tickDecimals } from './dot-line-scale';
+import { formatFixed } from '../distribution/scale';
 
 /** One ordered category (stage): `count` of `total` runs, drawn as count / total. */
 export interface StageRateDatum {
@@ -38,8 +39,8 @@ const VALUE_LABEL_OFFSET = 6 + CHART_GEOMETRY.barLabelGap + CHART_GEOMETRY.capti
 /** Axis step in percent when the caller fixes the top with `max` (Figma 0–25% by 5). */
 const STEP = 5;
 /**
- * margin.top when the axis stops at 100%: there is no half step left above the highest point,
- * so the value label's line box (its center VALUE_LABEL_OFFSET above the point) needs the room.
+ * margin.top when 100% cut the headroom: the highest point can sit at the top, so the value
+ * label's line box (its center VALUE_LABEL_OFFSET above the point) needs the room.
  */
 const CAPPED_MARGIN_TOP = VALUE_LABEL_OFFSET + CHART_GEOMETRY.captionHalfLine;
 
@@ -193,14 +194,15 @@ export function DotLineChart({
     ...datum,
     rate: datum.total > 0 ? (datum.count / datum.total) * 100 : null,
   }));
-  // A fixed `max` keeps the 5% step; otherwise the step widens with the rates and the top
-  // stops at 100% (rateScale).
+  // A fixed `max` keeps the 5% step; otherwise the hub's scale (rateScale: max × 1.15 rounded
+  // to a nice top, at most 100%).
   const scale = rateScale(Math.max(0, ...rows.map((row) => row.rate ?? 0)));
   const top = max ?? scale.top;
   const ticks =
     max === undefined
       ? scale.ticks
       : Array.from({ length: Math.floor(max / STEP) + 1 }, (_, i) => i * STEP);
+  const tickDigits = max === undefined ? tickDecimals(scale.step) : 0;
   const margin =
     max === undefined && scale.capped
       ? { ...CHART_GEOMETRY.margin, top: CAPPED_MARGIN_TOP }
@@ -246,7 +248,7 @@ export function DotLineChart({
         <EmptyState height={plotHeight} />
       ) : (
         <LineChart responsive width="100%" height={plotHeight} data={chartRows} margin={margin}>
-          <ChartYAxis ticks={ticks} formatValue={(value) => `${value}%`} />
+          <ChartYAxis ticks={ticks} formatValue={(value) => `${formatFixed(value, tickDigits)}%`} />
           {/* Points sit in the middle of equal stage bands (Figma 124 for the first at 700). */}
           <XAxis
             dataKey="stage"
