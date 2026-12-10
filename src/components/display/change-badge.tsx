@@ -8,6 +8,13 @@ export type ChangeDirection = 'up' | 'down' | 'zero' | 'empty';
 /** Figma Sample. Low = fewer than 30 encounters behind the change. */
 export type ChangeSample = 'default' | 'low';
 
+/**
+ * Default = Figma 12 sides. Compact = 4 sides (space-4), for a table cell: the overview change
+ * table gives each cell 91–97px between 1536 and 1920, and "↑ 999.9%" is about 101 with 12 sides.
+ * Figma has no compact variant; the height, gap, type and colors stay the same.
+ */
+export type ChangeDensity = 'default' | 'compact';
+
 interface ChangeBadgeValueProps {
   direction: 'up' | 'down' | 'zero';
   /**
@@ -16,6 +23,7 @@ interface ChangeBadgeValueProps {
    */
   value: string;
   sample?: ChangeSample;
+  density?: ChangeDensity;
   className?: string;
 }
 
@@ -23,6 +31,7 @@ interface ChangeBadgeEmptyProps {
   direction: 'empty';
   value?: undefined;
   sample?: ChangeSample;
+  density?: ChangeDensity;
   className?: string;
 }
 
@@ -52,7 +61,7 @@ const DIRECTION_LABEL: Record<ChangeDirection, string> = {
  * Strokes are inside in Figma, so they are drawn without changing the size (outline or SVG).
  */
 export function ChangeBadge(props: ChangeBadgeProps) {
-  const { direction, value, sample = 'default', className } = props;
+  const { direction, value, sample = 'default', density = 'default', className } = props;
   const low = sample === 'low';
   const { fill, ink } = DIRECTION_CLASS[direction];
   const plain = direction === 'zero' || direction === 'empty';
@@ -61,8 +70,10 @@ export function ChangeBadge(props: ChangeBadgeProps) {
     <span
       data-direction={direction}
       data-sample={sample}
+      data-density={density}
       className={cn(
-        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md px-ak-12 text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
+        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
+        density === 'compact' ? 'px-ak-4' : 'px-ak-12',
         ink,
         !low && fill,
         !low &&

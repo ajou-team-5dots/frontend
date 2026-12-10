@@ -178,6 +178,61 @@ export const ChangeFormat: Story = {
   },
 };
 
+// Long values (4 digits: "523.2%", "999.9%") in every cell, faded or not.
+const LONG_ROWS: ChangeHeatmapRow[] = ROWS.map((row, i) => ({
+  ...row,
+  cells: cells(
+    up('999.9%', i === 4 ? 12 : 400),
+    down('523.2%', i === 4 ? 12 : 400),
+    up('523.2%', i === 4 ? 12 : 400),
+    down('999.9%', i === 4 ? 12 : 400),
+  ),
+}));
+
+// Every badge stays inside its cell, with a gap to the next one (4 or more).
+async function expectBadgesFit(canvasElement: HTMLElement) {
+  await document.fonts.ready;
+  const cellsWithBadges = canvasElement.querySelectorAll<HTMLElement>('tbody td');
+  await expect(cellsWithBadges).toHaveLength(20);
+  cellsWithBadges.forEach((td) => {
+    const badge = td.querySelector<HTMLElement>('[data-direction]');
+    if (!badge) throw new Error('badge not found');
+    expect(badge.dataset.density).toBe('compact');
+    expect(td.getBoundingClientRect().width - badge.getBoundingClientRect().width).toBeGreaterThan(
+      4,
+    );
+  });
+}
+
+// Boundary: the overview's narrowest table at 2xl. 1536 is 7 + 5, so the difficulty card is 518
+// and the table 478 (w-120 = 480 here): 112 for names, about 92 per cell.
+export const LongValuesAt1536: Story = {
+  name: 'Long values / 2xl 1536 (7 + 5)',
+  args: { rows: LONG_ROWS },
+  decorators: [
+    (Story) => (
+      <div className="w-120">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => expectBadgesFit(canvasElement),
+};
+
+// Boundary: 1920, Figma's 8 + 4. The card is 540 and the table 500 (w-125): about 97 per cell.
+export const LongValuesAt1920: Story = {
+  name: 'Long values / 1920 (8 + 4)',
+  args: { rows: LONG_ROWS },
+  decorators: [
+    (Story) => (
+      <div className="w-125">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => expectBadgesFit(canvasElement),
+};
+
 // Boundary: no data.
 export const Empty: Story = {
   args: { rows: [] },
