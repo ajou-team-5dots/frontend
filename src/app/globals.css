@@ -125,3 +125,18 @@
     --overview-row-stretch: max(0px, calc((100dvh - 1227px) / 2));
   }
 }
+
+/* Row 1 columns (trend + difficulty). Figma's 8 + 4 is drawn at 1920; narrower than that the
+   difficulty card's change table leaves 65–90px per cell and "↑ 999.9%" spills, so 1536–1919
+   uses 7 + 5. 120rem = Figma's 1920 frame; Tailwind has no breakpoint for it. */
+:root {
+  --overview-span-trend: 7;
+  --overview-span-difficulty: 5;
+}
+
+@media (width >= 120rem) {
+  :root {
+    --overview-span-trend: 8;
+    --overview-span-difficulty: 4;
+  }
+}
