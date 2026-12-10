@@ -251,7 +251,8 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
       busy={pending}
       footnote={`교전 수 = ${scopeText(data.scope, data.period.days)} 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균`}
     >
-      <div className="flex items-center justify-between gap-ak-16">
+      {/* Under 1440 the summary goes to the next line instead of pushing the page wider. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-ak-16 gap-y-ak-8">
         <div className="flex items-center gap-ak-12">
           <SearchField
             label="이 던전의 몬스터 검색"

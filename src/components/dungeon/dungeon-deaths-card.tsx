@@ -91,11 +91,14 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
                 <InfoTriggerHint label="위치 기준" hint={POSITION_HINT} />
               </span>
             }
-            className="flex-1"
+            // The maps' column keeps room for the chips (min-w-auto, not ChartBlock's 0), so a
+            // narrow screen shrinks the chart on the left instead of overflowing the page.
+            className="min-w-auto flex-1"
           >
             <div className="flex flex-col items-start gap-ak-6">
               <span className="text-ak-label-xs-strong text-ak-text-secondary">지도 단계</span>
-              <div className="flex items-center gap-ak-12">
+              {/* Under 1440 the note goes under the chips instead of pushing the page wider. */}
+              <div className="flex flex-wrap items-center gap-x-ak-12 gap-y-ak-8">
                 <div role="group" aria-label="지도 단계" className="flex items-center gap-ak-8">
                   {MAP_CHIPS.map((chip) => (
                     <FilterChip
