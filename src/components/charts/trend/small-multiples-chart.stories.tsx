@@ -217,3 +217,37 @@ export const WithSubtitles: Story = {
     await expect(subtitle.getBoundingClientRect().top - (title?.bottom ?? 0)).toBe(2);
   },
 };
+
+/** 던전 상세 section frame (309:140): Chart headers, Plot 170, 5 ticks, every date labeled. */
+export const DetailLayout: Story = {
+  args: {
+    layout: 'detail',
+    lowSampleLabel: '표본 부족(그날 교전 30회 미만)',
+    panels: PANELS.map((panel, i) => ({
+      ...panel,
+      subtitle: ['날마다 던전 교전 · 7일', '날마다 던전 입장 · 7일', '날마다 사망 ÷ 교전 · 7일'][i],
+    })),
+  },
+  decorators: [
+    (Story) => (
+      // Figma section row 1602.
+      <div className="w-400.5">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const figure = canvasElement.querySelector('[role="figure"]');
+    // Figma 309:140: legend 20 + 20 + panel 228 (header 46 + 12 + plot 170).
+    await expect(figure?.getBoundingClientRect().height).toBe(268);
+    const panel = figure?.children[1]?.firstElementChild;
+    await expect(panel?.getBoundingClientRect().height).toBe(228);
+    await waitFor(async () => {
+      const labels = [...(panel?.querySelectorAll('svg text') ?? [])].filter((text) =>
+        /^\d\d\/\d\d$/.test(text.textContent ?? ''),
+      );
+      await expect(labels).toHaveLength(7);
+    });
+  },
+};

@@ -46,6 +46,7 @@ export function DungeonPlayersCard({ data, stage }: DungeonPlayersCardProps) {
             bins={LEVEL_BINS}
             rows={data.level}
             stage={stage}
+            labelBins
             className="flex-1"
           />
           <StageShare
@@ -54,6 +55,7 @@ export function DungeonPlayersCard({ data, stage }: DungeonPlayersCardProps) {
             bins={ARMOR_BINS}
             rows={data.armor}
             stage={stage}
+            labelBins
             className="flex-1"
           />
         </div>

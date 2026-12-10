@@ -134,6 +134,11 @@ interface DotLineChartProps {
    * stage band 1043:15862: the stage the location maps beside the chart show).
    */
   highlightStage?: string;
+  /**
+   * Height of the chart with its stage labels: 240 (default, 326:1120) or 300 on 던전 상세
+   * (309:101 Plot 313:441, beside the maps).
+   */
+  plotHeight?: number;
 }
 
 /** Figma 1043:15862: 64 wide, from the top grid line to the baseline. */
@@ -175,6 +180,7 @@ export function DotLineChart({
   max,
   defaultTooltipIndex,
   highlightStage,
+  plotHeight = PLOT_HEIGHT,
 }: DotLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
   const rows: ChartRow[] = data.map((datum) => ({
@@ -222,12 +228,12 @@ export function DotLineChart({
   return (
     <ChartContainer config={config} label={label}>
       {rows.length === 0 ? (
-        <EmptyState height={PLOT_HEIGHT} />
+        <EmptyState height={plotHeight} />
       ) : (
         <LineChart
           responsive
           width="100%"
-          height={PLOT_HEIGHT}
+          height={plotHeight}
           data={chartRows}
           margin={CHART_GEOMETRY.margin}
         >

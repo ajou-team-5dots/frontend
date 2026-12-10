@@ -80,6 +80,7 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
               label="단계별 사망 경험 비율"
               data={data.stages}
               highlightStage={stageLabel(shown)}
+              plotHeight={300}
             />
           </ChartBlock>
           <ChartBlock
@@ -121,6 +122,7 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
             <RadialHeatmap
               label="입구 기준 이동·교전·사망 위치"
               maps={data.maps}
+              layout="detail"
               scopeText={`${stageLabel(shown)} · ${scopeText(data.scope, data.period.days)} 합계`}
             />
           </ChartBlock>

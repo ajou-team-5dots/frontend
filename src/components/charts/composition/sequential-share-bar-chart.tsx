@@ -50,20 +50,32 @@ const formatPerDay = (value: number | null) =>
 /** Bar height 24 (Figma 03.5 Spec 299:844, dense detail bars) = size/target/min. */
 const BAR_HEIGHT = SIZE.target.min;
 
+/**
+ * layout="detail" (던전 상세 309:101, Chart · 입장 시 레벨 310:421 and its siblings): bars 28 with
+ * AK/Label/S-Strong values, 64 for the stage names and 89 for runs per day, the overall row's
+ * divider 6 under its bar and 7 over the next, stage bars 10 apart and 10 under the last (Plot
+ * 194 for 5 rows), legend row 12 above the plot.
+ */
+const DETAIL_BAR_HEIGHT = 28;
+
+export type ShareBarLayout = 'compact' | 'detail';
+
 interface ShareBarProps {
   row: SequentialShareRow;
   lowSample: boolean;
   config: ChartConfig;
   formatShare: (value: number) => string;
+  detail: boolean;
+  labelBins: boolean;
 }
 
-function ShareBar({ row, lowSample, config, formatShare }: ShareBarProps) {
+function ShareBar({ row, lowSample, config, formatShare, detail, labelBins }: ShareBarProps) {
   const keys = Object.keys(config).filter((key) => (row.values[key] ?? 0) > 0);
   return (
     <BarChart
       responsive
       width="100%"
-      height={BAR_HEIGHT}
+      height={detail ? DETAIL_BAR_HEIGHT : BAR_HEIGHT}
       data={[{ label: row.label, ...row.values }]}
       layout="vertical"
       stackOffset="expand"
@@ -83,10 +95,13 @@ function ShareBar({ row, lowSample, config, formatShare }: ShareBarProps) {
           key={key}
           dataKey={key}
           fill={config[key].color}
-          labelText="caption"
+          labelText={detail ? 'label-s-strong' : 'caption'}
           narrowLabel="none"
           lowSample={lowSample}
           formatValue={formatShare}
+          formatWideValue={
+            labelBins ? (value) => `${config[key].label} ${formatShare(value)}` : undefined
+          }
           formatTooltip={(value) => `${config[key].label} ${formatShare(value)}`}
         />
       ))}
@@ -120,6 +135,13 @@ interface SequentialShareBarChartProps {
    * number only ("7.1"), the unit being in the head.
    */
   columnHead?: ShareColumnHead;
+  /** 'compact' (default) = the 326:1417 component; 'detail' = the 던전 상세 frame (310:421). */
+  layout?: ShareBarLayout;
+  /**
+   * The bin's name before the share where the segment is wide enough, e.g. "101 이상 96%" (던전 상세
+   * 310:421 · 310:493, 입장 시 레벨 · 방어구). Narrower segments show the share only.
+   */
+  labelBins?: boolean;
 }
 
 /**
@@ -141,7 +163,10 @@ export function SequentialShareBarChart({
   formatShare = (value) => `${value}%`,
   lowSampleLabel,
   columnHead,
+  layout = 'compact',
+  labelBins = false,
 }: SequentialShareBarChartProps) {
+  const detail = layout === 'detail';
   const sequential = sequentialSeries('blue', bins);
   const config: ChartConfig = {
     ...Object.fromEntries(
@@ -162,7 +187,11 @@ export function SequentialShareBarChart({
       .map(([key, item]) => `${item.label} ${formatShare(row.values[key] ?? 0)}`)
       .join(', ');
   return (
-    <ChartContainer config={config} label={label} className="flex flex-col gap-ak-16">
+    <ChartContainer
+      config={config}
+      label={label}
+      className={cn('flex flex-col', detail ? 'gap-ak-12' : 'gap-ak-16')}
+    >
       <div className="flex items-end justify-between gap-ak-16">
         <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
           {Object.entries(config).map(([key, item]) => (
@@ -202,24 +231,41 @@ export function SequentialShareBarChart({
             {rows.map((row, i) => {
               const isTotal = i === 0;
               const low = row.lowSample;
-              const cell = cn(
-                // Figma 326:1417: bars 10 apart (pitch 34) = space/8 above + space/2 below each
-                // stage row but the last. The overall row's divider sits in 4 + 1 + 4 (Figma
-                // 4.5 + 1 + 4.5, half pixels), so that one step is 33.
-                i === 1 ? 'pt-ak-4' : i > 1 && 'pt-ak-8',
-                i >= 1 && i < rows.length - 1 && 'pb-ak-2',
-                isTotal &&
-                  rows.length > 1 &&
-                  'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-ak-4',
-              );
+              const isLast = i === rows.length - 1;
+              const cell = detail
+                ? cn(
+                    // Figma 310:421: divider 6 under the overall bar and 7 over the first stage
+                    // (Tailwind 1.75, no token), stage bars 10 apart (8 + 2), 10 under the last.
+                    i === 1 ? 'pt-1.75' : i > 1 && 'pt-ak-8',
+                    i >= 1 && !isLast && 'pb-ak-2',
+                    i >= 1 && isLast && 'pb-2.5',
+                    isTotal &&
+                      rows.length > 1 &&
+                      'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-ak-6',
+                  )
+                : cn(
+                    // Figma 326:1417: bars 10 apart (pitch 34) = space/8 above + space/2 below each
+                    // stage row but the last. The overall row's divider sits in 4 + 1 + 4 (Figma
+                    // 4.5 + 1 + 4.5, half pixels), so that one step is 33.
+                    i === 1 ? 'pt-ak-4' : i > 1 && 'pt-ak-8',
+                    i >= 1 && !isLast && 'pb-ak-2',
+                    isTotal &&
+                      rows.length > 1 &&
+                      'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-ak-4',
+                  );
+              // Detail (310:421): the overall row and stages with enough runs in AK/Label/S-Strong,
+              // low-sample stages in AK/Body/S text/tertiary.
+              const strong = isTotal || (detail && !low);
               return (
                 <tr key={row.key}>
                   <th
                     scope="row"
                     data-low-sample={low || undefined}
                     className={cn(
-                      'pr-ak-32 text-left whitespace-nowrap',
-                      isTotal ? 'text-ak-label-s-strong' : 'text-ak-body-s',
+                      'text-left whitespace-nowrap',
+                      // Detail: bars start 64 from the left (Figma), names in that column.
+                      detail ? 'w-16 min-w-16' : 'pr-ak-32',
+                      strong ? 'text-ak-label-s-strong' : 'text-ak-body-s',
                       low ? 'text-ak-text-tertiary' : 'text-ak-text-primary',
                       cell,
                     )}
@@ -242,6 +288,8 @@ export function SequentialShareBarChart({
                         lowSample={low}
                         config={config}
                         formatShare={formatShare}
+                        detail={detail}
+                        labelBins={labelBins}
                       />
                     </div>
                     <span className="sr-only">
@@ -252,7 +300,9 @@ export function SequentialShareBarChart({
                   </td>
                   <td
                     className={cn(
-                      'pl-ak-32 text-right text-ak-caption whitespace-nowrap text-ak-text-secondary',
+                      'text-right text-ak-caption whitespace-nowrap text-ak-text-secondary',
+                      // Detail: the bar ends 89 before the right edge (Figma 700 of 789).
+                      detail ? 'w-22.25 min-w-22.25' : 'pl-ak-32',
                       cell,
                     )}
                   >

@@ -106,9 +106,10 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
                 columns={SANKEY_COLUMNS}
                 summaryLabel="교전 경험"
                 days={data.period.days}
+                layout="detail"
               />
             ) : (
-              <EmptyState height={420} />
+              <EmptyState height={428} />
             )}
           </ChartBlock>
           <div className="flex gap-ak-24">

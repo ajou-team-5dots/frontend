@@ -44,6 +44,7 @@ export function DungeonTrendCard({ data }: DungeonTrendCardProps) {
           lowSampleLabel="표본 부족(그날 교전 30회 미만)"
           patches={data.patches}
           highlight={data.highlight ?? undefined}
+          layout="detail"
           panels={[
             {
               key: 'enc',

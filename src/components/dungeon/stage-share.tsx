@@ -21,6 +21,8 @@ interface StageShareProps {
   rows: readonly SequentialShareRow[];
   /** The page's stage (2~5) gets the chart's selected row. */
   stage?: number;
+  /** The bin's name before its share where it fits ("101 이상 96%", 입장한 플레이어 310:421). */
+  labelBins?: boolean;
   className?: string;
 }
 
@@ -37,6 +39,7 @@ export function StageShare({
   extraBins,
   rows,
   stage,
+  labelBins = false,
   className,
 }: StageShareProps) {
   return (
@@ -50,6 +53,8 @@ export function StageShare({
         formatShare={formatShare}
         lowSampleLabel="표본 부족(30런 미만)"
         columnHead={RUN_COLUMN}
+        layout="detail"
+        labelBins={labelBins}
       />
     </ChartBlock>
   );

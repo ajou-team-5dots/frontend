@@ -120,3 +120,14 @@ export const StageWithoutRuns: Story = {
     await expect(canvasElement.querySelectorAll('.recharts-line-dots circle')).toHaveLength(2);
   },
 };
+
+/** 던전 상세 (313:441): the chart 300 high beside the maps. */
+export const TallPlot: Story = {
+  args: { plotHeight: 300 },
+  parameters: { design: { type: 'figma', url: `${FIGMA}313-437` } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('svg.recharts-surface')?.getAttribute('height')).toBe(
+      '300',
+    );
+  },
+};

@@ -34,16 +34,43 @@ interface RadialHeatmapProps {
    */
   scopeText?: string;
   className?: string;
+  /** 'compact' (default) = the 326:1924 component; 'detail' = the 던전 상세 frame (313:484). */
+  layout?: RadialHeatmapLayout;
 }
 
 // Figma 326:1924: fixed ring radii (ring frames 40 · 88 · 136 · 184, not proportional to the
 // distance bins), center 9 above the middle of the 238 plot, north up.
-const RING_RADII = [20, 44, 68, 92] as const;
-const PLOT_HEIGHT = 238;
-const PLOT_WIDTH = 222;
-const CENTER_Y = PLOT_HEIGHT / 2 - 9;
-const VIEW_BOX = `${-PLOT_WIDTH / 2} ${-CENTER_Y} ${PLOT_WIDTH} ${PLOT_HEIGHT}`;
-const OUTER = RING_RADII[RING_RADII.length - 1];
+interface MapGeometry {
+  /** Outer radius of each distance ring. */
+  radii: readonly number[];
+  plotHeight: number;
+  plotWidth: number;
+  /** Center below the plot's top. */
+  centerY: number;
+}
+
+const COMPACT: MapGeometry = {
+  radii: [20, 44, 68, 92],
+  plotHeight: 238,
+  plotWidth: 222,
+  centerY: 110,
+};
+
+/**
+ * layout="detail" (던전 상세 309:101, Plot 313:487): ring frames 48 · 105.2 · 162.6 · 220 around the
+ * middle of a 260 plot; title, plot and caption 6 apart; maps 12 apart, the scale 12 under them.
+ */
+const DETAIL: MapGeometry = {
+  radii: [24, 52.6, 81.3, 110],
+  plotHeight: 260,
+  plotWidth: 266,
+  centerY: 130,
+};
+
+export type RadialHeatmapLayout = 'compact' | 'detail';
+
+const RING_COUNT = COMPACT.radii.length;
+const PLOT_HEIGHT = COMPACT.plotHeight;
 /** Entrance dot 10 across: radius 4 + 2 bg/surface ring. */
 const ENTRANCE_RADIUS = 4;
 const ENTRANCE_RING = 2;
@@ -100,9 +127,9 @@ function polar(radius: number, angle: number): [number, number] {
 }
 
 /** Ring sector path: sector 0 is centered on north, angles clockwise. */
-function cellPath(ring: number, sector: number, sectors: number): string {
-  const inner = ring === 0 ? 0 : RING_RADII[ring - 1];
-  const outer = RING_RADII[ring];
+function cellPath(ring: number, sector: number, sectors: number, radii: readonly number[]): string {
+  const inner = ring === 0 ? 0 : radii[ring - 1];
+  const outer = radii[ring];
   const step = (2 * Math.PI) / sectors;
   const start = (sector - 0.5) * step;
   const end = (sector + 0.5) * step;
@@ -140,9 +167,22 @@ interface HeatmapMapProps {
   bins: readonly number[];
   hovered: HoveredCell | null;
   onHover: (cell: HoveredCell | null) => void;
+  geometry: MapGeometry;
+  detail: boolean;
 }
 
-function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProps) {
+function HeatmapMap({
+  map,
+  tooltipSide,
+  bins,
+  hovered,
+  onHover,
+  geometry,
+  detail,
+}: HeatmapMapProps) {
+  const { radii } = geometry;
+  const outerRadius = radii[radii.length - 1];
+  const viewBox = `${-geometry.plotWidth / 2} ${-geometry.centerY} ${geometry.plotWidth} ${geometry.plotHeight}`;
   const sectors = map.cells[0]?.length ?? 0;
   const max = Math.max(0, ...map.cells.flat());
   const title = `${map.label} · ${formatCount(map.total)}건`;
@@ -159,9 +199,9 @@ function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProp
   const tooltip = (() => {
     if (!hovered) return null;
     const count = map.cells[hovered.ring]?.[hovered.sector] ?? 0;
-    const inner = hovered.ring === 0 ? 0 : RING_RADII[hovered.ring - 1];
+    const inner = hovered.ring === 0 ? 0 : radii[hovered.ring - 1];
     const step = (2 * Math.PI) / sectors;
-    const [cx, cy] = polar((inner + RING_RADII[hovered.ring]) / 2, hovered.sector * step);
+    const [cx, cy] = polar((inner + radii[hovered.ring]) / 2, hovered.sector * step);
     const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
     const color = LEVEL_COLORS[levelOf(count, max)];
     const share = map.total > 0 ? (count / map.total) * 100 : 0;
@@ -200,15 +240,16 @@ function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProp
   return (
     <div
       className={cn(
-        'relative flex min-w-0 flex-1 flex-col items-center gap-ak-8',
+        'relative flex min-w-0 flex-1 flex-col items-center',
+        detail ? 'gap-ak-6' : 'gap-ak-8',
         hovered && 'z-10',
       )}
     >
       <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>
       <svg
         width="100%"
-        height={PLOT_HEIGHT}
-        viewBox={VIEW_BOX}
+        height={geometry.plotHeight}
+        viewBox={viewBox}
         aria-hidden
         className="overflow-visible"
         onMouseLeave={() => onHover(null)}
@@ -216,14 +257,14 @@ function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProp
         {cells.map((cell) => (
           <path
             key={cell.id}
-            d={cellPath(cell.ring, cell.sector, sectors)}
+            d={cellPath(cell.ring, cell.sector, sectors, radii)}
             fill={LEVEL_COLORS[levelOf(cell.count, max)]}
             stroke={COLOR.bg.surface}
             strokeWidth={STROKE.icon}
             onMouseEnter={() => onHover({ ring: cell.ring, sector: cell.sector })}
           />
         ))}
-        {RING_RADII.map((radius) => (
+        {radii.map((radius) => (
           <circle
             key={radius}
             // Figma ring: viz/axis/grid 0.5 stroked inside the ring radius.
@@ -243,17 +284,25 @@ function HeatmapMap({ map, tooltipSide, bins, hovered, onHover }: HeatmapMapProp
           className="pointer-events-none"
         />
         <g className="pointer-events-none fill-ak-viz-axis-label text-ak-caption">
-          <text y={-OUTER - SPACE['2'] - HALF_LINE} textAnchor="middle" dominantBaseline="central">
+          <text
+            y={-outerRadius - SPACE['2'] - HALF_LINE}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
             북
           </text>
-          <text y={OUTER + SPACE['2'] + HALF_LINE} textAnchor="middle" dominantBaseline="central">
+          <text
+            y={outerRadius + SPACE['2'] + HALF_LINE}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
             남
           </text>
           {/* 서·동 are 6 out, 북·남 2 (Figma). */}
-          <text x={-OUTER - SPACE['6']} textAnchor="end" dominantBaseline="central">
+          <text x={-outerRadius - SPACE['6']} textAnchor="end" dominantBaseline="central">
             서
           </text>
-          <text x={OUTER + SPACE['6']} dominantBaseline="central">
+          <text x={outerRadius + SPACE['6']} dominantBaseline="central">
             동
           </text>
         </g>
@@ -313,7 +362,10 @@ export function RadialHeatmap({
   distanceBins = DEFAULT_BINS,
   scopeText,
   className,
+  layout = 'compact',
 }: RadialHeatmapProps) {
+  const detail = layout === 'detail';
+  const geometry = detail ? DETAIL : COMPACT;
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
   if (maps.length === 0) {
     return (
@@ -322,14 +374,18 @@ export function RadialHeatmap({
       </div>
     );
   }
-  const bins = distanceBins.slice(0, RING_RADII.length);
+  const bins = distanceBins.slice(0, RING_COUNT);
   return (
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col gap-ak-16 font-sans', className)}
+      className={cn(
+        'flex w-full flex-col font-sans',
+        detail ? 'gap-ak-12' : 'gap-ak-16',
+        className,
+      )}
     >
-      <div className="flex gap-ak-16">
+      <div className={cn('flex', detail ? 'gap-ak-12' : 'gap-ak-16')}>
         {maps.map((map, i) => (
           <HeatmapMap
             key={map.key}
@@ -338,6 +394,8 @@ export function RadialHeatmap({
             bins={bins}
             hovered={hovered?.map === map.key ? hovered.cell : null}
             onHover={(cell) => setHovered(cell ? { map: map.key, cell } : null)}
+            geometry={geometry}
+            detail={detail}
           />
         ))}
       </div>
