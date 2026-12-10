@@ -5,10 +5,12 @@
 
 import type { DungeonId } from '@/types/screen-api';
 
-const DUNGEONS: readonly string[] = ['forest', 'mountain', 'mine', 'nether'] satisfies DungeonId[];
+/** The four dungeon ids (SCREEN_API_GUIDE.md 5장 식별자), in /catalog order. */
+export const DUNGEON_IDS = ['forest', 'mountain', 'mine', 'nether'] as const satisfies DungeonId[];
 
 /** A URL segment or chart key that is a dungeon id. */
-export const isDungeonId = (value: string): value is DungeonId => DUNGEONS.includes(value);
+export const isDungeonId = (value: string): value is DungeonId =>
+  (DUNGEON_IDS as readonly string[]).includes(value);
 
 /** Query names of the view period, kept on every screen URL. */
 export const PERIOD_PARAMS = ['to', 'days'] as const;

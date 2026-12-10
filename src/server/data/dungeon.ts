@@ -2,6 +2,8 @@ import 'server-only';
 
 import { z } from 'zod';
 
+import { DUNGEON_IDS } from '@/lib/screen-links';
+
 import type {
   DungeonDeathsResponse,
   DungeonFlowResponse,
@@ -32,7 +34,6 @@ import { getScreenApi, INVALID_QUERY, mapResult, type ScreenApiResult } from './
 // scope, the map stage) changes only that card's cache key: the others are not asked again. The
 // stage changes trend · flow · deaths · monsters, not players.
 
-const DUNGEON_IDS = ['forest', 'mountain', 'mine', 'nether'] as const satisfies DungeonId[];
 const stage = z.number().int().min(2).max(5);
 const scope = z.enum(['period', 'all']);
 
