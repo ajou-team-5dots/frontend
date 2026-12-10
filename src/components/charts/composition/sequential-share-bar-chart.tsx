@@ -16,6 +16,17 @@ import { MISSING } from '../parts/tooltip';
 export interface ShareBin {
   key: string;
   label: string;
+  /**
+   * A DATAVIZ color instead of the sequential step, for bins that are categories rather than an
+   * order (던전 상세 309:101 런 유형: activity/gather · mixed · combat).
+   */
+  color?: string;
+}
+
+/** Head over the runs-per-day column (던전 상세 309:101 Column head "런 수" / "런/일"). */
+export interface ShareColumnHead {
+  title: string;
+  unit: string;
 }
 
 /** One stage (row): percent per bin key (sums to 100) and the runs behind it. */
@@ -99,6 +110,16 @@ interface SequentialShareBarChartProps {
   /** The stage picked elsewhere on the page gets a highlight outline (issue #12; 확인 필요). */
   selectedRowKey?: string;
   formatShare?: (value: number) => string;
+  /**
+   * Legend item for the hatched rows, last in the legend (Legend Item 291:114 rule; 던전 상세
+   * 309:101 "표본 부족(30런 미만)"). Omit for none.
+   */
+  lowSampleLabel?: string;
+  /**
+   * Head over the right column, right of the legend (던전 상세 309:101): the column then shows the
+   * number only ("7.1"), the unit being in the head.
+   */
+  columnHead?: ShareColumnHead;
 }
 
 /**
@@ -118,9 +139,17 @@ export function SequentialShareBarChart({
   unit = '런/일',
   selectedRowKey,
   formatShare = (value) => `${value}%`,
+  lowSampleLabel,
+  columnHead,
 }: SequentialShareBarChartProps) {
+  const sequential = sequentialSeries('blue', bins);
   const config: ChartConfig = {
-    ...sequentialSeries('blue', bins),
+    ...Object.fromEntries(
+      bins.map((bin) => [
+        bin.key,
+        bin.color ? { label: bin.label, color: bin.color, marker: 'bar' } : sequential[bin.key],
+      ]),
+    ),
     ...Object.fromEntries(
       extraBins.map((bin) => [
         bin.key,
@@ -134,15 +163,34 @@ export function SequentialShareBarChart({
       .join(', ');
   return (
     <ChartContainer config={config} label={label} className="flex flex-col gap-ak-16">
-      <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
-        {Object.entries(config).map(([key, item]) => (
-          <LegendItem
-            key={key}
-            label={item.label}
-            shape="bar"
-            markerClassName={vizTextClass(item.color)}
-          />
-        ))}
+      <div className="flex items-end justify-between gap-ak-16">
+        <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
+          {Object.entries(config).map(([key, item]) => (
+            <LegendItem
+              key={key}
+              label={item.label}
+              shape="bar"
+              markerClassName={vizTextClass(item.color)}
+            />
+          ))}
+          {lowSampleLabel ? (
+            <LegendItem
+              label={lowSampleLabel}
+              shape="bar"
+              fill="hatch"
+              markerClassName="text-ak-viz-emphasis-value"
+            />
+          ) : null}
+        </div>
+        {columnHead ? (
+          <div
+            aria-hidden
+            className="flex shrink-0 flex-col items-end gap-ak-2 text-right text-ak-caption whitespace-nowrap text-ak-text-secondary"
+          >
+            <span className="text-ak-label-s-strong">{columnHead.title}</span>
+            <span>{columnHead.unit}</span>
+          </div>
+        ) : null}
       </div>
       {title && <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>}
       {rows.length === 0 ? (
@@ -208,7 +256,10 @@ export function SequentialShareBarChart({
                       cell,
                     )}
                   >
-                    {row.perDay == null ? MISSING : `${formatPerDay(row.perDay)}${unit}`}
+                    {row.perDay == null
+                      ? MISSING
+                      : `${formatPerDay(row.perDay)}${columnHead ? '' : unit}`}
+                    {columnHead ? <span className="sr-only">{columnHead.unit}</span> : null}
                   </td>
                 </tr>
               );

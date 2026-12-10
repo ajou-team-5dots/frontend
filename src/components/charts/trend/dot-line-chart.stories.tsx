@@ -89,3 +89,13 @@ export const Tooltip: Story = {
     });
   },
 };
+
+// 던전 상세 309:101 map stage band (1043:15862): the stage the maps beside the chart show.
+export const HighlightStage: Story = {
+  args: { highlightStage: STAGES[1].stage },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-15862` } },
+  play: async ({ canvasElement }) => {
+    const band = canvasElement.querySelector('rect[fill="var(--ak-viz-emphasis-band)"]');
+    await expect(band?.getAttribute('width')).toBe('64');
+  },
+};

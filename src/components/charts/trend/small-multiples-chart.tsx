@@ -23,6 +23,11 @@ export interface SmallMultiplePanel {
   key: string;
   /** "지표 · 단위", e.g. "교전 수 · 회" (Figma puts the unit in the title, no axis title). */
   title: string;
+  /**
+   * Line under the title, e.g. "날마다 던전 교전 · 7일" (AK/Body/S text/secondary; 던전 상세 309:101
+   * Chart header, not in the 326:984 component). Omit for none.
+   */
+  subtitle?: string;
   /** One value per date (same order as `dates`); null leaves a gap. */
   values: readonly (number | null)[];
   /** Top of this panel's own value axis (3 ticks). Default: rounded up from the values. */
@@ -115,7 +120,14 @@ export function SmallMultiplesChart({
             }));
             return (
               <div key={panel.key} className="flex min-w-0 flex-1 flex-col gap-ak-6">
-                <p className="text-ak-label-s-strong text-ak-text-primary">{panel.title}</p>
+                {panel.subtitle ? (
+                  <div className="flex flex-col gap-ak-2">
+                    <p className="text-ak-label-s-strong text-ak-text-primary">{panel.title}</p>
+                    <p className="text-ak-body-s text-ak-text-secondary">{panel.subtitle}</p>
+                  </div>
+                ) : (
+                  <p className="text-ak-label-s-strong text-ak-text-primary">{panel.title}</p>
+                )}
                 <ChartContainer
                   label={panel.title}
                   config={{

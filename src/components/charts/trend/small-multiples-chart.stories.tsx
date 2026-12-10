@@ -191,3 +191,29 @@ export const LargeValues: Story = {
     });
   },
 };
+
+/** Panel subtitles (던전 상세 309:101 Chart header, not in the 326:984 component). */
+export const WithSubtitles: Story = {
+  args: {
+    panels: PANELS.map((panel, i) => ({
+      ...panel,
+      subtitle: ['날마다 던전 교전 · 7일', '날마다 던전 입장 · 7일', '날마다 사망 ÷ 교전 · 7일'][i],
+    })),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const subtitle = Array.from(canvasElement.querySelectorAll('p')).find(
+      (p) => p.textContent === '날마다 던전 교전 · 7일',
+    );
+    if (!subtitle) throw new Error('Subtitle not found');
+    const style = getComputedStyle(subtitle);
+    // AK/Body/S text/secondary, 2 under the panel title.
+    await expect([style.fontSize, style.lineHeight, style.color]).toEqual([
+      '14px',
+      '20px',
+      'rgb(76, 98, 113)',
+    ]);
+    const title = subtitle.previousElementSibling?.getBoundingClientRect();
+    await expect(subtitle.getBoundingClientRect().top - (title?.bottom ?? 0)).toBe(2);
+  },
+};

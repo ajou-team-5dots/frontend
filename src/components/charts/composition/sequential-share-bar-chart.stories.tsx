@@ -158,3 +158,46 @@ export const Empty: Story = {
     await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
+
+// 던전 상세 309:101 (310:421): the 표본 부족 legend item and the 런 수 · 런/일 column head; the
+// column then shows the number only.
+export const DetailColumns: Story = {
+  args: {
+    title: undefined,
+    lowSampleLabel: '표본 부족(30런 미만)',
+    columnHead: { title: '런 수', unit: '런/일' },
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}310-421` } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('표본 부족(30런 미만)')).toBeVisible();
+    await expect(canvas.getByText('런 수')).toBeVisible();
+    await expect(canvas.getByText('101.4')).toBeVisible();
+    await expect(canvas.queryByText('101.4런/일')).not.toBeInTheDocument();
+  },
+};
+
+// Bins that are categories (던전 상세 312:374 런 유형): each bin's own DATAVIZ color.
+export const CategoryColors: Story = {
+  args: {
+    label: '런별 전투·수집 행동 비중',
+    title: undefined,
+    bins: [
+      { key: 'g', label: '수집 위주', color: 'var(--ak-viz-activity-gather)' },
+      { key: 'm', label: '섞임', color: 'var(--ak-viz-activity-mixed)' },
+      { key: 'c', label: '전투 위주', color: 'var(--ak-viz-activity-combat)' },
+    ],
+    rows: ARMOR_ROWS.map((item) => ({
+      ...item,
+      values: { g: item.values.b1 ?? 0, m: item.values.b2 ?? 0, c: item.values.b3 ?? 0 },
+    })),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}312-374` } },
+  play: async ({ canvasElement }) => {
+    const fills = new Set(
+      [...canvasElement.querySelectorAll('tbody rect[fill^="var(--ak-viz-activity"]')].map((rect) =>
+        rect.getAttribute('fill'),
+      ),
+    );
+    await expect(fills.size).toBe(3);
+  },
+};

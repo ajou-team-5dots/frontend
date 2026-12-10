@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { LabelList, Line, LineChart, XAxis, type DotItemDotProps } from 'recharts';
+import { LabelList, Line, LineChart, ReferenceArea, XAxis, type DotItemDotProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import { DATAVIZ, OPACITY, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -123,6 +123,35 @@ interface DotLineChartProps {
   /** Top of the value axis in percent (steps of 5). Default: rounded up with room for labels. */
   max?: number;
   defaultTooltipIndex?: number;
+  /**
+   * A stage marked by a 64-wide viz/emphasis/band column behind its point (던전 상세 309:101 map
+   * stage band 1043:15862: the stage the location maps beside the chart show).
+   */
+  highlightStage?: string;
+}
+
+/** Figma 1043:15862: 64 wide, from the top grid line to the baseline. */
+const HIGHLIGHT_WIDTH = SPACE['64'];
+
+interface StageBandProps {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  height?: number | string;
+}
+
+/** The band centered in its stage's slot (ReferenceArea gives the whole slot). */
+function StageBand({ x = 0, y = 0, width = 0, height = 0 }: StageBandProps) {
+  const center = Number(x) + Number(width) / 2;
+  return (
+    <rect
+      x={center - HIGHLIGHT_WIDTH / 2}
+      y={Number(y)}
+      width={HIGHLIGHT_WIDTH}
+      height={Number(height)}
+      fill={DATAVIZ.emphasis.band}
+    />
+  );
 }
 
 /**
@@ -139,6 +168,7 @@ export function DotLineChart({
   unit = '런',
   max,
   defaultTooltipIndex,
+  highlightStage,
 }: DotLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
   const rows = data.map((datum) => ({
@@ -199,6 +229,16 @@ export function DotLineChart({
             interval={0}
             tick={<StageTick rows={rows} unit={unit} />}
           />
+          {highlightStage !== undefined && rows.some((row) => row.stage === highlightStage) ? (
+            <ReferenceArea
+              x1={highlightStage}
+              x2={highlightStage}
+              y1={0}
+              y2={top}
+              shape={<StageBand />}
+              ifOverflow="hidden"
+            />
+          ) : null}
           <Line
             dataKey="solid"
             stroke={DATAVIZ.emphasis.value}
