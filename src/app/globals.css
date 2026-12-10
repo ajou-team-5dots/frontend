@@ -109,15 +109,28 @@
   }
 }
 
-/* Overview card rows (Figma 338:603 at 1920 × 1080: row 1 588, row 2 467, page 1227 = 172 around
-   the rows + 12 between them). On the Figma layout (2xl, 96rem) the rows follow the screen so the
-   page fills it: a taller screen gives each row half of the spare height, a shorter one takes
-   the missing height from the rows in Figma's 588 : 467 ratio, down to each row's minimum (row 1
-   493: the difficulty card's compact table; row 2 399: the play card's compact table). Below
-   the minimums the page scrolls. Cards, their skeletons and error panels take these as
-   min-height, so the height is the same before hydration and does not change when the data
-   arrives; use-row-stretch.ts gives the chart plots the same change. Figma has no variables for
-   these heights. */
+/* Overview card rows (Figma 338:603 at 1920 × 1080: row 1 588, row 2 467, page 1227 = the rows
+   + 172: header 28 + 68 + 24, 12 between the rows, 40 below). On the Figma layout (2xl, 96rem)
+   the rows follow the screen so the page fills it. A taller screen gives each row half of the
+   spare height. A shorter one takes the missing height from the rows in Figma's 588 : 467 ratio;
+   once a row is at its minimum (row 1 493: the difficulty card's compact table; row 2 399: the
+   play card's compact table) the other row takes the rest, so the page still fits down to 172 +
+   493 + 399 = 1064. Below that the page scrolls. Cards, their skeletons and error panels take
+   these as min-height, so the height is the same before hydration and does not change when the
+   data arrives; use-row-stretch.ts reads the computed rows (registered as lengths below) and
+   gives the chart plots the same change. Figma has no variables for these heights. */
+@property --overview-card-row-1 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 588px;
+}
+
+@property --overview-card-row-2 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 467px;
+}
+
 :root {
   --overview-card-row-1: 588px;
   --overview-card-row-2: 467px;
@@ -131,17 +144,24 @@
 @media (width >= 96rem) {
   :root {
     --overview-spare: calc(100dvh - 1227px);
+    /* Both rows together: the screen less the 172 around them. */
+    --overview-rows: calc(100dvh - 172px);
+    /* Each row by the ratio alone (no minimum). */
+    --overview-ratio-1: calc(
+      588px + max(0px, var(--overview-spare)) / 2 + min(0px, var(--overview-spare)) * 588 / 1055
+    );
+    --overview-ratio-2: calc(
+      467px + max(0px, var(--overview-spare)) / 2 + min(0px, var(--overview-spare)) * 467 / 1055
+    );
+    /* A row is what the other leaves (its ratio share, or the rest once the other is at its
+       minimum), never under its own minimum. */
     --overview-card-row-1: max(
       493px,
-      calc(
-        588px + max(0px, var(--overview-spare)) / 2 + min(0px, var(--overview-spare)) * 588 / 1055
-      )
+      calc(var(--overview-rows) - max(399px, var(--overview-ratio-2)))
     );
     --overview-card-row-2: max(
       399px,
-      calc(
-        467px + max(0px, var(--overview-spare)) / 2 + min(0px, var(--overview-spare)) * 467 / 1055
-      )
+      calc(var(--overview-rows) - max(493px, var(--overview-ratio-1)))
     );
   }
 }

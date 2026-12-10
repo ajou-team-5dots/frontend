@@ -23,7 +23,10 @@ const { title: TITLE, row: ROW } = OVERVIEW_CARDS.progress;
 
 /** Figma 1043:14769 Plot 202 (the dashboard card): the card reaches 467. */
 const PLOT_HEIGHT = 202;
-/** A shorter screen takes from the plot, never below this (row 2's minimum leaves 134). */
+/**
+ * A shorter screen takes from the plot, never below this. A safety net only: row 2's minimum
+ * already stops the plot at 134.
+ */
 const PLOT_MIN = 120;
 
 const count = (value: number) => `${formatCount(value)}회`;
