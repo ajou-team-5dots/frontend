@@ -20,7 +20,8 @@ async function DungeonMonster({ params, searchParams }: Pick<Props, 'params' | '
 export default function DungeonMonsterPage({ params, searchParams }: Props) {
   return (
     <main className="flex min-h-dvh min-w-0 flex-1 flex-col gap-ak-24 px-ak-16 pt-ak-24 pb-ak-48">
-      <Suspense fallback={<MonsterLoading />}>
+      {/* Static: this route always starts at 메인 › 던전 (the fallback reads no URL value). */}
+      <Suspense fallback={<MonsterLoading breadcrumb={[{ label: '메인' }, { label: '던전' }]} />}>
         <DungeonMonster params={params} searchParams={searchParams} />
       </Suspense>
     </main>

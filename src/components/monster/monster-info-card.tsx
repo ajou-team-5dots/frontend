@@ -8,8 +8,9 @@ import type { MonsterInfoData } from '@/server/data/monster-transform';
 const IMAGE_SIZE = 120;
 
 /**
- * The picture fills the box (object-contain, transparent artwork on bg/surface-subtle) with a
- * solid border; without one the Figma placeholder (dashed border and its caption).
+ * The picture fills the box (object-contain; the artwork is opaque webp with its own background,
+ * 627 px for common monsters and 240 px for bosses, served at 120 by next/image) with a solid
+ * border; without one the Figma placeholder (dashed border and its caption).
  */
 export function MonsterImage({ id, name }: { id: string; name: string }) {
   const src = monsterImageSrc(id);

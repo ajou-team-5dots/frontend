@@ -26,10 +26,11 @@ const AXES = [
 
 /**
  * Figma 315:591 Plot 250: top grid at 18, baseline at 204, "n명" ending at 244. The chart draws
- * its top grid 8 below its top and its baseline 40 above its bottom, so it gets 234 inside 10 above
- * (room for a bar label at the top) and 6 below (Tailwind 2.5 · 1.5).
+ * its top grid 8 below its top and its baseline 40 above its bottom, so it gets 236 between 8
+ * above and 6 below (space tokens; no 10 token, so the top grid sits at 16, 2 above Figma) and
+ * keeps the baseline at 204 and the block at 250.
  */
-const PLOT_HEIGHT = 234;
+const PLOT_HEIGHT = 236;
 
 interface ChartSpec {
   metric: ReadinessMetric;
@@ -136,7 +137,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
         <EmptyState
           title="이 기간에 교전 기록이 없습니다"
           description="조회 기간이나 집계 범위를 바꿔 보세요."
-          height={(PLOT_HEIGHT + 16 + 58) * 2 + 20}
+          height={(PLOT_HEIGHT + 14 + 58) * 2 + 20}
         />
       ) : (
         <div className="grid grid-cols-2 gap-x-ak-24 gap-y-ak-20">
@@ -148,7 +149,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
                 title={chart.title}
                 subtitle={chart.subtitle(data.axisLabel)}
               >
-                <div className="pt-2.5 pb-1.5">
+                <div className="pt-ak-8 pb-ak-6">
                   <ReferenceColumn
                     label={`${data.axisLabel}별 ${chart.title}`}
                     seriesLabel={chart.title}

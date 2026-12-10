@@ -9,6 +9,15 @@ import type {
   MonsterReadinessResponse,
 } from '@/types/screen-api';
 
+import {
+  STORY_ABILITIES,
+  STORY_COMPARISON,
+  STORY_INFO,
+  STORY_KPIS,
+  STORY_OUTCOMES,
+  STORY_READINESS,
+} from '@/components/monster/monster-story-data';
+
 import catalogFixture from './__fixtures__/catalog.json';
 import abilitiesFixture from './__fixtures__/monster-abilities-2026-11-29-7d.json';
 import comparisonAreaFixture from './__fixtures__/monster-comparison-area-forest-5.json';
@@ -316,5 +325,20 @@ describe('toAbilitiesCard', () => {
       normalFromAllKinds: true,
     });
     expect(data.scopeNote).toBe('조회 기간 7일');
+  });
+});
+
+describe('story data (src/components/monster/monster-story-data.ts)', () => {
+  // The stories show the transforms' output for these fixtures; a change to a transform must
+  // update the story data too.
+  it('is the transforms run on the fixtures', () => {
+    expect(toMonsterInfo(info, names)).toEqual(STORY_INFO);
+    expect(toMonsterKpis(outcomes)).toEqual(STORY_KPIS);
+    expect(toOutcomesCard(outcomes, 49)).toEqual(STORY_OUTCOMES);
+    expect(toComparisonCard(comparison, { role: info.role, grade: info.grade }, names)).toEqual(
+      STORY_COMPARISON,
+    );
+    expect(toReadinessCard(readiness)).toEqual(STORY_READINESS);
+    expect(toAbilitiesCard(abilities)).toEqual(STORY_ABILITIES);
   });
 });

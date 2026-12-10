@@ -115,16 +115,6 @@ export interface MonsterControls {
   abilitiesScope: CardScope;
 }
 
-/** URL names of the card controls (all dropped when the monster changes). */
-export const CONTROL_PARAMS = [
-  'outcomesScope',
-  'comparisonScope',
-  'comparisonPeers',
-  'readinessScope',
-  'readinessBy',
-  'abilitiesScope',
-] as const satisfies (keyof MonsterControls)[];
-
 /**
  * Card controls from the URL; a missing or unknown value is the default. The comparison group
  * defaults to the same grade from the sidebar, the main screen and search, and to the same place

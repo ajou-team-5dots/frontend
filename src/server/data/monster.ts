@@ -45,8 +45,6 @@ import { getScreenApi, INVALID_QUERY, mapResult, type ScreenApiResult } from './
 // transform. The page reads the URL once and passes each card only what it uses, so changing one
 // card's control calls that card alone.
 
-const DATA_VERSION = /^[0-9a-f]{12}$/;
-
 /** GET /monsters/{monsterId}: no period. */
 export interface MonsterInfoArgs {
   monsterId: string;
@@ -85,6 +83,12 @@ const cardQuerySchema = periodQuerySchema.extend({
 
 type CardQuery = z.infer<typeof cardQuerySchema>;
 
+/** GET /monsters/{monsterId}: the id and the data version, same rules as the cards. */
+const infoQuerySchema = z.object({
+  monsterId: monsterIdSchema,
+  v: periodQuerySchema.shape.v.unwrap(),
+});
+
 /** The checked query, or null when the backend would answer 400. */
 function checked(args: MonsterCardArgs & Partial<Record<'scope' | 'peers' | 'by', string>>) {
   const parsed = cardQuerySchema.safeParse(args);
@@ -108,9 +112,7 @@ export async function getMonsterInfo(
   args: MonsterInfoArgs,
   names: DungeonNames,
 ): Promise<ScreenApiResult<MonsterInfoData>> {
-  if (!monsterIdSchema.safeParse(args.monsterId).success || !DATA_VERSION.test(args.v)) {
-    return INVALID_QUERY;
-  }
+  if (!infoQuerySchema.safeParse(args).success) return INVALID_QUERY;
   const result = await getScreenApi<MonsterInfoResponse>(path(args.monsterId), { v: args.v });
   return mapResult(result, (data) => toMonsterInfo(data, names));
 }

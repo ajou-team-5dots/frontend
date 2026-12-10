@@ -1,6 +1,7 @@
 'use client';
 
 import { AnnotatedBar } from '@/components/charts/distribution/annotated-bar';
+import { formatCount } from '@/components/charts/parts/chart-config';
 import { GroupedHistogram } from '@/components/charts/distribution/grouped-histogram';
 import { BarLineChart } from '@/components/charts/trend/bar-line-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
@@ -118,7 +119,7 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
           className="flex-1"
           title="처치하지 못한 교전은 어떻게 끝났나?"
           titleAside={<InfoTriggerHint label="판정 순서" hint={ORDER_HINT} iconOnly />}
-          subtitle={`미처치 교전 ${data.unkilledCount.toLocaleString('ko-KR')}회 = 100% · ${data.scopeNote}`}
+          subtitle={`미처치 교전 ${formatCount(data.unkilledCount)}회 = 100% · ${data.scopeNote}`}
         >
           {data.unkilledEnd.length === 0 ? (
             <EmptyState
