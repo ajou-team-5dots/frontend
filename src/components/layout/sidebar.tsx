@@ -46,7 +46,7 @@ interface SidebarProps extends Omit<ComponentProps<'aside'>, 'children'> {
   monsterGroups: readonly SidebarMonsterGroup[];
   /**
    * href of the current page (Figma Page). The matching item is Selected, and a monster's group
-   * starts open.
+   * opens when the current page moves into it (it stays as the user left it otherwise).
    */
   currentHref?: string;
   /** Initial search text. Any text turns Figma Search=On. */
@@ -79,6 +79,29 @@ export function Sidebar({
   ...props
 }: SidebarProps) {
   const [query, setQuery] = useState(defaultQuery);
+  // Monster groups are open/closed by the user. A group opens when the current page moves into it
+  // (a monster of that group becomes current); leaving it does not close it, and other moves keep
+  // what the user folded or unfolded. The sidebar stays mounted across pages (root layout), so this
+  // is controlled state rather than defaultOpen, which may not change after the first render.
+  const currentGroup = monsterGroups.find((group) =>
+    group.monsters.some((monster) => monster.href === currentHref),
+  )?.label;
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(
+    () => new Set(currentGroup ? [currentGroup] : []),
+  );
+  const [enteredGroup, setEnteredGroup] = useState(currentGroup);
+  if (currentGroup !== enteredGroup) {
+    setEnteredGroup(currentGroup);
+    if (currentGroup && !openGroups.has(currentGroup)) {
+      setOpenGroups(new Set([...openGroups, currentGroup]));
+    }
+  }
+  const toggleGroup = (label: string, open: boolean) => {
+    const next = new Set(openGroups);
+    if (open) next.add(label);
+    else next.delete(label);
+    setOpenGroups(next);
+  };
   const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -195,7 +218,8 @@ export function Sidebar({
             <NavGroup
               key={group.label}
               label={group.label}
-              defaultOpen={group.monsters.some((monster) => monster.href === currentHref)}
+              open={openGroups.has(group.label)}
+              onOpenChange={(open) => toggleGroup(group.label, open)}
             >
               {group.monsters.map((monster) => (
                 <NavItem
