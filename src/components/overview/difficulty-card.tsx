@@ -25,6 +25,7 @@ import { compareDay } from '@/components/filters/date-range';
 import { Icon } from '@/components/foundation/icon';
 import { Marker } from '@/components/foundation/marker';
 import { TextLink } from '@/components/layout/text-link';
+import { dungeonHref, periodParams } from '@/lib/screen-links';
 import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
@@ -115,6 +116,7 @@ export function DifficultyCard({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const linkPeriod = periodParams(searchParams);
   const [pending, startTransition] = useTransition();
   const [selected, setSelected] = useState<SelectedCell | null>(null);
 
@@ -130,7 +132,7 @@ export function DifficultyCard({
     marker: row.dungeon
       ? { marker: DUNGEON_SERIES[row.dungeon].marker, color: DUNGEON_SERIES[row.dungeon].color }
       : undefined,
-    href: row.dungeon ? `/dungeons/${row.key}` : undefined,
+    href: row.key === 'all' ? undefined : dungeonHref(row.key, linkPeriod),
     lowSample: row.lowSample,
     cells: {
       death: row.cells.death.change,
@@ -262,12 +264,12 @@ export function DifficultyCard({
               value={`${formatCount(selectedCell.nView)} / ${formatCount(selectedCell.nCmp)}`}
             />
             <p className="text-ak-caption text-ak-text-secondary">{selectedMetric.definition}</p>
-            {selectedRow.dungeon ? (
+            {selectedRow.key === 'all' ? null : (
               <TextLink
                 label={`${selectedRow.label} 상세 보기`}
-                href={`/dungeons/${selectedRow.key}`}
+                href={dungeonHref(selectedRow.key, linkPeriod)}
               />
-            ) : null}
+            )}
           </DialogContent>
         ) : null}
       </Dialog>

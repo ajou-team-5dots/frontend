@@ -32,9 +32,11 @@ export interface HistogramGroup {
   /** Group size (encounters). Under 30 draws the group in viz/low-sample. */
   count: number;
   /** Share of all encounters, %. */
-  share: number;
+  /** null when there are no encounters at all: "–" in the legend. */
+  share: number | null;
   /** Median of the binned measure, shown in the legend. */
-  median: number;
+  /** null when the group has no encounters: "–" in the legend (not 0.0). */
+  median: number | null;
 }
 
 /** One bin: its label and, per group key, the % of that group in the bin (each group sums 100). */
@@ -76,7 +78,8 @@ const BAR_SHARE_OF_BIN = 33.54;
 const PERCENT_TOP = 100;
 
 function legendLabel(group: HistogramGroup, unit: string): string {
-  return `${group.label} ${formatCount(group.count)}회 · ${formatFixed(group.share, 1)}% · 중앙 ${formatFixed(group.median, 1)}${unit}`;
+  const fixed = (value: number | null) => (value == null ? '–' : formatFixed(value, 1));
+  return `${group.label} ${formatCount(group.count)}회 · ${fixed(group.share)}% · 중앙 ${fixed(group.median)}${unit}`;
 }
 
 /**

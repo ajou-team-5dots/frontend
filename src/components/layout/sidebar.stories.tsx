@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
+
 import { expect, userEvent, within } from 'storybook/test';
 
 import { measureHug } from './measure-hug';
@@ -250,5 +252,50 @@ export const Keyboard: Story = {
     await userEvent.keyboard('{Escape}');
     await expect(input).toHaveValue('');
     await expect(resultLinks(canvasElement)).toHaveLength(0);
+  },
+};
+
+const SIDEBAR_PAGES = [
+  { label: '몬스터로', href: ANCIENT_RIFT_STALKER },
+  { label: '던전으로', href: FOREST },
+  { label: '다른 몬스터로', href: '/monsters/worn-rift-stalker' },
+] as const;
+
+/**
+ * Pages change while the sidebar stays (root layout): the current monster's group opens when the
+ * page moves into it, and a group the user folded stays folded on other moves. No Figma variant.
+ */
+export const CurrentPageMoves: Story = {
+  args: { currentHref: OVERVIEW },
+  render: function Render(args) {
+    const [currentHref, setCurrentHref] = useState(args.currentHref);
+    return (
+      <>
+        <Sidebar {...args} currentHref={currentHref} />
+        <div className="flex flex-col items-start gap-ak-8 p-ak-16">
+          {SIDEBAR_PAGES.map((page) => (
+            <button key={page.href} type="button" onClick={() => setCurrentHref(page.href)}>
+              {page.label}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const group = canvas.getByRole('button', { name: '일반 몬스터' });
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    // Into the group: it opens.
+    await userEvent.click(canvas.getByRole('button', { name: '몬스터로' }));
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    // The user folds it; moving to a dungeon and to another monster of the same group keeps it.
+    await userEvent.click(group);
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(canvas.getByRole('button', { name: '던전으로' }));
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    // Back into the group from outside: it opens again.
+    await userEvent.click(canvas.getByRole('button', { name: '다른 몬스터로' }));
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
   },
 };

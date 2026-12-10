@@ -1,0 +1,330 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
+
+import type {
+  DungeonDeathsCardData,
+  DungeonFlowCardData,
+  DungeonMonstersCardData,
+  DungeonPlayersCardData,
+  DungeonTrendCardData,
+  StageShareRow,
+} from '@/server/data/dungeon-transform';
+
+import { ARMOR_BINS, ENC_PER_RUN_BINS, LEVEL_BINS, RUN_TYPE_BINS } from './dungeon-bins';
+import { DungeonDeathsCard } from './dungeon-deaths-card';
+import { DungeonFlowCard } from './dungeon-flow-card';
+import { DungeonMonstersCard } from './dungeon-monsters-card';
+import { DungeonPageFilters } from './dungeon-page-filters';
+import { DungeonPlayersCard } from './dungeon-players-card';
+import { DungeonSectionError } from './dungeon-section-states';
+import { DungeonSectionSkeleton } from './dungeon-section-skeleton';
+import { DungeonTrendCard } from './dungeon-trend-card';
+
+const FIGMA =
+  'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+// Values of the backend answer for 숲, 11/23 – 11/29, every stage (the Figma 309:101 sample);
+// the data layer's transforms are tested on the same answer (dungeon-transform.test.ts).
+const PERIOD = { from: '2026-11-23', to: '2026-11-29', days: 7 };
+const STAGES = [0, 2, 3, 4, 5];
+const LOW = [false, true, false, true, true];
+const PER_DAY = [7.1429, 0.4286, 4.2857, 1.2857, 1.1429];
+
+const stageRows = (
+  bins: readonly { key: string }[],
+  shares: readonly (readonly number[])[],
+): StageShareRow[] =>
+  STAGES.map((stage, i) => ({
+    key: String(stage),
+    stage,
+    label: stage === 0 ? '전체' : `${stage}단계`,
+    values: Object.fromEntries(bins.map((bin, b) => [bin.key, shares[i][b]])),
+    perDay: PER_DAY[i],
+    lowSample: LOW[i],
+  }));
+
+const TREND: DungeonTrendCardData = {
+  dates: ['11/23', '11/24', '11/25', '11/26', '11/27', '11/28', '11/29'],
+  enc: [1451, 603, 1531, 359, 66, 306, 0],
+  runs: [12, 6, 23, 3, 2, 4, 0],
+  death: [0, 0, 0, 0.2786, 1.5152, 0.3268, null],
+  encounters: [1451, 603, 1531, 359, 66, 306, 0],
+  patches: [],
+  patchNote: '조회 기간(11.23 – 11.29) 중 패치 없음',
+  highlight: null,
+  empty: false,
+};
+
+const PLAYERS: DungeonPlayersCardData = {
+  scope: 'period',
+  period: PERIOD,
+  level: stageRows(LEVEL_BINS, [
+    [4, 0, 0, 0, 96],
+    [66.7, 0, 0, 0, 33.3],
+    [0, 0, 0, 0, 100],
+    [0, 0, 0, 0, 100],
+    [0, 0, 0, 0, 100],
+  ]),
+  armor: stageRows(ARMOR_BINS, [
+    [0, 4, 96],
+    [0, 0, 100],
+    [0, 6.7, 93.3],
+    [0, 0, 100],
+    [0, 0, 100],
+  ]),
+  empty: false,
+};
+
+const FLOW: DungeonFlowCardData = {
+  scope: 'period',
+  period: PERIOD,
+  runType: stageRows(RUN_TYPE_BINS, [
+    [21.3, 66, 12.8],
+    [100, 0, 0],
+    [13.8, 79.3, 6.9],
+    [0, 50, 50],
+    [50, 50, 0],
+  ]),
+  encPerRun: stageRows(ENC_PER_RUN_BINS, [
+    [4, 6, 28, 62],
+    [33.3, 0, 0, 66.7],
+    [0, 10, 43.3, 46.7],
+    [11.1, 0, 11.1, 77.8],
+    [0, 0, 0, 100],
+  ]),
+  toFirst: [],
+  toNext: [],
+  sankey: {
+    nodes: [
+      { key: 'entry', label: '입장', strong: true },
+      { key: 'noMining', label: '채굴 없이' },
+      { key: 'mined', label: '채굴 후' },
+      { key: 'first', label: '첫 교전', strong: true },
+      { key: 'mining', label: '채굴' },
+      { key: 'next', label: '다음 전투' },
+    ],
+    links: [
+      { source: 'entry', target: 'noMining', value: 11 },
+      { source: 'entry', target: 'mined', value: 39 },
+      { source: 'noMining', target: 'first', value: 11 },
+      { source: 'mined', target: 'first', value: 39 },
+      { source: 'first', target: 'mining', value: 42 },
+      { source: 'first', target: 'next', value: 8 },
+    ],
+  },
+  empty: false,
+};
+
+const ring = (values: readonly number[]) => Array.from({ length: 12 }, (_, i) => values[i % 3]);
+
+const DEATHS: DungeonDeathsCardData = {
+  scope: 'period',
+  period: PERIOD,
+  stages: [
+    { stage: '2단계', count: 1, total: 3 },
+    { stage: '3단계', count: 0, total: 30 },
+    { stage: '4단계', count: 2, total: 9 },
+    { stage: '5단계', count: 0, total: 8 },
+  ],
+  mapStage: 3,
+  maps: [
+    {
+      key: 'layer0',
+      label: '이동 기록',
+      total: 14660,
+      cells: [1, 2, 3, 4].map((r) => ring([r * 40, r * 90, r * 20])),
+      outsideText: '0건',
+    },
+    {
+      key: 'layer1',
+      label: '교전 시작',
+      total: 1714,
+      cells: [1, 2, 3, 4].map((r) => ring([r * 5, r * 12, r * 2])),
+      outsideText: '0건',
+    },
+    {
+      key: 'layer2',
+      label: '사망',
+      total: 0,
+      cells: [1, 2, 3, 4].map(() => ring([0, 0, 0])),
+      outsideText: '0건',
+    },
+  ],
+  empty: false,
+};
+
+const MONSTERS: DungeonMonstersCardData = {
+  scope: 'period',
+  period: PERIOD,
+  rows: Array.from({ length: 12 }, (_, i) => ({
+    monster: `monster_${String(i)}`,
+    name:
+      ['고대의 균열 추적자', '각성한 균열 추적자', '각성한 나무껍질 허물'][i % 3] +
+      (i > 2 ? ` ${String(i)}` : ''),
+    role: 'mob',
+    grade: ['strong', 'medium', 'weak'][i % 3],
+    roleGrade: ['일반 · 강', '일반 · 중', '일반 · 약'][i % 3],
+    encPerDay: 110.4 - i * 9,
+    death100: 0,
+    ttk: 1.3 - i * 0.05,
+    hp: 2.4 - i * 0.1,
+    level: 245 - i,
+    lowSample: i === 11,
+  })),
+};
+
+// Sections of 던전 상세 (Figma 309:101), each with the Figma sample values. Sections are not a
+// Figma component; each story points at its section frame.
+const meta = {
+  title: 'Dungeon/Sections',
+  // The sections change the page URL (useRouter · useSearchParams): Storybook's App Router mock.
+  parameters: {
+    layout: 'fullscreen',
+    nextjs: { appDirectory: true, navigation: { pathname: '/dungeons/forest', query: {} } },
+  },
+  decorators: [
+    (Story) => (
+      // Figma section width 1644.
+      <div className="w-411 bg-ak-bg-canvas p-ak-16">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Trend: Story = {
+  render: () => <DungeonTrendCard data={TREND} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('조회 기간(11.23 – 11.29) 중 패치 없음')).toBeVisible();
+    await expect(canvas.getByText('날마다 던전 교전 · 7일')).toBeVisible();
+  },
+};
+
+export const Players: Story = {
+  render: () => <DungeonPlayersCard data={PLAYERS} stage={3} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-157` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Wide segments name their bin (310:421 · 310:493).
+    await expect(await canvas.findByText('101 이상 96%')).toBeVisible();
+    await expect(canvas.getByText('6칸 모두 96%')).toBeVisible();
+    await expect(canvasElement.querySelectorAll('[data-selected]')).toHaveLength(2);
+    await expect(canvas.getByText(/런 수 = 조회 기간 7일 일평균/)).toBeVisible();
+  },
+};
+
+export const Flow: Story = {
+  render: () => <DungeonFlowCard data={FLOW} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('교전 경험 100%')).toBeVisible();
+    await expect(canvas.getByRole('button', { name: /런 분류 기준/ })).toBeVisible();
+  },
+};
+
+export const Deaths: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: '3단계' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(canvas.getByRole('button', { name: '1단계' })).toBeDisabled();
+    await expect(canvas.getByText('이동 기록이 가장 많은 3단계부터 보여 줍니다')).toBeVisible();
+  },
+};
+
+/** A stage chosen in the header: the other map chips are disabled and the note goes away. */
+export const DeathsStageChosen: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS} stage={3} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: '4단계' })).toBeDisabled();
+    await expect(canvas.queryByText(/부터 보여 줍니다/)).not.toBeInTheDocument();
+  },
+};
+
+export const Monsters: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-198` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // 10 rows, then "더 보기" for the other 2.
+    await expect(canvasElement.querySelectorAll('tbody tr')).toHaveLength(10);
+    await expect(canvas.getByRole('button', { name: '몬스터 2종 더 보기' })).toBeVisible();
+    await expect(canvas.getByText('12종 · 전체 단계 · 교전 수 많은 순')).toBeVisible();
+    const link = canvasElement.querySelector('tbody a');
+    await expect(link?.getAttribute('href')).toBe('/dungeons/forest/monsters/monster_0');
+  },
+};
+
+export const SectionError: Story = {
+  render: () => (
+    <DungeonSectionError
+      section="players"
+      error={{ kind: 'network', status: null, retryAfter: null }}
+    />
+  ),
+  parameters: { design: { type: 'figma', url: `${FIGMA}306-1043` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    // The error keeps the section's Figma height (475).
+    await expect(section?.getBoundingClientRect().height).toBe(475);
+    await expect(within(canvasElement).getByRole('button', { name: '다시 시도' })).toBeVisible();
+  },
+};
+
+export const SectionSkeleton: Story = {
+  render: () => <DungeonSectionSkeleton section="trend" />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1105-6345` } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(441);
+  },
+};
+
+export const PageFilters: Story = {
+  render: () => <DungeonPageFilters />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}328-1216` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('combobox', { name: '던전 단계' })).toHaveTextContent(
+      '전체 단계',
+    );
+    // Every condition at its default: 조건 초기화 is disabled.
+    await expect(canvas.getByRole('button', { name: '조건 초기화' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  },
+};
+
+/** A role and a grade the filters do not offer (a shared URL) read as 전체. */
+export const MonstersUnknownFilter: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}309-198` },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: { monstersRole: 'foo', monstersGrade: 'toString', monstersSort: 'ttk' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('combobox', { name: '역할' })).toHaveTextContent('역할 전체');
+    await expect(canvas.getByRole('combobox', { name: '등급' })).toHaveTextContent('등급 전체');
+    await expect(canvas.getByText('12종 · 전체 단계 · 처치 시간 긴 순')).toBeVisible();
+  },
+};

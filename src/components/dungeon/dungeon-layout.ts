@@ -1,0 +1,78 @@
+import type { SkeletonChartKind } from '@/components/feedback/skeleton-chart-layouts';
+
+// Figma 던전 상세 (309:101) at 1920: the five sections top to bottom, their anchors and heights,
+// and what stands in for each while it loads (Loading / 던전 상세 1105:6345). Plain module: the
+// page (server) and the sections (client) share it.
+
+export type DungeonSectionKey = 'trend' | 'players' | 'flow' | 'deaths' | 'monsters';
+
+export interface DungeonSectionLayout {
+  /** Anchor id (Anchor Tab href "#…"). */
+  id: string;
+  title: string;
+  subtitle: string;
+  /** Section height in Figma: kept by the loading box and the error panel. */
+  height: number;
+  /** Figma Skeleton / Chart variant for the section. */
+  skeleton: SkeletonChartKind;
+}
+
+export const DUNGEON_SECTIONS: Record<DungeonSectionKey, DungeonSectionLayout> = {
+  trend: {
+    id: 'recent',
+    title: '던전의 최근 변화',
+    subtitle: '입장부터 사망까지 이용량과 전투 부담이 달라졌나?',
+    height: 441,
+    skeleton: 'small-multiples',
+  },
+  players: {
+    id: 'players',
+    title: '입장한 플레이어',
+    subtitle: '예상한 준비 수준의 플레이어가 들어왔나?',
+    height: 475,
+    skeleton: 'sequential-share-bar',
+  },
+  flow: {
+    id: 'flow',
+    title: '활동과 전투 흐름',
+    subtitle: '어떤 활동 중 전투를 만나며, 전투가 얼마나 반복되나?',
+    height: 1303,
+    skeleton: 'sankey',
+  },
+  deaths: {
+    id: 'deaths',
+    title: '사망이 집중된 조건과 공간',
+    subtitle: '어느 단계와 장소에서 생존 부담이 컸나?',
+    height: 643,
+    skeleton: 'radial-heatmap',
+  },
+  monsters: {
+    id: 'monsters',
+    title: '몬스터별 점검',
+    subtitle: '어떤 몬스터의 전투 부담을 상세히 확인해야 하나?',
+    height: 826,
+    skeleton: 'table',
+  },
+};
+
+export const DUNGEON_SECTION_KEYS = ['trend', 'players', 'flow', 'deaths', 'monsters'] as const;
+
+/**
+ * Height outside the body of a section without a footnote: border 1 × 2, padding 20 × 2, Card
+ * Header 60, header–body gap 20. An error panel fills the rest, so the section keeps its height.
+ */
+export const SECTION_CHROME = 122;
+
+/** Page URL values of the dungeon page besides the period (조건 초기화 clears them all). */
+export const DUNGEON_PAGE_PARAMS = [
+  'stage',
+  'playersScope',
+  'flowScope',
+  'deathsScope',
+  'monstersScope',
+  'mapStage',
+  'monstersQ',
+  'monstersRole',
+  'monstersGrade',
+  'monstersSort',
+] as const;

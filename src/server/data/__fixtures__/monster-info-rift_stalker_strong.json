@@ -1,0 +1,36 @@
+{
+  "dataVersion": "fde387554c2d",
+  "id": "rift_stalker_strong",
+  "name": "고대의 균열 추적자",
+  "role": "mob",
+  "grade": "strong",
+  "codex": {
+    "maxHp": 156,
+    "attackDamage": 52,
+    "attackInterval": 2,
+    "attackRange": 1.3,
+    "detectionRange": 18,
+    "pursuitRange": 26,
+    "movementSpeed": 0.6
+  },
+  "drops": [
+    { "name": "살아 있는 수지", "rarity": "일반", "p": 0.49928633915005294, "q": 1 },
+    { "name": "생명의 포자", "rarity": "고급", "p": 0.35066071181914454, "q": 1 },
+    { "name": "룬 뼈", "rarity": "일반", "p": 0.15410470095308254, "q": 1 },
+    { "name": "몬스터 정수", "rarity": "희귀", "p": 0.15005294903080252, "q": 1 },
+    { "name": "철 조각", "rarity": "일반", "p": 0.1334315576223583, "q": 1 },
+    { "name": "고대 가루", "rarity": "고급", "p": 0.10493116625995672, "q": 1 },
+    { "name": "금 조각", "rarity": "고급", "p": 0.06077627883420047, "q": 1 },
+    { "name": "균열 필라멘트", "rarity": "희귀", "p": 0.043648418435471244, "q": 1 }
+  ],
+  "places": [
+    { "area": "forest", "stage": 5, "enc": 7798 },
+    { "area": "mine", "stage": 5, "enc": 4350 },
+    { "area": "forest", "stage": 4, "enc": 1713 },
+    { "area": "mine", "stage": 4, "enc": 1560 },
+    { "area": "forest", "stage": 3, "enc": 969 },
+    { "area": "mine", "stage": 3, "enc": 430 },
+    { "area": "nether", "stage": 5, "enc": 143 },
+    { "area": "field", "stage": 0, "enc": 142 }
+  ]
+}

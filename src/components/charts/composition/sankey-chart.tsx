@@ -66,6 +66,16 @@ const PLOT_TOP = SPACE['12'];
 /** Plot bottom: the lowest node ends 2 above the Plot's bottom (Figma 306 of 308). */
 const PLOT_BOTTOM = SPACE['2'];
 
+/**
+ * layout="detail" (던전 상세 309:101, Chart · 첫 교전 전후의 플레이 흐름 312:500): legend 12 above
+ * the column heads (44), heads 12 above a Plot of 340 that always keeps the line for the 0-run
+ * states under the last column, so the section keeps its height (Figma 486 with the header).
+ */
+const DETAIL_GAP = SPACE['12'];
+const DETAIL_PLOT_HEIGHT = 340;
+
+export type SankeyLayout = 'compact' | 'detail';
+
 /** Where recharts put a node (x without margin) and its column. */
 interface ColumnNode {
   x?: number;
@@ -321,6 +331,8 @@ function FlowTooltip({ active, payload, nodes, unit, days }: FlowTooltipProps) {
 interface SankeyChartProps {
   /** Accessible name of the chart, e.g. "첫 교전 전후의 플레이 흐름". */
   label: string;
+  /** 'compact' (default) = the 326:1505 component; 'detail' = the 던전 상세 frame (312:500). */
+  layout?: SankeyLayout;
   /** States, in top-to-bottom order within each column. */
   nodes: readonly FlowNode[];
   /** Runs per flow over the query period (band thickness and node numbers). */
@@ -359,6 +371,7 @@ export function SankeyChart({
   summaryLabel = '교전 경험',
   unit = '런',
   days,
+  layout = 'compact',
 }: SankeyChartProps) {
   // Draw only flows with runs between two given states. A flow naming an unknown state would
   // otherwise fall back to index 0 (the start) and skew its totals.
@@ -410,10 +423,14 @@ export function SankeyChart({
           detail: `· ${formatCount(hub.total)} / ${formatCount(start.total)}${unit}`,
         }
       : undefined;
-  const top = HEAD_HEIGHT + HEAD_GAP + PLOT_TOP;
-  const bottom = PLOT_BOTTOM + (zeroCaption ? TYPOGRAPHY.caption.lineHeight : 0);
-  const height =
-    HEAD_HEIGHT + HEAD_GAP + PLOT_HEIGHT + (zeroCaption ? TYPOGRAPHY.caption.lineHeight : 0);
+  const detail = layout === 'detail';
+  const headGap = detail ? DETAIL_GAP : HEAD_GAP;
+  const captionRoom = detail || zeroCaption ? TYPOGRAPHY.caption.lineHeight : 0;
+  const top = HEAD_HEIGHT + headGap + PLOT_TOP;
+  const bottom = PLOT_BOTTOM + captionRoom;
+  const height = detail
+    ? HEAD_HEIGHT + headGap + DETAIL_PLOT_HEIGHT
+    : HEAD_HEIGHT + headGap + PLOT_HEIGHT + captionRoom;
   const margin = {
     top,
     right: FIGMA_WIDTH - FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - NODE_WIDTH,
@@ -429,7 +446,11 @@ export function SankeyChart({
     }),
   };
   return (
-    <ChartContainer config={{}} label={label} className="flex flex-col gap-ak-16">
+    <ChartContainer
+      config={{}}
+      label={label}
+      className={cn('flex flex-col', detail ? 'gap-ak-12' : 'gap-ak-16')}
+    >
       <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
         {legend.map((item) => (
           <LegendItem

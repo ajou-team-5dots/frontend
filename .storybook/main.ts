@@ -13,6 +13,8 @@ const config: StorybookConfig = {
     'storybook-addon-pseudo-states',
   ],
   framework: '@storybook/nextjs-vite',
+  // public/ (monster pictures) served at the same paths as in the app.
+  staticDirs: ['../public'],
   // next.config.ts runs Tailwind through the Turbopack loader, which Vite does not read.
   // Storybook builds with Vite, so it needs the Vite plugin to compile src/app/globals.css.
   viteFinal: (viteConfig) => ({

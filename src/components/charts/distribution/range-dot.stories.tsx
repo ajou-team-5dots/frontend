@@ -140,3 +140,30 @@ export const ZeroBelowRange: Story = {
 export const Empty: Story = {
   args: { rows: [] },
 };
+
+// Monster screen (Figma 314:719): the dot's legend names the place its values come from, an
+// icon-only hint explains it, and the value column has a head.
+export const OnMonsterScreen: Story = {
+  args: {
+    selfLabel: '이 몬스터 · 숲 5단계',
+    selfHint: '이 몬스터 값 = 숲 5단계 기준(비교 대상과 같은 몬스터×장소 단위)',
+    valueHeading: '이 몬스터 · 평균 대비',
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}314-719` } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('이 몬스터 · 숲 5단계')).toBeInTheDocument();
+    await expect(await canvas.findByText('이 몬스터 · 평균 대비')).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: '기준 장소' })).toBeInTheDocument();
+  },
+};
+
+// Boundary: this monster has no value for a metric (no solo kill → no time to kill): the row
+// stays with "비교할 값 없음" and "–" (monster.js m2 draws all five metrics).
+export const NoValueForMetric: Story = {
+  args: { rows: [ROWS[0], { ...ROWS[3], value: null, range: null }] },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('비교할 값 없음')).toBeInTheDocument();
+    await expect(canvas.getByText('–')).toBeInTheDocument();
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
+  },
+};

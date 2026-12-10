@@ -25,8 +25,11 @@ export interface ReferenceColumnDatum {
   group: string;
   /** null when the group has no encounters: no bar, "–" over the baseline (not 0). */
   value: number | null;
-  /** Distinct players, shown under the group name ("n명"). */
-  players: number;
+  /**
+   * Distinct players, shown under the group name ("n명"). null when the API hides a count under 5
+   * (SCREEN_API_GUIDE.md readiness `players`): "5명 미만".
+   */
+  players: number | null;
   /** Encounters behind the value. Under 30 draws the bar in viz/low-sample. */
   encounters: number;
 }
@@ -69,6 +72,8 @@ const LINE_HEIGHT = TYPOGRAPHY.caption.lineHeight;
 // baseline and "n명" 16 under the name (two AK/Caption lines, 180 + 6 + 16 + 18 = 220).
 const NAME_GAP = SPACE['6'];
 const PLAYERS_OFFSET = 16;
+/** The API leaves out player counts under this (readiness `players: null`). */
+const PLAYERS_HIDDEN_BELOW = 5;
 const X_AXIS_HEIGHT = NAME_GAP + PLAYERS_OFFSET + LINE_HEIGHT;
 const PLOT_TOP = SPACE['8'];
 /** Figma bar width 48 (56% of an 85.7 group, document 03.3 "50–60%"), centered in the group. */
@@ -143,7 +148,7 @@ function ValueLabel({ formatValue, values, x, y, width, index }: ValueLabelProps
 }
 
 interface GroupTickProps {
-  playersByGroup: ReadonlyMap<string, number>;
+  playersByGroup: ReadonlyMap<string, number | null>;
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
@@ -170,7 +175,7 @@ function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
       >
         {group}
       </text>
-      {players != null && (
+      {players !== undefined && (
         <text
           x={x}
           y={nameY + PLAYERS_OFFSET}
@@ -178,7 +183,7 @@ function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
           dominantBaseline="central"
           className="fill-ak-text-secondary"
         >
-          {formatCount(players)}명
+          {players === null ? `${PLAYERS_HIDDEN_BELOW}명 미만` : `${formatCount(players)}명`}
         </text>
       )}
     </g>

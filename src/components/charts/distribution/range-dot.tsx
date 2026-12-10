@@ -6,6 +6,7 @@ import {
   formatCount,
 } from '@/components/charts/parts/chart-config';
 import { LegendItem } from '@/components/display/legend-item';
+import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, RADIUS, SPACE } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -24,7 +25,8 @@ export interface RangeDotRow {
   key: string;
   /** AK/Label/S-Strong, e.g. "교전 수(일평균)". */
   label: string;
-  value: number;
+  /** null when this monster has no value for the metric: "–" and no band (monster.js m2). */
+  value: number | null;
   /** null when there is no comparison group (no band, no difference). */
   range: RangeDotRange | null;
   /**
@@ -45,6 +47,15 @@ interface RangeDotProps {
   /** Accessible name of the chart (role="figure"). */
   label: string;
   rows: readonly RangeDotRow[];
+  /**
+   * Legend name of the dot. On the monster screen it names the place the values come from
+   * (Figma 314:733 "이 몬스터 · 숲 5단계"). Default "이 몬스터".
+   */
+  selfLabel?: string;
+  /** Icon-only Info Trigger · Hint after the dot's legend item (Figma 1073:17545 '기준 장소'). */
+  selfHint?: string;
+  /** Head over the value column, right-aligned (Figma 1043:13717 "이 몬스터 · 평균 대비"). */
+  valueHeading?: string;
   className?: string;
 }
 
@@ -99,8 +110,8 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
   const clipId = `range-band-${useId().replace(/[^\w-]/g, '')}`;
   const format = row.formatValue ?? formatCount;
   const formatScale = row.formatScale ?? formatCount;
-  const { range } = row;
-  if (!range) {
+  const { range, value } = row;
+  if (!range || value == null) {
     return (
       <svg height={height} className="min-w-0 flex-1 overflow-visible">
         <text
@@ -114,12 +125,12 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
       </svg>
     );
   }
-  const { lo, hi } = rowScale(row.value, range);
+  const { lo, hi } = rowScale(value, range);
   const minAt = percentAt(range.min, lo, hi);
   const maxAt = percentAt(range.max, lo, hi);
   const meanAt = `${percentAt(range.mean, lo, hi)}%`;
-  const valueAt = `${percentAt(row.value, lo, hi)}%`;
-  const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 이 몬스터 ${format(row.value)}`;
+  const valueAt = `${percentAt(value, lo, hi)}%`;
+  const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 이 몬스터 ${format(value)}`;
   return (
     <svg
       height={height}
@@ -192,7 +203,14 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
  * (labelled above it), dot = this monster (outside the band when out of range, faded under 30
  * encounters). The value and the difference from the mean are written on the right.
  */
-export function RangeDot({ label, rows, className }: RangeDotProps) {
+export function RangeDot({
+  label,
+  rows,
+  selfLabel = '이 몬스터',
+  selfHint,
+  valueHeading,
+  className,
+}: RangeDotProps) {
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -211,7 +229,11 @@ export function RangeDot({ label, rows, className }: RangeDotProps) {
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="비교 대상 최소–최대" markerClassName="text-ak-viz-emphasis-band" />
         <LegendItem label="비교 대상 평균" shape="tick" />
-        <LegendItem label="이 몬스터" shape="circle" />
+        {/* Figma 1043:13700: the dot's item and its hint, 4 apart. */}
+        <span className="flex items-center gap-ak-4">
+          <LegendItem label={selfLabel} shape="circle" />
+          {selfHint && <InfoTriggerHint label="기준 장소" hint={selfHint} iconOnly />}
+        </span>
         {/* Legend Item rule: a chart with a faded mark ends its legend with the low-sample item. */}
         {rows.some((row) => row.lowSample) && (
           <LegendItem
@@ -221,9 +243,15 @@ export function RangeDot({ label, rows, className }: RangeDotProps) {
           />
         )}
       </div>
+      {valueHeading && (
+        <span className="self-end text-ak-label-xs-strong text-ak-text-secondary">
+          {valueHeading}
+        </span>
+      )}
       <ul>
         {rows.map((row, i) => {
-          const difference = row.range ? differenceText(row.value, row.range.mean) : null;
+          const difference =
+            row.range && row.value != null ? differenceText(row.value, row.range.mean) : null;
           const height = i === rows.length - 1 ? ROW_HEIGHT : ROW_PITCH;
           return (
             <li key={row.key} className="flex items-start">
@@ -235,7 +263,7 @@ export function RangeDot({ label, rows, className }: RangeDotProps) {
               {/* Value 20 line centered on the band (y 22), difference 2 under it (y 44). */}
               <span className="flex w-42.5 shrink-0 flex-col items-end gap-ak-2 pt-ak-20 text-right">
                 <span className="pt-ak-2 text-ak-label-m-strong text-ak-text-primary">
-                  {(row.formatValue ?? formatCount)(row.value)}
+                  {row.value == null ? '–' : (row.formatValue ?? formatCount)(row.value)}
                 </span>
                 {difference && (
                   <span className="text-ak-caption text-ak-text-secondary">{difference}</span>

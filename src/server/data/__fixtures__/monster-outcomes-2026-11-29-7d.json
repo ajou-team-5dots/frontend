@@ -1,0 +1,50 @@
+{
+  "dataVersion": "fde387554c2d",
+  "period": { "from": "2026-11-23", "to": "2026-11-29", "days": 7 },
+  "scope": "period",
+  "summary": {
+    "encPerDay": 180.2857,
+    "enc": 1262,
+    "deaths": 0,
+    "kills": 1210,
+    "death100": 0,
+    "killRate": 95.8796
+  },
+  "daily": {
+    "days": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29"
+    ],
+    "viewFrom": "2026-11-23",
+    "day": [
+      { "enc": 472, "deaths": 0, "kills": 460, "death": 0 },
+      { "enc": 229, "deaths": 0, "kills": 219, "death": 0 },
+      { "enc": 191, "deaths": 0, "kills": 177, "death": 0 },
+      { "enc": 162, "deaths": 0, "kills": 156, "death": 0 },
+      { "enc": 28, "deaths": 0, "kills": 27, "death": 0 },
+      { "enc": 99, "deaths": 0, "kills": 95, "death": 0 },
+      { "enc": 81, "deaths": 0, "kills": 76, "death": 0 }
+    ],
+    "events": []
+  },
+  "duration": {
+    "killed": {
+      "n": 1210,
+      "share": 95.8796,
+      "median": 1.4,
+      "pct": [19.9174, 46.4463, 14.0496, 9.4215, 7.1074, 2.314, 0.7438, 0, 0]
+    },
+    "unkilled": {
+      "n": 52,
+      "share": 4.1204,
+      "median": 0.3,
+      "pct": [80.7692, 13.4615, 0, 1.9231, 1.9231, 0, 1.9231, 0, 0]
+    }
+  },
+  "unkilledEnd": { "n": [0, 1, 35, 11, 5, 0], "pct": [0, 1.9231, 67.3077, 21.1538, 9.6154, 0] }
+}

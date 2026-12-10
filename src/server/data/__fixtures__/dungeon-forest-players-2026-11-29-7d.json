@@ -1,0 +1,83 @@
+{
+  "dataVersion": "fde387554c2d",
+  "period": {
+    "from": "2026-11-23",
+    "to": "2026-11-29",
+    "days": 7
+  },
+  "scope": "period",
+  "level": [
+    {
+      "stage": 0,
+      "pct": [4, 0, 0, 0, 96],
+      "nPerDay": 7.1429,
+      "n": 50,
+      "low": false
+    },
+    {
+      "stage": 2,
+      "pct": [66.6667, 0, 0, 0, 33.3333],
+      "nPerDay": 0.4286,
+      "n": 3,
+      "low": true
+    },
+    {
+      "stage": 3,
+      "pct": [0, 0, 0, 0, 100],
+      "nPerDay": 4.2857,
+      "n": 30,
+      "low": false
+    },
+    {
+      "stage": 4,
+      "pct": [0, 0, 0, 0, 100],
+      "nPerDay": 1.2857,
+      "n": 9,
+      "low": true
+    },
+    {
+      "stage": 5,
+      "pct": [0, 0, 0, 0, 100],
+      "nPerDay": 1.1429,
+      "n": 8,
+      "low": true
+    }
+  ],
+  "armor": [
+    {
+      "stage": 0,
+      "pct": [0, 4, 96],
+      "nPerDay": 7.1429,
+      "n": 50,
+      "low": false
+    },
+    {
+      "stage": 2,
+      "pct": [0, 0, 100],
+      "nPerDay": 0.4286,
+      "n": 3,
+      "low": true
+    },
+    {
+      "stage": 3,
+      "pct": [0, 6.6667, 93.3333],
+      "nPerDay": 4.2857,
+      "n": 30,
+      "low": false
+    },
+    {
+      "stage": 4,
+      "pct": [0, 0, 100],
+      "nPerDay": 1.2857,
+      "n": 9,
+      "low": true
+    },
+    {
+      "stage": 5,
+      "pct": [0, 0, 100],
+      "nPerDay": 1.1429,
+      "n": 8,
+      "low": true
+    }
+  ]
+}
