@@ -9,9 +9,11 @@ export type ChangeDirection = 'up' | 'down' | 'zero' | 'empty';
 export type ChangeSample = 'default' | 'low';
 
 /**
- * Default = Figma 12 sides. Compact = 4 sides (space-4), for a table cell: the overview change
- * table gives each cell 91–97px between 1536 and 1920, and "↑ 999.9%" is about 101 with 12 sides.
- * Figma has no compact variant; the height, gap, type and colors stay the same.
+ * Default = Figma 12 sides, hugging the value. Compact, for a table cell: every badge is the same
+ * 88 wide (w-22, Tailwind scale; no token), content centered, so a column of badges lines up
+ * (user decision 12/10). 88 holds the widest value, "↑ 999.9%" (about 85 with 4 sides), and the
+ * overview change table gives each cell 91–97px between 1536 and 1920. Figma has no compact
+ * variant; the height, gap, type and colors stay the same.
  */
 export type ChangeDensity = 'default' | 'compact';
 
@@ -73,7 +75,7 @@ export function ChangeBadge(props: ChangeBadgeProps) {
       data-density={density}
       className={cn(
         'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
-        density === 'compact' ? 'px-ak-4' : 'px-ak-12',
+        density === 'compact' ? 'w-22 px-ak-4' : 'px-ak-12',
         ink,
         !low && fill,
         !low &&

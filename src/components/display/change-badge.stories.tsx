@@ -184,8 +184,8 @@ export const EmptyLowHover: Story = {
   parameters: hover('1017-4343'),
 };
 
-// Not a Figma variant: Compact (4 sides) for the change table's cells. The longest value the
-// screens write is 4 digits ("999.9%"); height, gap and type stay as Default.
+// Not a Figma variant: Compact for the change table's cells, a fixed 88 wide (w-22) that holds the
+// longest value the screens write, 4 digits ("999.9%"); height, gap and type stay as Default.
 export const Compact: Story = {
   name: 'Compact / 999.9%',
   args: { direction: 'up', value: '999.9%', density: 'compact' },
@@ -201,8 +201,9 @@ export const Compact: Story = {
       left: style.paddingLeft,
       right: style.paddingRight,
     }).toEqual({ height: 28, left: '4px', right: '4px' });
-    // Hug: 4 + icon 16 + gap 4 + "999.9%" + 4.
-    await expectSum(box.width, 4 + 16 + 4 + textWidth(text) + 4);
+    // Fixed 88, and the widest value (4 + icon 16 + gap 4 + "999.9%" + 4) fits inside it.
+    await expect(box.width).toBe(88);
+    await expect(4 + 16 + 4 + textWidth(text) + 4).toBeLessThanOrEqual(88);
   },
 };
 
