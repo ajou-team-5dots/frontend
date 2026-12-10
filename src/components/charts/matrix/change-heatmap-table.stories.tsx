@@ -189,7 +189,7 @@ const LONG_ROWS: ChangeHeatmapRow[] = ROWS.map((row, i) => ({
   ),
 }));
 
-// Every badge stays inside its cell, with a gap to the next one (4 or more).
+// Every badge (up, down, zero, empty, faded) is the same 88 wide and stays inside its cell.
 async function expectBadgesFit(canvasElement: HTMLElement) {
   await document.fonts.ready;
   const cellsWithBadges = canvasElement.querySelectorAll<HTMLElement>('tbody td');
@@ -198,9 +198,8 @@ async function expectBadgesFit(canvasElement: HTMLElement) {
     const badge = td.querySelector<HTMLElement>('[data-direction]');
     if (!badge) throw new Error('badge not found');
     expect(badge.dataset.density).toBe('compact');
-    expect(td.getBoundingClientRect().width - badge.getBoundingClientRect().width).toBeGreaterThan(
-      4,
-    );
+    expect(badge.getBoundingClientRect().width).toBe(88);
+    expect(td.getBoundingClientRect().width).toBeGreaterThanOrEqual(88);
   });
 }
 
@@ -231,6 +230,29 @@ export const LongValuesAt1920: Story = {
     ),
   ],
   play: async ({ canvasElement }) => expectBadgesFit(canvasElement),
+};
+
+// Every direction and the faded cells at the narrowest 2xl width: all badges the same width.
+export const UniformWidths: Story = {
+  name: 'Uniform widths / 2xl 1536 (7 + 5)',
+  decorators: [
+    (Story) => (
+      <div className="w-120">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expectBadgesFit(canvasElement);
+    const directions = new Set(
+      Array.from(canvasElement.querySelectorAll<HTMLElement>('tbody [data-direction]')).map(
+        (badge) => `${badge.dataset.direction}/${badge.dataset.sample}`,
+      ),
+    );
+    await expect([...directions].sort()).toEqual(
+      ['down/default', 'empty/low', 'up/default', 'up/low', 'zero/default'].sort(),
+    );
+  },
 };
 
 // Boundary: no data.
