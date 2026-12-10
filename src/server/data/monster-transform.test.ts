@@ -228,6 +228,20 @@ describe('toComparisonCard', () => {
     expect(data.caption.startsWith('숲 · 5단계의 모든 몬스터 기록')).toBe(true);
   });
 
+  it('keeps all five rows when this monster has no value for one (no solo kill)', () => {
+    const data = toComparisonCard(
+      {
+        ...comparison,
+        me: { ...comparison.me, ttk: null },
+        metrics: { ...comparison.metrics, ttk: null },
+      },
+      monster,
+      names,
+    );
+    expect(data.rows).toHaveLength(5);
+    expect(data.rows[3]).toMatchObject({ key: 'ttk', value: null, range: null });
+  });
+
   it('is empty without units to compare', () => {
     const none = toComparisonCard(
       {

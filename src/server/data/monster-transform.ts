@@ -355,7 +355,8 @@ export function toOutcomesCard(
 export interface ComparisonRowData {
   key: ComparisonMetricName;
   label: string;
-  value: number;
+  /** null when this monster has no value ("–", "비교할 값 없음"). */
+  value: number | null;
   range: { min: number; mean: number; max: number } | null;
   lowSample: boolean;
 }
@@ -406,19 +407,19 @@ export function toComparisonCard(
       ? `${roleGradeLabel(monster.role, monster.grade)} 몬스터의 장소별 기록`
       : `${comparePlace ? placeLabel(comparePlace, names) : '같은 장소'}의 모든 몬스터 기록`;
   const lowSample = comparison.me.enc < LOW_SAMPLE_MIN;
-  const rows = COMPARISON_METRICS.flatMap(({ key, label }) => {
+  // All five metrics always (monster.js m2): a metric without this monster's value or a group
+  // reads "비교할 값 없음".
+  const rows = COMPARISON_METRICS.map(({ key, label }) => {
     const metric = comparison.metrics[key];
     const value = metric?.me ?? comparison.me[key];
-    if (value == null) return [];
-    return [
-      {
-        key,
-        label,
-        value,
-        range: metric ? { min: metric.min, mean: metric.mean, max: metric.max } : null,
-        lowSample,
-      },
-    ];
+    return {
+      key,
+      label,
+      value,
+      range:
+        metric && value != null ? { min: metric.min, mean: metric.mean, max: metric.max } : null,
+      lowSample,
+    };
   });
   return {
     period: comparison.period,

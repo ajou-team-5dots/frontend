@@ -25,7 +25,8 @@ export interface RangeDotRow {
   key: string;
   /** AK/Label/S-Strong, e.g. "교전 수(일평균)". */
   label: string;
-  value: number;
+  /** null when this monster has no value for the metric: "–" and no band (monster.js m2). */
+  value: number | null;
   /** null when there is no comparison group (no band, no difference). */
   range: RangeDotRange | null;
   /**
@@ -109,8 +110,8 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
   const clipId = `range-band-${useId().replace(/[^\w-]/g, '')}`;
   const format = row.formatValue ?? formatCount;
   const formatScale = row.formatScale ?? formatCount;
-  const { range } = row;
-  if (!range) {
+  const { range, value } = row;
+  if (!range || value == null) {
     return (
       <svg height={height} className="min-w-0 flex-1 overflow-visible">
         <text
@@ -124,12 +125,12 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
       </svg>
     );
   }
-  const { lo, hi } = rowScale(row.value, range);
+  const { lo, hi } = rowScale(value, range);
   const minAt = percentAt(range.min, lo, hi);
   const maxAt = percentAt(range.max, lo, hi);
   const meanAt = `${percentAt(range.mean, lo, hi)}%`;
-  const valueAt = `${percentAt(row.value, lo, hi)}%`;
-  const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 이 몬스터 ${format(row.value)}`;
+  const valueAt = `${percentAt(value, lo, hi)}%`;
+  const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 이 몬스터 ${format(value)}`;
   return (
     <svg
       height={height}
@@ -249,7 +250,8 @@ export function RangeDot({
       )}
       <ul>
         {rows.map((row, i) => {
-          const difference = row.range ? differenceText(row.value, row.range.mean) : null;
+          const difference =
+            row.range && row.value != null ? differenceText(row.value, row.range.mean) : null;
           const height = i === rows.length - 1 ? ROW_HEIGHT : ROW_PITCH;
           return (
             <li key={row.key} className="flex items-start">
@@ -261,7 +263,7 @@ export function RangeDot({
               {/* Value 20 line centered on the band (y 22), difference 2 under it (y 44). */}
               <span className="flex w-42.5 shrink-0 flex-col items-end gap-ak-2 pt-ak-20 text-right">
                 <span className="pt-ak-2 text-ak-label-m-strong text-ak-text-primary">
-                  {(row.formatValue ?? formatCount)(row.value)}
+                  {row.value == null ? '–' : (row.formatValue ?? formatCount)(row.value)}
                 </span>
                 {difference && (
                   <span className="text-ak-caption text-ak-text-secondary">{difference}</span>

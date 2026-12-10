@@ -156,3 +156,14 @@ export const OnMonsterScreen: Story = {
     await expect(canvas.getByRole('button', { name: '기준 장소' })).toBeInTheDocument();
   },
 };
+
+// Boundary: this monster has no value for a metric (no solo kill → no time to kill): the row
+// stays with "비교할 값 없음" and "–" (monster.js m2 draws all five metrics).
+export const NoValueForMetric: Story = {
+  args: { rows: [ROWS[0], { ...ROWS[3], value: null, range: null }] },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('비교할 값 없음')).toBeInTheDocument();
+    await expect(canvas.getByText('–')).toBeInTheDocument();
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
+  },
+};
