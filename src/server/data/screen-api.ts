@@ -105,14 +105,13 @@ export async function requestScreenApi<T>(
 }
 
 /**
- * GET a screen API path. Successful answers are cached for hours: card paths carry the data
- * version `v`, so a new version is a new cache key. Failures are not kept (zero lifetime), so the
- * next request tries again.
+ * The cached call. Next serves a stored entry and refreshes it in the background once its
+ * revalidate time has passed (stale-while-revalidate), and a failure stored with a zero lifetime
+ * was still served once more that way: after the backend came back, 다시 시도 showed the old error
+ * and only the following request showed the data. So a failure is never trusted from here; see
+ * getScreenApi.
  */
-export async function getScreenApi<T>(
-  path: string,
-  query: ScreenQuery,
-): Promise<ScreenApiResult<T>> {
+async function cachedScreenApi<T>(path: string, query: ScreenQuery): Promise<ScreenApiResult<T>> {
   'use cache';
 
   cacheTag('screen-data');
@@ -124,8 +123,21 @@ export async function getScreenApi<T>(
   return result;
 }
 
-/** GET /catalog. Re-read every minute so a new data version shows up within 60 seconds. */
-export async function getCatalogApi<T>(): Promise<ScreenApiResult<T>> {
+/**
+ * GET a screen API path. Successful answers are cached for hours: card paths carry the data
+ * version `v`, so a new version is a new cache key. A failure from the cache is asked again
+ * uncached right away, so the answer is always this request's (다시 시도 recovers as soon as the
+ * backend answers); the cached entry is replaced in the background.
+ */
+export async function getScreenApi<T>(
+  path: string,
+  query: ScreenQuery,
+): Promise<ScreenApiResult<T>> {
+  const cached = await cachedScreenApi<T>(path, query);
+  return cached.ok ? cached : requestScreenApi<T>(path, query);
+}
+
+async function cachedCatalogApi<T>(): Promise<ScreenApiResult<T>> {
   'use cache';
 
   cacheTag('screen-data');
@@ -134,4 +146,13 @@ export async function getCatalogApi<T>(): Promise<ScreenApiResult<T>> {
   cacheLife(result.ok ? { revalidate: 60 } : NOT_KEPT);
 
   return result;
+}
+
+/**
+ * GET /catalog. Re-read every minute so a new data version shows up within 60 seconds. A failure
+ * is asked again uncached, as in getScreenApi.
+ */
+export async function getCatalogApi<T>(): Promise<ScreenApiResult<T>> {
+  const cached = await cachedCatalogApi<T>();
+  return cached.ok ? cached : requestScreenApi<T>('/catalog', {});
 }
