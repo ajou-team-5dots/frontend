@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useOptimistic, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/controls/button';
@@ -40,9 +40,15 @@ export function DungeonPageFilters({ stage }: DungeonPageFiltersProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
+  // The picked stage shows at once; the sections follow when they answer.
+  const [shownStage, setShownStage] = useOptimistic(stage);
   const changed = DUNGEON_PAGE_PARAMS.some((name) => searchParams.has(name));
 
-  const go = (href: string) => startTransition(() => router.replace(href, { scroll: false }));
+  const go = (href: string, optimistic?: () => void) =>
+    startTransition(() => {
+      optimistic?.();
+      router.replace(href, { scroll: false });
+    });
   const changeStage = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value === ALL_STAGES) params.delete('stage');
@@ -50,9 +56,12 @@ export function DungeonPageFilters({ stage }: DungeonPageFiltersProps) {
     // The map stage only applies to every stage; a chosen stage shows its own map.
     params.delete('mapStage');
     const search = params.toString();
-    go(search ? `${pathname}?${search}` : pathname);
+    go(search ? `${pathname}?${search}` : pathname, () =>
+      setShownStage(value === ALL_STAGES ? undefined : Number(value)),
+    );
   };
-  const reset = () => go(screenHref(pathname, periodParams(searchParams)));
+  const reset = () =>
+    go(screenHref(pathname, periodParams(searchParams)), () => setShownStage(undefined));
 
   return (
     <div aria-busy={pending || undefined} className="flex items-end gap-ak-16">
@@ -60,7 +69,7 @@ export function DungeonPageFilters({ stage }: DungeonPageFiltersProps) {
         <Select
           label="던전 단계"
           options={STAGE_OPTIONS}
-          value={stage === undefined ? ALL_STAGES : String(stage)}
+          value={shownStage === undefined ? ALL_STAGES : String(shownStage)}
           onValueChange={changeStage}
         />
       </PageHeaderField>

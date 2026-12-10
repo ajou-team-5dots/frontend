@@ -1,5 +1,7 @@
 'use client';
 
+import { useOptimistic } from 'react';
+
 import { RadialHeatmap } from '@/components/charts/matrix/radial-heatmap';
 import { DotLineChart } from '@/components/charts/trend/dot-line-chart';
 import { FilterChip } from '@/components/controls/filter-chip';
@@ -42,9 +44,11 @@ interface DungeonDeathsCardProps {
  * movement.
  */
 export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardProps) {
-  const scope = useSectionScope('deathsScope');
+  const scope = useSectionScope('deathsScope', data.scope);
   const [mapPending, update] = useSearchParamUpdate();
   const pending = scope.pending || mapPending;
+  // The picked chip shows at once; the maps follow when the section answers.
+  const [shownChip, setShownChip] = useOptimistic(data.mapStage);
   const shown = data.mapStage;
   return (
     <DetailSection
@@ -52,7 +56,7 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
       title={title}
       subtitle={subtitle}
       actionLabel="집계 기간"
-      action={<ScopeToggle value={data.scope} onValueChange={scope.setScope} />}
+      action={<ScopeToggle value={scope.scope} onValueChange={scope.setScope} />}
       status={pending ? <StatusUpdating /> : null}
       busy={pending}
       footnote="고리 = 입구에서의 거리(블록) · 384블록 이상은 지도 아래 건수"
@@ -95,10 +99,12 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
                   {MAP_CHIPS.map((chip) => (
                     <FilterChip
                       key={chip}
-                      pressed={chip === shown}
+                      pressed={chip === shownChip}
                       disabled={chip === 1 || (stage !== undefined && chip !== stage)}
                       onPressedChange={(pressed) => {
-                        if (pressed && chip !== shown) update({ mapStage: chip });
+                        if (pressed && chip !== shownChip) {
+                          update({ mapStage: chip }, () => setShownChip(chip));
+                        }
                       }}
                     >
                       {stageLabel(chip)}

@@ -24,14 +24,14 @@ interface DungeonPlayersCardProps {
  * 100%). Its 집계 기간 toggle (playersScope) calls only this section again.
  */
 export function DungeonPlayersCard({ data, stage }: DungeonPlayersCardProps) {
-  const { pending, setScope } = useSectionScope('playersScope');
+  const { pending, scope, setScope } = useSectionScope('playersScope', data.scope);
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
       actionLabel="집계 기간"
-      action={<ScopeToggle value={data.scope} onValueChange={setScope} />}
+      action={<ScopeToggle value={scope} onValueChange={setScope} />}
       status={pending ? <StatusUpdating /> : null}
       busy={pending}
       footnote={`각 막대는 그 단계의 런을 100%로 표시 · 런 수 = ${scopeText(data.scope, data.period.days)} 일평균 · 101 이상은 11/17 패치(레벨 상한 500) 뒤에만 나옴`}

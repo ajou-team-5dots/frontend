@@ -156,7 +156,7 @@ interface DungeonMonstersCardProps {
  * same place) on the same stage. Its 집계 기간 toggle (monstersScope) calls only this section.
  */
 export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCardProps) {
-  const { pending, setScope } = useSectionScope('monstersScope');
+  const { pending, scope, setScope } = useSectionScope('monstersScope', data.scope);
   const period = usePeriodParams();
   const [query, setQuery] = useTableParam('monstersQ');
   const [role, setRole] = useTableParam('monstersRole');
@@ -187,7 +187,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
       title={title}
       subtitle={subtitle}
       actionLabel="집계 기간"
-      action={<ScopeToggle value={data.scope} onValueChange={setScope} />}
+      action={<ScopeToggle value={scope} onValueChange={setScope} />}
       status={pending ? <StatusUpdating /> : null}
       busy={pending}
       footnote={`교전 수 = ${scopeText(data.scope, data.period.days)} 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균`}

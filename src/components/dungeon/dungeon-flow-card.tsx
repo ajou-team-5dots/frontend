@@ -55,7 +55,7 @@ interface DungeonFlowCardProps {
  * next one. Its 집계 기간 toggle (flowScope) calls only this section again.
  */
 export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
-  const { pending, setScope } = useSectionScope('flowScope');
+  const { pending, scope, setScope } = useSectionScope('flowScope', data.scope);
   const scopeDays = scopeText(data.scope, data.period.days);
   const nodes: FlowNode[] =
     data.sankey?.nodes.map((node) => ({ ...node, color: NODE_COLORS[node.key] })) ?? [];
@@ -65,7 +65,7 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
       title={title}
       subtitle={subtitle}
       actionLabel="집계 기간"
-      action={<ScopeToggle value={data.scope} onValueChange={setScope} />}
+      action={<ScopeToggle value={scope} onValueChange={setScope} />}
       status={pending ? <StatusUpdating /> : null}
       busy={pending}
       footnote={`런 수 = ${scopeDays} 일평균`}
