@@ -19,6 +19,8 @@ import { ChartDot } from '../parts/chart-dot';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
+import { rateScale, tickDecimals } from './dot-line-scale';
+import { formatFixed } from '../distribution/scale';
 
 /** One ordered category (stage): `count` of `total` runs, drawn as count / total. */
 export interface StageRateDatum {
@@ -34,8 +36,13 @@ const STAGE_ROW = 20;
 const X_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + STAGE_ROW + TYPOGRAPHY.caption.lineHeight;
 /** Value label line box ends 4 above the 12 marker frame: 6 + 4 above the point. */
 const VALUE_LABEL_OFFSET = 6 + CHART_GEOMETRY.barLabelGap + CHART_GEOMETRY.captionHalfLine;
-/** Axis step in percent (Figma 0–25% by 5). */
+/** Axis step in percent when the caller fixes the top with `max` (Figma 0–25% by 5). */
 const STEP = 5;
+/**
+ * margin.top when 100% cut the headroom: the highest point can sit at the top, so the value
+ * label's line box (its center VALUE_LABEL_OFFSET above the point) needs the room.
+ */
+const CAPPED_MARGIN_TOP = VALUE_LABEL_OFFSET + CHART_GEOMETRY.captionHalfLine;
 
 const formatRateDefault = (value: number) => `${value.toFixed(1)}%`;
 
@@ -187,9 +194,19 @@ export function DotLineChart({
     ...datum,
     rate: datum.total > 0 ? (datum.count / datum.total) * 100 : null,
   }));
-  const top =
-    max ?? STEP * Math.ceil(Math.max(0, ...rows.map((row) => row.rate ?? 0)) / STEP + 0.5);
-  const ticks = Array.from({ length: Math.floor(top / STEP) + 1 }, (_, i) => i * STEP);
+  // A fixed `max` keeps the 5% step; otherwise the hub's scale (rateScale: max × 1.15 rounded
+  // to a nice top, at most 100%).
+  const scale = rateScale(Math.max(0, ...rows.map((row) => row.rate ?? 0)));
+  const top = max ?? scale.top;
+  const ticks =
+    max === undefined
+      ? scale.ticks
+      : Array.from({ length: Math.floor(max / STEP) + 1 }, (_, i) => i * STEP);
+  const tickDigits = max === undefined ? tickDecimals(scale.step) : 0;
+  const margin =
+    max === undefined && scale.capped
+      ? { ...CHART_GEOMETRY.margin, top: CAPPED_MARGIN_TOP }
+      : CHART_GEOMETRY.margin;
   // Segments touching a low-sample stage: one two-point overlay line each.
   const lowSegments = rows.flatMap((row, i) =>
     i > 0 &&
@@ -230,14 +247,8 @@ export function DotLineChart({
       {rows.length === 0 ? (
         <EmptyState height={plotHeight} />
       ) : (
-        <LineChart
-          responsive
-          width="100%"
-          height={plotHeight}
-          data={chartRows}
-          margin={CHART_GEOMETRY.margin}
-        >
-          <ChartYAxis ticks={ticks} formatValue={(value) => `${value}%`} />
+        <LineChart responsive width="100%" height={plotHeight} data={chartRows} margin={margin}>
+          <ChartYAxis ticks={ticks} formatValue={(value) => `${formatFixed(value, tickDigits)}%`} />
           {/* Points sit in the middle of equal stage bands (Figma 124 for the first at 700). */}
           <XAxis
             dataKey="stage"
