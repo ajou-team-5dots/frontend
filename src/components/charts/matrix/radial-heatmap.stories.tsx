@@ -164,3 +164,26 @@ export const DetailLayout: Story = {
     await expect(canvasElement.querySelector('svg')?.getAttribute('height')).toBe('260');
   },
 };
+
+/**
+ * The screen-reader tables stay inside the chart: sr-only sits on a wrapper (a table ignores its
+ * 1px width), so nothing sticks out to the right and makes the page scroll sideways.
+ */
+export const NoOverflow: Story = {
+  play: async ({ canvasElement }) => {
+    const figure = canvasElement.querySelector('[role="figure"]');
+    const right = figure?.getBoundingClientRect().right ?? 0;
+    const wrappers = [...canvasElement.querySelectorAll('.sr-only')].filter((el) =>
+      el.querySelector('table'),
+    );
+    await expect(wrappers).toHaveLength(3);
+    wrappers.forEach((wrapper) =>
+      expect(wrapper.getBoundingClientRect().width).toBeLessThanOrEqual(1),
+    );
+    // Boxes inside the 1px clipped wrapper can still report their own size; they add no scroll.
+    const outside = [...(figure?.querySelectorAll('*') ?? [])].filter(
+      (el) => !el.closest('.sr-only') && el.getBoundingClientRect().right > right + 0.5,
+    );
+    await expect(outside).toHaveLength(0);
+  },
+};

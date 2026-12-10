@@ -50,6 +50,13 @@ interface SearchFieldProps {
   /** Form field name. */
   name?: string;
   className?: string;
+  /**
+   * Hold onValueChange while a Korean IME composes a syllable ("좀ㅂ"): the field shows what is
+   * typed, and the value is passed on at compositionend and on plain input (Latin letters,
+   * delete, paste). For a filter that should not flicker on half-typed syllables (던전 상세 몬스터
+   * 표). Off (default): every input is passed on, as before (사이드바 검색).
+   */
+  holdWhileComposing?: boolean;
 }
 
 /**
@@ -66,14 +73,38 @@ export function SearchField({
   disabled = false,
   name,
   className,
+  holdWhileComposing = false,
 }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [innerValue, setInnerValue] = useState(defaultValue);
-  const text = value ?? innerValue;
+  // While holding, the field shows its own draft; `value` from outside replaces it only when it
+  // changes to something the field did not pass on (e.g. cleared by 조건 초기화).
+  const [draft, setDraft] = useState(value ?? defaultValue);
+  const [seenValue, setSeenValue] = useState(value);
+  const composing = useRef(false);
+  const passed = useRef(value ?? defaultValue);
+  if (holdWhileComposing && value !== seenValue) {
+    setSeenValue(value);
+    // Our own pass comes back equal to the draft; anything else was set from outside.
+    if (value !== undefined && value !== draft) setDraft(value);
+  }
+  const text = holdWhileComposing ? draft : (value ?? innerValue);
+
+  /** Pass a value on once: Safari sends one more input with the same text after compositionend. */
+  const pass = (next: string) => {
+    if (next === passed.current && next === value) return;
+    passed.current = next;
+    onValueChange?.(next);
+  };
 
   const change = (next: string) => {
     setInnerValue(next);
-    onValueChange?.(next);
+    if (!holdWhileComposing) {
+      onValueChange?.(next);
+      return;
+    }
+    setDraft(next);
+    if (!composing.current) pass(next);
   };
 
   const clear = () => {
@@ -98,6 +129,13 @@ export function SearchField({
         placeholder={placeholder}
         value={text}
         onValueChange={change}
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false;
+          if (holdWhileComposing) pass(event.currentTarget.value);
+        }}
         disabled={disabled}
         name={name}
         className="h-ak-20 min-w-0 flex-1 truncate bg-transparent text-ak-body-m text-ak-text-primary outline-hidden placeholder:text-ak-text-tertiary disabled:cursor-not-allowed disabled:text-ak-text-disabled disabled:placeholder:text-ak-text-disabled"
