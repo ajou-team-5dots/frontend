@@ -131,3 +131,27 @@ export const TallPlot: Story = {
     );
   },
 };
+
+// 네더 (운영에서 발견): 4단계 2/2런 = 100%. The axis widens its step (0–100% by 20) instead of
+// 22 ticks by 5 up to 105%, stops at 100%, and the "100.0%" label stays inside the chart.
+export const FullRate: Story = {
+  args: {
+    data: [
+      { stage: '2단계', count: 0, total: 1 },
+      { stage: '3단계', count: 0, total: 3 },
+      { stage: '4단계', count: 2, total: 2 },
+      { stage: '5단계', count: 1, total: 7 },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const label = await canvas.findByText('100.0%');
+    const axisTicks = canvas.getAllByText(/^\d+%$/).map((tick) => tick.textContent);
+    await expect(axisTicks).toEqual(['0%', '20%', '40%', '60%', '80%', '100%']);
+    await expect(canvas.queryByText('105%')).not.toBeInTheDocument();
+    const surface = canvasElement.querySelector('svg.recharts-surface');
+    if (!surface) throw new Error('chart not found');
+    await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      surface.getBoundingClientRect().top,
+    );
+  },
+};
