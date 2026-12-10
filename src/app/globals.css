@@ -151,8 +151,11 @@
      differently (Firefox also grows the head row), so the sizes come from the row height. */
 
   /* Difficulty table, 5 body rows (던전 전체 and the 4 dungeons, always all listed): rows 48 → 64
-     sharing (row 1 − 493), then 64 + a fifth of the growth. The row name box is the row less 6
-     above and below (36 → 52), then stays 52 and moves down by half a row's extra. */
+     sharing (row 1 − 493), so they reach 64 at row 1 573 (493 + 5 × 16). From 573 to Figma's 588
+     they stay 64 and the 15 under the table stays empty, as in Figma. Above 588 they are 64 + a
+     fifth of the growth. The row name box is the row less 6 above and below (36 → 52), then
+     stays 52 and moves down by half a row's extra. These assume the card header's 60 (title 36
+     + 4 + one 20 subtitle line), which the difficulty card keeps in every state on 2xl. */
   --overview-heatmap-row: calc(
     var(--ak-space-48) +
       min(var(--ak-space-64) - var(--ak-space-48), (var(--overview-card-row-1) - 493px) / 5) +

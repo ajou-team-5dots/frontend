@@ -144,25 +144,25 @@ export function DifficultyCard({
   }));
 
   const { compare, period } = data;
-  let subtitle: ReactNode = '비교할 이전 기간이 없습니다';
+  let question = '비교할 이전 기간이 없습니다';
+  let reset: ReactNode = null;
   if (compare && customCompare) {
-    subtitle = (
-      <>
-        {`${span(compare)} 대비 어떤 지표가 달라졌나? `}
-        <TextLink
-          label={`직전 ${period.days}일로`}
-          href={`${pathname}${defaultSearch}`}
-          replace
-          scroll={false}
-          onClick={(event) => {
-            event.preventDefault();
-            setCompare(null);
-          }}
-        />
-      </>
+    question = `${span(compare)} 대비 어떤 지표가 달라졌나?`;
+    reset = (
+      <TextLink
+        label={`직전 ${period.days}일로`}
+        href={`${pathname}${defaultSearch}`}
+        replace
+        scroll={false}
+        density="inline"
+        onClick={(event) => {
+          event.preventDefault();
+          setCompare(null);
+        }}
+      />
     );
   } else if (compare) {
-    subtitle = `직전 ${compare.days}일(${span(compare)}) 대비 어떤 지표가 달라졌나?`;
+    question = `직전 ${compare.days}일(${span(compare)}) 대비 어떤 지표가 달라졌나?`;
   }
 
   const viewStart = fromIsoDate(period.from);
@@ -174,11 +174,16 @@ export function DifficultyCard({
   return (
     <OverviewCard
       title={TITLE}
+      // The subtitle stays one 20 line on the Figma layout (2xl), whatever it holds: the card's
+      // height there is the row's, and the table fills it. The reset link is inline (20 high)
+      // and 업데이트 중 sits at the line's end; where they leave too little room the question is
+      // cut short (…) instead of wrapping. Narrower layouts wrap as before.
       subtitle={
-        <>
-          {subtitle}
-          {pending ? <StatusUpdating className="ml-ak-8" /> : null}
-        </>
+        <span className="flex items-center gap-ak-4">
+          <span className="min-w-0 2xl:truncate">{question}</span>
+          {reset}
+          {pending ? <StatusUpdating className="ml-ak-4" /> : null}
+        </span>
       }
       busy={pending}
       action={
