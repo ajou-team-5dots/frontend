@@ -209,8 +209,11 @@ async function Dungeon({ dungeonId, searchParams }: DungeonProps) {
 
 /**
  * The four dungeons are known ahead (SCREEN_API_GUIDE.md 5장 식별자). Listing them lets the page
- * read its id outside Suspense (Cache Components), so any other id answers HTTP 404 before the
- * page starts streaming, instead of a 200 with the not-found UI inside it.
+ * read its id outside Suspense (Cache Components) and call notFound() there, but that alone does
+ * not give HTTP 404: the prerendered shell has already answered 200 by then, so the page only
+ * draws the not-found UI. The 404 comes from src/proxy.ts, which rewrites any other id before
+ * rendering; without that proxy an unknown id would answer 200 again. This check stays as a
+ * backstop (and narrows the id's type).
  */
 export function generateStaticParams() {
   return DUNGEON_IDS.map((dungeonId) => ({ dungeonId }));
