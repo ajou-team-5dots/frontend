@@ -1,0 +1,137 @@
+'use client';
+
+import { SankeyChart, type FlowNode } from '@/components/charts/composition/sankey-chart';
+import { ChartBlock } from '@/components/detail/chart-block';
+import { DetailSection } from '@/components/detail/detail-section';
+import { ScopeToggle } from '@/components/detail/scope-toggle';
+import { StatusUpdating } from '@/components/display/status-updating';
+import { EmptyState } from '@/components/feedback/state-panel';
+import { RunTypeInfo } from '@/components/overview/run-type-info';
+import type { DungeonFlowCardData } from '@/server/data/dungeon-transform';
+import { DATAVIZ } from '@/styles/tokens';
+
+import {
+  ENC_PER_RUN_BINS,
+  RUN_TYPE_BINS,
+  TO_FIRST_BINS,
+  TO_NEXT_BINS,
+  TO_NEXT_NONE,
+} from './dungeon-bins';
+import { DUNGEON_SECTIONS, SECTION_CHROME } from './dungeon-layout';
+import { scopeText, useSectionScope } from './dungeon-scope';
+import { StageShare } from './stage-share';
+
+const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
+
+/** Flow colors (Figma 326:1505 생키): mining green, no mining muted, next fight, death, leave. */
+const NODE_COLORS: Readonly<Record<string, string>> = {
+  noMining: DATAVIZ.emphasis.muted,
+  mined: DATAVIZ.activity.gather,
+  leftEarly: DATAVIZ.outcome.unresolved,
+  mining: DATAVIZ.activity.gather,
+  next: DATAVIZ.activity.combat,
+  death: DATAVIZ.outcome.death,
+  left: DATAVIZ.outcome.unresolved,
+};
+
+const SANKEY_LEGEND = [
+  { label: '채굴 있음', color: DATAVIZ.activity.gather, marker: 'bar' },
+  { label: '채굴 없이 교전', color: DATAVIZ.emphasis.muted, marker: 'bar' },
+  { label: '다음 전투', color: DATAVIZ.activity.combat, marker: 'bar' },
+  { label: '사망', color: DATAVIZ.outcome.death, marker: 'bar' },
+  { label: '퇴장', color: DATAVIZ.outcome.unresolved, marker: 'bar' },
+] as const;
+
+const SANKEY_COLUMNS = ['입장', '첫 교전 전 행동', '첫 교전', '첫 교전 후 첫 행동'];
+
+interface DungeonFlowCardProps {
+  data: DungeonFlowCardData;
+  stage?: number;
+}
+
+/**
+ * 활동과 전투 흐름 (Figma 309:167): run types and encounters per run by stage, the flow around
+ * the first fight (the chosen stage, or every stage), then the time to the first fight and to the
+ * next one. Its 집계 기간 toggle (flowScope) calls only this section again.
+ */
+export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
+  const { pending, setScope } = useSectionScope('flowScope');
+  const scopeDays = scopeText(data.scope, data.period.days);
+  const nodes: FlowNode[] =
+    data.sankey?.nodes.map((node) => ({ ...node, color: NODE_COLORS[node.key] })) ?? [];
+  return (
+    <DetailSection
+      id={id}
+      title={title}
+      subtitle={subtitle}
+      actionLabel="집계 기간"
+      action={<ScopeToggle value={data.scope} onValueChange={setScope} />}
+      status={pending ? <StatusUpdating /> : null}
+      busy={pending}
+      footnote={`런 수 = ${scopeDays} 일평균`}
+    >
+      {data.empty ? (
+        <EmptyState height={height - SECTION_CHROME - 20 - 31} />
+      ) : (
+        <>
+          <div className="flex gap-ak-24">
+            <StageShare
+              title="런별 전투·수집 행동 비중"
+              subtitle="단계별 100% · 전투 시간과 채굴 시간으로 나눈 런 유형"
+              action={<RunTypeInfo />}
+              bins={RUN_TYPE_BINS}
+              rows={data.runType}
+              stage={stage}
+              className="flex-1"
+            />
+            <StageShare
+              title="런당 교전 횟수"
+              subtitle="교전이 있었던 런에서의 횟수 분포"
+              bins={ENC_PER_RUN_BINS}
+              rows={data.encPerRun}
+              stage={stage}
+              className="flex-1"
+            />
+          </div>
+          <ChartBlock
+            title="첫 교전 전후의 플레이 흐름"
+            subtitle={`띠 굵기 = ${scopeDays} 합계 런 수 · 띠에 마우스를 올리면 일평균`}
+          >
+            {data.sankey ? (
+              <SankeyChart
+                label="첫 교전 전후의 플레이 흐름"
+                nodes={nodes}
+                links={data.sankey.links}
+                legend={SANKEY_LEGEND}
+                columns={SANKEY_COLUMNS}
+                summaryLabel="교전 경험"
+                days={data.period.days}
+              />
+            ) : (
+              <EmptyState height={420} />
+            )}
+          </ChartBlock>
+          <div className="flex gap-ak-24">
+            <StageShare
+              title="입장부터 첫 전투까지"
+              subtitle="입장 시각 → 첫 전투 시작 · 단계별 분포"
+              bins={TO_FIRST_BINS}
+              rows={data.toFirst}
+              stage={stage}
+              className="flex-1"
+            />
+            <StageShare
+              title="첫 전투 뒤 다음 전투까지"
+              subtitle="첫 전투 종료 → 다음 전투 시작 · 10초 안에 이어진 교전은 같은 전투 · 없으면 “다음 없음”"
+              bins={TO_NEXT_BINS}
+              extraBins={[TO_NEXT_NONE]}
+              rows={data.toNext}
+              stage={stage}
+              className="flex-1"
+            />
+          </div>
+        </>
+      )}
+    </DetailSection>
+  );
+}
