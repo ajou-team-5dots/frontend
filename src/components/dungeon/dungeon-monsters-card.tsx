@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/controls/button';
@@ -23,7 +23,7 @@ import type {
 import type { DungeonId } from '@/types/screen-api';
 
 import { GRADE_LABELS, ROLE_LABELS, stageLabel } from './dungeon-bins';
-import { DUNGEON_SECTIONS } from './dungeon-layout';
+import { DUNGEON_PAGE_PARAMS, DUNGEON_SECTIONS } from './dungeon-layout';
 import { scopeText, useSectionScope } from './dungeon-scope';
 
 const { id, title, subtitle } = DUNGEON_SECTIONS.monsters;
@@ -113,35 +113,89 @@ const COLUMNS: readonly {
 const isSortKey = (value: string | null): value is SortKey =>
   COLUMNS.some((column) => column.key === value);
 
+/** The table's own values in the page URL. */
+type TableParam = 'monstersQ' | 'monstersRole' | 'monstersGrade' | 'monstersSort';
+type TableValues = Readonly<Record<TableParam, string | null>>;
+
+/** The address bar follows the table this long after the last change (the rows follow at once). */
+const URL_DELAY_MS = 300;
+
+const readTable = (search: URLSearchParams): TableValues => ({
+  monstersQ: search.get('monstersQ'),
+  monstersRole: search.get('monstersRole'),
+  monstersGrade: search.get('monstersGrade'),
+  monstersSort: search.get('monstersSort'),
+});
+
 /**
  * Table conditions live in the URL (monstersQ · monstersRole · monstersGrade · monstersSort) so
- * 조건 초기화 and a shared link see them, but they are written with history.replaceState: the
- * table filters rows it already has, so the server is not asked again. The value shown is local
- * state, so a Korean IME composition is not reset by the URL catching up a moment later; the URL
- * only overrides it when the value is cleared from outside (조건 초기화, Back).
+ * 조건 초기화 and a shared link see them. The table filters rows it already has, so they are
+ * written with history.replaceState (no server call), 300 ms after the last change: the rows
+ * follow at once from local state, the address bar does not rewrite on every keystroke.
+ *
+ * When the URL changes from outside (조건 초기화, the stage, Back): if none of the page's own
+ * values is left, it was reset, so the table clears and drops what was waiting; otherwise what was
+ * waiting is written at once on top of the new URL. Leaving the page drops it (the URL is then
+ * another page's).
  */
-function useTableParam(name: string): [string | null, (value: string | null) => void] {
-  const urlValue = useSearchParams().get(name);
-  const [value, setValue] = useState(urlValue);
-  const [seen, setSeen] = useState(urlValue);
-  if (urlValue !== seen) {
-    setSeen(urlValue);
-    if (urlValue === null) setValue(null);
-  }
-  const set = (next: string | null) => {
-    const cleared = next === '' ? null : next;
-    setValue(cleared);
+function useTableParams(): [TableValues, (name: TableParam, value: string | null) => void] {
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
+  const [values, setValues] = useState<TableValues>(() => readTable(searchParams));
+  const pending = useRef<Partial<Record<TableParam, string | null>>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const written = useRef(search);
+
+  const flush = () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    const changes = Object.entries(pending.current);
+    pending.current = {};
+    if (changes.length === 0) return;
     const params = new URLSearchParams(window.location.search);
-    if (cleared === null) params.delete(name);
-    else params.set(name, cleared);
-    const search = params.toString();
+    changes.forEach(([name, value]) => {
+      if (value === null) params.delete(name);
+      else params.set(name, value);
+    });
+    const next = params.toString();
+    written.current = next;
     window.history.replaceState(
       null,
       '',
-      `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
+      `${window.location.pathname}${next ? `?${next}` : ''}${window.location.hash}`,
     );
   };
-  return [value, set];
+
+  // No page value left after a URL change: 조건 초기화 (or a URL without them). The table's own
+  // last write can also leave none, but then its values are all empty already.
+  const [seen, setSeen] = useState(search);
+  if (search !== seen) {
+    setSeen(search);
+    if (!DUNGEON_PAGE_PARAMS.some((name) => searchParams.has(name))) {
+      setValues(readTable(searchParams));
+    }
+  }
+  useEffect(() => {
+    if (search === written.current) return;
+    written.current = search;
+    if (DUNGEON_PAGE_PARAMS.some((name) => searchParams.has(name))) flush();
+    else {
+      clearTimeout(timer.current);
+      pending.current = {};
+    }
+    // flush only reads refs; the effect runs for URL changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+  }, [search]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const set = (name: TableParam, value: string | null) => {
+    const cleared = value === '' ? null : value;
+    setValues((current) => ({ ...current, [name]: cleared }));
+    pending.current = { ...pending.current, [name]: cleared };
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, URL_DELAY_MS);
+  };
+  return [values, set];
 }
 
 interface DungeonMonstersCardProps {
@@ -159,13 +213,14 @@ interface DungeonMonstersCardProps {
 export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCardProps) {
   const { pending, scope, setScope } = useSectionScope('monstersScope', data.scope);
   const period = usePeriodParams();
-  const [query, setQuery] = useTableParam('monstersQ');
-  const [roleParam, setRole] = useTableParam('monstersRole');
-  const [gradeParam, setGrade] = useTableParam('monstersGrade');
+  const [table, setTable] = useTableParams();
+  const query = table.monstersQ;
+  const roleParam = table.monstersRole;
+  const gradeParam = table.monstersGrade;
+  const sortParam = table.monstersSort;
   // A value the filters do not offer (a shared URL) reads as 전체, like the page's other values.
   const role = roleParam !== null && Object.hasOwn(ROLE_LABELS, roleParam) ? roleParam : null;
   const grade = gradeParam !== null && Object.hasOwn(GRADE_LABELS, gradeParam) ? gradeParam : null;
-  const [sortParam, setSort] = useTableParam('monstersSort');
   const [more, setMore] = useState(false);
   const sort: SortKey = isSortKey(sortParam) ? sortParam : 'encPerDay';
   const sortColumn = COLUMNS.find((column) => column.key === sort) ?? COLUMNS[0];
@@ -202,19 +257,20 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
             label="이 던전의 몬스터 검색"
             placeholder="이 던전의 몬스터 검색"
             value={query ?? ''}
-            onValueChange={(value) => setQuery(value)}
+            onValueChange={(value) => setTable('monstersQ', value)}
+            holdWhileComposing
           />
           <Select
             label="역할"
             options={ROLE_OPTIONS}
             value={role ?? ALL}
-            onValueChange={(value) => setRole(value === ALL ? null : value)}
+            onValueChange={(value) => setTable('monstersRole', value === ALL ? null : value)}
           />
           <Select
             label="등급"
             options={GRADE_OPTIONS}
             value={grade ?? ALL}
-            onValueChange={(value) => setGrade(value === ALL ? null : value)}
+            onValueChange={(value) => setTable('monstersGrade', value === ALL ? null : value)}
           />
         </div>
         <div className="flex items-center gap-ak-16">
@@ -229,16 +285,12 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
           </p>
         </div>
       </div>
-      {data.rows.length === 0 ? <EmptyState height={TABLE_HEIGHT} /> : null}
-      {data.rows.length > 0 && rows.length === 0 ? (
-        <EmptyState
-          title="조건에 맞는 몬스터가 없습니다"
-          description="검색어나 역할 · 등급 조건을 바꿔 보세요."
-          height={TABLE_HEIGHT}
-        />
-      ) : null}
-      {rows.length === 0 ? null : (
-        <div className="flex flex-col">
+      {data.rows.length === 0 ? (
+        <EmptyState height={TABLE_HEIGHT} />
+      ) : (
+        // The table keeps its Figma height (597) however many rows the filters leave, so the
+        // card does not jump while searching.
+        <div data-slot="monster-table" className="flex min-h-149.25 flex-col">
           <Table>
             <caption className="sr-only">{`${title} · ${sortColumn.sortLabel}`}</caption>
             <TableHeader>
@@ -252,7 +304,9 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
                     sub={column.sub}
                     align="end"
                     sort={sort === column.key ? 'desc' : 'none'}
-                    onSort={() => setSort(column.key === 'encPerDay' ? null : column.key)}
+                    onSort={() =>
+                      setTable('monstersSort', column.key === 'encPerDay' ? null : column.key)
+                    }
                     className={column.width}
                   />
                 ))}
@@ -260,6 +314,16 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
               </tr>
             </TableHeader>
             <TableBody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={COLUMNS.length + 3}
+                    className="py-ak-24 text-center text-ak-body-s text-ak-text-secondary"
+                  >
+                    조건에 맞는 몬스터가 없습니다 · 검색어나 역할 · 등급 조건을 바꿔 보세요.
+                  </td>
+                </tr>
+              ) : null}
               {shown.map((row) => (
                 <MonsterCheckRow
                   key={row.monster}

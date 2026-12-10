@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
 import type {
   DungeonDeathsCardData,
@@ -265,6 +265,74 @@ export const Monsters: Story = {
     await expect(canvas.getByText('12종 · 전체 단계 · 교전 수 많은 순')).toBeVisible();
     const link = canvasElement.querySelector('tbody a');
     await expect(link?.getAttribute('href')).toBe('/dungeons/forest/monsters/monster_0');
+  },
+};
+
+const searchBox = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole('searchbox', { name: '이 던전의 몬스터 검색' });
+
+/** Type into a controlled input the way an IME does: set the value, then an input event. */
+function inputValue(input: HTMLElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+const bodyRows = (canvasElement: HTMLElement) => canvasElement.querySelectorAll('tbody tr').length;
+
+/** A word no monster has: the header stays and one row says so; the card keeps its height. */
+export const MonstersNoMatch: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-198` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const section = canvasElement.querySelector('section');
+    const before = section?.getBoundingClientRect().height;
+    await userEvent.type(searchBox(canvasElement), 'xyz');
+    // The rows follow at once; the address bar about 300 ms after the last key.
+    await expect(new URLSearchParams(window.location.search).get('monstersQ')).toBeNull();
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get('monstersQ')).toBe('xyz'),
+    );
+    await expect(canvas.getByRole('columnheader', { name: /몬스터/ })).toBeVisible();
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(8);
+    await expect(
+      canvas.getByText('조건에 맞는 몬스터가 없습니다 · 검색어나 역할 · 등급 조건을 바꿔 보세요.'),
+    ).toBeVisible();
+    await expect(bodyRows(canvasElement)).toBe(1);
+    // The count still shows, 0 included (aria-live).
+    await expect(canvas.getByText('0종 · 전체 단계 · 교전 수 많은 순')).toBeVisible();
+    await expect(section?.getBoundingClientRect().height).toBe(before);
+    // Fewer rows (3 match) keep it too.
+    await userEvent.clear(searchBox(canvasElement));
+    await userEvent.type(searchBox(canvasElement), '고대');
+    await expect(canvas.getByText(/^\d+종 · 전체 단계/)).not.toHaveTextContent(/^0종/);
+    await expect(section?.getBoundingClientRect().height).toBe(before);
+  },
+};
+
+/** A Korean syllable being composed does not filter; the finished one does. */
+export const MonstersComposing: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-198` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = searchBox(canvasElement);
+    input.focus();
+    fireEvent.compositionStart(input);
+    inputValue(input, '고대ㅇ');
+    await expect(input).toHaveValue('고대ㅇ');
+    // Still composing: every row stays (10 shown of 12).
+    await expect(bodyRows(canvasElement)).toBe(10);
+    await expect(canvas.getByText('12종 · 전체 단계 · 교전 수 많은 순')).toBeVisible();
+    inputValue(input, '고대의');
+    fireEvent.compositionEnd(input);
+    // Safari sends one more input with the same text after compositionend.
+    inputValue(input, '고대의');
+    await waitFor(() =>
+      expect(canvas.getByText(/^\d+종 · 전체 단계/)).not.toHaveTextContent(/^12종/),
+    );
+    await expect(input).toHaveValue('고대의');
   },
 };
 
