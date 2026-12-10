@@ -127,10 +127,11 @@ const CODEX_ROWS: readonly {
   unit: string;
 }[] = [
   // Decimals as monster.js (fmt(cx.attackRange, 1), fmt(cx.movementSpeed, 2)); units from the
-  // API contract (seconds, blocks).
+  // API contract (seconds, blocks). Attack interval differs from the hub (0 digits): the values
+  // are only 1.6–2 s, so whole seconds would print "2초" for every monster (user decision 12/10).
   { key: 'maxHp', name: '최대 HP', digits: 0, unit: '' },
   { key: 'attackDamage', name: '공격력', digits: 0, unit: '' },
-  { key: 'attackInterval', name: '공격 간격', digits: 0, unit: '초' },
+  { key: 'attackInterval', name: '공격 간격', digits: 1, unit: '초' },
   { key: 'attackRange', name: '공격 거리', digits: 1, unit: '블록' },
   { key: 'detectionRange', name: '감지 거리', digits: 0, unit: '블록' },
   { key: 'pursuitRange', name: '추적 거리', digits: 0, unit: '블록' },

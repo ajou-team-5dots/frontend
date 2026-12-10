@@ -29,7 +29,7 @@ export const STORY_INFO: MonsterInfoData = {
     },
     {
       name: '공격 간격',
-      value: '2초',
+      value: '2.0초',
     },
     {
       name: '공격 거리',

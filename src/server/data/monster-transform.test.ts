@@ -84,10 +84,15 @@ describe('toMonsterInfo', () => {
   });
 
   it('writes codex values with the reference decimals', () => {
+    // Attack interval: one decimal (1.6 → "1.6초", 2 → "2.0초"), unlike the hub's whole seconds.
+    expect(
+      toMonsterInfo({ ...info, codex: { ...info.codex, attackInterval: 1.6 } }, names).codexRows[2]
+        ?.value,
+    ).toBe('1.6초');
     expect(data.codexRows.map((row) => row.value)).toEqual([
       '156',
       '52',
-      '2초',
+      '2.0초',
       '1.3블록',
       '18블록',
       '26블록',
