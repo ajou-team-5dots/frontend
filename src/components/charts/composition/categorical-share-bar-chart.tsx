@@ -41,8 +41,10 @@ const BAR_HEIGHT = SIZE.control.lg;
 /**
  * Row size. default: Figma's 40 bars 20 apart. compact: 32 bars 8 apart, for a card that has
  * less height than Figma's (the overview on a screen shorter than 1227; Figma has no such
- * variant). fit: default, compact only where the overview rows are shorter than Figma's
- * (overview-short in globals.css, a media query, so the server render already has it).
+ * variant). fit: the overview's rows, which follow the card row (--overview-share-* in
+ * globals.css): compact at the row's minimum, the bars then the gaps growing back to Figma's by
+ * Figma's height, and above it the gaps taking the growth (bars 40), so the table fills the
+ * card. From CSS, so the server render already has them.
  */
 export type CategoricalShareDensity = 'default' | 'compact' | 'fit';
 
@@ -50,7 +52,7 @@ export type CategoricalShareDensity = 'default' | 'compact' | 'fit';
 const BAR_BOX: Record<CategoricalShareDensity, string> = {
   default: 'h-(--ak-size-control-lg)',
   compact: 'h-ak-32',
-  fit: 'h-(--ak-size-control-lg) overview-short:h-ak-32',
+  fit: 'h-(--overview-share-bar)',
 };
 
 /**
@@ -60,14 +62,21 @@ const BAR_BOX: Record<CategoricalShareDensity, string> = {
 const NAME_BOX: Record<CategoricalShareDensity, string> = {
   default: 'h-(--ak-size-control-md)',
   compact: 'h-ak-32',
-  fit: 'h-(--ak-size-control-md) overview-short:h-ak-32',
+  fit: 'h-(--overview-share-name)',
 };
 
-/** Space above rows after the first (header to the first row is 8 in every density). */
+/** Space between the header and the first row: 8 (Figma Plot gap), plus growth in fit. */
+const FIRST_GAP: Record<CategoricalShareDensity, string> = {
+  default: 'pt-ak-8',
+  compact: 'pt-ak-8',
+  fit: 'pt-(--overview-share-gap-first)',
+};
+
+/** Space above rows after the first: 20 (Figma), 8 compact, plus growth in fit. */
 const ROW_GAP: Record<CategoricalShareDensity, string> = {
   default: 'pt-ak-20',
   compact: 'pt-ak-8',
-  fit: 'pt-ak-20 overview-short:pt-ak-8',
+  fit: 'pt-(--overview-share-gap)',
 };
 
 /** A row with no share drawn (every category 0 or missing): "기록 없음" on screen and aloud. */
@@ -283,7 +292,7 @@ export function CategoricalShareBarChart({
             {rows.map((row, i) => {
               const low = row.lowSample;
               // Header to rows 8 (Figma Plot gap), rows 20 apart (8 compact).
-              const cell = cn('p-ak-0', i === 0 ? 'pt-ak-8' : ROW_GAP[density]);
+              const cell = cn('p-ak-0', i === 0 ? FIRST_GAP[density] : ROW_GAP[density]);
               return (
                 <tr key={row.key} data-low-sample={low || undefined}>
                   <th scope="row" className={cn(cell, 'pr-ak-6 text-left')}>

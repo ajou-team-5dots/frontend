@@ -90,8 +90,9 @@ export interface ChangeHeatmapRow {
 /**
  * Row height. default: Figma's 64 rows. compact: 48 rows with a 36 row name, for a card that
  * has less height than Figma's (the overview on a screen shorter than 1227; Figma has no such
- * variant). fit: default, compact only where the overview rows are shorter than Figma's
- * (overview-short in globals.css, a media query, so the server render already has it).
+ * variant). fit: the overview's rows, which follow the card row (--overview-heatmap-* in
+ * globals.css): compact at the row's minimum, growing back to Figma's 64 by Figma's height and
+ * taller above it, so the table fills the card. From CSS, so the server render already has them.
  */
 export type ChangeHeatmapDensity = 'default' | 'compact' | 'fit';
 
@@ -122,11 +123,21 @@ const EMPTY_HEIGHT = 371;
 const COMPACT_EMPTY_HEIGHT = 291;
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
-/** Row height (each cell): 64 (Figma), 48 compact. */
+/** Row height (each cell): 64 (Figma), 48 compact, the overview's row in fit. */
 const ROW_HEIGHT: Record<ChangeHeatmapDensity, string> = {
   default: 'h-ak-64',
   compact: 'h-ak-48',
-  fit: 'h-ak-64 overview-short:h-ak-48',
+  fit: 'h-(--overview-heatmap-row)',
+};
+
+/**
+ * Space above the row-name box: 6 (Figma), and in a taller fit row half the row's growth more,
+ * so the name stays level with the centered badges.
+ */
+const NAME_TOP: Record<ChangeHeatmapDensity, string> = {
+  default: 'pt-ak-6',
+  compact: 'pt-ak-6',
+  fit: 'pt-(--overview-heatmap-name-top)',
 };
 
 /**
@@ -136,7 +147,7 @@ const ROW_HEIGHT: Record<ChangeHeatmapDensity, string> = {
 const NAME_HEIGHT: Record<ChangeHeatmapDensity, string> = {
   default: 'h-13',
   compact: 'h-(--ak-size-control-md)',
-  fit: 'h-13 overview-short:h-(--ak-size-control-md)',
+  fit: 'h-(--overview-heatmap-name)',
 };
 
 // Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 999.9%" fits with a gap.
@@ -249,7 +260,11 @@ export function ChangeHeatmapTable({
           <tr key={row.key} className={cn(LINE, row.total && 'bg-ak-bg-surface-subtle')}>
             <th
               scope="row"
-              className={cn('p-ak-0 pt-ak-6 text-left align-top font-normal', ROW_HEIGHT[density])}
+              className={cn(
+                'p-ak-0 text-left align-top font-normal',
+                ROW_HEIGHT[density],
+                NAME_TOP[density],
+              )}
             >
               <RowName row={row} density={density} />
             </th>
