@@ -489,6 +489,19 @@ export const SectionSkeleton: Story = {
   },
 };
 
+/**
+ * 사망 섹션 자리: under 2xl (1536) it holds 685 (the note under the map chips adds a line), from
+ * 2xl the Figma 643, the same as the loaded section at that width (CSS, so before hydration too).
+ */
+export const DeathsSectionSkeleton: Story = {
+  render: () => <DungeonSectionSkeleton section="deaths" />,
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    const wide = window.matchMedia('(min-width: 96rem)').matches;
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 643 : 685);
+  },
+};
+
 export const PageFilters: Story = {
   render: () => <DungeonPageFilters />,
   parameters: { design: { type: 'figma', url: `${FIGMA}328-1216` } },
