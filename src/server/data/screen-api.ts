@@ -43,8 +43,13 @@ export const mapResult = <T, U>(
 /** Cache lifetime of a failed call: not kept, so the next request asks again. */
 const NOT_KEPT = { stale: 0, revalidate: 0, expire: 0 };
 
-/** The backend answers in under a second once its tables are loaded; a hung call is an error. */
-const TIMEOUT_MS = 15_000;
+/**
+ * A hung call is an error after 10 s. The backend answers from tables in memory: its slowest card
+ * computes in about 0.2 s (SCREEN_API_GUIDE.md 4장: period.py monster 222 ms) and before the tables
+ * are read it answers 503 at once, so 10 s is ample room for the network while a card waiting on a
+ * stuck backend shows its error within 10 s (it was 15 s).
+ */
+export const TIMEOUT_MS = 10_000;
 
 const failure = (
   kind: ScreenApiErrorKind,
@@ -123,18 +128,45 @@ async function cachedScreenApi<T>(path: string, query: ScreenQuery): Promise<Scr
   return result;
 }
 
+/** Failures a second call can fix (card-states isRetryable): no answer, 503, other 5xx. */
+const RETRY_KINDS: ReadonlySet<ScreenApiErrorKind> = new Set(['network', 'unavailable', 'server']);
+
+/**
+ * A failure that took this long was fetched by this request itself (a timed-out call), not read
+ * from the cache, which answers at once: calling again would only double the wait.
+ */
+const OWN_TIMEOUT_MS = TIMEOUT_MS * 0.9;
+
+/**
+ * Ask again uncached only when the cached failure may be stale: a kind a second call can fix
+ * (404 · 400 · 401 · config are answered once, so a made-up id costs one backend call), and not a
+ * timeout this request has just waited for.
+ */
+export async function settleCached<T>(
+  load: () => Promise<ScreenApiResult<T>>,
+  again: () => Promise<ScreenApiResult<T>>,
+): Promise<ScreenApiResult<T>> {
+  const started = performance.now();
+  const cached = await load();
+  if (cached.ok || !RETRY_KINDS.has(cached.error.kind)) return cached;
+  if (performance.now() - started >= OWN_TIMEOUT_MS) return cached;
+  return again();
+}
+
 /**
  * GET a screen API path. Successful answers are cached for hours: card paths carry the data
- * version `v`, so a new version is a new cache key. A failure from the cache is asked again
- * uncached right away, so the answer is always this request's (다시 시도 recovers as soon as the
- * backend answers); the cached entry is replaced in the background.
+ * version `v`, so a new version is a new cache key. A failure a second call can fix is asked again
+ * uncached (settleCached), so 다시 시도 recovers as soon as the backend answers; the cached entry
+ * is replaced in the background.
  */
 export async function getScreenApi<T>(
   path: string,
   query: ScreenQuery,
 ): Promise<ScreenApiResult<T>> {
-  const cached = await cachedScreenApi<T>(path, query);
-  return cached.ok ? cached : requestScreenApi<T>(path, query);
+  return settleCached(
+    () => cachedScreenApi<T>(path, query),
+    () => requestScreenApi<T>(path, query),
+  );
 }
 
 async function cachedCatalogApi<T>(): Promise<ScreenApiResult<T>> {
@@ -150,9 +182,11 @@ async function cachedCatalogApi<T>(): Promise<ScreenApiResult<T>> {
 
 /**
  * GET /catalog. Re-read every minute so a new data version shows up within 60 seconds. A failure
- * is asked again uncached, as in getScreenApi.
+ * is settled as in getScreenApi.
  */
 export async function getCatalogApi<T>(): Promise<ScreenApiResult<T>> {
-  const cached = await cachedCatalogApi<T>();
-  return cached.ok ? cached : requestScreenApi<T>('/catalog', {});
+  return settleCached(
+    () => cachedCatalogApi<T>(),
+    () => requestScreenApi<T>('/catalog', {}),
+  );
 }
