@@ -82,9 +82,15 @@ export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProp
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    // Sections stream in and replace their skeletons, so the page's layout changes without a
+    // scroll: work the tab out again whenever the bar's page changes size.
+    const page = barRef.current?.closest('main');
+    const observer = page ? new ResizeObserver(onScroll) : undefined;
+    if (page) observer?.observe(page);
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      observer?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, [items, disabled]);
