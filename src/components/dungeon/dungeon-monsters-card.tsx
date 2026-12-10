@@ -112,15 +112,24 @@ const isSortKey = (value: string | null): value is SortKey =>
 /**
  * Table conditions live in the URL (monstersQ · monstersRole · monstersGrade · monstersSort) so
  * 조건 초기화 and a shared link see them, but they are written with history.replaceState: the
- * table filters rows it already has, so the server is not asked again (Next keeps
- * useSearchParams in step with it).
+ * table filters rows it already has, so the server is not asked again. The value shown is local
+ * state, so a Korean IME composition is not reset by the URL catching up a moment later; the URL
+ * only overrides it when the value is cleared from outside (조건 초기화, Back).
  */
 function useTableParam(name: string): [string | null, (value: string | null) => void] {
-  const searchParams = useSearchParams();
-  const set = (value: string | null) => {
+  const urlValue = useSearchParams().get(name);
+  const [value, setValue] = useState(urlValue);
+  const [seen, setSeen] = useState(urlValue);
+  if (urlValue !== seen) {
+    setSeen(urlValue);
+    if (urlValue === null) setValue(null);
+  }
+  const set = (next: string | null) => {
+    const cleared = next === '' ? null : next;
+    setValue(cleared);
     const params = new URLSearchParams(window.location.search);
-    if (value === null || value === '') params.delete(name);
-    else params.set(name, value);
+    if (cleared === null) params.delete(name);
+    else params.set(name, cleared);
     const search = params.toString();
     window.history.replaceState(
       null,
@@ -128,7 +137,7 @@ function useTableParam(name: string): [string | null, (value: string | null) => 
       `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
     );
   };
-  return [searchParams.get(name), set];
+  return [value, set];
 }
 
 interface DungeonMonstersCardProps {
