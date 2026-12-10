@@ -95,13 +95,13 @@ function breadcrumbOf(
   backStage: number | undefined,
 ): BreadcrumbItem[] {
   if (route.kind === 'dungeon') {
-    const dungeonName = catalog?.dungeonNames[route.dungeonId] ?? route.dungeonId;
-    return [
-      ...dungeonTrail({ id: route.dungeonId, name: dungeonName }, period, {
-        back: { stage: backStage },
-      }),
-      { label: name },
-    ];
+    // No name without /catalog: the trail stops at 던전 (as on the dungeon page).
+    const trail = catalog
+      ? dungeonTrail({ id: route.dungeonId, name: catalog.dungeonNames[route.dungeonId] }, period, {
+          back: { stage: backStage },
+        })
+      : dungeonTrail({ id: route.dungeonId, name: '' }, period).slice(0, 2);
+    return [...trail, { label: name }];
   }
   return [
     homeCrumb(period),
