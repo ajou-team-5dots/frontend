@@ -301,9 +301,14 @@ async function MonsterBody({
   const pickedStage = route.kind === 'dungeon' ? parseDungeonStage(query.placeStage) : undefined;
   const basePlace =
     route.kind === 'dungeon' ? resolveDungeonPlace(route.dungeonId, backStage, places) : null;
-  const picked: MonsterPlace | null =
+  // A picked stage counts only when it is one of the Select's options (the monster's stages in this
+  // dungeon and the stage it came in with), so a hand-made URL cannot ask for other places.
+  const picked =
     route.kind === 'dungeon' && pickedStage !== undefined
-      ? { area: route.dungeonId, stage: pickedStage }
+      ? placeAmong({ area: route.dungeonId, stage: pickedStage }, [
+          ...places,
+          ...(basePlace ? [basePlace] : []),
+        ])
       : null;
   const place =
     route.kind === 'dungeon' ? (picked ?? basePlace) : placeAmong(parsePlaceParams(query), places);
