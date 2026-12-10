@@ -311,31 +311,35 @@ function HeatmapMap({
       <p className="text-ak-caption text-ak-text-secondary">
         {bins[bins.length - 1]}블록 이상 {map.outsideText}
       </p>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">거리</th>
-            {sectorNames.map((name) => (
-              <th key={name} scope="col">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {ringNames.map((ringName, r) => (
-            <tr key={ringName}>
-              <th scope="row">{ringName}</th>
-              {cells
-                .filter((cell) => cell.ring === r)
-                .map((cell) => (
-                  <td key={cell.id}>{formatCount(cell.count)}건</td>
-                ))}
+      {/* sr-only on the wrapper, not the table: a table ignores width 1px and overflow hidden
+          (it grows to its content), so it stuck out of the page and made it scroll sideways. */}
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">거리</th>
+              {sectorNames.map((name) => (
+                <th key={name} scope="col">
+                  {name}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {ringNames.map((ringName, r) => (
+              <tr key={ringName}>
+                <th scope="row">{ringName}</th>
+                {cells
+                  .filter((cell) => cell.ring === r)
+                  .map((cell) => (
+                    <td key={cell.id}>{formatCount(cell.count)}건</td>
+                  ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
