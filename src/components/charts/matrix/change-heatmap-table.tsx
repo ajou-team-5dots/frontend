@@ -112,12 +112,13 @@ export const CHANGE_HEATMAP_COLUMNS: readonly ChangeHeatmapColumn[] = [
 const EMPTY_HEIGHT = 371;
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
+// Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 999.9%" fits with a gap.
 function CellBadge({ cell }: { cell: ChangeCell }) {
   const sample = isLowSample(cell.encounters) ? 'low' : 'default';
   return cell.direction === 'empty' ? (
-    <ChangeBadge direction="empty" sample={sample} />
+    <ChangeBadge direction="empty" sample={sample} density="compact" />
   ) : (
-    <ChangeBadge direction={cell.direction} value={cell.value} sample={sample} />
+    <ChangeBadge direction={cell.direction} value={cell.value} sample={sample} density="compact" />
   );
 }
 

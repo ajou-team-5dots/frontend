@@ -8,8 +8,9 @@ export type OverviewCardKey = 'trend' | 'difficulty' | 'progress' | 'play';
 export interface OverviewCardLayout {
   title: string;
   /**
-   * Grid columns. Figma layout (8 + 4, 6 + 6) from 2xl (1536); row 2 side by side from xl
-   * (1280); below that every card takes the full width.
+   * Grid columns. Row 1 is 7 + 5 from 2xl (1536) and Figma's 8 + 4 from 1920 (spans in
+   * globals.css), so the change table's badges fit; row 2 is 6 + 6 from xl (1280). Below that
+   * every card takes the full width.
    */
   span: string;
   /** Card height in Figma (row 1: 588, row 2: 467). */
@@ -31,7 +32,7 @@ export interface OverviewCardLayout {
 export const OVERVIEW_CARDS: Record<OverviewCardKey, OverviewCardLayout> = {
   trend: {
     title: '던전별 전투 추이',
-    span: 'col-span-12 2xl:col-span-8',
+    span: 'col-span-12 2xl:col-span-(--overview-span-trend)',
     height: 588,
     minHeight: 'min-h-(--overview-card-row-1)',
     contentHeight: 423,
@@ -39,7 +40,7 @@ export const OVERVIEW_CARDS: Record<OverviewCardKey, OverviewCardLayout> = {
   },
   difficulty: {
     title: '특정 기간과 달라진 난이도',
-    span: 'col-span-12 2xl:col-span-4',
+    span: 'col-span-12 2xl:col-span-(--overview-span-difficulty)',
     height: 588,
     minHeight: 'min-h-(--overview-card-row-1)',
     // Table key 20 + 16 + table 371.

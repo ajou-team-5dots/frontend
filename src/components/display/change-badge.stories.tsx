@@ -183,3 +183,31 @@ export const EmptyLowHover: Story = {
   args: { direction: 'empty', value: undefined, sample: 'low' },
   parameters: hover('1017-4343'),
 };
+
+// Not a Figma variant: Compact (4 sides) for the change table's cells. The longest value the
+// screens write is 4 digits ("999.9%"); height, gap and type stay as Default.
+export const Compact: Story = {
+  name: 'Compact / 999.9%',
+  args: { direction: 'up', value: '999.9%', density: 'compact' },
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const badge = badgeOf(canvasElement);
+    const text = Array.from(badge.childNodes).find((n) => n.nodeType === Node.TEXT_NODE);
+    if (!text) throw new Error('value not found');
+    const box = badge.getBoundingClientRect();
+    const style = getComputedStyle(badge);
+    await expect({
+      height: box.height,
+      left: style.paddingLeft,
+      right: style.paddingRight,
+    }).toEqual({ height: 28, left: '4px', right: '4px' });
+    // Hug: 4 + icon 16 + gap 4 + "999.9%" + 4.
+    await expectSum(box.width, 4 + 16 + 4 + textWidth(text) + 4);
+  },
+};
+
+// Long value at the Default density (12 sides), for comparison with Compact.
+export const LongValue: Story = {
+  name: 'Up / Default / 523.2%',
+  args: { direction: 'up', value: '523.2%' },
+};

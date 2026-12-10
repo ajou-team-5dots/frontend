@@ -26,8 +26,8 @@ const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4' } as const;
 
 /**
  * Figma Card Header (292:223): card title + question subtitle + optional action on the right.
- * Title–subtitle 4, text–action 16. The title is an h2 by default (headingLevel); the text
- * stays on one line.
+ * Title–subtitle 4, text–action 16. The title is an h2 by default (headingLevel). The text is
+ * one line as in Figma, and wraps (by word) instead of being cut when the card is narrower.
  */
 export function CardHeader({
   title,
@@ -41,7 +41,7 @@ export function CardHeader({
   const Heading = HEADINGS[headingLevel];
   return (
     <div data-slot="card-header" className={cn('flex items-start gap-ak-16', className)} {...props}>
-      <div className="flex min-w-0 flex-1 flex-col gap-ak-4 overflow-clip whitespace-nowrap">
+      <div className="flex min-w-0 flex-1 flex-col gap-ak-4 break-keep">
         <Heading className="text-ak-title-card text-ak-text-primary">{title}</Heading>
         {subtitle ? <p className="text-ak-body-s text-ak-text-secondary">{subtitle}</p> : null}
       </div>
