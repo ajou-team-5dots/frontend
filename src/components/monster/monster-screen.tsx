@@ -294,11 +294,19 @@ async function MonsterBody({
 
   const period = periodParams(query);
   const { view } = resolveOverviewPeriod(query, catalog.dates);
+  // From a dungeon, `stage` is the dungeon page's stage (where the breadcrumb goes back to, none =
+  // 전체) and `placeStage` the 집계 범위 picked here; without it the place follows `stage`
+  // (5장 9번 on 전체).
   const backStage = route.kind === 'dungeon' ? parseDungeonStage(query.stage) : undefined;
+  const pickedStage = route.kind === 'dungeon' ? parseDungeonStage(query.placeStage) : undefined;
+  const basePlace =
+    route.kind === 'dungeon' ? resolveDungeonPlace(route.dungeonId, backStage, places) : null;
+  const picked: MonsterPlace | null =
+    route.kind === 'dungeon' && pickedStage !== undefined
+      ? { area: route.dungeonId, stage: pickedStage }
+      : null;
   const place =
-    route.kind === 'dungeon'
-      ? resolveDungeonPlace(route.dungeonId, backStage, places)
-      : placeAmong(parsePlaceParams(query), places);
+    route.kind === 'dungeon' ? (picked ?? basePlace) : placeAmong(parsePlaceParams(query), places);
   // Without /catalog's entry and GET /monsters/{id} the places are not known: the cards would
   // silently add up every place, so they show the info card's error instead.
   const placeError = infoFirst && !infoFirst.ok ? infoFirst.error : null;
@@ -331,6 +339,7 @@ async function MonsterBody({
                 value={placeValue(place)}
                 options={scopeOptions(route, places, place, catalog)}
                 mode={route.kind === 'dungeon' ? 'dungeon-stage' : 'place'}
+                baseValue={placeValue(basePlace)}
               />
             </PageHeaderField>
           }

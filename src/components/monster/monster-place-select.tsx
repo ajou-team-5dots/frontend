@@ -11,10 +11,13 @@ interface MonsterPlaceSelectProps {
   value: string;
   options: readonly MonsterPlaceOption[];
   /**
-   * URL names of the place. /monsters/{id}: `area` and `stage`. From a dungeon only `stage` (the
-   * dungeon is the path), and every option is a stage of that dungeon.
+   * URL names of the place. /monsters/{id}: `area` and `stage`. From a dungeon `placeStage` (the
+   * dungeon is the path and every option is one of its stages); `stage` stays the dungeon page's
+   * stage, where the breadcrumb goes back to.
    */
   mode: 'place' | 'dungeon-stage';
+  /** From a dungeon: the place `stage` alone gives; picking it removes `placeStage`. */
+  baseValue?: string;
 }
 
 /**
@@ -22,7 +25,7 @@ interface MonsterPlaceSelectProps {
  * Changing it rewrites the page URL; the sections are called again with the new place (the
  * monster info card is not: it has no place).
  */
-export function MonsterPlaceSelect({ value, options, mode }: MonsterPlaceSelectProps) {
+export function MonsterPlaceSelect({ value, options, mode, baseValue }: MonsterPlaceSelectProps) {
   const [pending, update] = useSearchParamUpdate();
   return (
     <div aria-busy={pending || undefined}>
@@ -32,7 +35,8 @@ export function MonsterPlaceSelect({ value, options, mode }: MonsterPlaceSelectP
         value={value}
         onValueChange={(next) => {
           const [area, stage] = next === ALL_PLACES ? [undefined, undefined] : next.split(':');
-          update(mode === 'place' ? { area, stage } : { stage });
+          if (mode === 'place') update({ area, stage });
+          else update({ placeStage: next === baseValue ? undefined : stage });
         }}
       />
     </div>
