@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
+
+import { resetRequests } from '@/lib/url-requests';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
 import type {
@@ -418,12 +420,48 @@ export const QuickToggles: Story = {
       within(section as HTMLElement).getByRole('button', { name: '전체 날짜' });
     const { replace } = getRouter();
     replace.mockClear();
+    // The mock router never shows a URL, so start and end with no requests left over (module
+    // state shared by every story in this file).
+    resetRequests();
     await userEvent.click(allDays(sections[0]));
     await userEvent.click(allDays(sections[1]));
     await expect(replace).toHaveBeenCalledTimes(2);
     const last = String(replace.mock.lastCall?.[0] ?? '');
     const params = new URLSearchParams(last.split('?')[1]);
     await expect([params.get('playersScope'), params.get('flowScope')]).toEqual(['all', 'all']);
+    resetRequests();
+  },
+};
+
+/**
+ * Table search, then a section toggle within 300 ms: the table's address-bar write waits until
+ * the toggle's URL shows, so it lands on top of it and the toggle is kept. (The mock router never
+ * shows a URL; resetRequests stands in for "it showed".)
+ */
+export const TableWaitsForToggle: Story = {
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      <DungeonPlayersCard data={PLAYERS} />
+      <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    resetRequests();
+    // Start without a search an earlier story wrote to this frame's address.
+    const start = new URLSearchParams(window.location.search);
+    start.delete('monstersQ');
+    window.history.replaceState(null, '', `${window.location.pathname}?${start.toString()}`);
+    const sections = canvasElement.querySelectorAll('section');
+    const q = () => new URLSearchParams(window.location.search).get('monstersQ');
+    await userEvent.type(searchBox(canvasElement), '고대');
+    await userEvent.click(within(sections[0]).getByRole('button', { name: '전체 날짜' }));
+    // Past the 300 ms: the toggle is still on its way, so the table has not written.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500);
+    });
+    await expect(q()).toBeNull();
+    resetRequests();
+    await waitFor(() => expect(q()).toBe('고대'));
   },
 };
 

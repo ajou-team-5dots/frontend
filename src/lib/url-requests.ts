@@ -35,12 +35,13 @@ export function settleSearch(pathname: string, search: string) {
   if (url === settled) return;
   settled = url;
   if (!requested) return;
-  const index = requested.pathname === pathname ? requested.searches.indexOf(search) : -1;
+  // The last match: the same URL can be asked for twice (on, off, on).
+  const index = requested.pathname === pathname ? requested.searches.lastIndexOf(search) : -1;
   if (index === requested.searches.length - 1 || index === -1) requested = null;
   else requested = { pathname, searches: requested.searches.slice(index + 1) };
 }
 
-/** Builds the next search from `base` and records it as asked for. */
+/** Builds the next search from `base` and records it as asked for (not when nothing changes). */
 export function nextSearch(pathname: string, base: string, change: SearchParamChange): string {
   const params = new URLSearchParams(base);
   if (typeof change === 'function') change(params);
@@ -51,11 +52,32 @@ export function nextSearch(pathname: string, base: string, change: SearchParamCh
     });
   }
   const search = params.toString();
+  // Asking for the URL it is built on changes nothing: no request to wait for.
+  if (search === base) return search;
   requested = {
     pathname,
     searches: [...(requested?.pathname === pathname ? requested.searches : []), search],
   };
   return search;
+}
+
+/**
+ * A request's navigation finished (the transition that asked for it ended): it and every request
+ * before it are done, whether or not the URL changed. Covers what settleSearch cannot see: a
+ * request whose URL equals the one shown (on then off before the first committed) never changes
+ * the URL, so no effect settles it, and a later visit to an older URL would build on it.
+ */
+export function finishRequest(pathname: string, search: string) {
+  if (!requested || requested.pathname !== pathname) return;
+  const index = requested.searches.lastIndexOf(search);
+  if (index === -1) return;
+  const rest = requested.searches.slice(index + 1);
+  requested = rest.length > 0 ? { pathname, searches: rest } : null;
+}
+
+/** Whether this path has requests the router has not shown yet. */
+export function hasRequests(pathname: string): boolean {
+  return requested !== null && requested.pathname === pathname;
 }
 
 /** Forgets every request (tests). */
