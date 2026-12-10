@@ -14,9 +14,10 @@ export interface CatalogData {
   /**
    * Monsters with 30+ encounters by id: name, role, grade and places (20+ encounters, most
    * first). The monster screen names itself and picks its place from here without waiting for
-   * GET /monsters/{id}.
+   * GET /monsters/{id}. A Map, not a plain object: the id comes from the URL, and an object
+   * would answer `constructor` or `__proto__` with Object's own members.
    */
-  monsters: Readonly<Record<string, CatalogMonster>>;
+  monsters: ReadonlyMap<string, CatalogMonster>;
   sidebar: {
     dungeons: SidebarDungeon[];
     monsterGroups: SidebarMonsterGroup[];
@@ -42,7 +43,7 @@ export function toCatalogData(catalog: CatalogResponse): CatalogData {
     dataVersion: catalog.dataVersion,
     dates: catalog.dates,
     dungeonNames: names,
-    monsters: Object.fromEntries(catalog.monsters.map((monster) => [monster.id, monster])),
+    monsters: new Map(catalog.monsters.map((monster) => [monster.id, monster])),
     sidebar: {
       dungeons: catalog.dungeons.map((dungeon) => ({
         label: dungeon.name,

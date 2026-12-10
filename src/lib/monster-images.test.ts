@@ -30,6 +30,9 @@ describe('monsterImageSrc', () => {
 
   it('has no picture for an unknown id', () => {
     expect(monsterImageSrc('moon_slime')).toBeNull();
+    // Object's own members are not monster ids.
+    expect(monsterImageSrc('constructor')).toBeNull();
+    expect(monsterImageSrc('__proto__')).toBeNull();
   });
 
   it('points only at files that exist', () => {

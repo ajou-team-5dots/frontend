@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { MonsterPlaceEnc } from '@/types/screen-api';
+import type { CatalogResponse, MonsterPlaceEnc } from '@/types/screen-api';
+
+import catalogFixture from './__fixtures__/catalog.json';
+import { toCatalogData } from './catalog';
 
 import {
   parseDungeonStage,
@@ -125,4 +128,23 @@ describe('placeAmong', () => {
     expect(placeAmong({ area: 'nether', stage: 2 }, places)).toBeNull();
     expect(placeAmong(null, places)).toBeNull();
   });
+});
+
+describe('catalog monster lookup by a URL id', () => {
+  const { monsters } = toCatalogData(catalogFixture as CatalogResponse);
+
+  it('finds a listed monster', () => {
+    const [first] = (catalogFixture as CatalogResponse).monsters;
+    expect(monsters.get(first.id)?.name).toBe(first.name);
+  });
+
+  // Well-formed ids that are Object's own members: not in /catalog, so the page asks
+  // GET /monsters/{id} first and an unknown id becomes the not-found page (soft 404).
+  it.each(['constructor', '__proto__', 'tostring', 'hasownproperty', 'valueof'])(
+    'has no entry for %s',
+    (id) => {
+      expect(monsters.get(id)).toBeUndefined();
+      expect(monsters.has(id)).toBe(false);
+    },
+  );
 });

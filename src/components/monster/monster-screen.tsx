@@ -39,7 +39,7 @@ import {
   roleGroupLabel,
 } from '@/server/data/monster-transform';
 import { resolveOverviewPeriod, type SearchParamValue } from '@/server/data/period';
-import type { CatalogMonster, DungeonId, MonsterPlace } from '@/types/screen-api';
+import type { DungeonId, MonsterPlace } from '@/types/screen-api';
 
 import { AbilitiesSection } from './abilities-section';
 import { ComparisonSection } from './comparison-section';
@@ -284,7 +284,7 @@ async function MonsterBody({
   // GET /monsters/{id} starts now and is awaited only where it is needed, so the cards are asked
   // at the same time (SCREEN_API_GUIDE.md 5장: 화면을 열 때는 카드들을 동시에).
   const infoPromise = getMonsterInfo({ monsterId, v }, catalog.dungeonNames);
-  const entry: CatalogMonster | undefined = catalog.monsters[monsterId];
+  const entry = catalog.monsters.get(monsterId);
   // A monster under 30 encounters is not in /catalog: its name and places come from
   // GET /monsters/{id} first (and an unknown id is a 404 there).
   const infoFirst = entry ? null : await infoPromise;
@@ -420,7 +420,7 @@ export async function MonsterScreen({ monsterId, query, route }: MonsterScreenPr
       </>
     );
   }
-  const entry = catalog.data.monsters[monsterId];
+  const entry = catalog.data.monsters.get(monsterId);
   const known = entry ? { name: entry.name, group: roleGroupLabel(entry.role) } : undefined;
   const backStage = route.kind === 'dungeon' ? parseDungeonStage(query.stage) : undefined;
   return (
