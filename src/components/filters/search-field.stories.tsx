@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, fireEvent, fn, within } from 'storybook/test';
 
 import { SearchField } from './search-field';
 
@@ -95,4 +95,48 @@ export const DefaultDisabled: Story = {
   name: 'Default / Disabled',
   args: { context: 'default', disabled: true },
   parameters: figma('391-2341'),
+};
+
+/** Set a controlled input's value the way an IME does, then fire the input event. */
+function inputValue(input: HTMLElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/**
+ * holdWhileComposing (던전 상세 몬스터 표): a syllable being composed is shown but not passed on;
+ * compositionend passes it once (Safari's extra input after it is not passed again). Not a Figma
+ * variant: it is input behavior.
+ */
+export const HoldWhileComposing: Story = {
+  args: { holdWhileComposing: true, onValueChange: fn() },
+  play: async ({ args, canvasElement }) => {
+    const input = within(canvasElement).getByRole('searchbox');
+    input.focus();
+    fireEvent.compositionStart(input);
+    inputValue(input, '좀ㅂ');
+    await expect(input).toHaveValue('좀ㅂ');
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+    inputValue(input, '좀비');
+    fireEvent.compositionEnd(input);
+    inputValue(input, '좀비');
+    await expect(args.onValueChange).toHaveBeenCalledTimes(1);
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('좀비');
+    // Plain input (Latin, delete) is passed on at once.
+    inputValue(input, '좀');
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('좀');
+  },
+};
+
+/** Without holdWhileComposing (사이드바 검색) every input is passed on, composing or not. */
+export const PassWhileComposing: Story = {
+  args: { onValueChange: fn() },
+  play: async ({ args, canvasElement }) => {
+    const input = within(canvasElement).getByRole('searchbox');
+    fireEvent.compositionStart(input);
+    inputValue(input, '좀ㅂ');
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('좀ㅂ');
+    fireEvent.compositionEnd(input);
+  },
 };
