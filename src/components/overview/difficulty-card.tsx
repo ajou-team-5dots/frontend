@@ -1,7 +1,7 @@
 'use client';
 
-import { type ReactNode, useState, useTransition } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { type ReactNode, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
 import {
@@ -21,17 +21,18 @@ import { InfoTrigger } from '@/components/display/info-trigger';
 import { StatusUpdating } from '@/components/display/status-updating';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { CalendarButton } from '@/components/filters/calendar-button';
-import { compareDay } from '@/components/filters/date-range';
+import { compareDay, type DateRange } from '@/components/filters/date-range';
 import { Icon } from '@/components/foundation/icon';
 import { Marker } from '@/components/foundation/marker';
 import { TextLink } from '@/components/layout/text-link';
+import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 import { dungeonHref, periodParams } from '@/lib/screen-links';
 import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
 import { OverviewCard } from './overview-card';
 import { OVERVIEW_CARDS } from './overview-layout';
-import { fromIsoDate, toDateRange, withPeriod } from './period-url';
+import { fromIsoDate, setPeriod, toDateRange, withPeriod } from './period-url';
 
 const { title: TITLE, contentHeight } = OVERVIEW_CARDS.difficulty;
 
@@ -113,16 +114,15 @@ export function DifficultyCard({
   maxDate,
   className,
 }: DifficultyCardProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const linkPeriod = periodParams(searchParams);
-  const [pending, startTransition] = useTransition();
+  const [pending, update] = useSearchParamUpdate();
   const [selected, setSelected] = useState<SelectedCell | null>(null);
 
-  const go = (search: string) =>
-    startTransition(() => router.replace(`${pathname}${search}`, { scroll: false }));
   const compareKeys = { to: 'compareTo', days: 'compareDays' } as const;
+  const setCompare = (range: DateRange | null) =>
+    update((params) => setPeriod(params, compareKeys, range));
   const defaultSearch = withPeriod(searchParams.toString(), compareKeys, null);
 
   const rows: ChangeHeatmapRow[] = data.rows.map((row) => ({
@@ -155,7 +155,7 @@ export function DifficultyCard({
           scroll={false}
           onClick={(event) => {
             event.preventDefault();
-            go(defaultSearch);
+            setCompare(null);
           }}
         />
       </>
@@ -205,7 +205,7 @@ export function DifficultyCard({
       aside={
         <CalendarButton
           value={compare ? toDateRange(compare.from, compare.to) : undefined}
-          onValueChange={(range) => go(withPeriod(searchParams.toString(), compareKeys, range))}
+          onValueChange={(range) => setCompare(range)}
           minDate={fromIsoDate(minDate)}
           maxDate={fromIsoDate(maxDate)}
           today={fromIsoDate(maxDate)}

@@ -20,13 +20,13 @@ export function toDateRange(from: string, to: string): DateRange {
   return { start: fromIsoDate(from), end: fromIsoDate(to) };
 }
 
-/** The URL with `to`/`days` (or `compareTo`/`compareDays`) set from a range, or removed. */
-export function withPeriod(
-  search: string,
-  keys: { to: 'to' | 'compareTo'; days: 'days' | 'compareDays' },
-  range: DateRange | null,
-): string {
-  const params = new URLSearchParams(search);
+interface PeriodKeys {
+  to: 'to' | 'compareTo';
+  days: 'days' | 'compareDays';
+}
+
+/** Sets `to`/`days` (or `compareTo`/`compareDays`) in params from a range, or removes them. */
+export function setPeriod(params: URLSearchParams, keys: PeriodKeys, range: DateRange | null) {
   if (range) {
     params.set(keys.to, toIsoDate(range.end));
     params.set(keys.days, String(countDays(range)));
@@ -34,6 +34,27 @@ export function withPeriod(
     params.delete(keys.to);
     params.delete(keys.days);
   }
+}
+
+/** The URL with `to`/`days` (or `compareTo`/`compareDays`) set from a range, or removed. */
+export function withPeriod(search: string, keys: PeriodKeys, range: DateRange | null): string {
+  const params = new URLSearchParams(search);
+  setPeriod(params, keys, range);
   const query = params.toString();
   return query ? `?${query}` : '?';
+}
+
+/**
+ * A range moved into the data the way the page reads the URL (period.ts): the end clamped to the
+ * first or last day with data, the start cut at the first day. So a step past either end shows
+ * what the page will show, and the stepper's boundary stops further steps.
+ */
+export function fitRange(range: DateRange, min: string, max: string): DateRange {
+  const days = countDays(range);
+  const endIso = toIsoDate(range.end);
+  let { end } = range;
+  if (endIso < min) end = fromIsoDate(min);
+  if (endIso > max) end = fromIsoDate(max);
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - (days - 1));
+  return { start: toIsoDate(start) < min ? fromIsoDate(min) : start, end };
 }
