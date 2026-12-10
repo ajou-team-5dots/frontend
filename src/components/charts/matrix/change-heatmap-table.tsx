@@ -87,6 +87,14 @@ export interface ChangeHeatmapRow {
   cells: Readonly<Record<string, ChangeCell>>;
 }
 
+/**
+ * Row height. default: Figma's 64 rows. compact: 48 rows with a 36 row name, for a card that
+ * has less height than Figma's (the overview on a screen shorter than 1227; Figma has no such
+ * variant). fit: default, compact only where the overview rows are shorter than Figma's
+ * (overview-short in globals.css, a media query, so the server render already has it).
+ */
+export type ChangeHeatmapDensity = 'default' | 'compact' | 'fit';
+
 interface ChangeHeatmapTableProps {
   /** Accessible name of the table (its caption), e.g. "평소와 달라진 난이도". */
   label: string;
@@ -96,6 +104,7 @@ interface ChangeHeatmapTableProps {
   rows: readonly ChangeHeatmapRow[];
   /** Cell click (cell detail: both periods' values and samples). Without it cells are static. */
   onCellClick?: (rowKey: string, columnKey: string) => void;
+  density?: ChangeHeatmapDensity;
   className?: string;
 }
 
@@ -108,9 +117,27 @@ export const CHANGE_HEATMAP_COLUMNS: readonly ChangeHeatmapColumn[] = [
   { key: 'hpLost', label: 'HP 소모', unit: '%' },
 ];
 
-/** Empty state keeps the Figma height: header 51 + 5 rows of 64. */
+/** Empty state keeps the table height: header 51 + 5 rows of 64 (Figma), or of 48 (compact). */
 const EMPTY_HEIGHT = 371;
+const COMPACT_EMPTY_HEIGHT = 291;
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
+
+/** Row height (each cell): 64 (Figma), 48 compact. */
+const ROW_HEIGHT: Record<ChangeHeatmapDensity, string> = {
+  default: 'h-ak-64',
+  compact: 'h-ak-48',
+  fit: 'h-ak-64 overview-short:h-ak-48',
+};
+
+/**
+ * Row-name box: 52 (row 64 − 6 above − 6 below; no space token, so the Tailwind scale h-13), 36
+ * in a compact 48 row (size/control/md).
+ */
+const NAME_HEIGHT: Record<ChangeHeatmapDensity, string> = {
+  default: 'h-13',
+  compact: 'h-(--ak-size-control-md)',
+  fit: 'h-13 overview-short:h-(--ak-size-control-md)',
+};
 
 // Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 999.9%" fits with a gap.
 function CellBadge({ cell }: { cell: ChangeCell }) {
@@ -123,16 +150,21 @@ function CellBadge({ cell }: { cell: ChangeCell }) {
 }
 
 /**
- * Row name. Dungeons: Figma Row Link filling the 112×52 row-name box (marker + name + ›); the
- * total row is the plain name, 6 from the left. 52: no space token, so the Tailwind scale h-13.
+ * Row name. Dungeons: Figma Row Link filling the 112 wide row-name box (marker + name + ›); the
+ * total row is the plain name, 6 from the left.
  */
-function RowName({ row }: { row: ChangeHeatmapRow }) {
+function RowName({ row, density }: { row: ChangeHeatmapRow; density: ChangeHeatmapDensity }) {
   const marker = row.marker ? (
     <Marker shape={row.marker.marker ?? 'circle'} className={vizTextClass(row.marker.color)} />
   ) : undefined;
   if (row.total || !row.href) {
     return (
-      <span className="flex h-13 items-center gap-ak-6 px-ak-6 text-ak-label-l-strong text-ak-text-primary">
+      <span
+        className={cn(
+          'flex items-center gap-ak-6 px-ak-6 text-ak-label-l-strong text-ak-text-primary',
+          NAME_HEIGHT[density],
+        )}
+      >
         {marker}
         {row.label}
       </span>
@@ -144,7 +176,7 @@ function RowName({ row }: { row: ChangeHeatmapRow }) {
       label={row.label}
       marker={marker}
       lowSample={row.lowSample}
-      className="h-13 w-full"
+      className={cn('w-full', NAME_HEIGHT[density])}
     />
   );
 }
@@ -166,12 +198,24 @@ export function ChangeHeatmapTable({
   columns = CHANGE_HEATMAP_COLUMNS,
   rows,
   onCellClick,
+  density = 'default',
   className,
 }: ChangeHeatmapTableProps) {
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
-        <EmptyState height={EMPTY_HEIGHT} />
+        {density === 'compact' && <EmptyState height={COMPACT_EMPTY_HEIGHT} />}
+        {density === 'default' && <EmptyState height={EMPTY_HEIGHT} />}
+        {density === 'fit' && (
+          <>
+            <div className="overview-short:hidden">
+              <EmptyState height={EMPTY_HEIGHT} />
+            </div>
+            <div className="hidden overview-short:block">
+              <EmptyState height={COMPACT_EMPTY_HEIGHT} />
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -203,14 +247,17 @@ export function ChangeHeatmapTable({
       <TableBody>
         {rows.map((row) => (
           <tr key={row.key} className={cn(LINE, row.total && 'bg-ak-bg-surface-subtle')}>
-            <th scope="row" className="h-ak-64 p-ak-0 pt-ak-6 text-left align-top font-normal">
-              <RowName row={row} />
+            <th
+              scope="row"
+              className={cn('p-ak-0 pt-ak-6 text-left align-top font-normal', ROW_HEIGHT[density])}
+            >
+              <RowName row={row} density={density} />
             </th>
             {columns.map((column) => {
               const cell: ChangeCell = row.cells[column.key] ?? { direction: 'empty' };
               const badge = <CellBadge cell={cell} />;
               return (
-                <td key={column.key} className="h-ak-64 p-ak-0">
+                <td key={column.key} className={cn('p-ak-0', ROW_HEIGHT[density])}>
                   <div className="flex items-center justify-center">
                     {onCellClick ? (
                       <button

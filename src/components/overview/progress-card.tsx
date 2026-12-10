@@ -10,17 +10,21 @@ import {
 } from '@/components/charts/composition/grouped-stacked-column-stacks';
 import { formatCount } from '@/components/charts/parts/chart-config';
 import { Dialog, DialogContent, DialogDescription, DialogRow } from '@/components/display/dialog';
+import { HeldHeight } from '@/components/feedback/held-height';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { cn } from '@/lib/utils';
 import type { ProgressCardData } from '@/server/data/overview-transform';
 
 import { OverviewCard } from './overview-card';
-import { OVERVIEW_CARDS } from './overview-layout';
+import { CHART_BOX_BEFORE_HYDRATION, minContentHeight, OVERVIEW_CARDS } from './overview-layout';
 import { useRowStretch } from './use-row-stretch';
 
-const { title: TITLE, contentHeight } = OVERVIEW_CARDS.progress;
+const { title: TITLE, row: ROW } = OVERVIEW_CARDS.progress;
 
 /** Figma 1043:14769 Plot 202 (the dashboard card): the card reaches 467. */
 const PLOT_HEIGHT = 202;
+/** A shorter screen takes from the plot, never below this (row 2's minimum leaves 134). */
+const PLOT_MIN = 120;
 
 const count = (value: number) => `${formatCount(value)}회`;
 
@@ -48,7 +52,7 @@ interface ProgressCardProps {
  * and mining stacked by rarity, as counted that day. A click on a day opens its counts.
  */
 export function ProgressCard({ data, className }: ProgressCardProps) {
-  const stretch = useRowStretch();
+  const stretch = useRowStretch(ROW);
   const [selected, setSelected] = useState<string | null>(null);
   const day = data.days.find((datum) => datum.date === selected);
   return (
@@ -59,15 +63,19 @@ export function ProgressCard({ data, className }: ProgressCardProps) {
       className={className}
     >
       {data.empty ? (
-        <EmptyState height={contentHeight + stretch} />
+        <HeldHeight height={minContentHeight('progress')}>
+          <EmptyState />
+        </HeldHeight>
       ) : (
-        <GroupedStackedColumnChart
-          label={TITLE}
-          data={data.days}
-          legend="titled"
-          plotHeight={PLOT_HEIGHT + stretch}
-          onSelectDate={setSelected}
-        />
+        <div className={cn('flex flex-col', stretch === null && CHART_BOX_BEFORE_HYDRATION[ROW])}>
+          <GroupedStackedColumnChart
+            label={TITLE}
+            data={data.days}
+            legend="titled"
+            plotHeight={Math.max(PLOT_MIN, PLOT_HEIGHT + (stretch ?? 0))}
+            onSelectDate={setSelected}
+          />
+        </div>
       )}
       <Dialog open={day !== undefined} onOpenChange={(open) => !open && setSelected(null)}>
         {day ? (
