@@ -38,3 +38,22 @@ export const Default: Story = {
 export const Hover: Story = {
   parameters: { ...figma('965-6400'), pseudo: { hover: true } },
 };
+
+// Inline (no Figma variant): inside a line of AK/Body/S text, e.g. the difficulty card's
+// subtitle "… 대비 어떤 지표가 달라졌나? 직전 7일로 ›". No top/bottom padding, so the 20 line
+// keeps its height.
+export const Inline: Story = {
+  args: { label: '직전 7일로', href: '/', density: 'inline' },
+  parameters: { design: undefined },
+  render: (args) => (
+    <p className="flex items-center gap-ak-4 text-ak-body-s text-ak-text-secondary">
+      <span>11.16 – 11.22 대비 어떤 지표가 달라졌나?</span>
+      <TextLink {...args} />
+    </p>
+  ),
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: '직전 7일로' });
+    await expect(link.getBoundingClientRect().height).toBe(20);
+    await expect(canvasElement.querySelector('p')?.getBoundingClientRect().height).toBe(20);
+  },
+};

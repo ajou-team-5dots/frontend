@@ -5,17 +5,24 @@ import { useState } from 'react';
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
 import { MultiLineChart } from '@/components/charts/trend/multi-line-chart';
 import { SegmentedControl } from '@/components/controls/segmented-control';
+import { HeldHeight } from '@/components/feedback/held-height';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { cn } from '@/lib/utils';
 import type { TrendCardData, TrendMetric } from '@/server/data/overview-transform';
 
 import { OverviewCard } from './overview-card';
-import { OVERVIEW_CARDS } from './overview-layout';
+import { CHART_BOX_BEFORE_HYDRATION, minContentHeight, OVERVIEW_CARDS } from './overview-layout';
 import { useRowStretch } from './use-row-stretch';
 
-const { title: TITLE, contentHeight } = OVERVIEW_CARDS.trend;
+const { title: TITLE, row: ROW } = OVERVIEW_CARDS.trend;
 
 /** Figma 980:13201 Plot 351 (y axis 330 + date labels): the card reaches 588. */
 const PLOT_HEIGHT = 351;
+/**
+ * A shorter screen takes from the plot, never below this. A safety net only: row 1's minimum
+ * already stops the plot at 256.
+ */
+const PLOT_MIN = 200;
 
 /**
  * Patch labels above the plot make the chart taller by this much (its top margin grows from 4 to
@@ -76,7 +83,7 @@ interface TrendCardProps {
  */
 export function TrendCard({ data, className }: TrendCardProps) {
   const [metric, setMetric] = useState<TrendMetric>('enc');
-  const stretch = useRowStretch();
+  const stretch = useRowStretch(ROW);
   const label = METRICS.find((item) => item.value === metric)?.label ?? '';
   const text = METRIC_TEXT[metric];
   return (
@@ -97,22 +104,25 @@ export function TrendCard({ data, className }: TrendCardProps) {
       className={className}
     >
       {data.empty ? (
-        <EmptyState height={contentHeight + stretch} />
+        <HeldHeight height={minContentHeight('trend')}>
+          <EmptyState />
+        </HeldHeight>
       ) : (
-        <MultiLineChart
-          label={TITLE}
-          data={data.metrics[metric]}
-          metricLabel={label}
-          formatValue={text.format}
-          patches={data.patches}
-          axisTitle={text.axisTitle}
-          lowSampleLabel={text.lowSampleLabel}
-          plotHeight={
-            PLOT_HEIGHT +
-            stretch -
-            (data.patches.some((patch) => patch.label) ? PATCH_LABEL_ROOM : 0)
-          }
-        />
+        <div className={cn('flex flex-col', stretch === null && CHART_BOX_BEFORE_HYDRATION[ROW])}>
+          <MultiLineChart
+            label={TITLE}
+            data={data.metrics[metric]}
+            metricLabel={label}
+            formatValue={text.format}
+            patches={data.patches}
+            axisTitle={text.axisTitle}
+            lowSampleLabel={text.lowSampleLabel}
+            plotHeight={
+              Math.max(PLOT_MIN, PLOT_HEIGHT + (stretch ?? 0)) -
+              (data.patches.some((patch) => patch.label) ? PATCH_LABEL_ROOM : 0)
+            }
+          />
+        </div>
       )}
     </OverviewCard>
   );

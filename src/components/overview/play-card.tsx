@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import { CategoricalShareBarChart } from '@/components/charts/composition/categorical-share-bar-chart';
+import { HeldHeight } from '@/components/feedback/held-height';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { usePeriodParams } from '@/hooks/use-period-params';
 import { dungeonHref, isDungeonId } from '@/lib/screen-links';
@@ -10,9 +11,9 @@ import type { PlayCardData } from '@/server/data/overview-transform';
 
 import { OverviewCard } from './overview-card';
 import { RunTypeInfo } from './run-type-info';
-import { OVERVIEW_CARDS } from './overview-layout';
+import { minContentHeight, OVERVIEW_CARDS } from './overview-layout';
 
-const { title: TITLE, contentHeight } = OVERVIEW_CARDS.play;
+const { title: TITLE } = OVERVIEW_CARDS.play;
 
 interface PlayCardProps {
   data: PlayCardData;
@@ -37,11 +38,14 @@ export function PlayCard({ data, className }: PlayCardProps) {
       className={className}
     >
       {data.empty ? (
-        <EmptyState height={contentHeight} />
+        <HeldHeight height={minContentHeight('play')}>
+          <EmptyState />
+        </HeldHeight>
       ) : (
         <CategoricalShareBarChart
           label={TITLE}
           rows={data.rows}
+          density="fit"
           formatShare={(value) => `${Math.round(value)}%`}
           onSelectRow={(key) => {
             if (isDungeonId(key)) router.push(dungeonHref(key, period));

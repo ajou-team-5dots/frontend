@@ -38,6 +38,47 @@ export interface CategoricalShareRow {
 /** Bar height 40 (Figma 326:1330 rows) = size/control/lg. */
 const BAR_HEIGHT = SIZE.control.lg;
 
+/**
+ * Row size. default: Figma's 40 bars 20 apart. compact: 32 bars 8 apart, for a card that has
+ * less height than Figma's (the overview on a screen shorter than 1227; Figma has no such
+ * variant). fit: the overview's rows, which follow the card row (--overview-share-* in
+ * globals.css): compact at the row's minimum, the bars then the gaps growing back to Figma's by
+ * Figma's height, and above it the gaps taking the growth (bars 40), so the table fills the
+ * card. From CSS, so the server render already has them.
+ */
+export type CategoricalShareDensity = 'default' | 'compact' | 'fit';
+
+/** The bar's box; the chart fills it (recharts measures it). */
+const BAR_BOX: Record<CategoricalShareDensity, string> = {
+  default: 'h-(--ak-size-control-lg)',
+  compact: 'h-ak-32',
+  fit: 'h-(--overview-share-bar)',
+};
+
+/**
+ * Row Link height: Figma's 36 (size/control/md); compact 32, the bar's height, so the row is
+ * the bar and nothing more (a 36 link would make every compact row 4 taller).
+ */
+const NAME_BOX: Record<CategoricalShareDensity, string> = {
+  default: 'h-(--ak-size-control-md)',
+  compact: 'h-ak-32',
+  fit: 'h-(--overview-share-name)',
+};
+
+/** Space between the header and the first row: 8 (Figma Plot gap), plus growth in fit. */
+const FIRST_GAP: Record<CategoricalShareDensity, string> = {
+  default: 'pt-ak-8',
+  compact: 'pt-ak-8',
+  fit: 'pt-(--overview-share-gap-first)',
+};
+
+/** Space above rows after the first: 20 (Figma), 8 compact, plus growth in fit. */
+const ROW_GAP: Record<CategoricalShareDensity, string> = {
+  default: 'pt-ak-20',
+  compact: 'pt-ak-8',
+  fit: 'pt-(--overview-share-gap)',
+};
+
 /** A row with no share drawn (every category 0 or missing): "기록 없음" on screen and aloud. */
 const NO_RECORD = '기록 없음';
 
@@ -55,43 +96,46 @@ interface ShareBarProps {
   lowSample: boolean;
   series: ChartConfig;
   formatShare: (value: number) => string;
+  density: CategoricalShareDensity;
 }
 
 /**
  * One 100% bar: segments in series order, value inside when it fits (32, or 40 with a chip);
  * narrower segments show their value on hover (Figma 326:1330 draws no outside label there).
  */
-function ShareBar({ row, lowSample, series, formatShare }: ShareBarProps) {
+function ShareBar({ row, lowSample, series, formatShare, density }: ShareBarProps) {
   const keys = Object.keys(series).filter((key) => (row.values[key] ?? 0) > 0);
   if (keys.length === 0) {
     return <p className="text-ak-caption text-ak-text-secondary">{NO_RECORD}</p>;
   }
   return (
-    <BarChart
-      responsive
-      width="100%"
-      height={BAR_HEIGHT}
-      data={[{ label: row.label, ...row.values }]}
-      layout="vertical"
-      stackOffset="expand"
-      barCategoryGap={0}
-      margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-      accessibilityLayer={false}
-    >
-      <XAxis type="number" hide domain={[0, 1]} />
-      <YAxis type="category" dataKey="label" hide />
-      {keys.map((key) => (
-        <ChartStackSegment
-          key={key}
-          dataKey={key}
-          fill={series[key].color}
-          narrowLabel="none"
-          lowSample={lowSample}
-          formatValue={formatShare}
-          formatTooltip={(value) => `${series[key].label} ${formatShare(value)}`}
-        />
-      ))}
-    </BarChart>
+    <div className={BAR_BOX[density]}>
+      <BarChart
+        responsive
+        width="100%"
+        height="100%"
+        data={[{ label: row.label, ...row.values }]}
+        layout="vertical"
+        stackOffset="expand"
+        barCategoryGap={0}
+        margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+        accessibilityLayer={false}
+      >
+        <XAxis type="number" hide domain={[0, 1]} />
+        <YAxis type="category" dataKey="label" hide />
+        {keys.map((key) => (
+          <ChartStackSegment
+            key={key}
+            dataKey={key}
+            fill={series[key].color}
+            narrowLabel="none"
+            lowSample={lowSample}
+            formatValue={formatShare}
+            formatTooltip={(value) => `${series[key].label} ${formatShare(value)}`}
+          />
+        ))}
+      </BarChart>
+    </div>
   );
 }
 
@@ -99,14 +143,16 @@ interface RowNameProps {
   row: CategoricalShareRow;
   lowSample: boolean;
   onSelect?: (key: string) => void;
+  density: CategoricalShareDensity;
 }
 
 /**
  * Figma Row Link (1043:13922): marker + name (AK/Label/L-Strong) + chevron 16, 36 tall, 6
  * padding and gaps, radius/sm. Hover: bg/surface-subtle and an underlined name. Low-sample rows
- * have the name in text/tertiary. Without onSelect, marker and name only (no link).
+ * have the name in text/tertiary. Without onSelect, marker and name only (no link). Compact: 32
+ * tall.
  */
-function RowName({ row, lowSample, onSelect }: RowNameProps) {
+function RowName({ row, lowSample, onSelect, density }: RowNameProps) {
   const content = (
     <>
       {row.marker && (
@@ -124,7 +170,7 @@ function RowName({ row, lowSample, onSelect }: RowNameProps) {
     </>
   );
   // Figma Row Link is 100 wide (no token: min-w-25 = 100), longer names grow it.
-  const box = 'flex h-(--ak-size-control-md) min-w-25 items-center gap-ak-6 rounded-sm px-ak-6';
+  const box = cn('flex min-w-25 items-center gap-ak-6 rounded-sm px-ak-6', NAME_BOX[density]);
   if (!onSelect) return <span className={box}>{content}</span>;
   return (
     <button
@@ -162,6 +208,7 @@ interface CategoricalShareBarChartProps {
   /** Opens the row's detail: the row name becomes a Row Link (name + ›). */
   onSelectRow?: (key: string) => void;
   formatShare?: (value: number) => string;
+  density?: CategoricalShareDensity;
 }
 
 /**
@@ -184,6 +231,7 @@ export function CategoricalShareBarChart({
   lowSampleLabel = '표본 부족(분류한 런 30 미만)',
   onSelectRow,
   formatShare = (value) => `${value}%`,
+  density = 'default',
 }: CategoricalShareBarChartProps) {
   const describe = (row: CategoricalShareRow) =>
     hasRecord(row, series)
@@ -243,12 +291,12 @@ export function CategoricalShareBarChart({
           <tbody>
             {rows.map((row, i) => {
               const low = row.lowSample;
-              // Header to rows 8 (Figma Plot gap), rows 20 apart.
-              const cell = cn('p-ak-0', i === 0 ? 'pt-ak-8' : 'pt-ak-20');
+              // Header to rows 8 (Figma Plot gap), rows 20 apart (8 compact).
+              const cell = cn('p-ak-0', i === 0 ? FIRST_GAP[density] : ROW_GAP[density]);
               return (
                 <tr key={row.key} data-low-sample={low || undefined}>
                   <th scope="row" className={cn(cell, 'pr-ak-6 text-left')}>
-                    <RowName row={row} lowSample={low} onSelect={onSelectRow} />
+                    <RowName row={row} lowSample={low} onSelect={onSelectRow} density={density} />
                   </th>
                   <td className={cn(cell, 'w-full')}>
                     <div aria-hidden>
@@ -257,6 +305,7 @@ export function CategoricalShareBarChart({
                         lowSample={low}
                         series={series}
                         formatShare={formatShare}
+                        density={density}
                       />
                     </div>
                     <span className="sr-only">
