@@ -26,18 +26,41 @@ interface SegmentBackground {
  * Inside label text style: AK/Label/M-Strong (Figma 327:1140, categorical bars) or AK/Caption
  * (sequential bars 326:1417, denser rows).
  */
-export type ChartStackLabelText = 'label-m-strong' | 'caption';
+export type ChartStackLabelText = 'label-m-strong' | 'label-s-strong' | 'caption';
 
 const LABEL_TEXT_CLASS: Record<ChartStackLabelText, string> = {
   'label-m-strong': 'text-ak-label-m-strong',
+  // 던전 상세 309:101 stage bars (310:421): AK/Label/S-Strong.
+  'label-s-strong': 'text-ak-label-s-strong',
   caption: 'text-ak-caption',
 };
 
 /** Line box of each label style: the chip is as tall as it (Figma chip py 0). */
 const LABEL_LINE_HEIGHT: Record<ChartStackLabelText, number> = {
   'label-m-strong': TYPOGRAPHY.label.mStrong.lineHeight,
+  'label-s-strong': TYPOGRAPHY.label.sStrong.lineHeight,
   caption: TYPOGRAPHY.caption.lineHeight,
 };
+
+const LABEL_FONT_SIZE: Record<ChartStackLabelText, number> = {
+  'label-m-strong': TYPOGRAPHY.label.mStrong.fontSize,
+  'label-s-strong': TYPOGRAPHY.label.sStrong.fontSize,
+  caption: TYPOGRAPHY.caption.fontSize,
+};
+
+/**
+ * About how wide a bold label is before it renders (em per character of Pretendard Bold): Hangul
+ * 1, Latin letters and digits 0.6, a space 0.27, "%" 0.85. Only decides whether the longer label
+ * fits, with room to spare, so it does not need to be exact.
+ */
+export function estimateLabelWidth(text: string, fontSize: number): number {
+  return [...text].reduce((sum, char) => {
+    if (/[\uAC00-\uD7A3]/.test(char)) return sum + fontSize;
+    if (char === ' ') return sum + fontSize * 0.27;
+    if (char === '%') return sum + fontSize * 0.85;
+    return sum + fontSize * 0.6;
+  }, 0);
+}
 
 interface StackSegmentStyle {
   dataKey?: string;
@@ -47,6 +70,7 @@ interface StackSegmentStyle {
   showValue: boolean;
   narrowLabel: 'outside' | 'none';
   formatValue: (value: number) => string;
+  formatWideValue?: (value: number) => string;
   /** Hover tooltip text from the value; undefined turns the hover target off. */
   formatTooltip?: (value: number) => string;
 }
@@ -132,6 +156,7 @@ function StackSegmentShape({
   showValue,
   narrowLabel,
   formatValue,
+  formatWideValue,
   formatTooltip,
 }: StackSegmentShapeProps) {
   // recharts 3 does not drop zero-width bars when a custom shape is set. A 0% segment at the
@@ -150,6 +175,14 @@ function StackSegmentShape({
   // Low-sample labels are text/primary in the chip whatever the ink (Figma 962:4181).
   const inkClass =
     ink === 'light' && !lowSample ? 'fill-ak-text-on-action' : 'fill-ak-text-primary';
+  // The longer label (e.g. "101 이상 96%") when it fits with room for the chip and 8 each side.
+  const labelFor = (share: number) => {
+    if (!formatWideValue) return formatValue(share);
+    const wide = formatWideValue(share);
+    const room =
+      estimateLabelWidth(wide, LABEL_FONT_SIZE[labelText]) + (CHIP_PAD_X + SPACE['8']) * 2;
+    return width >= room ? wide : formatValue(share);
+  };
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} fill={fill} />
@@ -158,7 +191,7 @@ function StackSegmentShape({
         <SegmentLabel
           x={x + width / 2}
           y={cy}
-          text={formatValue(shown)}
+          text={labelFor(shown)}
           className={cn(LABEL_TEXT_CLASS[labelText], inkClass)}
           chip={lowSample}
           lineHeight={LABEL_LINE_HEIGHT[labelText]}
@@ -225,6 +258,11 @@ interface ChartStackSegmentProps extends Omit<
   narrowLabel?: 'outside' | 'none';
   formatValue?: (value: number) => string;
   /**
+   * A longer label used instead when the segment is wide enough for it (estimated), e.g. the
+   * bin and its share "101 이상 96%" (던전 상세 310:421). Narrower segments keep formatValue.
+   */
+  formatWideValue?: (value: number) => string;
+  /**
    * Figma Hover Target Kind=Segment: hovering the segment outlines it and shows this text in a
    * Value tooltip above it, e.g. (v) => `수집 위주 ${v}%`. Omit for no hover target.
    */
@@ -245,6 +283,7 @@ export function ChartStackSegment({
   showValue = true,
   narrowLabel = 'outside',
   formatValue = (value: number) => `${value}%`,
+  formatWideValue,
   formatTooltip,
   stackId = 'stack',
   ...props
@@ -263,6 +302,7 @@ export function ChartStackSegment({
           showValue={showValue}
           narrowLabel={narrowLabel}
           formatValue={formatValue}
+          formatWideValue={formatWideValue}
           formatTooltip={formatTooltip}
         />
       }

@@ -191,3 +191,63 @@ export const LargeValues: Story = {
     });
   },
 };
+
+/** Panel subtitles (던전 상세 309:101 Chart header, not in the 326:984 component). */
+export const WithSubtitles: Story = {
+  args: {
+    panels: PANELS.map((panel, i) => ({
+      ...panel,
+      subtitle: ['날마다 던전 교전 · 7일', '날마다 던전 입장 · 7일', '날마다 사망 ÷ 교전 · 7일'][i],
+    })),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const subtitle = Array.from(canvasElement.querySelectorAll('p')).find(
+      (p) => p.textContent === '날마다 던전 교전 · 7일',
+    );
+    if (!subtitle) throw new Error('Subtitle not found');
+    const style = getComputedStyle(subtitle);
+    // AK/Body/S text/secondary, 2 under the panel title.
+    await expect([style.fontSize, style.lineHeight, style.color]).toEqual([
+      '14px',
+      '20px',
+      'rgb(76, 98, 113)',
+    ]);
+    const title = subtitle.previousElementSibling?.getBoundingClientRect();
+    await expect(subtitle.getBoundingClientRect().top - (title?.bottom ?? 0)).toBe(2);
+  },
+};
+
+/** 던전 상세 section frame (309:140): Chart headers, Plot 170, 5 ticks, every date labeled. */
+export const DetailLayout: Story = {
+  args: {
+    layout: 'detail',
+    lowSampleLabel: '표본 부족(그날 교전 30회 미만)',
+    panels: PANELS.map((panel, i) => ({
+      ...panel,
+      subtitle: ['날마다 던전 교전 · 7일', '날마다 던전 입장 · 7일', '날마다 사망 ÷ 교전 · 7일'][i],
+    })),
+  },
+  decorators: [
+    (Story) => (
+      // Figma section row 1602.
+      <div className="w-400.5">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const figure = canvasElement.querySelector('[role="figure"]');
+    // Figma 309:140: legend 20 + 20 + panel 228 (header 46 + 12 + plot 170).
+    await expect(figure?.getBoundingClientRect().height).toBe(268);
+    const panel = figure?.children[1]?.firstElementChild;
+    await expect(panel?.getBoundingClientRect().height).toBe(228);
+    await waitFor(async () => {
+      const labels = [...(panel?.querySelectorAll('svg text') ?? [])].filter((text) =>
+        /^\d\d\/\d\d$/.test(text.textContent ?? ''),
+      );
+      await expect(labels).toHaveLength(7);
+    });
+  },
+};

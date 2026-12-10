@@ -89,3 +89,45 @@ export const Tooltip: Story = {
     });
   },
 };
+
+// 던전 상세 309:101 map stage band (1043:15862): the stage the maps beside the chart show.
+export const HighlightStage: Story = {
+  args: { highlightStage: STAGES[1].stage },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-15862` } },
+  play: async ({ canvasElement }) => {
+    const band = canvasElement.querySelector('rect[fill="var(--ak-viz-emphasis-band)"]');
+    await expect(band?.getAttribute('width')).toBe('64');
+  },
+};
+
+// A stage without runs (0/0, API rate null): no point, value label or line to it, only the stage
+// and "0/0런" under the axis (analysis dungeon.js deathLine). 바위산 10/20 하루.
+export const StageWithoutRuns: Story = {
+  args: {
+    data: [
+      { stage: '2단계', count: 0, total: 0 },
+      { stage: '3단계', count: 2, total: 2 },
+      { stage: '4단계', count: 1, total: 10 },
+      { stage: '5단계', count: 0, total: 0 },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('100.0%')).toBeInTheDocument();
+    await expect(canvas.getByText('10.0%')).toBeInTheDocument();
+    await expect(canvas.queryByText('0.0%')).not.toBeInTheDocument();
+    await expect(canvas.getAllByText('0/0런')).toHaveLength(2);
+    // Two points (3단계, 4단계), one segment between them.
+    await expect(canvasElement.querySelectorAll('.recharts-line-dots circle')).toHaveLength(2);
+  },
+};
+
+/** 던전 상세 (313:441): the chart 300 high beside the maps. */
+export const TallPlot: Story = {
+  args: { plotHeight: 300 },
+  parameters: { design: { type: 'figma', url: `${FIGMA}313-437` } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('svg.recharts-surface')?.getAttribute('height')).toBe(
+      '300',
+    );
+  },
+};

@@ -159,3 +159,14 @@ export const Empty: Story = {
     await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
+
+/** 던전 상세 frame (312:500): legend 12 above the heads, heads 12 above a Plot of 340. */
+export const DetailLayout: Story = {
+  args: { layout: 'detail' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}312-500` } },
+  play: async ({ canvasElement }) => {
+    // Legend 20 + 12 + heads 44 + 12 + plot 340 = 428 (Figma 486 with the 46 header + 12).
+    const figure = canvasElement.querySelector('[role="figure"]');
+    await expect(figure?.getBoundingClientRect().height).toBe(428);
+  },
+};

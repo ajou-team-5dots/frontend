@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { LabelList, Line, LineChart, XAxis, type DotItemDotProps } from 'recharts';
+import { LabelList, Line, LineChart, ReferenceArea, XAxis, type DotItemDotProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import { DATAVIZ, OPACITY, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -16,7 +16,7 @@ import {
 } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartDot } from '../parts/chart-dot';
-import { ChartTooltip } from '../parts/tooltip';
+import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
 
@@ -39,8 +39,14 @@ const STEP = 5;
 
 const formatRateDefault = (value: number) => `${value.toFixed(1)}%`;
 
+/**
+ * A stage's rate, null without runs (total 0): no point, no value label and no line segment to
+ * it, only the stage and "0/0런" under the axis (analysis dungeon.js deathLine: rate == null).
+ */
+type ChartRow = StageRateDatum & { rate: number | null };
+
 interface StageTickProps {
-  rows: readonly (StageRateDatum & { rate: number })[];
+  rows: readonly ChartRow[];
   unit: string;
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
@@ -81,7 +87,7 @@ function StageTick({ rows, unit, x, y, index = 0 }: StageTickProps) {
 }
 
 interface ValueLabelProps {
-  rows: readonly (StageRateDatum & { rate: number })[];
+  rows: readonly ChartRow[];
   formatRate: (value: number) => string;
   // Filled in by recharts when it clones the label element.
   x?: number | string;
@@ -95,7 +101,7 @@ interface ValueLabelProps {
  */
 function ValueLabel({ x, y, index = 0, rows, formatRate }: ValueLabelProps) {
   const row = rows[index];
-  if (x == null || y == null || !row) return null;
+  if (x == null || y == null || !row || row.rate == null) return null;
   return (
     <text
       x={x}
@@ -123,6 +129,40 @@ interface DotLineChartProps {
   /** Top of the value axis in percent (steps of 5). Default: rounded up with room for labels. */
   max?: number;
   defaultTooltipIndex?: number;
+  /**
+   * A stage marked by a 64-wide viz/emphasis/band column behind its point (던전 상세 309:101 map
+   * stage band 1043:15862: the stage the location maps beside the chart show).
+   */
+  highlightStage?: string;
+  /**
+   * Height of the chart with its stage labels: 240 (default, 326:1120) or 300 on 던전 상세
+   * (309:101 Plot 313:441, beside the maps).
+   */
+  plotHeight?: number;
+}
+
+/** Figma 1043:15862: 64 wide, from the top grid line to the baseline. */
+const HIGHLIGHT_WIDTH = SPACE['64'];
+
+interface StageBandProps {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  height?: number | string;
+}
+
+/** The band centered in its stage's slot (ReferenceArea gives the whole slot). */
+function StageBand({ x = 0, y = 0, width = 0, height = 0 }: StageBandProps) {
+  const center = Number(x) + Number(width) / 2;
+  return (
+    <rect
+      x={center - HIGHLIGHT_WIDTH / 2}
+      y={Number(y)}
+      width={HIGHLIGHT_WIDTH}
+      height={Number(height)}
+      fill={DATAVIZ.emphasis.band}
+    />
+  );
 }
 
 /**
@@ -139,23 +179,31 @@ export function DotLineChart({
   unit = '런',
   max,
   defaultTooltipIndex,
+  highlightStage,
+  plotHeight = PLOT_HEIGHT,
 }: DotLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
-  const rows = data.map((datum) => ({
+  const rows: ChartRow[] = data.map((datum) => ({
     ...datum,
-    rate: datum.total > 0 ? (datum.count / datum.total) * 100 : 0,
+    rate: datum.total > 0 ? (datum.count / datum.total) * 100 : null,
   }));
-  const top = max ?? STEP * Math.ceil(Math.max(0, ...rows.map((row) => row.rate)) / STEP + 0.5);
+  const top =
+    max ?? STEP * Math.ceil(Math.max(0, ...rows.map((row) => row.rate ?? 0)) / STEP + 0.5);
   const ticks = Array.from({ length: Math.floor(top / STEP) + 1 }, (_, i) => i * STEP);
   // Segments touching a low-sample stage: one two-point overlay line each.
   const lowSegments = rows.flatMap((row, i) =>
-    i > 0 && (isLowSample(row.total) || isLowSample(rows[i - 1].total)) ? [i] : [],
+    i > 0 &&
+    row.rate != null &&
+    rows[i - 1].rate != null &&
+    (isLowSample(row.total) || isLowSample(rows[i - 1].total))
+      ? [i]
+      : [],
   );
   // The full-strength line skips every segment touching a low-sample stage (null breaks it),
   // so the faded overlays are not drawn over it.
   const chartRows = rows.map((row, i) => ({
     ...row,
-    solid: isLowSample(row.total) ? null : row.rate,
+    solid: row.rate == null || isLowSample(row.total) ? null : row.rate,
     ...Object.fromEntries(
       lowSegments.flatMap((end) => (i === end || i === end - 1 ? [[`low${end}`, row.rate]] : [])),
     ),
@@ -163,26 +211,29 @@ export function DotLineChart({
   const config: ChartConfig = {
     rate: { label: metricLabel, color: DATAVIZ.emphasis.value, marker: 'circle' },
   };
-  const describeRow = (row: (typeof rows)[number]) =>
-    `${row.stage} ${metricLabel} ${formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
-  const renderDot = ({ cx, cy, payload, index }: DotItemDotProps) => (
-    <ChartDot
-      key={index}
-      cx={cx}
-      cy={cy}
-      color={DATAVIZ.emphasis.value}
-      sampleSize={readNumber(payload, 'total')}
-    />
-  );
+  const describeRow = (row: ChartRow) =>
+    `${row.stage} ${metricLabel} ${row.rate == null ? MISSING : formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
+  const renderDot = ({ cx, cy, payload, index }: DotItemDotProps) =>
+    readNumber(payload, 'rate') == null ? (
+      <g key={index} />
+    ) : (
+      <ChartDot
+        key={index}
+        cx={cx}
+        cy={cy}
+        color={DATAVIZ.emphasis.value}
+        sampleSize={readNumber(payload, 'total')}
+      />
+    );
   return (
     <ChartContainer config={config} label={label}>
       {rows.length === 0 ? (
-        <EmptyState height={PLOT_HEIGHT} />
+        <EmptyState height={plotHeight} />
       ) : (
         <LineChart
           responsive
           width="100%"
-          height={PLOT_HEIGHT}
+          height={plotHeight}
           data={chartRows}
           margin={CHART_GEOMETRY.margin}
         >
@@ -199,6 +250,16 @@ export function DotLineChart({
             interval={0}
             tick={<StageTick rows={rows} unit={unit} />}
           />
+          {highlightStage !== undefined && rows.some((row) => row.stage === highlightStage) ? (
+            <ReferenceArea
+              x1={highlightStage}
+              x2={highlightStage}
+              y1={0}
+              y2={top}
+              shape={<StageBand />}
+              ifOverflow="hidden"
+            />
+          ) : null}
           <Line
             dataKey="solid"
             stroke={DATAVIZ.emphasis.value}

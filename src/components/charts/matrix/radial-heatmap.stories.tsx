@@ -144,3 +144,23 @@ export const EightSectors: Story = {
 export const Empty: Story = {
   args: { maps: [] },
 };
+
+/** 던전 상세 frame (313:484): plots 260 with rings 24 · 52.6 · 81.3 · 110, gaps 6 and 12. */
+export const DetailLayout: Story = {
+  args: { layout: 'detail' },
+  decorators: [
+    (Story) => (
+      // Figma maps 915 wide.
+      <div className="w-228.75">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}313-484` } },
+  play: async ({ canvasElement }) => {
+    const figure = canvasElement.querySelector('[role="figure"]');
+    // Maps 308 (18 + 6 + 260 + 6 + 18) + 12 + scale 18 = 338.
+    await expect(figure?.getBoundingClientRect().height).toBe(338);
+    await expect(canvasElement.querySelector('svg')?.getAttribute('height')).toBe('260');
+  },
+};

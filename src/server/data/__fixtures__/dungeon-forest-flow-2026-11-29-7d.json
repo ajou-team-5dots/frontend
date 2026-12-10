@@ -1,0 +1,177 @@
+{
+  "dataVersion": "fde387554c2d",
+  "period": {
+    "from": "2026-11-23",
+    "to": "2026-11-29",
+    "days": 7
+  },
+  "scope": "period",
+  "runType": [
+    {
+      "stage": 0,
+      "pct": [21.2766, 65.9574, 12.766],
+      "nPerDay": 6.7143,
+      "shortPerDay": 0.4286,
+      "n": 50,
+      "low": false
+    },
+    {
+      "stage": 2,
+      "pct": [100, 0, 0],
+      "nPerDay": 0.2857,
+      "shortPerDay": 0.1429,
+      "n": 3,
+      "low": true
+    },
+    {
+      "stage": 3,
+      "pct": [13.7931, 79.3103, 6.8966],
+      "nPerDay": 4.1429,
+      "shortPerDay": 0.1429,
+      "n": 30,
+      "low": false
+    },
+    {
+      "stage": 4,
+      "pct": [0, 50, 50],
+      "nPerDay": 1.1429,
+      "shortPerDay": 0.1429,
+      "n": 9,
+      "low": true
+    },
+    {
+      "stage": 5,
+      "pct": [50, 50, 0],
+      "nPerDay": 1.1429,
+      "shortPerDay": 0,
+      "n": 8,
+      "low": true
+    }
+  ],
+  "encPerRun": [
+    {
+      "stage": 0,
+      "pct": [4, 6, 28, 62],
+      "nPerDay": 7.1429,
+      "n": 50,
+      "low": false
+    },
+    {
+      "stage": 2,
+      "pct": [33.3333, 0, 0, 66.6667],
+      "nPerDay": 0.4286,
+      "n": 3,
+      "low": true
+    },
+    {
+      "stage": 3,
+      "pct": [0, 10, 43.3333, 46.6667],
+      "nPerDay": 4.2857,
+      "n": 30,
+      "low": false
+    },
+    {
+      "stage": 4,
+      "pct": [11.1111, 0, 11.1111, 77.7778],
+      "nPerDay": 1.2857,
+      "n": 9,
+      "low": true
+    },
+    {
+      "stage": 5,
+      "pct": [0, 0, 0, 100],
+      "nPerDay": 1.1429,
+      "n": 8,
+      "low": true
+    }
+  ],
+  "sankey": {
+    "entry": 50,
+    "pre": [11, 39, 0],
+    "post": [42, 8, 0, 0],
+    "links": [
+      [6, 5, 0, 0],
+      [36, 3, 0, 0]
+    ],
+    "perDay": {
+      "entry": 7.1429,
+      "pre": [1.5714, 5.5714, 0],
+      "post": [6, 1.1429, 0, 0]
+    },
+    "foughtShare": 100
+  },
+  "toFirst": [
+    {
+      "stage": 0,
+      "pct": [32, 48, 20, 0],
+      "nPerDay": 7.1429,
+      "n": 50,
+      "low": false
+    },
+    {
+      "stage": 2,
+      "pct": [100, 0, 0, 0],
+      "nPerDay": 0.4286,
+      "n": 3,
+      "low": true
+    },
+    {
+      "stage": 3,
+      "pct": [16.6667, 60, 23.3333, 0],
+      "nPerDay": 4.2857,
+      "n": 30,
+      "low": false
+    },
+    {
+      "stage": 4,
+      "pct": [22.2222, 55.5556, 22.2222, 0],
+      "nPerDay": 1.2857,
+      "n": 9,
+      "low": true
+    },
+    {
+      "stage": 5,
+      "pct": [75, 12.5, 12.5, 0],
+      "nPerDay": 1.1429,
+      "n": 8,
+      "low": true
+    }
+  ],
+  "toNext": [
+    {
+      "stage": 0,
+      "pct": [68, 16, 14, 0, 2],
+      "nPerDay": 7.1429,
+      "n": 50,
+      "low": false
+    },
+    {
+      "stage": 2,
+      "pct": [66.6667, 0, 0, 0, 33.3333],
+      "nPerDay": 0.4286,
+      "n": 3,
+      "low": true
+    },
+    {
+      "stage": 3,
+      "pct": [60, 20, 20, 0, 0],
+      "nPerDay": 4.2857,
+      "n": 30,
+      "low": false
+    },
+    {
+      "stage": 4,
+      "pct": [77.7778, 11.1111, 11.1111, 0, 0],
+      "nPerDay": 1.2857,
+      "n": 9,
+      "low": true
+    },
+    {
+      "stage": 5,
+      "pct": [87.5, 12.5, 0, 0, 0],
+      "nPerDay": 1.1429,
+      "n": 8,
+      "low": true
+    }
+  ]
+}

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { parseRetryAfter, requestScreenApi } from './screen-api';
+import {
+  parseRetryAfter,
+  requestScreenApi,
+  type ScreenApiErrorKind,
+  settleCached,
+  TIMEOUT_MS,
+} from './screen-api';
 
 const BASE = 'http://127.0.0.1:3011';
 const KEY = 'test-key-not-a-secret';
@@ -78,5 +84,45 @@ describe('requestScreenApi', () => {
       error: { kind: 'config', status: null, retryAfter: null },
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('settleCached', () => {
+  const fail = (kind: ScreenApiErrorKind) =>
+    ({ ok: false, error: { kind, status: null, retryAfter: null } }) as const;
+  const ok = { ok: true, data: 1 } as const;
+
+  it('keeps a success and does not call again', async () => {
+    const again = vi.fn(async () => ok);
+    await expect(settleCached(async () => ok, again)).resolves.toBe(ok);
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it.each(['not-found', 'bad-request', 'unauthorized', 'config'] as const)(
+    'answers %s once',
+    async (kind) => {
+      const again = vi.fn(async () => ok);
+      await expect(settleCached(async () => fail(kind), again)).resolves.toEqual(fail(kind));
+      expect(again).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['network', 'unavailable', 'server'] as const)(
+    'asks again uncached after a quick %s failure',
+    async (kind) => {
+      const again = vi.fn(async () => ok);
+      await expect(settleCached(async () => fail(kind), again)).resolves.toBe(ok);
+      expect(again).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('does not wait a second time after its own timeout', async () => {
+    const again = vi.fn(async () => ok);
+    const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValueOnce(TIMEOUT_MS);
+    await expect(settleCached(async () => fail('network'), again)).resolves.toEqual(
+      fail('network'),
+    );
+    expect(again).not.toHaveBeenCalled();
+    now.mockRestore();
   });
 });

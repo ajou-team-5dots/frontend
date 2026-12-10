@@ -158,3 +158,79 @@ export const Empty: Story = {
     await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
+
+// 던전 상세 309:101 (310:421): the 표본 부족 legend item and the 런 수 · 런/일 column head; the
+// column then shows the number only.
+export const DetailColumns: Story = {
+  args: {
+    title: undefined,
+    lowSampleLabel: '표본 부족(30런 미만)',
+    columnHead: { title: '런 수', unit: '런/일' },
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}310-421` } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('표본 부족(30런 미만)')).toBeVisible();
+    await expect(canvas.getByText('런 수')).toBeVisible();
+    await expect(canvas.getByText('101.4')).toBeVisible();
+    await expect(canvas.queryByText('101.4런/일')).not.toBeInTheDocument();
+  },
+};
+
+// Bins that are categories (던전 상세 312:374 런 유형): each bin's own DATAVIZ color.
+export const CategoryColors: Story = {
+  args: {
+    label: '런별 전투·수집 행동 비중',
+    title: undefined,
+    bins: [
+      { key: 'g', label: '수집 위주', color: 'var(--ak-viz-activity-gather)' },
+      { key: 'm', label: '섞임', color: 'var(--ak-viz-activity-mixed)' },
+      { key: 'c', label: '전투 위주', color: 'var(--ak-viz-activity-combat)' },
+    ],
+    rows: ARMOR_ROWS.map((item) => ({
+      ...item,
+      values: { g: item.values.b1 ?? 0, m: item.values.b2 ?? 0, c: item.values.b3 ?? 0 },
+    })),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}312-374` } },
+  play: async ({ canvasElement }) => {
+    const fills = new Set(
+      [...canvasElement.querySelectorAll('tbody rect[fill^="var(--ak-viz-activity"]')].map((rect) =>
+        rect.getAttribute('fill'),
+      ),
+    );
+    await expect(fills.size).toBe(3);
+  },
+};
+
+// 던전 상세 frame (310:421): bars 28, stage names in 64, runs per day in 89, bin names in wide
+// segments, legend row 12 above a plot of 194 for five rows.
+export const DetailLayout: Story = {
+  args: {
+    title: undefined,
+    layout: 'detail',
+    labelBins: true,
+    lowSampleLabel: '표본 부족(30런 미만)',
+    columnHead: { title: '런 수', unit: '런/일' },
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 789.
+      <div className="w-197.25">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}310-421` } },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvasElement.querySelector('table');
+    await expect(table?.getBoundingClientRect().height).toBe(194);
+    const bars = [...canvasElement.querySelectorAll('tbody .recharts-surface')];
+    await expect(bars[0]?.getBoundingClientRect().height).toBe(28);
+    await expect(Math.round(bars[0]?.getBoundingClientRect().left ?? 0)).toBe(
+      Math.round((table?.getBoundingClientRect().left ?? 0) + 64),
+    );
+    // The widest segment names its bin.
+    const named = await canvas.findAllByText(/^(1–49|50–79|80–99|100|101 이상) \d+%$/);
+    await expect(named.length).toBeGreaterThan(0);
+  },
+};
