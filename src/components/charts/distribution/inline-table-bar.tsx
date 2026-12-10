@@ -48,41 +48,76 @@ interface InlineTableBarProps {
    * · 5 × 10ⁿ, 2 steps) at or above the column's largest value or median × 1.05, at least 5.
    */
   damagePerHitMax?: number;
+  /**
+   * `compact` (default): the component frame (326:1832, 700 wide). `wide`: the monster screen's
+   * full-width section (Figma 315:768, 1602 wide): columns 353 / 547 / 353 / rest, 16-high bars on
+   * a 353 pair track and 192 rate tracks, the median in one line, rows about 76 high.
+   */
+  layout?: InlineTableBarLayout;
   className?: string;
 }
+
+export type InlineTableBarLayout = 'compact' | 'wide';
+
+interface LayoutGeometry {
+  barHeight: number;
+  pairWidth: number;
+  trackWidth: number;
+  tickHeight: number;
+}
+
+const GEOMETRY: Record<InlineTableBarLayout, LayoutGeometry> = {
+  compact: { barHeight: 18, pairWidth: 120, trackWidth: 80, tickHeight: 28 },
+  // Figma 315:768: track 353 × 16 (pair), 192.5 × 16 (rates), median tick 2 × 26.
+  wide: { barHeight: 16, pairWidth: 353, trackWidth: 192, tickHeight: 26 },
+};
 
 // Figma 326:1832: bars 18 high on a viz/track (all corners radius/xs, the value bar only on its
 // right end). Use/damage pair track 120 wide; hit-rate and damage tracks 80 wide with the
 // comparison median as a 2×28 tick (5 above and below the track).
 const BAR_HEIGHT = 18;
-const PAIR_WIDTH = 120;
-const TRACK_WIDTH = 80;
 const TICK_WIDTH = 2;
-const TICK_HEIGHT = 28;
-const TRACK_TOP = (TICK_HEIGHT - BAR_HEIGHT) / 2;
 const DAMAGE_TOP_MIN = 5;
 const DAMAGE_HEADROOM = 1.05;
 /** Empty state keeps the Figma Plot height. */
 const PLOT_HEIGHT = 241;
 
 /** Bar from x 0, only the right end rounded (radius/xs); the square cap covers the left corners. */
-function EndRoundedBar({ width, y = 0, fill }: { width: number; y?: number; fill: string }) {
+function EndRoundedBar({
+  width,
+  y = 0,
+  fill,
+  height = BAR_HEIGHT,
+}: {
+  width: number;
+  y?: number;
+  fill: string;
+  height?: number;
+}) {
   if (width <= 0) return null;
   const r = CHART_GEOMETRY.barRadius;
   return (
     <>
-      <rect y={y} width={width} height={BAR_HEIGHT} rx={r} fill={fill} data-part="bar" />
-      <rect y={y} width={Math.min(r, width)} height={BAR_HEIGHT} fill={fill} />
+      <rect y={y} width={width} height={height} rx={r} fill={fill} data-part="bar" />
+      <rect y={y} width={Math.min(r, width)} height={height} fill={fill} />
     </>
   );
 }
 
-function Track({ width, y = 0 }: { width: number; y?: number }) {
+function Track({
+  width,
+  y = 0,
+  height = BAR_HEIGHT,
+}: {
+  width: number;
+  y?: number;
+  height?: number;
+}) {
   return (
     <rect
       y={y}
       width={width}
-      height={BAR_HEIGHT}
+      height={height}
       rx={CHART_GEOMETRY.barRadius}
       fill={DATAVIZ.track}
       data-part="track"
@@ -90,12 +125,21 @@ function Track({ width, y = 0 }: { width: number; y?: number }) {
   );
 }
 
-function PairBar({ share, fill }: { share: number; fill: string }) {
-  const width = (Math.min(Math.max(share, 0), 100) / 100) * PAIR_WIDTH;
+function PairBar({
+  share,
+  fill,
+  geometry,
+}: {
+  share: number;
+  fill: string;
+  geometry: LayoutGeometry;
+}) {
+  const { pairWidth, barHeight } = geometry;
+  const width = (Math.min(Math.max(share, 0), 100) / 100) * pairWidth;
   return (
-    <svg width={PAIR_WIDTH} height={BAR_HEIGHT} aria-hidden className="shrink-0">
-      <Track width={PAIR_WIDTH} />
-      <EndRoundedBar width={width} fill={fill} />
+    <svg width={pairWidth} height={barHeight} aria-hidden className="shrink-0">
+      <Track width={pairWidth} height={barHeight} />
+      <EndRoundedBar width={width} fill={fill} height={barHeight} />
     </svg>
   );
 }
@@ -110,6 +154,7 @@ interface TrackValueProps {
   max: number;
   /** Text read instead of the value (no bar), e.g. "명중 적음(12번)"; null shows the value. */
   note: string | null;
+  layout: InlineTableBarLayout;
 }
 
 /** Hit-rate note as monster.js m6: no hits first, then under 30 casts. */
@@ -125,28 +170,38 @@ function damageNote(row: InlineTableBarRow): string | null {
 }
 
 /** Track + value bar + median tick, the value 8 right, "비교 중앙값 n%" 8 under it. */
-function TrackValue({ column, value, normal, allKinds, max, note }: TrackValueProps) {
-  const scale = (v: number) => (max > 0 ? (Math.min(Math.max(v, 0), max) / max) * TRACK_WIDTH : 0);
+function TrackValue({ column, value, normal, allKinds, max, note, layout }: TrackValueProps) {
+  const { trackWidth, tickHeight, barHeight } = GEOMETRY[layout];
+  const trackTop = (tickHeight - barHeight) / 2;
+  const wide = layout === 'wide';
+  const scale = (v: number) => (max > 0 ? (Math.min(Math.max(v, 0), max) / max) * trackWidth : 0);
   const shown = note == null ? value : null;
   return (
-    <div className="flex flex-col gap-ak-8">
-      <div className="flex items-center gap-ak-8">
+    // Wide (Figma 315:784–788): value 12 right of the track (AK/Label/M-Strong), the median line 6
+    // under the tick.
+    <div className={cn('flex flex-col', wide ? 'gap-ak-6' : 'gap-ak-8')}>
+      <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
         <svg
-          width={TRACK_WIDTH}
-          height={TICK_HEIGHT}
+          width={trackWidth}
+          height={tickHeight}
           data-column={column}
           aria-hidden
           className="shrink-0"
         >
-          <Track width={TRACK_WIDTH} y={TRACK_TOP} />
+          <Track width={trackWidth} y={trackTop} height={barHeight} />
           {shown != null && (
-            <EndRoundedBar y={TRACK_TOP} width={scale(shown)} fill={DATAVIZ.emphasis.value} />
+            <EndRoundedBar
+              y={trackTop}
+              width={scale(shown)}
+              fill={DATAVIZ.emphasis.value}
+              height={barHeight}
+            />
           )}
           {normal != null && (
             <rect
               x={scale(normal) - TICK_WIDTH / 2}
               width={TICK_WIDTH}
-              height={TICK_HEIGHT}
+              height={tickHeight}
               fill={DATAVIZ.emphasis.reference}
               data-part="tick"
             />
@@ -155,7 +210,7 @@ function TrackValue({ column, value, normal, allKinds, max, note }: TrackValuePr
         {/* A note reads in place of the value: AK/Label/S-Strong text/secondary (4.5:1). */}
         <span
           className={cn(
-            'text-ak-label-s-strong',
+            wide && shown != null ? 'text-ak-label-m-strong' : 'text-ak-label-s-strong',
             shown == null ? 'text-ak-text-secondary' : 'text-ak-text-primary',
           )}
         >
@@ -164,7 +219,12 @@ function TrackValue({ column, value, normal, allKinds, max, note }: TrackValuePr
       </div>
       {/* Figma node: "비교 중앙값 n% ·" / "모든 기술" in two lines when the median comes from
           every kind (the description's "(전체)" differs; the node wins). */}
-      <span className="flex flex-col text-ak-caption text-ak-text-secondary">
+      <span
+        className={cn(
+          'flex text-ak-caption text-ak-text-secondary',
+          wide ? 'flex-row gap-ak-4 whitespace-nowrap' : 'flex-col',
+        )}
+      >
         {normal == null ? (
           '비교 대상 없음'
         ) : (
@@ -179,9 +239,16 @@ function TrackValue({ column, value, normal, allKinds, max, note }: TrackValuePr
 }
 
 /** Column head: AK/Label/S-Strong name over an AK/Caption definition, both text/secondary. */
-function HeadCell({ label, sub }: { label: string; sub: string }) {
+function HeadCell({ label, sub, wide }: { label: string; sub: string; wide: boolean }) {
   return (
-    <th scope="col" className="p-ak-0 pt-ak-6 pb-ak-16 text-left align-top font-normal">
+    <th
+      scope="col"
+      // Wide (Figma 968:12345): the head text 38 high, its line 8 under it (46).
+      className={cn(
+        'p-ak-0 text-left align-top font-normal',
+        wide ? 'pb-ak-8' : 'pt-ak-6 pb-ak-16',
+      )}
+    >
       <span className="flex flex-col gap-ak-2 text-ak-text-secondary">
         <span className="text-ak-label-s-strong">{label}</span>
         <span className="text-ak-caption">{sub}</span>
@@ -193,6 +260,10 @@ function HeadCell({ label, sub }: { label: string; sub: string }) {
 // Figma rows: bars and tracks start 19–20 under the line, the name 17; 20 and 16 (Figma 오타 판단).
 const CELL = 'p-ak-0 pt-ak-20 pb-ak-16 align-top';
 const NAME_CELL = 'p-ak-0 py-ak-16 align-top';
+// Wide (Figma 315:768): bars 16–18 under the line, the rate column's median line ending 8 above
+// the next line (rows about 76).
+const WIDE_CELL = 'p-ak-0 pt-ak-16 pb-ak-8 align-top';
+const WIDE_NAME_CELL = 'p-ak-0 pt-ak-16 pb-ak-8 align-top';
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
 /**
@@ -209,8 +280,12 @@ export function InlineTableBar({
   rows,
   hitRateMax,
   damagePerHitMax,
+  layout = 'compact',
   className,
 }: InlineTableBarProps) {
+  const wide = layout === 'wide';
+  const geometry = GEOMETRY[layout];
+  const cell = wide ? WIDE_CELL : CELL;
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -226,7 +301,11 @@ export function InlineTableBar({
   const damageTop =
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
   return (
-    <div role="figure" aria-label={label} className={cn('flex flex-col gap-ak-16', className)}>
+    <div
+      role="figure"
+      aria-label={label}
+      className={cn('flex flex-col', wide ? 'gap-ak-12' : 'gap-ak-16', className)}
+    >
       {/* "비교 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="사용 비중" markerClassName="text-ak-viz-seq-blue-3" />
@@ -237,51 +316,69 @@ export function InlineTableBar({
         </span>
       </div>
       <Table className="table-fixed">
-        {/* Figma columns 170 / 230 / 160 / 140 at 700: no space token that large. */}
-        <colgroup>
-          <col className="w-42.5" />
-          <col className="w-57.5" />
-          <col className="w-40" />
-          <col />
-        </colgroup>
+        {/* Figma columns 170 / 230 / 160 / 140 at 700: no space token that large. Wide (315:768
+            at 1602): 353 / 547 / 353 / rest, as shares so a narrower section keeps the layout. */}
+        {wide ? (
+          <colgroup>
+            <col className="w-2/9" />
+            <col className="w-17/50" />
+            <col className="w-2/9" />
+            <col />
+          </colgroup>
+        ) : (
+          <colgroup>
+            <col className="w-42.5" />
+            <col className="w-57.5" />
+            <col className="w-40" />
+            <col />
+          </colgroup>
+        )}
         <thead className={LINE}>
           <tr>
-            <HeadCell label="공격 종류" sub="시전 횟수" />
-            <HeadCell label="사용 · 피해 비중" sub="이 몬스터 전체 = 100%" />
-            <HeadCell label="명중률" sub="맞힌 시전 ÷ 시전" />
-            <HeadCell label="맞은 한 번의 피해" sub="플레이어 최대 HP 중 %" />
+            <HeadCell label="공격 종류" sub="시전 횟수" wide={wide} />
+            <HeadCell label="사용 · 피해 비중" sub="이 몬스터 전체 = 100%" wide={wide} />
+            <HeadCell label="명중률" sub="맞힌 시전 ÷ 시전" wide={wide} />
+            <HeadCell label="맞은 한 번의 피해" sub="플레이어 최대 HP 중 %" wide={wide} />
           </tr>
         </thead>
         <TableBody>
           {rows.map((row) => (
             <tr key={row.key} className={LINE}>
               {/* Figma 오타 판단: the caption sits 11 under the name; 12. */}
-              <th scope="row" className={cn(NAME_CELL, 'text-left font-normal')}>
-                <span className="flex flex-col gap-ak-12">
+              <th
+                scope="row"
+                className={cn(wide ? WIDE_NAME_CELL : NAME_CELL, 'text-left font-normal')}
+              >
+                {/* Wide (315:778–779): the caption 4 under the name. */}
+                <span className={cn('flex flex-col', wide ? 'gap-ak-4' : 'gap-ak-12')}>
                   <span className="text-ak-label-l-strong text-ak-text-primary">{row.label}</span>
                   <span className="text-ak-caption text-ak-text-secondary">
                     시전 {formatCount(row.casts)}회
                   </span>
                 </span>
               </th>
-              <td className={CELL}>
-                {/* Figma 오타 판단: the two bars are 10 apart; 8. */}
+              <td className={cell}>
+                {/* Figma 오타 판단: the two bars are 10 apart; 8. Wide: 8, text 12 right. */}
                 <div className="flex flex-col gap-ak-8">
-                  <div className="flex items-center gap-ak-8">
-                    <PairBar share={row.useShare} fill={DATAVIZ.seqBlue[2]} />
+                  <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
+                    <PairBar share={row.useShare} fill={DATAVIZ.seqBlue[2]} geometry={geometry} />
                     <span className="text-ak-caption text-ak-text-primary">
                       사용 {formatFixed(row.useShare, 1)}%
                     </span>
                   </div>
-                  <div className="flex items-center gap-ak-8">
-                    <PairBar share={row.damageShare} fill={DATAVIZ.outcome.death} />
+                  <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
+                    <PairBar
+                      share={row.damageShare}
+                      fill={DATAVIZ.outcome.death}
+                      geometry={geometry}
+                    />
                     <span className="text-ak-label-s-strong text-ak-text-primary">
                       피해 {formatFixed(row.damageShare, 1)}%
                     </span>
                   </div>
                 </div>
               </td>
-              <td className={CELL}>
+              <td className={cell}>
                 <TrackValue
                   column="hit-rate"
                   value={row.hitRate}
@@ -289,9 +386,10 @@ export function InlineTableBar({
                   allKinds={row.normalFromAllKinds ?? false}
                   max={hitTop}
                   note={hitRateNote(row)}
+                  layout={layout}
                 />
               </td>
-              <td className={CELL}>
+              <td className={cell}>
                 <TrackValue
                   column="damage-per-hit"
                   value={row.damagePerHit}
@@ -299,6 +397,7 @@ export function InlineTableBar({
                   allKinds={row.normalFromAllKinds ?? false}
                   max={damageTop}
                   note={damageNote(row)}
+                  layout={layout}
                 />
               </td>
             </tr>

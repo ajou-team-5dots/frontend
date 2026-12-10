@@ -17,10 +17,17 @@ interface SidebarNavProps {
 
 const OVERVIEW = { label: '전체 대시보드', href: '/' };
 
+/** A monster opened from a dungeon (/dungeons/{d}/monsters/{id}) is the sidebar's /monsters/{id}. */
+const DUNGEON_MONSTER = /^\/dungeons\/[^/]+(\/monsters\/[^/]+)$/;
+
+/** The sidebar item path of the current page. */
+export const sidebarPath = (pathname: string) => DUNGEON_MONSTER.exec(pathname)?.[1] ?? pathname;
+
 /**
  * The app's Sidebar, filled from /catalog, with the current page selected. Every item keeps the
  * view period of the current URL (`to`, `days`); the current page's href gets the same period, so
- * an item is selected when its path is the current path.
+ * an item is selected when its path is the current path. A monster opened from a dungeon selects
+ * that monster's item.
  */
 export function SidebarNav({ dungeons, monsterGroups }: SidebarNavProps) {
   const pathname = usePathname();
@@ -37,7 +44,7 @@ export function SidebarNav({ dungeons, monsterGroups }: SidebarNavProps) {
         ...group,
         monsters: group.monsters.map(withPeriod),
       }))}
-      currentHref={screenHref(pathname, period)}
+      currentHref={screenHref(sidebarPath(pathname), period)}
     />
   );
 }

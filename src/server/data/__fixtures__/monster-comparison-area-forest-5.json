@@ -1,0 +1,26 @@
+{
+  "dataVersion": "fde387554c2d",
+  "period": { "from": "2026-11-23", "to": "2026-11-29", "days": 7 },
+  "scope": "period",
+  "peers": "area",
+  "compareArea": "forest",
+  "compareStage": 5,
+  "meArea": "forest",
+  "meStage": 5,
+  "units": 5,
+  "me": {
+    "enc": 670,
+    "encPerDay": 95.7143,
+    "death100": 0,
+    "killRate": 98.209,
+    "ttk": 1.4,
+    "level": 246
+  },
+  "metrics": {
+    "encPerDay": { "min": 10.2857, "max": 57, "mean": 33.3714, "me": 95.7143, "vsMean": 186.8152 },
+    "death100": { "min": 0, "max": 0, "mean": 0, "me": 0, "vsMean": null },
+    "killRate": { "min": 98.2456, "max": 100, "mean": 99.4062, "me": 98.209, "vsMean": -1.2044 },
+    "ttk": { "min": 0.4, "max": 2.2, "mean": 1.08, "me": 1.4, "vsMean": 29.6296 },
+    "level": { "min": 246, "max": 256, "mean": 251, "me": 246, "vsMean": -1.992 }
+  }
+}

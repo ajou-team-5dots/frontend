@@ -141,3 +141,33 @@ export const NoHits: Story = {
 export const Empty: Story = {
   args: { rows: [] },
 };
+
+// Monster screen section (Figma 315:768, 1602 wide): layout="wide".
+export const Wide: Story = {
+  args: { layout: 'wide' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}315-768` } },
+  decorators: [
+    (Story) => (
+      <div className="w-400">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const figure = canvasElement.querySelector('[role="figure"]');
+    if (!figure) throw new Error('chart not found');
+    const top = figure.querySelector('table')?.getBoundingClientRect().y ?? 0;
+    const lines = [...figure.querySelectorAll('thead, tbody tr')].map((row) =>
+      Math.round(row.getBoundingClientRect().bottom - top),
+    );
+    // Figma 315:768: the head's 1px line at 46 (so its box ends at 47). Its rows are 76 and 70
+    // apart (Figma 오타 판단); here every row is 75 (16 + tick 26 + 6 + median 18 + 8 + line 1).
+    await expect(lines[0]).toBe(47);
+    await expect(lines[1] - lines[0]).toBe(75);
+    const pair = figure.querySelector('tbody svg');
+    await expect(pair?.getAttribute('width')).toBe('353');
+    await expect(figure.querySelector('svg[data-column="hit-rate"]')?.getAttribute('width')).toBe(
+      '192',
+    );
+  },
+};

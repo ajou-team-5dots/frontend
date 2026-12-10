@@ -1,13 +1,9 @@
 'use client';
 
-import { useRef, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-
-import { ErrorState } from '@/components/feedback/state-panel';
+import { RetryErrorState, useRetry } from '@/components/feedback/retry-error';
 import type { ScreenApiError } from '@/server/data/screen-api';
 
-import { describeScreenApiError, isRetryable } from './card-states';
-import { HeldHeight, OverviewCard } from './overview-card';
+import { OverviewCard } from './overview-card';
 import { cardPlace, type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
 
 /**
@@ -29,21 +25,15 @@ interface CardErrorProps {
  */
 export function CardError({ card, error }: CardErrorProps) {
   const { title, height } = OVERVIEW_CARDS[card];
-  const router = useRouter();
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [pending, startTransition] = useTransition();
-  const retry = () => {
-    contentRef.current?.focus();
-    startTransition(() => router.refresh());
-  };
+  const { contentRef, pending, retry } = useRetry();
   return (
     <OverviewCard title={title} contentRef={contentRef} busy={pending} className={cardPlace(card)}>
-      <HeldHeight height={height - CARD_CHROME}>
-        <ErrorState
-          description={describeScreenApiError(error)}
-          onRetry={isRetryable(error) && !pending ? retry : undefined}
-        />
-      </HeldHeight>
+      <RetryErrorState
+        error={error}
+        height={height - CARD_CHROME}
+        pending={pending}
+        onRetry={retry}
+      />
     </OverviewCard>
   );
 }

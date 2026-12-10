@@ -128,7 +128,7 @@ async function cachedScreenApi<T>(path: string, query: ScreenQuery): Promise<Scr
   return result;
 }
 
-/** Failures a second call can fix (card-states isRetryable): no answer, 503, other 5xx. */
+/** Failures a second call can fix (feedback/screen-api-error isRetryable): no answer, 503, other 5xx. */
 const RETRY_KINDS: ReadonlySet<ScreenApiErrorKind> = new Set(['network', 'unavailable', 'server']);
 
 /**

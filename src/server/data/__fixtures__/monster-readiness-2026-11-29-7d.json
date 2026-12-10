@@ -1,0 +1,79 @@
+{
+  "dataVersion": "fde387554c2d",
+  "period": { "from": "2026-11-23", "to": "2026-11-29", "days": 7 },
+  "scope": "period",
+  "by": "weapon",
+  "bands": [
+    {
+      "band": 0,
+      "enc": 0,
+      "encPerDay": 0,
+      "players": null,
+      "death100": null,
+      "killRate": null,
+      "dur": null,
+      "low": true
+    },
+    {
+      "band": 1,
+      "enc": 0,
+      "encPerDay": 0,
+      "players": null,
+      "death100": null,
+      "killRate": null,
+      "dur": null,
+      "low": true
+    },
+    {
+      "band": 2,
+      "enc": 0,
+      "encPerDay": 0,
+      "players": null,
+      "death100": null,
+      "killRate": null,
+      "dur": null,
+      "low": true
+    },
+    {
+      "band": 3,
+      "enc": 445,
+      "encPerDay": 63.5714,
+      "players": null,
+      "death100": 0,
+      "killRate": 96.1798,
+      "dur": 1.5,
+      "low": true
+    },
+    {
+      "band": 4,
+      "enc": 192,
+      "encPerDay": 27.4286,
+      "players": null,
+      "death100": 0,
+      "killRate": 97.3958,
+      "dur": 2.1,
+      "low": true
+    },
+    {
+      "band": 5,
+      "enc": 477,
+      "encPerDay": 68.1429,
+      "players": 6,
+      "death100": 0,
+      "killRate": 94.9686,
+      "dur": 1.1,
+      "low": false
+    },
+    {
+      "band": 6,
+      "enc": 148,
+      "encPerDay": 21.1429,
+      "players": null,
+      "death100": 0,
+      "killRate": 95.9459,
+      "dur": 0.8,
+      "low": true
+    }
+  ],
+  "overall": { "encPerDay": 180.2857, "death100": 0, "killRate": 95.8796, "dur": 1.4 }
+}

@@ -152,3 +152,19 @@ export const Empty: Story = {
     await expect(await canvas.findByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
+
+// Boundary (API readiness): player counts under 5 are hidden (`players: null`) and read
+// "5명 미만"; a group without encounters keeps 0명.
+export const HiddenPlayers: Story = {
+  args: {
+    data: byWeapon([null, null, null, 96.2, 97.4, 95, 95.9]).map((datum) => ({
+      ...datum,
+      players: datum.encounters > 0 && datum.group !== '다이아' ? null : datum.players,
+    })),
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText('5명 미만')).toHaveLength(3);
+    await expect(await canvas.findByText('6명')).toBeInTheDocument();
+    await expect(await canvas.findAllByText('0명')).toHaveLength(3);
+  },
+};

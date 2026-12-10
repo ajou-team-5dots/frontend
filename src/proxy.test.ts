@@ -40,8 +40,13 @@ describe('proxy', () => {
     expect(getRewrittenUrl(response)).toBeNull();
   });
 
-  it('does not run outside the dungeon paths', () => {
+  it('does not run outside the dungeon and monster paths', () => {
     expect(doesProxyMatch({ config, nextConfig, url: '/' })).toBe(false);
-    expect(doesProxyMatch({ config, nextConfig, url: '/monsters/small_zombie' })).toBe(false);
+  });
+
+  it('runs on monster paths but lets a well-formed id through', () => {
+    expect(doesProxyMatch({ config, nextConfig, url: '/monsters/small_zombie' })).toBe(true);
+    const response = run('/monsters/small_zombie');
+    expect(isRewrite(response)).toBe(false);
   });
 });
