@@ -19,6 +19,7 @@ import {
 } from '@/components/display/dialog';
 import { InfoTrigger } from '@/components/display/info-trigger';
 import { StatusUpdating } from '@/components/display/status-updating';
+import { HeldHeight } from '@/components/feedback/held-height';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { CalendarButton } from '@/components/filters/calendar-button';
 import { compareDay, type DateRange } from '@/components/filters/date-range';
@@ -31,10 +32,10 @@ import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
 import { OverviewCard } from './overview-card';
-import { OVERVIEW_CARDS } from './overview-layout';
+import { minContentHeight, OVERVIEW_CARDS } from './overview-layout';
 import { fromIsoDate, setPeriod, toDateRange, withPeriod } from './period-url';
 
-const { title: TITLE, contentHeight } = OVERVIEW_CARDS.difficulty;
+const { title: TITLE } = OVERVIEW_CARDS.difficulty;
 
 function fixed(value: number, digits: number) {
   return value.toLocaleString('ko-KR', {
@@ -219,7 +220,9 @@ export function DifficultyCard({
       className={className}
     >
       {data.empty ? (
-        <EmptyState height={contentHeight} />
+        <HeldHeight height={minContentHeight('difficulty')}>
+          <EmptyState />
+        </HeldHeight>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-6 text-ak-body-s text-ak-text-secondary">
@@ -240,6 +243,7 @@ export function DifficultyCard({
             label={TITLE}
             columns={COLUMNS}
             rows={rows}
+            density="fit"
             onCellClick={(row, column) => {
               if (isMetric(column)) setSelected({ row, metric: column });
             }}

@@ -104,6 +104,28 @@ export const Default: Story = {
   },
 };
 
+// Compact density (no Figma variant: the overview on a screen shorter than Figma's 1227, where
+// the play card is shorter than 467): bars and Row Links 32, rows 8 apart. The table is 198
+// (header 38 + 4 × 32 + 8 × 4) instead of 266.
+export const Compact: Story = {
+  args: { density: 'compact' },
+  parameters: { design: undefined },
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvas.getByText('66%')).toBeInTheDocument());
+    const bars = canvasElement.querySelectorAll('tbody .recharts-surface');
+    await expect(bars).toHaveLength(4);
+    await expect(bars[0].getBoundingClientRect().height).toBe(32);
+    await expect(bars[1].getBoundingClientRect().top - bars[0].getBoundingClientRect().bottom).toBe(
+      8,
+    );
+    await expect(
+      canvas.getByRole('button', { name: '숲 상세' }).getBoundingClientRect().height,
+    ).toBe(32);
+    const table = canvasElement.querySelector('table');
+    await expect(table?.getBoundingClientRect().height).toBe(198);
+  },
+};
+
 // Nether (6 classified runs): hatch + value chips on every segment, name in text/tertiary, and
 // the low-sample legend item last.
 export const LowSample: Story = {

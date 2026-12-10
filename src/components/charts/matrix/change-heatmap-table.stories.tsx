@@ -255,6 +255,41 @@ export const UniformWidths: Story = {
   },
 };
 
+// Compact density (no Figma variant: the overview on a screen shorter than Figma's 1227, where
+// the difficulty card is shorter than 588): rows 48, row names 36 (6 above and below), badges 28.
+export const Compact: Story = {
+  args: { density: 'compact' },
+  parameters: { design: undefined },
+  play: async ({ canvas, canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows[0].getBoundingClientRect().height).toBe(48);
+    const link = (await canvas.findByRole('link', { name: /광산/ })).getBoundingClientRect();
+    const mineRow = rows[3].getBoundingClientRect();
+    await expect(link.height).toBe(36);
+    await expect(link.y - mineRow.y - 0.5).toBe(6);
+    const badge = canvasElement.querySelector('[data-direction="down"]');
+    await expect(badge?.getBoundingClientRect().height).toBe(28);
+  },
+};
+
+// Boundary: compact rows with long values at the narrowest overview width (1536, 7 + 5).
+export const CompactLongValuesAt1536: Story = {
+  name: 'Compact / Long values / 2xl 1536 (7 + 5)',
+  args: { rows: LONG_ROWS, density: 'compact' },
+  parameters: { design: undefined },
+  decorators: [
+    (Story) => (
+      <div className="w-120">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('tbody tr')?.getBoundingClientRect().height).toBe(48);
+    await expectBadgesFit(canvasElement);
+  },
+};
+
 // Boundary: no data.
 export const Empty: Story = {
   args: { rows: [] },
