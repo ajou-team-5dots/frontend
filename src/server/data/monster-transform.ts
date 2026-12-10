@@ -281,7 +281,14 @@ export interface MonsterOutcomesData {
   unkilledCount: number;
 }
 
-export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcomesData {
+/**
+ * `allDays`: days with data (/catalog). The outcomes `period` is always the view (its summary and
+ * daily ignore `scope`), so on 전체 날짜 the lower charts' day count comes from the catalog.
+ */
+export function toOutcomesCard(
+  outcomes: MonsterOutcomesResponse,
+  allDays: number,
+): MonsterOutcomesData {
   const { daily, duration, unkilledEnd, period, scope } = outcomes;
   const first = daily.days[0];
   const last = daily.days[daily.days.length - 1];
@@ -293,7 +300,7 @@ export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcom
   return {
     period,
     scope,
-    scopeNote: scopeNote(scope, period),
+    scopeNote: scope === 'all' ? `전체 날짜 ${allDays}일` : scopeNote(scope, period),
     daily: daily.days.map((day, i) => ({
       date: toAxisDate(day),
       count: daily.day[i].enc,

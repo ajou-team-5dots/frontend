@@ -120,7 +120,7 @@ describe('toMonsterKpis', () => {
 });
 
 describe('toOutcomesCard', () => {
-  const data = toOutcomesCard(outcomes);
+  const data = toOutcomesCard(outcomes, 49);
 
   it('keeps each day with MM/DD dates and no band on a 7-day view', () => {
     expect(data.daily[0]).toEqual({ date: '11/23', count: 472, rate: 0 });
@@ -130,15 +130,18 @@ describe('toOutcomesCard', () => {
   });
 
   it('bands the queried days when the axis was padded to 7 days', () => {
-    const padded = toOutcomesCard({
-      ...outcomes,
-      period: { from: '2026-11-28', to: '2026-11-29', days: 2 },
-      daily: {
-        ...outcomes.daily,
-        viewFrom: '2026-11-28',
-        events: [{ date: '2026-11-24', label: '예시' }],
+    const padded = toOutcomesCard(
+      {
+        ...outcomes,
+        period: { from: '2026-11-28', to: '2026-11-29', days: 2 },
+        daily: {
+          ...outcomes.daily,
+          viewFrom: '2026-11-28',
+          events: [{ date: '2026-11-24', label: '예시' }],
+        },
       },
-    });
+      49,
+    );
     expect(padded.highlight).toEqual({ from: '11/28', to: '11/29' });
     // A patch on the padded part is drawn but not "in the view".
     expect(padded.patchStatus).toBe('조회 기간(11.28 – 11.29) 중 패치 없음');
@@ -161,11 +164,18 @@ describe('toOutcomesCard', () => {
   });
 
   it('has no unkilled rows when every encounter was killed', () => {
-    const allKilled = toOutcomesCard({
-      ...outcomes,
-      unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
-    });
+    const allKilled = toOutcomesCard(
+      {
+        ...outcomes,
+        unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
+      },
+      49,
+    );
     expect(allKilled.unkilledEnd).toEqual([]);
+  });
+
+  it('names all days from the catalog on 전체 날짜 (the period stays the view)', () => {
+    expect(toOutcomesCard({ ...outcomes, scope: 'all' }, 49).scopeNote).toBe('전체 날짜 49일');
   });
 });
 

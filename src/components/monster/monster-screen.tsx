@@ -162,11 +162,13 @@ async function KpiSlot({ args }: { args: MonsterCardArgs }) {
 async function OutcomesSlot({
   args,
   controls,
+  allDays,
 }: {
   args: MonsterCardArgs;
   controls: MonsterControls;
+  allDays: number;
 }) {
-  const result = await getOutcomesCard({ ...args, scope: controls.outcomesScope });
+  const result = await getOutcomesCard({ ...args, scope: controls.outcomesScope }, allDays);
   return result.ok ? (
     <OutcomesSection data={result.data} />
   ) : (
@@ -330,7 +332,7 @@ async function MonsterBody({
         <KpiSlot args={args} />
       </Suspense>
       <Suspense fallback={<SectionSkeleton section="outcomes" />}>
-        <OutcomesSlot args={args} controls={controls} />
+        <OutcomesSlot args={args} controls={controls} allDays={catalog.dates.list.length} />
       </Suspense>
       <Suspense fallback={<SectionSkeleton section="comparison" />}>
         <ComparisonSlot

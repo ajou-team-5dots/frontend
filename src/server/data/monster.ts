@@ -136,11 +136,15 @@ export async function getMonsterKpis(
   return mapResult(await getOutcomes({ ...args, scope: 'period' }), toMonsterKpis);
 }
 
-/** 전투 결과와 최근 변화. `scope` applies to the duration and unkilled-end charts only. */
+/**
+ * 전투 결과와 최근 변화. `scope` applies to the duration and unkilled-end charts only;
+ * `allDays` (days with data, /catalog) names their days on 전체 날짜.
+ */
 export async function getOutcomesCard(
   args: MonsterScopeArgs,
+  allDays: number,
 ): Promise<ScreenApiResult<MonsterOutcomesData>> {
-  return mapResult(await getOutcomes(args), toOutcomesCard);
+  return mapResult(await getOutcomes(args), (data) => toOutcomesCard(data, allDays));
 }
 
 /** 다른 몬스터와의 차이. The same-place group compares at this monster's place (meArea·meStage). */
