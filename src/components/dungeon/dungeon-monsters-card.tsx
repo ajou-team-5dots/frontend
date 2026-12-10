@@ -28,6 +28,9 @@ import { scopeText, useSectionScope } from './dungeon-scope';
 
 const { id, title, subtitle } = DUNGEON_SECTIONS.monsters;
 
+/** Figma Monster table (313:618): header 55 + 10 rows × 49 + More 52, kept by an empty state. */
+const TABLE_HEIGHT = 597;
+
 /** Rows shown before "더 보기" (dungeon.js monTable). */
 const FIRST_ROWS = 10;
 
@@ -222,13 +225,15 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
           </p>
         </div>
       </div>
-      {rows.length === 0 ? (
+      {data.rows.length === 0 ? <EmptyState height={TABLE_HEIGHT} /> : null}
+      {data.rows.length > 0 && rows.length === 0 ? (
         <EmptyState
           title="조건에 맞는 몬스터가 없습니다"
           description="검색어나 역할 · 등급 조건을 바꿔 보세요."
-          height={545}
+          height={TABLE_HEIGHT}
         />
-      ) : (
+      ) : null}
+      {rows.length === 0 ? null : (
         <div className="flex flex-col">
           <Table>
             <caption className="sr-only">{`${title} · ${sortColumn.sortLabel} 많은 순`}</caption>
