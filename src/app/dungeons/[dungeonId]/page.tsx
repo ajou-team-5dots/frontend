@@ -131,9 +131,10 @@ async function Dungeon({
     return (
       <>
         <HeaderTop>
+          {/* No name without /catalog: the trail stops at 던전 (메인 › 던전). */}
           <PageHeader
             title="던전"
-            breadcrumb={dungeonTrail({ id: dungeonId, name: '던전' }, period)}
+            breadcrumb={dungeonTrail({ id: dungeonId, name: '' }, period).slice(0, 2)}
           />
         </HeaderTop>
         <DungeonAnchorBar />
