@@ -99,3 +99,24 @@ export const HighlightStage: Story = {
     await expect(band?.getAttribute('width')).toBe('64');
   },
 };
+
+// A stage without runs (0/0, API rate null): no point, value label or line to it, only the stage
+// and "0/0런" under the axis (analysis dungeon.js deathLine). 바위산 10/20 하루.
+export const StageWithoutRuns: Story = {
+  args: {
+    data: [
+      { stage: '2단계', count: 0, total: 0 },
+      { stage: '3단계', count: 2, total: 2 },
+      { stage: '4단계', count: 1, total: 10 },
+      { stage: '5단계', count: 0, total: 0 },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText('100.0%')).toBeInTheDocument();
+    await expect(canvas.getByText('10.0%')).toBeInTheDocument();
+    await expect(canvas.queryByText('0.0%')).not.toBeInTheDocument();
+    await expect(canvas.getAllByText('0/0런')).toHaveLength(2);
+    // Two points (3단계, 4단계), one segment between them.
+    await expect(canvasElement.querySelectorAll('.recharts-line-dots circle')).toHaveLength(2);
+  },
+};

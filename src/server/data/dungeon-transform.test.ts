@@ -9,6 +9,7 @@ import type {
 } from '@/types/screen-api';
 
 import deathsFixture from './__fixtures__/dungeon-forest-deaths-2026-11-29-7d.json';
+import emptyStageDeathsFixture from './__fixtures__/dungeon-mountain-deaths-2026-10-20-1d.json';
 import flowFixture from './__fixtures__/dungeon-forest-flow-2026-11-29-7d.json';
 import monstersFixture from './__fixtures__/dungeon-forest-monsters-2026-11-29-7d.json';
 import playersFixture from './__fixtures__/dungeon-forest-players-2026-11-29-7d.json';
@@ -32,6 +33,8 @@ const paddedTrend = paddedTrendFixture as DungeonTrendResponse;
 const players = playersFixture as DungeonPlayersResponse;
 const flow = flowFixture as DungeonFlowResponse;
 const deaths = deathsFixture as DungeonDeathsResponse;
+// 바위산 10/20 하루: 2단계와 5단계에 런이 없다(rate null).
+const emptyStageDeaths = emptyStageDeathsFixture as DungeonDeathsResponse;
 const monsters = monstersFixture as DungeonMonstersResponse;
 
 describe('resolveDungeonState', () => {
@@ -176,6 +179,19 @@ describe('toDungeonDeathsCard', () => {
     expect(card.maps[0].cells).toHaveLength(4);
     expect(card.maps[0].cells[1]).toEqual(deaths.map.layers[0].slice(12, 24));
     expect(card.empty).toBe(false);
+  });
+});
+
+describe('toDungeonDeathsCard with a stage without runs', () => {
+  it('passes 0/0 so the chart draws no point for that stage', () => {
+    const card = toDungeonDeathsCard(emptyStageDeaths);
+    expect(emptyStageDeaths.deathRuns.filter((row) => row.rate === null)).toHaveLength(2);
+    expect(card.stages).toEqual([
+      { stage: '2단계', count: 0, total: 0 },
+      { stage: '3단계', count: 2, total: 2 },
+      { stage: '4단계', count: 1, total: 10 },
+      { stage: '5단계', count: 0, total: 0 },
+    ]);
   });
 });
 

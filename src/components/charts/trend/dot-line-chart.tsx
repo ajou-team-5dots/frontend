@@ -16,7 +16,7 @@ import {
 } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartDot } from '../parts/chart-dot';
-import { ChartTooltip } from '../parts/tooltip';
+import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
 
@@ -39,8 +39,14 @@ const STEP = 5;
 
 const formatRateDefault = (value: number) => `${value.toFixed(1)}%`;
 
+/**
+ * A stage's rate, null without runs (total 0): no point, no value label and no line segment to
+ * it, only the stage and "0/0런" under the axis (analysis dungeon.js deathLine: rate == null).
+ */
+type ChartRow = StageRateDatum & { rate: number | null };
+
 interface StageTickProps {
-  rows: readonly (StageRateDatum & { rate: number })[];
+  rows: readonly ChartRow[];
   unit: string;
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
@@ -81,7 +87,7 @@ function StageTick({ rows, unit, x, y, index = 0 }: StageTickProps) {
 }
 
 interface ValueLabelProps {
-  rows: readonly (StageRateDatum & { rate: number })[];
+  rows: readonly ChartRow[];
   formatRate: (value: number) => string;
   // Filled in by recharts when it clones the label element.
   x?: number | string;
@@ -95,7 +101,7 @@ interface ValueLabelProps {
  */
 function ValueLabel({ x, y, index = 0, rows, formatRate }: ValueLabelProps) {
   const row = rows[index];
-  if (x == null || y == null || !row) return null;
+  if (x == null || y == null || !row || row.rate == null) return null;
   return (
     <text
       x={x}
@@ -171,21 +177,27 @@ export function DotLineChart({
   highlightStage,
 }: DotLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
-  const rows = data.map((datum) => ({
+  const rows: ChartRow[] = data.map((datum) => ({
     ...datum,
-    rate: datum.total > 0 ? (datum.count / datum.total) * 100 : 0,
+    rate: datum.total > 0 ? (datum.count / datum.total) * 100 : null,
   }));
-  const top = max ?? STEP * Math.ceil(Math.max(0, ...rows.map((row) => row.rate)) / STEP + 0.5);
+  const top =
+    max ?? STEP * Math.ceil(Math.max(0, ...rows.map((row) => row.rate ?? 0)) / STEP + 0.5);
   const ticks = Array.from({ length: Math.floor(top / STEP) + 1 }, (_, i) => i * STEP);
   // Segments touching a low-sample stage: one two-point overlay line each.
   const lowSegments = rows.flatMap((row, i) =>
-    i > 0 && (isLowSample(row.total) || isLowSample(rows[i - 1].total)) ? [i] : [],
+    i > 0 &&
+    row.rate != null &&
+    rows[i - 1].rate != null &&
+    (isLowSample(row.total) || isLowSample(rows[i - 1].total))
+      ? [i]
+      : [],
   );
   // The full-strength line skips every segment touching a low-sample stage (null breaks it),
   // so the faded overlays are not drawn over it.
   const chartRows = rows.map((row, i) => ({
     ...row,
-    solid: isLowSample(row.total) ? null : row.rate,
+    solid: row.rate == null || isLowSample(row.total) ? null : row.rate,
     ...Object.fromEntries(
       lowSegments.flatMap((end) => (i === end || i === end - 1 ? [[`low${end}`, row.rate]] : [])),
     ),
@@ -193,17 +205,20 @@ export function DotLineChart({
   const config: ChartConfig = {
     rate: { label: metricLabel, color: DATAVIZ.emphasis.value, marker: 'circle' },
   };
-  const describeRow = (row: (typeof rows)[number]) =>
-    `${row.stage} ${metricLabel} ${formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
-  const renderDot = ({ cx, cy, payload, index }: DotItemDotProps) => (
-    <ChartDot
-      key={index}
-      cx={cx}
-      cy={cy}
-      color={DATAVIZ.emphasis.value}
-      sampleSize={readNumber(payload, 'total')}
-    />
-  );
+  const describeRow = (row: ChartRow) =>
+    `${row.stage} ${metricLabel} ${row.rate == null ? MISSING : formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
+  const renderDot = ({ cx, cy, payload, index }: DotItemDotProps) =>
+    readNumber(payload, 'rate') == null ? (
+      <g key={index} />
+    ) : (
+      <ChartDot
+        key={index}
+        cx={cx}
+        cy={cy}
+        color={DATAVIZ.emphasis.value}
+        sampleSize={readNumber(payload, 'total')}
+      />
+    );
   return (
     <ChartContainer config={config} label={label}>
       {rows.length === 0 ? (
