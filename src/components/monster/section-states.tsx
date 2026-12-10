@@ -23,9 +23,10 @@ const SECTION_CHROME = 122;
 
 /** A section's Skeleton / Chart at its Figma height (1-second hold as on 메인). */
 export function SectionSkeleton({ section }: { section: MonsterSectionKey }) {
-  const { title, height, skeleton } = MONSTER_SECTIONS[section];
+  const { id, title, height, skeleton } = MONSTER_SECTIONS[section];
+  // The section's id while it loads too (as 던전 상세), so the anchor bar finds where it will be.
   return (
-    <section aria-label={title} aria-busy className="flex flex-col">
+    <section id={id} aria-label={title} aria-busy className="flex flex-col">
       <SkeletonChart chart={skeleton} height={height} label={`${title} 불러오는 중`} />
     </section>
   );

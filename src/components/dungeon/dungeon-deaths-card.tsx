@@ -91,11 +91,17 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
                 <InfoTriggerHint label="위치 기준" hint={POSITION_HINT} />
               </span>
             }
-            className="flex-1"
+            // The maps' column keeps room for its content so a narrow screen shrinks the chart on
+            // the left instead of overflowing the page. From 2xl it keeps room for the chips and
+            // the note on one line (628), so the section is 643 there and 685 at 1440 (the note
+            // on its own line, the subtitle on two), the heights its skeleton holds.
+            className="min-w-auto flex-1 2xl:min-w-157"
           >
             <div className="flex flex-col items-start gap-ak-6">
               <span className="text-ak-label-xs-strong text-ak-text-secondary">지도 단계</span>
-              <div className="flex items-center gap-ak-12">
+              {/* Under 2xl the note goes under the chips instead of pushing the page wider, and its
+                  line stays (empty) when a stage is chosen, so the height does not depend on it. */}
+              <div className="flex flex-col items-start gap-ak-8 2xl:flex-row 2xl:items-center 2xl:gap-ak-12">
                 <div role="group" aria-label="지도 단계" className="flex items-center gap-ak-8">
                   {MAP_CHIPS.map((chip) => (
                     <FilterChip
@@ -116,7 +122,11 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
                   <span className="text-ak-caption text-ak-text-secondary">
                     {`이동 기록이 가장 많은 ${stageLabel(shown)}부터 보여 줍니다`}
                   </span>
-                ) : null}
+                ) : (
+                  <span aria-hidden className="invisible text-ak-caption 2xl:hidden">
+                    {'\u00a0'}
+                  </span>
+                )}
               </div>
             </div>
             <RadialHeatmap

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/controls/button';
 import { DetailSection } from '@/components/detail/detail-section';
@@ -16,6 +16,7 @@ import { SearchField } from '@/components/filters/search-field';
 import { Select } from '@/components/filters/select';
 import { usePeriodParams } from '@/hooks/use-period-params';
 import { dungeonMonsterHref } from '@/lib/screen-links';
+import { hasRequests } from '@/lib/url-requests';
 import type {
   DungeonMonsterRowData,
   DungeonMonstersCardData,
@@ -117,6 +118,9 @@ const isSortKey = (value: string | null): value is SortKey =>
 type TableParam = 'monstersQ' | 'monstersRole' | 'monstersGrade' | 'monstersSort';
 type TableValues = Readonly<Record<TableParam, string | null>>;
 
+/** How often a table write waits for a section toggle's URL to show before writing. */
+const REQUEST_WAIT_MS = 100;
+
 /** The address bar follows the table this long after the last change (the rows follow at once). */
 const URL_DELAY_MS = 300;
 
@@ -139,6 +143,7 @@ const readTable = (search: URLSearchParams): TableValues => ({
  * another page's).
  */
 function useTableParams(): [TableValues, (name: TableParam, value: string | null) => void] {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const [values, setValues] = useState<TableValues>(() => readTable(searchParams));
@@ -149,6 +154,12 @@ function useTableParams(): [TableValues, (name: TableParam, value: string | null
   const flush = () => {
     clearTimeout(timer.current);
     timer.current = undefined;
+    // A section toggle's URL is still on its way (url-requests): writing now would be built
+    // without it, and it would then land without the table's values. Wait until it shows.
+    if (Object.keys(pending.current).length > 0 && hasRequests(pathname)) {
+      timer.current = setTimeout(flush, REQUEST_WAIT_MS);
+      return;
+    }
     const changes = Object.entries(pending.current);
     pending.current = {};
     if (changes.length === 0) return;
@@ -251,7 +262,8 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
       busy={pending}
       footnote={`교전 수 = ${scopeText(data.scope, data.period.days)} 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균`}
     >
-      <div className="flex items-center justify-between gap-ak-16">
+      {/* Under 1440 the summary goes to the next line instead of pushing the page wider. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-ak-16 gap-y-ak-8">
         <div className="flex items-center gap-ak-12">
           <SearchField
             label="이 던전의 몬스터 검색"
