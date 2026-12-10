@@ -252,8 +252,10 @@ export const UNKILLED_END = [
 
 export interface DurationGroupData {
   count: number;
-  share: number;
-  median: number;
+  /** null without encounters ("–", not 0.0%). */
+  share: number | null;
+  /** null when the group has no encounters ("–", not 0.0초; monster.js fmt(null)). */
+  median: number | null;
 }
 
 export interface MonsterOutcomesData {
@@ -325,13 +327,13 @@ export function toOutcomesCard(
     })),
     killed: {
       count: duration.killed.n,
-      share: duration.killed.share ?? 0,
-      median: duration.killed.median ?? 0,
+      share: duration.killed.share,
+      median: duration.killed.median,
     },
     unkilled: {
       count: duration.unkilled.n,
-      share: duration.unkilled.share ?? 0,
-      median: duration.unkilled.median ?? 0,
+      share: duration.unkilled.share,
+      median: duration.unkilled.median,
     },
     durationEmpty: duration.killed.n + duration.unkilled.n === 0,
     unkilledEnd:

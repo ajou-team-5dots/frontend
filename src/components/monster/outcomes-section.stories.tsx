@@ -41,8 +41,16 @@ export const Default: Story = {
 
 // Boundary: every encounter was killed, so there is nothing to split by how it ended.
 export const AllKilled: Story = {
-  args: { data: { ...STORY_OUTCOMES, unkilledEnd: [], unkilledCount: 0 } },
+  args: {
+    data: {
+      ...STORY_OUTCOMES,
+      unkilled: { count: 0, share: 0, median: null },
+      unkilledEnd: [],
+      unkilledCount: 0,
+    },
+  },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('처치하지 못한 교전이 없습니다')).toBeInTheDocument();
+    await expect(await canvas.findByText(/미처치 0회 · 0\.0% · 중앙 –초/)).toBeInTheDocument();
   },
 };

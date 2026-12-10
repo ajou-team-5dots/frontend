@@ -110,3 +110,17 @@ export const Empty: Story = {
     await expect(await canvas.findByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
+
+// Boundary: a group without encounters (every encounter killed) has no median: "중앙 –초", not
+// "0.0초" (monster.js m910 fmt(null)).
+export const GroupWithoutEncounters: Story = {
+  args: {
+    groups: [
+      { ...GROUPS[0], count: 1262, share: 100 },
+      { ...GROUPS[1], count: 0, share: 0, median: null },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/미처치 0회 · 0\.0% · 중앙 –초/)).toBeInTheDocument();
+  },
+};

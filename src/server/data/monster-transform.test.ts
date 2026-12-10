@@ -174,6 +174,22 @@ describe('toOutcomesCard', () => {
     expect(allKilled.unkilledEnd).toEqual([]);
   });
 
+  it('keeps "no value" for a group without encounters (median null → "–", not 0)', () => {
+    const allKilled = toOutcomesCard(
+      {
+        ...outcomes,
+        duration: {
+          killed: { n: 1262, share: 100, median: 1.4, pct: outcomes.duration.killed.pct },
+          unkilled: { n: 0, share: 0, median: null, pct: null },
+        },
+        unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
+      },
+      49,
+    );
+    expect(allKilled.unkilled).toEqual({ count: 0, share: 0, median: null });
+    expect(allKilled.durationBins[0].unkilled).toBe(0);
+  });
+
   it('names all days from the catalog on 전체 날짜 (the period stays the view)', () => {
     expect(toOutcomesCard({ ...outcomes, scope: 'all' }, 49).scopeNote).toBe('전체 날짜 49일');
   });
