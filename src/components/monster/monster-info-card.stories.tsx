@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent } from 'storybook/test';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import { MonsterInfoCard } from './monster-info-card';
 import { STORY_INFO } from './monster-story-data';
@@ -31,6 +31,11 @@ export const Default: Story = {
     await expect(canvas.getByText('일반 · 강함(고대의)')).toBeInTheDocument();
     await expect(canvas.getByText('살아 있는 수지 · 생명의 포자 외 6')).toBeInTheDocument();
     await expect(canvas.getByText('숲 · 광산 · 네더')).toBeInTheDocument();
+    // The artwork fills the 120 image box (Figma 309:245), loaded.
+    const image = canvas.getByRole('img', { name: '고대의 균열 추적자' });
+    await waitFor(() => expect((image as HTMLImageElement).naturalWidth).toBeGreaterThan(0));
+    await expect(image.getBoundingClientRect().width).toBe(118);
+    await expect(image.parentElement?.getBoundingClientRect().height).toBe(120);
     // Figma 309:244: 162 high (20 + image 120 + 20 + borders), columns 32 apart.
     const box = canvasElement.querySelector('section')?.getBoundingClientRect();
     await expect(box?.height).toBe(162);
@@ -54,5 +59,16 @@ export const NoDropsFieldOnly: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('기록 없음')).toBeInTheDocument();
     await expect(canvas.queryByRole('button', { name: /처치당 평균 획득량/ })).toBeNull();
+  },
+};
+
+// A monster without artwork (boss summon Rootcore) keeps the Figma placeholder.
+export const WithoutImage: Story = {
+  args: { data: { ...STORY_INFO, id: 'elderroot_core_stage_1', name: 'Rootcore(소환) · 1단계' } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('img')).toBeNull();
+    const slot = canvasElement.querySelector('[data-slot="monster-image-placeholder"]');
+    await expect(slot?.getBoundingClientRect().width).toBe(120);
+    await expect(canvas.getByText('몬스터 이미지')).toBeInTheDocument();
   },
 };

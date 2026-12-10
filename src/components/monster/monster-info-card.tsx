@@ -1,5 +1,38 @@
+import Image from 'next/image';
+
 import { InfoColumn } from '@/components/display/info-column';
+import { monsterImageSrc } from '@/lib/monster-images';
 import type { MonsterInfoData } from '@/server/data/monster-transform';
+
+/** Figma Image 309:245: 120 square, bg/surface-subtle, 1px border/subtle, radius 8. */
+const IMAGE_SIZE = 120;
+
+/**
+ * The picture fills the box (object-contain, transparent artwork on bg/surface-subtle) with a
+ * solid border; without one the Figma placeholder (dashed border and its caption).
+ */
+export function MonsterImage({ id, name }: { id: string; name: string }) {
+  const src = monsterImageSrc(id);
+  return src ? (
+    <div className="size-30 shrink-0 overflow-hidden rounded-md border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface-subtle">
+      <Image
+        src={src}
+        alt={name}
+        width={IMAGE_SIZE}
+        height={IMAGE_SIZE}
+        sizes={`${IMAGE_SIZE}px`}
+        className="size-full object-contain"
+      />
+    </div>
+  ) : (
+    <div
+      data-slot="monster-image-placeholder"
+      className="flex size-30 shrink-0 items-center justify-center rounded-md border-(length:--ak-border-width-thin) border-dashed border-ak-border-subtle bg-ak-bg-surface-subtle"
+    >
+      <span className="text-ak-caption text-ak-text-secondary">몬스터 이미지</span>
+    </div>
+  );
+}
 
 interface MonsterInfoCardProps {
   data: MonsterInfoData;
@@ -8,8 +41,9 @@ interface MonsterInfoCardProps {
 /**
  * Figma Monster info (309:244): an image slot and three Info Columns (역할 · 등급, 드롭 아이템, 등장
  * 던전), 32 apart, in a box like a Card (bg/surface, 1px border/subtle, radius/lg, 20 inside).
- * The image is a dashed placeholder (no monster images yet). A column's panel floats over the
- * KPI row below, so nothing here clips.
+ * The image slot shows the monster's artwork (public/monsters) inside the same 120 box; a monster
+ * without artwork keeps the Figma placeholder (dashed border, "몬스터 이미지"). A column's panel
+ * floats over the KPI row below, so nothing here clips.
  */
 export function MonsterInfoCard({ data }: MonsterInfoCardProps) {
   return (
@@ -17,10 +51,7 @@ export function MonsterInfoCard({ data }: MonsterInfoCardProps) {
       aria-label="몬스터 정보"
       className="flex items-center gap-ak-32 rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface p-ak-20"
     >
-      {/* Figma 309:245: 120 square, bg/surface-subtle, dashed border/subtle, radius 8. */}
-      <div className="flex size-30 shrink-0 items-center justify-center rounded-md border-(length:--ak-border-width-thin) border-dashed border-ak-border-subtle bg-ak-bg-surface-subtle">
-        <span className="text-ak-caption text-ak-text-secondary">몬스터 이미지</span>
-      </div>
+      <MonsterImage id={data.id} name={data.name} />
       <div className="min-w-0 flex-1">
         <InfoColumn
           label="역할 · 등급"
