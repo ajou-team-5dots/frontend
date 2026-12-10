@@ -21,13 +21,26 @@ interface DetailAnchorBarProps {
 const SECTION_GAP = SPACE['12'];
 
 /**
+ * The section with this id on the bar's own page. With Cache Components, Next keeps pages seen
+ * before in the DOM, hidden (React Activity, display: none) with the same section ids, so
+ * document.getElementById can return a hidden copy whose top reads 0 (every tab then looks
+ * passed and the last one lit up at the top of the page). Look inside the bar's <main> and never
+ * take a box that is not rendered.
+ */
+function findSection(bar: HTMLElement | null, id: string): HTMLElement | undefined {
+  const root: ParentNode = bar?.closest('main') ?? document;
+  const matches = root.querySelectorAll<HTMLElement>(`#${CSS.escape(id)}`);
+  return [...matches].find((element) => element.getClientRects().length > 0);
+}
+
+/**
  * The section in view: the last one whose head passed the line under the bar. At the bottom of
  * the page the last sections cannot reach the line, so the last one whose head is on screen wins.
  */
-function sectionInView(items: readonly DetailAnchorItem[], barHeight: number) {
-  const line = barHeight + SECTION_GAP + 1;
+function sectionInView(items: readonly DetailAnchorItem[], bar: HTMLElement | null) {
+  const line = (bar?.offsetHeight ?? 0) + SECTION_GAP + 1;
   const heads = items.flatMap(({ id }) => {
-    const element = document.getElementById(id);
+    const element = findSection(bar, id);
     return element ? [{ id, top: element.getBoundingClientRect().top }] : [];
   });
   let current = items[0]?.id;
@@ -54,12 +67,14 @@ export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProp
   const [active, setActive] = useState(items[0]?.id);
   const barRef = useRef<HTMLElement>(null);
 
+  // Activity hides a page by cleaning up its effects and runs them again when it shows (Back), so
+  // the tab is worked out afresh then.
   useEffect(() => {
     if (disabled) return undefined;
     let frame = 0;
     const update = () => {
       frame = 0;
-      setActive(sectionInView(items, barRef.current?.offsetHeight ?? 0));
+      setActive(sectionInView(items, barRef.current));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -75,7 +90,7 @@ export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProp
   }, [items, disabled]);
 
   const scrollTo = (id: string) => {
-    const section = document.getElementById(id);
+    const section = findSection(barRef.current, id);
     if (!section) return;
     const barHeight = barRef.current?.offsetHeight ?? 0;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

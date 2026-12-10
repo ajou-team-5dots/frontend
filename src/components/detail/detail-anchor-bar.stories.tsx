@@ -85,3 +85,48 @@ export const Disabled: Story = {
     await expect(links.every((link) => link.getAttribute('aria-disabled') === 'true')).toBe(true);
   },
 };
+
+/**
+ * A page seen before is still in the DOM, hidden (Next Cache Components keeps it in a React
+ * Activity, display: none) with the same section ids, ahead of this page. The bar must read this
+ * page's sections: at the top the first tab is active, and a tab scrolls to the visible section.
+ */
+export const WithHiddenEarlierPage: Story = {
+  decorators: [
+    (Story) => (
+      <>
+        <main className="hidden">
+          {ITEMS.map((item) => (
+            <section key={item.id} id={item.id} aria-label={item.label} />
+          ))}
+        </main>
+        <Story />
+      </>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    window.scrollTo({ top: 0 });
+    const canvas = within(canvasElement);
+    await expect(document.querySelectorAll('#story-monsters')).toHaveLength(2);
+    await waitFor(() =>
+      expect(canvas.getByRole('link', { name: '던전의 최근 변화' })).toHaveAttribute(
+        'aria-current',
+        'location',
+      ),
+    );
+    await expect(canvas.getByRole('link', { name: '몬스터별 점검' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    await userEvent.click(canvas.getByRole('link', { name: '활동과 전투 흐름' }));
+    const visible = [...document.querySelectorAll<HTMLElement>('#story-flow')].find(
+      (section) => section.getClientRects().length > 0,
+    );
+    await waitFor(
+      async () => {
+        await expect(Math.round(visible?.getBoundingClientRect().top ?? 0)).toBe(43 + 12);
+      },
+      { timeout: 3000 },
+    );
+    window.scrollTo({ top: 0 });
+  },
+};
