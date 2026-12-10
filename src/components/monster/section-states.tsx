@@ -1,13 +1,8 @@
 'use client';
 
-import { useRef, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-
 import { DetailSection } from '@/components/detail/detail-section';
-import { ErrorState } from '@/components/feedback/state-panel';
+import { RetryErrorState, useRetry } from '@/components/feedback/retry-error';
 import { SkeletonChart } from '@/components/feedback/skeleton-chart';
-import { describeScreenApiError, isRetryable } from '@/components/overview/card-states';
-import { HeldHeight } from '@/components/overview/overview-card';
 import type { ScreenApiError } from '@/server/data/screen-api';
 
 import {
@@ -65,17 +60,6 @@ export function KpiSkeleton() {
   );
 }
 
-function useRetry() {
-  const router = useRouter();
-  const ref = useRef<HTMLDivElement>(null);
-  const [pending, startTransition] = useTransition();
-  const retry = () => {
-    ref.current?.focus();
-    startTransition(() => router.refresh());
-  };
-  return { ref, pending, retry };
-}
-
 /**
  * A section whose call failed (Figma 오류 306:1043): the error stays in this section at its Figma
  * height. 다시 시도 asks again (failures are not cached) and moves focus into the section.
@@ -88,15 +72,15 @@ export function SectionError({
   error: ScreenApiError;
 }) {
   const { id, title, subtitle, height } = MONSTER_SECTIONS[section];
-  const { ref, pending, retry } = useRetry();
+  const { contentRef, pending, retry } = useRetry();
   return (
-    <DetailSection id={id} title={title} subtitle={subtitle} contentRef={ref} busy={pending}>
-      <HeldHeight height={height - SECTION_CHROME}>
-        <ErrorState
-          description={describeScreenApiError(error)}
-          onRetry={isRetryable(error) && !pending ? retry : undefined}
-        />
-      </HeldHeight>
+    <DetailSection id={id} title={title} subtitle={subtitle} contentRef={contentRef} busy={pending}>
+      <RetryErrorState
+        error={error}
+        height={height - SECTION_CHROME}
+        pending={pending}
+        onRetry={retry}
+      />
     </DetailSection>
   );
 }
@@ -114,24 +98,19 @@ export function BlockError({
   height: number;
   error: ScreenApiError;
 }) {
-  const { ref, pending, retry } = useRetry();
+  const { contentRef, pending, retry } = useRetry();
   return (
     <section
       aria-label={label}
       className="flex rounded-lg border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface"
     >
       <div
-        ref={ref}
+        ref={contentRef}
         tabIndex={-1}
         aria-busy={pending || undefined}
         className="flex flex-1 outline-hidden"
       >
-        <HeldHeight height={height - 2}>
-          <ErrorState
-            description={describeScreenApiError(error)}
-            onRetry={isRetryable(error) && !pending ? retry : undefined}
-          />
-        </HeldHeight>
+        <RetryErrorState error={error} height={height - 2} pending={pending} onRetry={retry} />
       </div>
     </section>
   );
