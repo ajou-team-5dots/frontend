@@ -61,7 +61,7 @@ export const dungeonHref = (dungeon: DungeonId, period: PeriodParams, stage?: nu
 
 /** 몬스터 상세 from the sidebar, the main screen or search (compared with the same grade). */
 export const monsterHref = (monster: string, period: PeriodParams) =>
-  screenHref(`/monsters/${monster}`, period);
+  screenHref(`/monsters/${encodeURIComponent(monster)}`, period);
 
 /**
  * 몬스터 상세 from a dungeon (compared with the same place). `stage` is the dungeon page's stage
@@ -72,4 +72,4 @@ export const dungeonMonsterHref = (
   monster: string,
   period: PeriodParams,
   stage?: number,
-) => screenHref(`/dungeons/${dungeon}/monsters/${monster}`, period, { stage });
+) => screenHref(`/dungeons/${dungeon}/monsters/${encodeURIComponent(monster)}`, period, { stage });

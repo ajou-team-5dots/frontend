@@ -43,6 +43,11 @@ describe('screen hrefs', () => {
     );
   });
 
+  it('encode a monster id from the API in the path', () => {
+    expect(monsterHref('a b?#', {})).toBe('/monsters/a%20b%3F%23');
+    expect(dungeonMonsterHref('forest', '../x', {})).toBe('/dungeons/forest/monsters/..%2Fx');
+  });
+
   it('give a bare path without a period', () => {
     expect(homeHref({})).toBe('/');
     expect(dungeonHref('nether', {})).toBe('/dungeons/nether');
