@@ -290,6 +290,94 @@ export const CompactLongValuesAt1536: Story = {
   },
 };
 
+// Fit on a screen taller than the Figma page (1920 × 1400, viewport set for the test run), in a
+// box as tall as the difficulty card's content slot (--overview-content-row-1): the body rows
+// share the row's growth evenly (no Figma variant; Figma draws 64 rows at 1227 high), so the box
+// is not left empty under the table.
+export const FitTallerScreen: Story = {
+  name: 'Fit / taller screen (1920 × 1400)',
+  args: { density: 'fit' },
+  parameters: {
+    design: undefined,
+    viewport: {
+      options: { tall: { name: '1920 × 1400', styles: { width: '1920px', height: '1400px' } } },
+    },
+  },
+  globals: { viewport: { value: 'tall' } },
+  decorators: [
+    (Story) => (
+      <div className="flex h-(--overview-content-row-1) w-125 flex-col">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const box = canvasElement.querySelector('.flex.flex-col')?.getBoundingClientRect();
+    const table = canvasElement.querySelector('table')?.getBoundingClientRect();
+    const rows = Array.from(canvasElement.querySelectorAll('tbody tr')).map(
+      (row) => row.getBoundingClientRect().height,
+    );
+    if (!box || !table) throw new Error('box or table not found');
+    await expect(rows).toHaveLength(5);
+    // Taller than Figma's 64, all the same.
+    await expect(rows[0]).toBeGreaterThan(64);
+    rows.forEach((height) => expect(Math.abs(height - rows[0])).toBeLessThan(1));
+    // Less than one row left under the table.
+    await expect(box.bottom - table.bottom).toBeLessThan(rows[0]);
+    await expect(box.bottom - table.bottom).toBeGreaterThanOrEqual(0);
+    // The row name stays level with the badges.
+    const mine = canvasElement.querySelectorAll('tbody tr')[3];
+    const link = mine.querySelector('a')?.getBoundingClientRect();
+    const badge = mine.querySelector('[data-direction]')?.getBoundingClientRect();
+    if (!link || !badge) throw new Error('link or badge not found');
+    await expect(
+      Math.abs(link.top + link.height / 2 - (badge.top + badge.height / 2)),
+    ).toBeLessThan(1);
+  },
+};
+
+// Fit on a screen between the rows' minimum and the Figma page (1920 × 1140, viewport set for
+// the test run), in a box as tall as the difficulty card's content slot: the rows grow from the
+// compact 48 toward Figma's 64 (no Figma variant), the row name with them, so the box is not
+// left empty under the table.
+export const FitShorterScreen: Story = {
+  name: 'Fit / shorter screen (1920 × 1140)',
+  args: { density: 'fit' },
+  parameters: {
+    design: undefined,
+    viewport: {
+      options: { short: { name: '1920 × 1140', styles: { width: '1920px', height: '1140px' } } },
+    },
+  },
+  globals: { viewport: { value: 'short' } },
+  decorators: [
+    (Story) => (
+      <div className="flex h-(--overview-content-row-1) w-125 flex-col">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const box = canvasElement.querySelector('.flex.flex-col')?.getBoundingClientRect();
+    const table = canvasElement.querySelector('table')?.getBoundingClientRect();
+    const rows = Array.from(canvasElement.querySelectorAll('tbody tr')).map(
+      (row) => row.getBoundingClientRect().height,
+    );
+    if (!box || !table) throw new Error('box or table not found');
+    // Between compact 48 and Figma's 64, all the same.
+    await expect(rows[0]).toBeGreaterThan(48);
+    await expect(rows[0]).toBeLessThan(64);
+    rows.forEach((height) => expect(Math.abs(height - rows[0])).toBeLessThan(1));
+    await expect(box.bottom - table.bottom).toBeLessThan(rows[0]);
+    await expect(box.bottom - table.bottom).toBeGreaterThanOrEqual(0);
+    // The row name box is the row less 6 above and below.
+    const link = canvasElement.querySelectorAll('tbody tr')[3].querySelector('a');
+    await expect(
+      Math.abs((link?.getBoundingClientRect().height ?? 0) - (rows[3] - 12)),
+    ).toBeLessThan(1);
+  },
+};
+
 // Boundary: no data.
 export const Empty: Story = {
   args: { rows: [] },

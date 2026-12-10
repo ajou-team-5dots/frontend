@@ -18,7 +18,10 @@ const { title: TITLE, row: ROW } = OVERVIEW_CARDS.trend;
 
 /** Figma 980:13201 Plot 351 (y axis 330 + date labels): the card reaches 588. */
 const PLOT_HEIGHT = 351;
-/** A shorter screen takes from the plot, never below this (row 1's minimum leaves 256). */
+/**
+ * A shorter screen takes from the plot, never below this. A safety net only: row 1's minimum
+ * already stops the plot at 256.
+ */
 const PLOT_MIN = 200;
 
 /**

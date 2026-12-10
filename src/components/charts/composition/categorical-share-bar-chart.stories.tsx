@@ -126,6 +126,93 @@ export const Compact: Story = {
   },
 };
 
+// Fit on a screen taller than the Figma page (1920 × 1400, viewport set for the test run), in a
+// box as tall as the play card's content slot (--overview-content-row-2): the row gaps share the
+// row's growth evenly and the bars keep 40 (no Figma variant; Figma draws gaps 8 and 20 at 1227
+// high), so the box is not left empty under the table.
+export const FitTallerScreen: Story = {
+  name: 'Fit / taller screen (1920 × 1400)',
+  args: { density: 'fit' },
+  parameters: {
+    design: undefined,
+    viewport: {
+      options: { tall: { name: '1920 × 1400', styles: { width: '1920px', height: '1400px' } } },
+    },
+  },
+  globals: { viewport: { value: 'tall' } },
+  decorators: [
+    (Story) => (
+      <div className="flex h-(--overview-content-row-2) w-175 flex-col">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvas.getByText('66%')).toBeInTheDocument());
+    const box = canvasElement.querySelector('.flex.flex-col')?.getBoundingClientRect();
+    const table = canvasElement.querySelector('table')?.getBoundingClientRect();
+    const head = canvasElement.querySelector('thead')?.getBoundingClientRect();
+    const bars = Array.from(canvasElement.querySelectorAll('tbody .recharts-surface')).map((bar) =>
+      bar.getBoundingClientRect(),
+    );
+    if (!box || !table || !head) throw new Error('box, table or head not found');
+    await expect(bars).toHaveLength(4);
+    bars.forEach((bar) => expect(bar.height).toBe(40));
+    // Gaps between bars grew past Figma's 20 and are all the same; the first gap grew as much.
+    const gaps = bars.slice(1).map((bar, i) => bar.top - bars[i].bottom);
+    await expect(gaps[0]).toBeGreaterThan(20);
+    gaps.forEach((gap) => expect(Math.abs(gap - gaps[0])).toBeLessThan(1));
+    await expect(Math.abs(bars[0].top - head.bottom - 8 - (gaps[0] - 20))).toBeLessThan(1);
+    // Less than one row left under the table.
+    await expect(box.bottom - table.bottom).toBeLessThan(40 + gaps[0]);
+    await expect(box.bottom - table.bottom).toBeGreaterThanOrEqual(0);
+  },
+};
+
+// Fit on a screen between the rows' minimum and the Figma page (1920 × 1140, viewport set for
+// the test run), in a box as tall as the play card's content slot: the bars grow from the
+// compact 32 toward Figma's 40 first (here to about 39), the Row Link with them up to 36, the
+// gaps after (no Figma variant), so the box is not left empty under the table.
+export const FitShorterScreen: Story = {
+  name: 'Fit / shorter screen (1920 × 1140)',
+  args: { density: 'fit' },
+  parameters: {
+    design: undefined,
+    viewport: {
+      options: { short: { name: '1920 × 1140', styles: { width: '1920px', height: '1140px' } } },
+    },
+  },
+  globals: { viewport: { value: 'short' } },
+  decorators: [
+    (Story) => (
+      <div className="flex h-(--overview-content-row-2) w-175 flex-col">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvas.getByText('66%')).toBeInTheDocument());
+    const box = canvasElement.querySelector('.flex.flex-col')?.getBoundingClientRect();
+    const table = canvasElement.querySelector('table')?.getBoundingClientRect();
+    const bars = Array.from(canvasElement.querySelectorAll('tbody .recharts-surface')).map((bar) =>
+      bar.getBoundingClientRect(),
+    );
+    if (!box || !table) throw new Error('box or table not found');
+    await expect(bars).toHaveLength(4);
+    await expect(bars[0].height).toBeGreaterThan(32);
+    await expect(bars[0].height).toBeLessThan(40);
+    bars.forEach((bar) => expect(Math.abs(bar.height - bars[0].height)).toBeLessThan(1));
+    // The gaps wait for the bars: still 8.
+    bars
+      .slice(1)
+      .forEach((bar, i) => expect(Math.abs(bar.top - bars[i].bottom - 8)).toBeLessThan(1));
+    const link = canvas.getByRole('button', { name: '숲 상세' }).getBoundingClientRect();
+    await expect(link.height).toBe(36);
+    await expect(box.bottom - table.bottom).toBeLessThan(bars[0].height + 8);
+    await expect(box.bottom - table.bottom).toBeGreaterThanOrEqual(0);
+  },
+};
+
 // Nether (6 classified runs): hatch + value chips on every segment, name in text/tertiary, and
 // the low-sample legend item last.
 export const LowSample: Story = {
