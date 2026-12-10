@@ -39,6 +39,7 @@ export const Default: Story = {
     ).toBeInTheDocument();
     await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
     await expect(await canvas.findByText('전체 95.9%')).toBeInTheDocument();
+    await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
   },
 };
 

@@ -120,7 +120,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
           />
         ),
       }}
-      footnote="가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체)"
+      footnote="가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
     >
       <p className="text-ak-caption text-ak-text-secondary">
         {`${data.axisLabel}별 전투 결과 · ${placeLabel} · ${data.scopeNote} · ${data.definition}`}
