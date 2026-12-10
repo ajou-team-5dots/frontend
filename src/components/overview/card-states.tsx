@@ -3,9 +3,6 @@ import { cn } from '@/lib/utils';
 
 import { cardPlace, type OverviewCardKey, OVERVIEW_CARDS } from './overview-layout';
 
-// Moved to feedback (shared by every screen); kept here for existing imports.
-export { describeScreenApiError, isRetryable } from '@/components/feedback/screen-api-error';
-
 /**
  * Skeleton / Block has no delay of its own: the same 1-second hold as SkeletonChart's default
  * (Figma 04.2: a load that ends within 1 second shows no skeleton), as a CSS animation delay so it

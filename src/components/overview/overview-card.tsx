@@ -63,6 +63,3 @@ export function OverviewCard({
     </section>
   );
 }
-
-// Moved to feedback (shared by every screen); kept here for existing imports.
-export { HeldHeight } from '@/components/feedback/held-height';
