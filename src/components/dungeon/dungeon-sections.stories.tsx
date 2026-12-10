@@ -211,7 +211,9 @@ export const Players: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-157` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText('96%')).toHaveLength(2);
+    // Wide segments name their bin (310:421 · 310:493).
+    await expect(await canvas.findByText('101 이상 96%')).toBeVisible();
+    await expect(canvas.getByText('6칸 모두 96%')).toBeVisible();
     await expect(canvasElement.querySelectorAll('[data-selected]')).toHaveLength(2);
     await expect(canvas.getByText(/런 수 = 조회 기간 7일 일평균/)).toBeVisible();
   },
