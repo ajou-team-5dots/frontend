@@ -149,7 +149,7 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
 
   const { comparePeriod: compare, period } = data;
   // B is not always right before A (the demo pair leaves 11/17 between them), so the subtitle
-  // always names B's dates: "비교 기간(11.05 – 11.16) 대비 …" (Figma 338:603 writes "직전 7일
+  // always names B's dates: "비교 기간(11.10 – 11.16) 대비 …" (Figma 338:603 writes "직전 7일
   // (11.16 – 11.22) 대비 …"). Without B: the days before A, which have no record.
   const question = compare
     ? `비교 기간(${span(compare)}) 대비 어떤 지표가 달라졌나?`

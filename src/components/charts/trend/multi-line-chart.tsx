@@ -82,6 +82,8 @@ interface MultiLineChartProps {
  * 30 encounters. Legend on top, then the axis title "지표 (단위)", value axis from 0 with 5
  * ticks, date labels centered under the points, optional dashed patch lines, hover guide and
  * tooltip with every dungeon (a missing value reads "–"; also read out through a live region).
+ * The tooltip is pinned to the date's column (Figma Hover target · 11/23 1048:4673, Kind=Column
+ * right): 8 right of the guide, its top at the top grid line; left of it at the card's right edge.
  * More than 7 dates scroll sideways; no dates shows the empty state.
  */
 export function MultiLineChart({
@@ -192,6 +194,7 @@ export function MultiLineChart({
                 />
               ))}
               <ChartTooltip
+                anchorTo="column"
                 defaultIndex={defaultTooltipIndex}
                 formatTitle={(date) => `${String(date)} · ${metricLabel}`}
                 formatValue={(value) => formatValue(value)}

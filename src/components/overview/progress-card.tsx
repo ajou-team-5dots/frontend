@@ -95,6 +95,7 @@ export function ProgressCard({ data, className }: ProgressCardProps) {
             label={TITLE}
             data={data.days}
             legend="titled"
+            tooltip="totals"
             plotHeight={Math.max(PLOT_MIN, PLOT_HEIGHT + (stretch ?? 0))}
             onSelectDate={setSelected}
           />

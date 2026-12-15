@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
 
 import { probeTooltip, probeYTicks } from '../parts/chart-probes';
-import { pointerTooltipCheck } from '../parts/tooltip-play';
+import {
+  columnHiddenCheck,
+  columnKeyboardCheck,
+  columnTooltipCheck,
+  pointerTooltipCheck,
+  scrollChart,
+  tooltipBox,
+} from '../parts/tooltip-play';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
 import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
 
@@ -10,6 +17,9 @@ const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
 const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
+const expectColumnTooltip = columnTooltipCheck({ expect, waitFor, fireEvent });
+const expectHiddenOffscreen = columnHiddenCheck({ expect, waitFor });
+const expectKeyboardSteps = columnKeyboardCheck({ expect, waitFor, fireEvent });
 
 // Figma 326:1165 example (segment heights read back to counts, ±10).
 const WEEK: GroupedStackDatum[] = [
@@ -221,6 +231,240 @@ export const TooltipLargeValues: Story = {
     await waitFor(() => {
       const probe = probeTooltip(canvasElement);
       expect(Math.abs((probe?.tooltip.left ?? 0) - bar.right - 12)).toBeLessThanOrEqual(0.5);
+    });
+  },
+};
+
+// ---------- 대시보드 카드 툴팁 (Figma Hover · 11/23 1045:15933, issue #101) ----------
+
+/** `days` dates ending 11/29, the week's values repeated. */
+const daysOf = (days: number): GroupedStackDatum[] =>
+  Array.from({ length: days }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 10, 29 - (days - 1 - i)));
+    return {
+      date: `${String(date.getUTCMonth() + 1).padStart(2, '0')}/${String(date.getUTCDate()).padStart(2, '0')}`,
+      values: WEEK[i % WEEK.length].values,
+    };
+  });
+
+/** Sum of a stack's bins, as the tooltip writes it ("4,708회"). */
+const totalOf = (datum: GroupedStackDatum, key: string) =>
+  `${(datum.values[key] ?? []).reduce((sum, value) => sum + value, 0).toLocaleString('ko-KR')}회`;
+
+/**
+ * Middle of the i-th date's column pair on screen, read off the bars: from the kill column's left
+ * (its seq-teal-1 bottom segment) to the gather column's right (seq-gold-1).
+ */
+function pairMiddle(canvasElement: HTMLElement, index: number) {
+  const bar = (fill: string) =>
+    canvasElement.querySelectorAll(`path[fill="var(--ak-viz-${fill})"]`)[index];
+  const kill = bar('seq-teal-1')?.getBoundingClientRect();
+  const gather = bar('seq-gold-1')?.getBoundingClientRect();
+  if (!kill || !gather) throw new Error(`bars ${index} not found`);
+  return (kill.left + gather.right) / 2;
+}
+
+/**
+ * The card tooltip on the i-th date: "MM/DD 처치 · 채집" with the two totals, pinned to the column
+ * pair (8 right of its middle, or left at the card's right edge), top on the top grid line.
+ */
+const expectCardTooltip = (
+  canvasElement: HTMLElement,
+  data: readonly GroupedStackDatum[],
+  index: number,
+  side: 'right' | 'left' = 'right',
+) => {
+  const datum = data[index];
+  return expectColumnTooltip(canvasElement, {
+    date: datum.date,
+    side,
+    title: `${datum.date} 처치 · 채집`,
+    rows: ['몬스터 처치', '재료 채집'],
+    values: [totalOf(datum, 'kill'), totalOf(datum, 'gather')],
+    middle: () => pairMiddle(canvasElement, index),
+  });
+};
+
+/** Checks a date, scrolls 120 and checks it moved with its column. */
+async function expectAfterScroll(
+  canvasElement: HTMLElement,
+  data: readonly GroupedStackDatum[],
+  index: number,
+) {
+  await expectCardTooltip(canvasElement, data, index);
+  const before = pairMiddle(canvasElement, index);
+  scrollChart(canvasElement, 120);
+  await waitFor(() => expect(pairMiddle(canvasElement, index)).toBeLessThan(before));
+  await expectCardTooltip(canvasElement, data, index);
+}
+
+/** The card on the 1512 screen: its chart box is 570 wide (Tailwind w-142.5). */
+const cardFrame: Story['decorators'] = [
+  (Story) => (
+    <div className="w-142.5">
+      <Story />
+    </div>
+  ),
+];
+
+const CARD_ARGS = { tooltip: 'totals', legend: 'titled', plotHeight: 202 } as const;
+
+// 7 days (no scroll): Column right in the middle, Column left on the last date.
+export const CardTooltip7Days: Story = {
+  args: { ...CARD_ARGS, data: daysOf(7) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(7);
+    await expectCardTooltip(canvasElement, data, 0);
+    await expectCardTooltip(canvasElement, data, 3);
+    await expectCardTooltip(canvasElement, data, 6, 'left');
+  },
+};
+
+// 12 days (the default pair): the region scrolls; the tooltip leaves the region (not clipped),
+// follows its column after a scroll and flips at the card's right edge, not the chart's end.
+export const CardTooltip12Days: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    await expectAfterScroll(canvasElement, data, 2);
+    scrollChart(canvasElement, 99999);
+    await expectCardTooltip(canvasElement, data, 11, 'left');
+  },
+};
+
+// 49 days: the same rules far into a long scroll.
+export const CardTooltip49Days: Story = {
+  args: { ...CARD_ARGS, data: daysOf(49) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(49);
+    await expectAfterScroll(canvasElement, data, 1);
+    scrollChart(canvasElement, 92 * 20);
+    await expectCardTooltip(canvasElement, data, 22);
+    scrollChart(canvasElement, 99999);
+    await expectCardTooltip(canvasElement, data, 48, 'left');
+  },
+};
+
+// A still pointer while the plot scrolls: the hovered date leaves the view and the box hides.
+export const CardTooltipHiddenOffscreen: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    await expectCardTooltip(canvasElement, daysOf(12), 0);
+    await expectHiddenOffscreen(canvasElement);
+  },
+};
+
+// Keyboard: focus opens the first date, → walks every date, scrolling a hidden one into view.
+export const CardTooltipKeyboard: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    await expectKeyboardSteps(canvasElement, {
+      titles: data.map((datum) => `${datum.date} 처치 · 채집`),
+      middle: (index) => pairMiddle(canvasElement, index),
+    });
+  },
+};
+
+// The page moves the plot without a render (a scrolling plot has a fixed width): a page scroll
+// under a still pointer hides the box until the pointer moves (as the pointer rule does), and a
+// resize places a keyboard-opened box again, here flipping it left in a narrower card.
+export const CardTooltipPageShift: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    const svg = canvasElement.querySelector<SVGSVGElement>('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    const visibility = () => {
+      const box = tooltipBox(canvasElement);
+      return box && getComputedStyle(box).visibility;
+    };
+    await expectCardTooltip(canvasElement, data, 0);
+    document.dispatchEvent(new Event('scroll'));
+    await waitFor(() => expect(visibility()).toBe('hidden'));
+    const plot = svg.getBoundingClientRect();
+    fireEvent.pointerMove(svg, {
+      clientX: pairMiddle(canvasElement, 0) + 2,
+      clientY: plot.top + plot.height / 2,
+    });
+    await waitFor(() => expect(visibility()).toBe('visible'));
+
+    // The pointer leaves; the keyboard goes to the third date: right of its column at 570.
+    const wrapper = svg.closest('.recharts-wrapper') ?? svg;
+    fireEvent.mouseOut(wrapper, { relatedTarget: document.body });
+    fireEvent.mouseLeave(wrapper, { relatedTarget: document.body });
+    fireEvent.pointerLeave(canvasElement.querySelector('[data-slot="chart"]') ?? svg);
+    await expectKeyboardSteps(canvasElement, {
+      titles: data.slice(0, 3).map((datum) => `${datum.date} 처치 · 채집`),
+      middle: (index) => pairMiddle(canvasElement, index),
+    });
+    const frame = canvasElement.querySelector<HTMLElement>('.w-142\\.5');
+    if (!frame) throw new Error('card frame not found');
+    const middle = pairMiddle(canvasElement, 2);
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement)?.getBoundingClientRect();
+      expect((box?.left ?? 0) - middle).toBeCloseTo(8, 0);
+    });
+    // Narrower than the box's right edge: placed again on resize, it flips left.
+    const right = tooltipBox(canvasElement)?.getBoundingClientRect().right ?? 0;
+    frame.style.width = `${right - frame.getBoundingClientRect().left - 40}px`;
+    window.dispatchEvent(new Event('resize'));
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement)?.getBoundingClientRect();
+      expect(middle - (box?.right ?? 0)).toBeCloseTo(8, 0);
+      expect(visibility()).toBe('visible');
+    });
+  },
+};
+
+// More counts than bins (a fifth gathering grade the stack does not draw): the totals add up
+// only the drawn bins, as the bars and the read-out sentence do.
+export const CardTooltipExtraValues: Story = {
+  args: {
+    ...CARD_ARGS,
+    data: daysOf(7).map((datum) => ({
+      ...datum,
+      values: { kill: [...datum.values.kill, 9000], gather: [...datum.values.gather, 9000] },
+    })),
+  },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    await expectCardTooltip(canvasElement, daysOf(7), 2);
+  },
+};
+
+// Opened without a pointer (defaultTooltipIndex, as on first focus): the same pinned place.
+export const CardTooltipDefaultIndex: Story = {
+  args: { ...CARD_ARGS, data: daysOf(7), defaultTooltipIndex: 2 },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement);
+      expect(box?.querySelector('p')?.textContent).toBe(`${daysOf(7)[2].date} 처치 · 채집`);
+      const b = box?.getBoundingClientRect();
+      expect(Math.abs((b?.left ?? 0) - pairMiddle(canvasElement, 2) - 8)).toBeLessThanOrEqual(0.5);
+      const gridTop =
+        Math.min(
+          ...[...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(
+            (line) => line.getBoundingClientRect().top,
+          ),
+        ) - 0.5;
+      expect(Math.abs((b?.top ?? 0) - gridTop)).toBeLessThanOrEqual(0.5);
+      expect(box && getComputedStyle(box).visibility).toBe('visible');
     });
   },
 };

@@ -1,6 +1,8 @@
 // Stack definitions and data shape for the grouped stacked column chart. A plain module (no
 // 'use client'), so server code can import the constants and types without the chart.
 
+import { DATAVIZ } from '@/styles/tokens';
+
 /** One stacked column per date: ordered bins, light (bottom) to dark (top). */
 export interface ColumnStack {
   key: string;
@@ -14,6 +16,11 @@ export interface ColumnStack {
   /** Column head in the day's counts dialog (Figma 1043:15769 · 15796), e.g. "몬스터 처치(장소별)". */
   dialogTitle?: string;
   scale: 'teal' | 'gold';
+  /**
+   * The column's total row in the dashboard card's tooltip (Figma Hover · 11/23 1045:15933):
+   * its name and its Bar marker color, e.g. "몬스터 처치" in viz/seq-teal-5.
+   */
+  total?: { label: string; color: string };
   /** Bin names, low to high. seq-teal takes 3–6 bins, seq-gold 4. */
   bins: readonly string[];
 }
@@ -25,6 +32,8 @@ export const KILL_STACK: ColumnStack = {
   legendTitle: '왼쪽 막대 · 몬스터 처치',
   dialogTitle: '몬스터 처치(장소별)',
   scale: 'teal',
+  // Figma #03797a = viz/seq-teal-5.
+  total: { label: '몬스터 처치', color: DATAVIZ.seqTeal[4] },
   bins: ['필드', '1단계', '2단계', '3단계', '4단계', '5단계'],
 };
 
@@ -38,6 +47,8 @@ export const GATHER_STACK: ColumnStack = {
   legendTitle: '오른쪽 막대 · 재료 채집',
   dialogTitle: '재료 채집(희귀도별)',
   scale: 'gold',
+  // Figma "재료 수집" #be8a2e = viz/seq-gold-3; 「채집」 as the legend and the analysis.
+  total: { label: '재료 채집', color: DATAVIZ.seqGold[2] },
   bins: ['일반', '고급', '희귀', '유일'],
 };
 

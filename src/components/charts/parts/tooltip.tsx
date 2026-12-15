@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ, SPACE } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
 import { useChartConfig, useChartContainerPointer, useChartTooltipLayer } from './chart-container';
@@ -105,10 +105,52 @@ interface TooltipPlacement {
   anchor: RefObject<SVGGElement | null>;
   /** Top of the plot in svg pixels: the keyboard anchor's height (no pointer to follow). */
   plotTop: number;
+  /**
+   * 'pointer' (default, issue #91): by the pointer. 'column' (Figma Chart Part / Hover Target
+   * Kind=Column, a bar chart without the guide): pinned to the active date's column, the box's
+   * left 8 right of the column's middle and its top at the plot top (Column right), or its right
+   * 8 left of the middle when it would run past the card (Column left). Keyboard focus opens it
+   * at the same place.
+   */
+  mode: ChartTooltipAnchor;
 }
+
+/** Where a ChartTooltip box goes: by the pointer, or pinned to the active date's column. */
+export type ChartTooltipAnchor = 'pointer' | 'column';
+
+/** Column tooltips: 8 beside the column's middle (Figma Hover Target Tooltip anchor). */
+const COLUMN_GAP = SPACE['8'];
 
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
+
+/**
+ * The chart's svg: the anchor's own, or else the surface of the chart (`[data-slot="chart"]`)
+ * the anchor or the layer sits in, so the box never stays unplaced at the layer's top left. Only
+ * within that one chart: a ChartTooltipBounds layer spans several panels, and its first svg may
+ * belong to another one.
+ */
+function chartSvg(anchor: RefObject<SVGGElement | null>, layer: HTMLElement) {
+  return (
+    anchor.current?.ownerSVGElement ??
+    (anchor.current ?? layer)
+      .closest('[data-slot="chart"]')
+      ?.querySelector<SVGSVGElement>('svg.recharts-surface') ??
+    null
+  );
+}
+
+/** The chart's scroll region (ChartScroll), if it scrolls sideways. */
+const scrollRegionOf = (svg: Element) => svg.closest<HTMLElement>('[role="region"]');
+
+/** Visible x span of the plot in layer pixels: the scroll region's box within the layer. */
+function visibleSpan(svg: Element, box: DOMRect) {
+  const region = scrollRegionOf(svg)?.getBoundingClientRect();
+  return {
+    left: Math.max(0, (region?.left ?? box.left) - box.left),
+    right: Math.min(box.width, (region?.right ?? box.right) - box.left),
+  };
+}
 
 /**
  * Puts the tooltip inside the tooltip layer (the whole ChartContainer) with the shared rule
@@ -118,14 +160,31 @@ export const MISSING = '–';
  */
 function placeTooltip(
   content: HTMLElement,
-  { layer, anchor, plotTop }: TooltipPlacement,
+  { layer, anchor, plotTop, mode }: TooltipPlacement,
   coordinate: { x: number },
   pointer: TooltipPoint | null,
-): TooltipPoint | undefined {
-  const svg = anchor.current?.ownerSVGElement;
+): (TooltipPoint & { hidden?: boolean }) | undefined {
+  const svg = chartSvg(anchor, layer);
   if (!svg) return undefined;
   const box = layer.getBoundingClientRect();
   const plot = svg.getBoundingClientRect();
+  if (mode === 'column') {
+    // The svg box already carries a scroll region's offset, so the box follows a scrolled column.
+    const middle = plot.left - box.left + coordinate.x;
+    const width = content.offsetWidth;
+    const right = middle + COLUMN_GAP;
+    const x = right + width > box.width ? middle - COLUMN_GAP - width : right;
+    const y = plot.top - box.top + plotTop;
+    const clamp = (value: number, room: number) => Math.max(0, Math.min(value, room));
+    // A column scrolled out of sight (pointer held still, or the keyboard) hides the box rather
+    // than pin it to the card's edge with a date nobody sees.
+    const view = visibleSpan(svg, box);
+    return {
+      x: clamp(x, box.width - width),
+      y: clamp(y, box.height - content.offsetHeight),
+      hidden: middle < view.left || middle > view.right,
+    };
+  }
   const point = pointer ?? {
     x: plot.left - box.left + coordinate.x,
     y: plot.top - box.top + plotTop,
@@ -135,6 +194,21 @@ function placeTooltip(
     { width: content.offsetWidth, height: content.offsetHeight },
     { width: box.width, height: box.height },
   );
+}
+
+/**
+ * Keyboard moves between dates (recharts focuses the svg): scrolls the region so an active
+ * column out of sight comes to its middle. A pointer never scrolls it; its column is visible.
+ */
+function revealColumn(placement: TooltipPlacement, x: number) {
+  const svg = chartSvg(placement.anchor, placement.layer);
+  if (!svg || document.activeElement !== svg) return;
+  const region = scrollRegionOf(svg);
+  if (!region) return;
+  const view = region.getBoundingClientRect();
+  const middle = svg.getBoundingClientRect().left + x;
+  if (middle >= view.left && middle <= view.right) return;
+  region.scrollLeft += middle - (view.left + view.width / 2);
 }
 
 type ChartTooltipAdapterProps = TooltipFormatters &
@@ -158,26 +232,58 @@ function ChartTooltipAdapter({
   // tooltip subscribes to pointer moves to place itself again. A closed one (an inactive small
   // multiple) does not subscribe.
   const tracker = useChartContainerPointer();
+  const revealed = useRef<number | undefined>(undefined);
+  // Column mode: the page scrolled or the window resized under a still pointer.
+  const shifted = useRef(false);
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
+    const column = placement.mode === 'column';
+    if (column && revealed.current !== x) {
+      revealed.current = x;
+      revealColumn(placement, x);
+    }
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      // Hidden while stale (the page scrolled or resized under a still pointer).
-      content.style.visibility = tracker?.stale.current ? 'hidden' : '';
-      const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
+      const stale = tracker?.stale.current ?? false;
+      if (!stale) shifted.current = false;
+      const pointer = tracker?.pointer.current ?? null;
+      const offset = placeTooltip(content, placement, { x }, pointer);
+      // Hidden while stale (the page scrolled or resized under a still pointer; a column box
+      // only then, not when its own plot scrolls), or while the pinned column is out of sight:
+      // scrolled away under a still pointer, or with the keyboard. A pointer that just moved is
+      // over the column's band, which may show while its middle is past the edge.
+      const away = offset?.hidden === true && (pointer == null || stale);
+      const hidden = column ? away || (shifted.current && stale) : stale;
+      content.style.visibility = hidden ? 'hidden' : '';
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
     };
     place();
+    // A pointer move places the box again (and shows a column box hidden by a page shift).
     const unsubscribe = tracker?.subscribe(place);
     const root = placement.layer.parentElement;
     root?.addEventListener('scroll', place, { capture: true, passive: true });
+    // Column mode: a page scroll or a window resize moves the plot without a render (a scrolling
+    // plot has a fixed width). Under a still pointer the box hides like the pointer rule's;
+    // opened by the keyboard it is placed again.
+    const onPage = (event: Event) => {
+      const own = event.target instanceof Node && root?.contains(event.target);
+      if (event.type === 'scroll' && own) return;
+      if (tracker?.pointer.current != null) shifted.current = true;
+      place();
+    };
+    if (column) {
+      window.addEventListener('scroll', onPage, { capture: true, passive: true });
+      window.addEventListener('resize', onPage, { passive: true });
+    }
     return () => {
       unsubscribe?.();
       root?.removeEventListener('scroll', place, { capture: true });
+      window.removeEventListener('scroll', onPage, { capture: true });
+      window.removeEventListener('resize', onPage);
     };
   });
   if (!active || !payload?.length) return null;
@@ -324,6 +430,8 @@ type ChartTooltipProps = TooltipFormatters &
     cursor?: ChartTooltipCursor | false;
     /** Row order (default 'series'); 'config' lists each metric A then B. */
     rowOrder?: ChartTooltipRowOrder;
+    /** By the pointer (default) or pinned to the active date's column (see TooltipPlacement). */
+    anchorTo?: ChartTooltipAnchor;
   };
 
 /** Top of the plot area in svg pixels (inside the chart margin). */
@@ -346,12 +454,15 @@ export function ChartTooltip({
   formatValue,
   cursor = 'line',
   rowOrder,
+  anchorTo = 'pointer',
   ...props
 }: ChartTooltipProps) {
   const layer = useChartTooltipLayer();
   const anchor = useRef<SVGGElement>(null);
   const plotTop = usePlotTop();
-  const placement: TooltipPlacement | undefined = layer ? { layer, anchor, plotTop } : undefined;
+  const placement: TooltipPlacement | undefined = layer
+    ? { layer, anchor, plotTop, mode: anchorTo }
+    : undefined;
   return (
     <>
       <g ref={anchor} />
