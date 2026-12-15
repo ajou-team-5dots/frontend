@@ -1,4 +1,8 @@
-import type { expect as storybookExpect, waitFor as storybookWaitFor } from 'storybook/test';
+import type {
+  expect as storybookExpect,
+  fireEvent as storybookFireEvent,
+  waitFor as storybookWaitFor,
+} from 'storybook/test';
 
 import { pointAt, probePointerTooltip, tooltipGap } from './chart-probes';
 import { TOOLTIP_CURSOR_GAP } from './tooltip-position';
@@ -68,5 +72,121 @@ export const pointerTooltipCheck =
         Math.abs(probe.box.bottom - probe.card.bottom) <= 0.5;
       expect(near(gap.above) || near(gap.below) || atEdge).toBe(true);
       if (rows) expect(probe.rows).toEqual(rows);
+    });
+  };
+
+interface ColumnPlayTools extends PlayTools {
+  fireEvent: typeof storybookFireEvent;
+}
+
+interface ColumnTooltipCheck {
+  /** The date (x label) to point at, e.g. "11/25". */
+  date: string;
+  /** Column right (default): 8 right of the column's middle; 'left': 8 left of it. */
+  side?: 'right' | 'left';
+  /** The box title, e.g. "11/25 · 교전 수". */
+  title: string;
+  /** Row names in order. */
+  rows: readonly string[];
+  /** Row values in order, when checked. */
+  values?: readonly string[];
+  /** The hover guide (line cursor) is drawn at the column's middle (line charts). */
+  guide?: boolean;
+  /**
+   * The column's middle on screen, read off the drawn marks (a point, a bar pair). Default the
+   * center of the date's x label.
+   */
+  middle?: () => number;
+}
+
+/** Gap from a column tooltip to its column's middle (Figma Hover Target Tooltip anchor). */
+const COLUMN_GAP = 8;
+
+/** Middle of a date's column on screen: the center of its x label. */
+export function columnMiddle(canvasElement: HTMLElement, date: string): number {
+  const label = [...canvasElement.querySelectorAll('svg.recharts-surface text')].find(
+    (text) => text.textContent === date,
+  );
+  if (!label) throw new Error(`${date} label not found`);
+  const box = label.getBoundingClientRect();
+  return box.left + box.width / 2;
+}
+
+/** Scrolls the chart's sideways region (ChartScroll) to `left`. */
+export function scrollChart(canvasElement: HTMLElement, left: number) {
+  const region = canvasElement.querySelector<HTMLElement>('[role="region"]');
+  if (!region) throw new Error('scroll region not found');
+  region.scrollLeft = left;
+  region.dispatchEvent(new Event('scroll'));
+}
+
+/**
+ * Returns the check for tooltips pinned to a date's column (ChartTooltip anchorTo="column"):
+ * points at the date's column, then checks the title and rows, the box 8 right (or, flipped, 8
+ * left) of the column's middle, its top on the top grid line (Figma: the hover area's top is
+ * the top grid line), inside the card, not clipped on the way to it, pointer-events none, and
+ * the guide at the middle when asked.
+ */
+export const columnTooltipCheck =
+  ({ expect, waitFor, fireEvent }: ColumnPlayTools) =>
+  async (
+    canvasElement: HTMLElement,
+    {
+      date,
+      side = 'right',
+      title,
+      rows,
+      values,
+      guide = false,
+      middle: middleOf = () => columnMiddle(canvasElement, date),
+    }: ColumnTooltipCheck,
+  ) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    const plot = svg.getBoundingClientRect();
+    const at = { clientX: middleOf(), clientY: plot.top + plot.height / 2 };
+    fireEvent.pointerMove(svg, at);
+    fireEvent.mouseMove(svg, at);
+    await waitFor(() => {
+      const layer = canvasElement.querySelector('[data-slot="chart-tooltip-layer"]');
+      const box = layer?.querySelector<HTMLElement>('[data-slot="chart-tooltip"]');
+      const card = layer?.parentElement;
+      if (!box || !card) throw new Error('tooltip not open');
+      expect(box.querySelector('p')?.textContent).toBe(title);
+      const rowEls = [...box.querySelectorAll('[data-slot="chart-tooltip-row"]')];
+      expect(
+        rowEls.map((row) => row.querySelector('[data-slot="chart-tooltip-label"]')?.textContent),
+      ).toEqual(rows);
+      if (values) expect(rowEls.map((row) => row.lastElementChild?.textContent)).toEqual(values);
+      const b = box.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+      const middle = middleOf();
+      const gap = side === 'right' ? b.left - middle : middle - b.right;
+      expect(Math.abs(gap - COLUMN_GAP), `${date}: gap to the column's middle`).toBeLessThanOrEqual(
+        0.5,
+      );
+      // The top grid line's 1px stroke starts at the plot top; its <line> box is the stroke's
+      // middle, half a pixel lower. Figma: the hover area's top is the grid rectangle's top.
+      const gridTop =
+        Math.min(
+          ...[...card.querySelectorAll('[data-chart-line="grid"]')].map(
+            (line) => line.getBoundingClientRect().top,
+          ),
+        ) - 0.5;
+      expect(Math.abs(b.top - gridTop), `${date}: top to the top grid line`).toBeLessThanOrEqual(
+        0.5,
+      );
+      expect(b.left).toBeGreaterThanOrEqual(c.left - 0.5);
+      expect(b.right).toBeLessThanOrEqual(c.right + 0.5);
+      for (let el = box.parentElement; el && el !== card; el = el.parentElement) {
+        expect(getComputedStyle(el).overflowX).toBe('visible');
+      }
+      expect(getComputedStyle(box).pointerEvents).toBe('none');
+      if (guide) {
+        const cursor = card.querySelector('.recharts-tooltip-cursor');
+        if (!cursor) throw new Error('guide not drawn');
+        const g = cursor.getBoundingClientRect();
+        expect(Math.abs(g.left + g.width / 2 - middle), `${date}: guide`).toBeLessThanOrEqual(0.5);
+      }
     });
   };

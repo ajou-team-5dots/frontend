@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 
 import { formatCount } from '../parts/chart-config';
 import { probeTooltip, probeXLabelRows } from '../parts/chart-probes';
-import { pointerTooltipCheck } from '../parts/tooltip-play';
+import { columnTooltipCheck, scrollChart } from '../parts/tooltip-play';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
+const expectColumnTooltip = columnTooltipCheck({ expect, waitFor, fireEvent });
 
 // Figma 326:842 example (read off the markers; 11/25 carries the Data tooltip example values).
 const WEEK: DungeonTrendDatum[] = [
@@ -216,12 +216,12 @@ export const Tooltip: Story = {
         ),
       );
       if (!probe) throw new Error('tooltip not found');
-      // Opened without a pointer (defaultIndex, as the keyboard): 12 right of the guide, and 12
-      // under the plot top (the top grid line, drawn half a pixel into its row) as there is no
-      // room above it.
+      // Opened without a pointer (defaultIndex, as the keyboard): pinned to the column like a
+      // hover, 8 right of the guide with its top on the top grid line's top edge (the <line>
+      // box is the 1px stroke's middle; Figma 1048:4673).
       const guideX = guide.getBoundingClientRect().left;
-      expect(Math.abs(probe.tooltip.left - guideX - 12)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(probe.tooltip.top - (gridTop - 0.5) - 12)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(probe.tooltip.left - guideX - 8)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(probe.tooltip.top - (gridTop - 0.5))).toBeLessThanOrEqual(0.5);
     });
     // The tooltip stays inside the chart box, unclipped.
     await waitFor(() => {
@@ -244,19 +244,99 @@ export const Tooltip: Story = {
   },
 };
 
-// Hover follows the pointer (issue #91): 12 right of and above it, flipped left at the right
-// edge, never taking the pointer; the dungeons in legend order.
-export const TooltipFollowsPointer: Story = {
-  parameters: { design: { type: 'figma', url: `${FIGMA}1043-13815` } },
+// ---------- 날짜 칸에 고정한 툴팁 (Figma Hover target · 11/23 1048:4673, issue #101) ----------
+
+/** `days` dates ending 11/29, the week's values repeated. */
+const daysOf = (days: number): DungeonTrendDatum[] =>
+  Array.from({ length: days }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 10, 29 - (days - 1 - i)));
+    return {
+      date: `${String(date.getUTCMonth() + 1).padStart(2, '0')}/${String(date.getUTCDate()).padStart(2, '0')}`,
+      values: WEEK[i % WEEK.length].values,
+    };
+  });
+
+/** Middle of the i-th date on screen: the center of its forest point (circle marker). */
+function pointMiddle(canvasElement: HTMLElement, index: number) {
+  const dot = canvasElement.querySelectorAll('path[fill="var(--ak-viz-dungeon-forest)"]')[index];
+  if (!dot) throw new Error(`point ${index} not found`);
+  const box = dot.getBoundingClientRect();
+  return box.left + box.width / 2;
+}
+
+/**
+ * Hover on a date: "MM/DD · 교전 수" with the four dungeons, the box 8 right of the date's points
+ * (or 8 left of them at the card's right edge), top on the top grid line, the guide drawn there.
+ */
+const expectDateTooltip = (
+  canvasElement: HTMLElement,
+  data: readonly DungeonTrendDatum[],
+  index: number,
+  side: 'right' | 'left' = 'right',
+) => {
+  const datum = data[index];
+  return expectColumnTooltip(canvasElement, {
+    date: datum.date,
+    middle: () => pointMiddle(canvasElement, index),
+    side,
+    title: `${datum.date} · 교전 수`,
+    rows: ['숲', '바위산', '광산', '네더'],
+    values: (['forest', 'rock', 'mine', 'nether'] as const).map(
+      (key) => `${formatCount(datum.values[key] ?? 0)}회`,
+    ),
+    guide: true,
+  });
+};
+
+/** Checks a date, scrolls 120 and checks the box moved with its column. */
+async function expectAfterScroll(
+  canvasElement: HTMLElement,
+  data: readonly DungeonTrendDatum[],
+  index: number,
+) {
+  await expectDateTooltip(canvasElement, data, index);
+  const before = pointMiddle(canvasElement, index);
+  scrollChart(canvasElement, 120);
+  await waitFor(() => expect(pointMiddle(canvasElement, index)).toBeLessThan(before));
+  await expectDateTooltip(canvasElement, data, index);
+}
+
+// 7 days (no scroll): Column right, Column left on the last date.
+export const TooltipColumn7Days: Story = {
+  args: { data: daysOf(7) },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1048-4673` } },
   play: async ({ canvasElement }) => {
-    const svg = canvasElement.querySelector('svg.recharts-surface');
-    if (!svg) throw new Error('chart not rendered');
-    await expectPointerTooltip(canvasElement, svg, {
-      fx: 0.3,
-      fy: 0.8,
-      rows: ['숲', '바위산', '광산', '네더'],
-    });
-    await expectPointerTooltip(canvasElement, svg, { fx: 0.97, fy: 0.8, side: 'left' });
+    const data = daysOf(7);
+    await expectDateTooltip(canvasElement, data, 0);
+    await expectDateTooltip(canvasElement, data, 3);
+    await expectDateTooltip(canvasElement, data, 6, 'left');
+  },
+};
+
+// 12 days (the default pair): the box follows its column after a scroll, leaves the scroll
+// region unclipped and flips at the card's right edge.
+export const TooltipColumn12Days: Story = {
+  args: { data: daysOf(12) },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1048-4673` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    await expectAfterScroll(canvasElement, data, 2);
+    scrollChart(canvasElement, 99999);
+    await expectDateTooltip(canvasElement, data, 11, 'left');
+  },
+};
+
+// 49 days: the same rules far into a long scroll.
+export const TooltipColumn49Days: Story = {
+  args: { data: daysOf(49) },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1048-4673` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(49);
+    await expectAfterScroll(canvasElement, data, 1);
+    scrollChart(canvasElement, 103 * 20);
+    await expectDateTooltip(canvasElement, data, 22);
+    scrollChart(canvasElement, 99999);
+    await expectDateTooltip(canvasElement, data, 48, 'left');
   },
 };
 
