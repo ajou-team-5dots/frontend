@@ -324,6 +324,23 @@ export const TwoPeriods: Story = {
     await expect(getComputedStyle(canvas.getByText('7.1')).fontWeight).toBe('700');
     // Stage rows 18 apart; five rows and 2 under the last: Figma Plot 324.
     await expect(table?.getBoundingClientRect().height).toBe(324);
+    // B's value chips 14 high, 2 under the bar's top (Figma "Label chip" 1451:11143 at 102 on
+    // the bar at 100); A's are the 18 line box on its 24 bar.
+    const stage2 = svgs[1].getBoundingClientRect().top;
+    const bChip = svgs[1].querySelector('[data-period="B"] [data-slot="value-chip"]');
+    await expect(bChip?.getAttribute('height')).toBe('14');
+    await expect(Math.round((bChip?.getBoundingClientRect().top ?? 0) - stage2)).toBe(34);
+    await expect(
+      svgs[1].querySelector('[data-period="A"] [data-slot="value-chip"]'),
+    ).toHaveAttribute('height', '18');
+    // Runs per day centered on their bars: A at 12, B at 41 (the boxes themselves).
+    const valueCenters = [
+      ...(svgs[0].closest('tr')?.querySelectorAll('td:last-child span[data-period]') ?? []),
+    ].map((span) => {
+      const r = span.getBoundingClientRect();
+      return r.top + r.height / 2 - first.top;
+    });
+    await expect(valueCenters).toEqual([12, 41]);
     // Low-sample bars hatch with chips; 4단계 B 83% sits in a chip.
     await expect(canvas.getAllByText('83%')).toHaveLength(1);
   },

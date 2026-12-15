@@ -86,10 +86,23 @@ interface SegmentLabelProps {
   /** Low-sample: a bg/surface chip behind the text (Figma Value chip). */
   chip: boolean;
   lineHeight: number;
+  /**
+   * Chip height when it is not the line box (default `lineHeight`), e.g. 14 on an 18 bar (Figma
+   * 1451:11206 B bars: "Label chip" 14 high, 2 under the bar's top).
+   */
+  chipHeight?: number;
 }
 
 /** Inside label, centered on (x, y); on a low-sample segment it sits in a bg/surface chip. */
-export function SegmentLabel({ x, y, text, className, chip, lineHeight }: SegmentLabelProps) {
+export function SegmentLabel({
+  x,
+  y,
+  text,
+  className,
+  chip,
+  lineHeight,
+  chipHeight = lineHeight,
+}: SegmentLabelProps) {
   const ref = useRef<SVGTextElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -107,9 +120,9 @@ export function SegmentLabel({ x, y, text, className, chip, lineHeight }: Segmen
         <rect
           data-slot="value-chip"
           x={x - width / 2 - CHIP_PAD_X}
-          y={y - lineHeight / 2}
+          y={y - chipHeight / 2}
           width={width + CHIP_PAD_X * 2}
-          height={lineHeight}
+          height={chipHeight}
           rx={RADIUS.sm}
           fill={COLOR.bg.surface}
         />

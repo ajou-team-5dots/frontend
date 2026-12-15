@@ -5,7 +5,7 @@ import { BarChart, XAxis, YAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, COLOR, DATAVIZ, SIZE, TYPOGRAPHY } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, DATAVIZ, SIZE, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -148,6 +148,8 @@ const COMPARE_GEOMETRY = {
   bHeight: TYPOGRAPHY.caption.lineHeight,
   segmentGap: BORDER_WIDTH.thin,
 } as const;
+/** Figma "Label chip" on a B bar: 14 high (no token: 12 + 2). */
+const B_CHIP_HEIGHT = SPACE['12'] + SPACE['2'];
 const COMPARE_ROW_HEIGHT =
   COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap + COMPARE_GEOMETRY.bHeight;
 
@@ -320,6 +322,8 @@ function CompareBar({
             )}
             chip={lowSample}
             lineHeight={TYPOGRAPHY.label.sStrong.lineHeight}
+            // Figma: B's chips 14 high on the 18 bar (2 under its top), A's the 18 line box.
+            chipHeight={period === 'B' ? B_CHIP_HEIGHT : undefined}
           />
         );
       })}
@@ -519,12 +523,13 @@ function CompareShareTable({
                   cell,
                 )}
               >
-                {/* Values centered on their bars (Figma 12 and 41): 3 down, then 11 apart. */}
-                <div className="flex flex-col items-end gap-2.75">
+                {/* Values centered on their bars (Figma 12 and 41): 3 down, then 11 apart. The
+                    3 is on the column, so each value's own box is its 18 line, centered. */}
+                <div className="flex flex-col items-end gap-2.75 pt-0.75">
                   <span
                     data-period="A"
                     className={cn(
-                      'pt-0.75 text-ak-label-s-strong',
+                      'text-ak-label-s-strong',
                       low ? 'text-ak-text-secondary' : 'text-ak-text-primary',
                     )}
                   >
