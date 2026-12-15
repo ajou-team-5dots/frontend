@@ -59,8 +59,14 @@ export const Default: Story = {
       b: 280,
       between: 49,
     });
-    // The view's days are Blocked in the compare calendar; the compare ends are ringed.
+    // The view's days are Blocked in the compare calendar, and say why; the compare ends are
+    // ringed.
     await expect(dayButton(canvasElement, '비교 기간', 25)).toBeDisabled();
+    await expect(dayButton(canvasElement, '비교 기간', 25)).toHaveAttribute(
+      'aria-description',
+      '조회 기간과 겹치거나 뒤의 날짜',
+    );
+    await expect(dayButton(canvasElement, '비교 기간', 16)).not.toHaveAttribute('aria-description');
     await expect(dayButton(canvasElement, '비교 기간', 16)).toBeEnabled();
     await expect(within(view).getByText('11.23 – 11.29 · 7일')).toBeVisible();
     await expect(within(compare).getByText('11.16 – 11.22 · 7일')).toBeVisible();
@@ -73,6 +79,10 @@ export const ViewMovesCompare: Story = {
     await userEvent.click(dayButton(canvasElement, '조회 기간', 10));
     // Mid-pick: no compare day can be picked yet, and 적용 waits for the end.
     await expect(dayButton(canvasElement, '비교 기간', 2)).toBeDisabled();
+    await expect(dayButton(canvasElement, '비교 기간', 2)).toHaveAttribute(
+      'aria-description',
+      '조회 기간을 먼저 고르세요',
+    );
     await expect(within(canvasElement).getByRole('button', { name: '적용' })).toBeDisabled();
     await userEvent.click(dayButton(canvasElement, '조회 기간', 14));
     const compare = within(canvasElement).getByRole('group', { name: '비교 기간' });
@@ -149,8 +159,17 @@ export const NoCompare: Story = {
     await userEvent.click(dayButton(canvasElement, '조회 기간', 9));
     const compare = within(canvasElement).getByRole('group', { name: '비교 기간' });
     await expect(within(compare).getByText('비교 기간 없음')).toBeVisible();
-    // 11.1 – 11.2: data, but no 7-day range fits before 11.3 (Blocked).
+    // 11.1 – 11.2: data, but no 7-day range fits before 11.3 (Blocked), and it says so.
     await expect(dayButton(canvasElement, '비교 기간', 1)).toBeDisabled();
+    await expect(dayButton(canvasElement, '비교 기간', 1)).toHaveAttribute(
+      'aria-description',
+      '데이터 첫날에 가까워 7일 비교 기간을 고를 수 없는 날짜',
+    );
+    // After the last day with data (11.30): no data.
+    await expect(dayButton(canvasElement, '조회 기간', 30)).toHaveAttribute(
+      'aria-description',
+      '데이터가 없는 날짜',
+    );
     await userEvent.click(within(canvasElement).getByRole('button', { name: '적용' }));
     await expect(args.onApply).toHaveBeenCalledWith({
       view: { start: day(11, 3), end: day(11, 9) },

@@ -191,7 +191,13 @@ export function PeriodPairPicker({
             maxDate={maxDate}
             // Until the view is whole there is no compare period to pick.
             isDateDisabled={() => !whole}
+            disabledDescription={() => '조회 기간을 먼저 고르세요'}
             isDateBlocked={compareBlocked}
+            blockedDescription={(day) =>
+              whole && compareDay(day, whole.start) >= 0
+                ? '조회 기간과 겹치거나 뒤의 날짜'
+                : `데이터 첫날에 가까워 ${days ?? ''}일 비교 기간을 고를 수 없는 날짜`
+            }
             selectionOf={(day) => compareSelection(day, whole ? compare : null)}
             anchor={compare?.start}
             today={today}

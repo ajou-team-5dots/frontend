@@ -40,6 +40,12 @@ export interface CalendarMonthProps {
   isDateDisabled?: (date: Date) => boolean;
   /** Figma Calendar Day Type=Blocked: days of the other period, struck through. */
   isDateBlocked?: (date: Date) => boolean;
+  /**
+   * Why a day cannot be picked, read by screen readers (aria-description): a Blocked day, or a day
+   * isDateDisabled turns off. Days outside minDate–maxDate read "데이터가 없는 날짜".
+   */
+  blockedDescription?: (date: Date) => string;
+  disabledDescription?: (date: Date) => string;
   /** How each day is drawn (Calendar Day selection). */
   selectionOf: (date: Date) => CalendarDaySelection;
   /** The day in the tab order when it is in this month (the picked start), before today. */
@@ -66,6 +72,8 @@ export function CalendarMonth({
   maxDate,
   isDateDisabled,
   isDateBlocked,
+  blockedDescription = () => '다른 기간과 겹치는 날짜',
+  disabledDescription,
   selectionOf,
   anchor,
   tone,
@@ -85,13 +93,21 @@ export function CalendarMonth({
 
   const weeks = monthWeeks(month);
   const isOutside = (day: Date) => !isSameMonth(day, month);
-  const isNoData = (day: Date) =>
+  const isOutsideData = (day: Date) =>
     (minDate !== undefined && compareDay(day, minDate) < 0) ||
-    (maxDate !== undefined && compareDay(day, maxDate) > 0) ||
-    (isDateDisabled?.(day) ?? false);
+    (maxDate !== undefined && compareDay(day, maxDate) > 0);
+  const isNoData = (day: Date) => isOutsideData(day) || (isDateDisabled?.(day) ?? false);
   const isBlocked = (day: Date) => !isNoData(day) && (isDateBlocked?.(day) ?? false);
   const isUnavailable = (day: Date) => isNoData(day) || isBlocked(day);
   const isSelectable = (day: Date) => !isOutside(day) && !isUnavailable(day);
+
+  /** Why a day of this month cannot be picked; undefined for a day that can. */
+  const reasonOf = (day: Date): string | undefined => {
+    if (isOutside(day)) return undefined;
+    if (isOutsideData(day)) return '데이터가 없는 날짜';
+    if (isNoData(day)) return disabledDescription?.(day);
+    return isBlocked(day) ? blockedDescription(day) : undefined;
+  };
 
   const canGoPrevious = minDate === undefined || compareDay(month, startOfMonth(minDate)) > 0;
   const canGoNext = maxDate === undefined || compareDay(month, startOfMonth(maxDate)) < 0;
@@ -187,6 +203,7 @@ export function CalendarMonth({
                       blocked={!isOutside(day) && isBlocked(day)}
                       disabled={!isSelectable(day)}
                       dateLabel={formatFullDate(day)}
+                      aria-description={reasonOf(day)}
                       tone={tone}
                       aria-current={isSameDay(day, today) ? 'date' : undefined}
                       tabIndex={tabDay && isSameDay(day, tabDay) ? 0 : -1}
