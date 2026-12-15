@@ -80,6 +80,13 @@ export const Default: Story = {
     await expect(dayButton(canvasElement, '비교 기간', 16)).toBeEnabled();
     await expect(within(view).getByText('11.23 – 11.29 · 7일')).toBeVisible();
     await expect(within(compare).getByText('11.16 – 11.22 · 7일')).toBeVisible();
+    // The helper does not say B's default is the days right before A (the screens may open on
+    // another pair); it says when B moves there.
+    await expect(
+      within(canvasElement).getByText(
+        /조회 기간을 바꿔 겹치거나 길이가 달라지면 직전 7일로 바뀝니다/,
+      ),
+    ).toBeVisible();
   },
 };
 

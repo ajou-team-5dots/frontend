@@ -25,13 +25,13 @@ import { EmptyState } from '@/components/feedback/state-panel';
 import { Icon } from '@/components/foundation/icon';
 import { Marker } from '@/components/foundation/marker';
 import { TextLink } from '@/components/layout/text-link';
+import { DEFAULT_COMPARE, DEFAULT_SPLIT_DAY, DEFAULT_VIEW } from '@/lib/default-period';
 import { dungeonHref, periodParams } from '@/lib/screen-links';
 import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
 import { OverviewCard } from './overview-card';
 import { minContentHeight, OVERVIEW_CARDS } from './overview-layout';
-import { fromIsoDate, toIsoDate } from './period-url';
 
 const { title: TITLE } = OVERVIEW_CARDS.difficulty;
 
@@ -81,13 +81,6 @@ const dot = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 const span = (period: Period) => `${dot(period.from)} – ${dot(period.to)}`;
 
 const isMetric = (key: string): key is DifficultyMetric => Object.hasOwn(METRICS, key);
-
-/** The compare period is the default one: the view's number of days right before it. */
-function isDefaultCompare(period: Period, compare: Period) {
-  const start = fromIsoDate(period.from);
-  const dayBefore = toIsoDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1));
-  return compare.days === period.days && compare.to === dayBefore;
-}
 
 /** The cell's Change Badge in the cell detail (Figma 1043:13976: colored, 12 on the left only). */
 // Always Sample=Default here: the end badge has no right padding, so a dashed Low border would
@@ -155,13 +148,12 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
   }));
 
   const { comparePeriod: compare, period } = data;
-  // Figma 338:603: "직전 7일(11.16 – 11.22) 대비 …"; a picked compare period names its dates.
-  let question = `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
-  if (compare && isDefaultCompare(period, compare)) {
-    question = `직전 ${compare.days}일(${span(compare)}) 대비 어떤 지표가 달라졌나?`;
-  } else if (compare) {
-    question = `${span(compare)} 대비 어떤 지표가 달라졌나?`;
-  }
+  // B is not always right before A (the demo pair leaves 11/17 between them), so the subtitle
+  // always names B's dates: "비교 기간(11.05 – 11.16) 대비 …" (Figma 338:603 writes "직전 7일
+  // (11.16 – 11.22) 대비 …"). Without B: the days before A, which have no record.
+  const question = compare
+    ? `비교 기간(${span(compare)}) 대비 어떤 지표가 달라졌나?`
+    : `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
   const selectedRow = selected && data.rows.find((row) => row.key === selected.row);
   const selectedCell = selectedRow && selected ? selectedRow.cells[selected.metric] : null;
   const selectedMetric = selected ? METRICS[selected.metric] : null;
@@ -195,8 +187,9 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
               <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
               <MethodSection title="두 기간">
                 {`비교 기간은 메인 · 던전 · 몬스터 화면에 함께 적용됩니다.
-기본은 조회 기간 바로 앞 같은 길이(예: 직전 7일)이고,
-조회 기간을 바꾸면 함께 옮겨져 두 기간은 겹치지 않습니다.
+처음 화면은 ${DEFAULT_SPLIT_DAY} 패치 전후 ${DEFAULT_VIEW.days}일씩을 비교합니다
+(조회 ${span(DEFAULT_VIEW)}, 비교 ${span(DEFAULT_COMPARE)}).
+조회 기간이 바뀌어 겹치거나 길이가 달라지면 바로 앞으로 옮겨집니다.
 오른쪽 위 달력 버튼에서 비교 기간만 따로 고를 수도 있습니다.
 칸을 누르면 두 기간의 값과 표본 수를 볼 수 있습니다.`}
               </MethodSection>
