@@ -102,6 +102,9 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
               label="처치 여부별 교전 지속 시간"
               bins={data.durationBinLabels}
               rows={data.durationRows}
+              // Issue #83 and Figma 1451:11623: 0–100% (0% · 50% · 100%) on both rows, whatever
+              // the largest bin, so the rows and periods read on one fixed scale.
+              max={100}
               medianUnit="초"
               labelMin={3}
             />

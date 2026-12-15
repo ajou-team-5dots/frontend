@@ -44,6 +44,11 @@ export const Default: Story = {
     // B in every chart: the dashed line, the B histogram text, the B end values.
     await expect(await canvas.findByText('비교 B · 11/17 패치')).toBeInTheDocument();
     await expect(canvas.getByText('B 971회 · 중앙값 1.7초')).toBeInTheDocument();
+    // The duration axis is fixed 0–100% on both rows (Figma 1451:11623).
+    const histogram = canvasElement.querySelector('[aria-label="처치 여부별 교전 지속 시간"]');
+    await expect(
+      [...(histogram?.querySelectorAll('text') ?? [])].filter((t) => t.textContent === '100%'),
+    ).toHaveLength(2);
     await expect(await canvas.findByText('55.4% · 36회')).toBeInTheDocument();
     await expect(
       canvas.getByText('미처치 교전 = 100% · 조회 A 52회 · 비교 B 65회'),
