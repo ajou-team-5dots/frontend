@@ -256,7 +256,6 @@ export function GroupedStackedColumnChart({
               {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip beside the date. */}
               <ChartTooltip
                 cursor={false}
-                besideBand
                 defaultIndex={defaultTooltipIndex}
                 formatTitle={(date) => String(date)}
                 formatValue={(value) => formatValue(value)}

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
-import { ChartTooltipContent } from '@/components/charts/parts/tooltip';
+import { ChartPointerTooltip, ChartTooltipContent } from '@/components/charts/parts/tooltip';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -90,13 +90,6 @@ const PLOT_HEIGHT = COMPACT.plotHeight;
 /** Entrance dot 10 across: radius 4 + 2 bg/surface ring. */
 const ENTRANCE_RADIUS = 4;
 const ENTRANCE_RING = 2;
-/**
- * Tooltip box inside the svg (foreignObject). Wide enough for the Data tooltip (180 row minimum
- * + 16 padding each side + border = 214) so it does not spill out of the box.
- */
-const TOOLTIP_OFFSET = SPACE['12'];
-const TOOLTIP_WIDTH = 240;
-const TOOLTIP_HEIGHT = 100;
 /** Compass labels sit on an 18 line box, centered like ChartAxisTick. */
 const HALF_LINE = CHART_GEOMETRY.captionHalfLine;
 const DEFAULT_BINS = [32, 128, 256, 384] as const;
@@ -156,21 +149,10 @@ interface HoveredCell {
   sector: number;
 }
 
-/**
- * Which side the tooltip opens on. The first map opens right and the last opens left so the
- * tooltip stays inside the chart; a middle (or only) map opens away from the hovered side.
- */
-type TooltipSide = 'right' | 'left' | 'auto';
-
-function tooltipSideOf(index: number, count: number): TooltipSide {
-  if (count < 2) return 'auto';
-  if (index === 0) return 'right';
-  return index === count - 1 ? 'left' : 'auto';
-}
-
 interface HeatmapMapProps {
   map: RadialHeatmapMap;
-  tooltipSide: TooltipSide;
+  /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
+  tooltipLayer: HTMLElement | null;
   bins: readonly number[];
   hovered: HoveredCell | null;
   onHover: (cell: HoveredCell | null) => void;
@@ -180,7 +162,7 @@ interface HeatmapMapProps {
 
 function HeatmapMap({
   map,
-  tooltipSide,
+  tooltipLayer,
   bins,
   hovered,
   onHover,
@@ -204,44 +186,32 @@ function HeatmapMap({
     })),
   );
   const tooltip = (() => {
-    if (!hovered) return null;
+    if (!hovered || !tooltipLayer) return null;
     const count = map.cells[hovered.ring]?.[hovered.sector] ?? 0;
-    const inner = hovered.ring === 0 ? 0 : radii[hovered.ring - 1];
-    const step = (2 * Math.PI) / sectors;
-    const [cx, cy] = polar((inner + radii[hovered.ring]) / 2, hovered.sector * step);
-    const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
     const color = LEVEL_COLORS[countLevel(count, max)];
     const share = map.total > 0 ? (count / map.total) * 100 : 0;
     return (
-      <foreignObject
-        x={onLeft ? cx - TOOLTIP_OFFSET - TOOLTIP_WIDTH : cx + TOOLTIP_OFFSET}
-        y={cy - TOOLTIP_OFFSET * 2}
-        width={TOOLTIP_WIDTH}
-        height={TOOLTIP_HEIGHT}
-        className="pointer-events-none overflow-visible"
-      >
-        <div className={cn('flex', onLeft && 'justify-end')}>
-          <ChartTooltipContent
-            title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
-            rows={[
-              {
-                key: 'count',
-                label: '횟수',
-                value: `${formatCount(count)}건`,
-                color,
-                marker: 'bar',
-              },
-              {
-                key: 'share',
-                label: '비율',
-                value: `${share.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`,
-                color,
-                marker: 'bar',
-              },
-            ]}
-          />
-        </div>
-      </foreignObject>
+      <ChartPointerTooltip layer={tooltipLayer}>
+        <ChartTooltipContent
+          title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
+          rows={[
+            {
+              key: 'count',
+              label: '횟수',
+              value: `${formatCount(count)}건`,
+              color,
+              marker: 'bar',
+            },
+            {
+              key: 'share',
+              label: '비율',
+              value: `${share.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`,
+              color,
+              marker: 'bar',
+            },
+          ]}
+        />
+      </ChartPointerTooltip>
     );
   })();
   return (
@@ -466,7 +436,8 @@ interface CompareMapPlotProps {
   /** Tooltip rows of a hovered cell. */
   rowsOf: (ring: number, sector: number) => ChartTooltipRowLike[];
   bins: readonly number[];
-  tooltipSide: TooltipSide;
+  /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
+  tooltipLayer: HTMLElement | null;
 }
 
 interface ChartTooltipRowLike {
@@ -477,33 +448,19 @@ interface ChartTooltipRowLike {
 }
 
 /** One 168 map: cells, rings, the entrance; hovering a cell shows its rows. */
-function CompareMapPlot({ map, colorOf, rowsOf, bins, tooltipSide }: CompareMapPlotProps) {
+function CompareMapPlot({ map, colorOf, rowsOf, bins, tooltipLayer }: CompareMapPlotProps) {
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   const sectors = map.cells[0]?.length ?? 0;
   const half = COMPARE_SIZE / 2;
-  const tooltip = (() => {
-    if (!hovered) return null;
-    const inner = hovered.ring === 0 ? 0 : COMPARE_RADII[hovered.ring - 1];
-    const step = (2 * Math.PI) / sectors;
-    const [cx, cy] = polar((inner + COMPARE_RADII[hovered.ring]) / 2, hovered.sector * step);
-    const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
-    return (
-      <foreignObject
-        x={onLeft ? cx - TOOLTIP_OFFSET - TOOLTIP_WIDTH : cx + TOOLTIP_OFFSET}
-        y={cy - TOOLTIP_OFFSET * 2}
-        width={TOOLTIP_WIDTH}
-        height={TOOLTIP_HEIGHT + SPACE['32']}
-        className="pointer-events-none overflow-visible"
-      >
-        <div className={cn('flex', onLeft && 'justify-end')}>
-          <ChartTooltipContent
-            title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
-            rows={rowsOf(hovered.ring, hovered.sector).map((row) => ({ ...row, marker: 'bar' }))}
-          />
-        </div>
-      </foreignObject>
-    );
-  })();
+  const tooltip =
+    hovered && tooltipLayer ? (
+      <ChartPointerTooltip layer={tooltipLayer}>
+        <ChartTooltipContent
+          title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
+          rows={rowsOf(hovered.ring, hovered.sector).map((row) => ({ ...row, marker: 'bar' }))}
+        />
+      </ChartPointerTooltip>
+    ) : null;
   return (
     <svg
       width={COMPARE_SIZE}
@@ -614,11 +571,12 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
   const pairs = maps.map((map, i) => ({ map, compare: compareMaps[i] }));
   const cellOf = (map: RadialHeatmapMap | undefined, ring: number, sector: number) =>
     map?.cells[ring]?.[sector] ?? 0;
+  const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
   return (
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col gap-ak-12', className)}
+      className={cn('relative flex w-full flex-col gap-ak-12', className)}
     >
       {/* Figma Scale note (던전 상세 313:608, over the maps): 20 high, swatches 12, radius/xs, 6 to
           the label, items 16 apart. */}
@@ -643,6 +601,12 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
         </span>
         <span>색이 진할수록 차이가 큼</span>
       </div>
+      {/* Tooltip layer over the whole chart: the cell tooltips follow the pointer here. */}
+      <div
+        ref={setTooltipLayer}
+        data-slot="chart-tooltip-layer"
+        className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
+      />
       <div className="overflow-hidden rounded-md border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface">
         {/* Separate borders: each line belongs to one cell, so the rows keep Figma's 292 · 274. */}
         {/* Fixed columns (Figma 140 · 305 × 3 inside the 1058 box): the maps sit at the same x
@@ -686,7 +650,7 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                         <CompareMapPlot
                           map={map}
                           bins={bins}
-                          tooltipSide={tooltipSideOf(i, pairs.length)}
+                          tooltipLayer={tooltipLayer}
                           colorOf={(ring, sector) =>
                             LEVEL_COLORS[countLevel(cellOf(map, ring, sector), max)]
                           }
@@ -750,7 +714,7 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                         <CompareMapPlot
                           map={map}
                           bins={bins}
-                          tooltipSide={tooltipSideOf(i, pairs.length)}
+                          tooltipLayer={tooltipLayer}
                           colorOf={(ring, sector) =>
                             diffColor(diffLevel(diffOf(ring, sector), max))
                           }
@@ -843,6 +807,7 @@ export function RadialHeatmap({
   const detail = layout === 'detail';
   const geometry = detail ? DETAIL : COMPACT;
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
+  const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
   if (maps.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -868,17 +833,23 @@ export function RadialHeatmap({
       role="figure"
       aria-label={label}
       className={cn(
-        'flex w-full flex-col font-sans',
+        'relative flex w-full flex-col font-sans',
         detail ? 'gap-ak-12' : 'gap-ak-16',
         className,
       )}
     >
+      {/* Tooltip layer over the whole chart: the cell tooltips follow the pointer here. */}
+      <div
+        ref={setTooltipLayer}
+        data-slot="chart-tooltip-layer"
+        className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
+      />
       <div className={cn('flex', detail ? 'gap-ak-12' : 'gap-ak-16')}>
-        {maps.map((map, i) => (
+        {maps.map((map) => (
           <HeatmapMap
             key={map.key}
             map={map}
-            tooltipSide={tooltipSideOf(i, maps.length)}
+            tooltipLayer={tooltipLayer}
             bins={bins}
             hovered={hovered?.map === map.key ? hovered.cell : null}
             onHover={(cell) => setHovered(cell ? { map: map.key, cell } : null)}

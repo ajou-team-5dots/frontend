@@ -1,12 +1,12 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, type ReactNode, type Ref } from 'react';
 
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, COLOR, SPACE } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR } from '@/styles/tokens';
 
 import { useChartTooltipLayer } from './chart-container';
+import { ChartPointerTooltip } from './tooltip';
 
 interface ChartValueTooltipContentProps {
   children: ReactNode;
@@ -29,45 +29,12 @@ export function ChartValueTooltipContent({
       ref={ref}
       role="presentation"
       className={cn(
-        'flex w-fit items-center justify-center rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-12 py-ak-6 text-ak-label-m-strong whitespace-nowrap text-ak-text-primary shadow-ak-elevation-1',
+        'pointer-events-none flex w-fit items-center justify-center rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-12 py-ak-6 text-ak-label-m-strong whitespace-nowrap text-ak-text-primary shadow-ak-elevation-1',
         className,
       )}
     >
       {children}
     </div>
-  );
-}
-
-/** Tooltip 8 above the hovered segment (Figma 1043:13867: anchor −42, 34 tall). */
-const TOOLTIP_GAP = SPACE['8'];
-
-interface SegmentTooltipProps {
-  layer: HTMLElement;
-  target: SVGRectElement;
-  text: ReactNode;
-}
-
-/** The Value tooltip in the container's tooltip layer, centered 8 above the target box. */
-function SegmentTooltip({ layer, target, text }: SegmentTooltipProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const content = ref.current;
-    if (!content) return;
-    const box = layer.getBoundingClientRect();
-    const rect = target.getBoundingClientRect();
-    const x = rect.left - box.left + rect.width / 2 - content.offsetWidth / 2;
-    const y = rect.top - box.top - TOOLTIP_GAP - content.offsetHeight;
-    content.style.setProperty('--ak-tooltip-x', `${x}px`);
-    content.style.setProperty('--ak-tooltip-y', `${y}px`);
-  });
-  return createPortal(
-    <ChartValueTooltipContent
-      ref={ref}
-      className="translate-x-(--ak-tooltip-x) translate-y-(--ak-tooltip-y)"
-    >
-      {text}
-    </ChartValueTooltipContent>,
-    layer,
   );
 }
 
@@ -83,7 +50,7 @@ interface ChartSegmentHoverTargetProps {
 /**
  * Figma Chart Part / Hover Target, Kind=Segment (1043:13810, Hover 1043:13865): a transparent
  * box over one bar segment. On hover: a 2px text/primary outline inside the segment and a Value
- * tooltip centered 8 above it (in the ChartContainer tooltip layer, so nothing clips it).
+ * tooltip by the pointer (in the ChartContainer tooltip layer, so nothing clips it).
  * Pointer only: the value is also in the chart's screen-reader text.
  */
 export function ChartSegmentHoverTarget({
@@ -123,7 +90,11 @@ export function ChartSegmentHoverTarget({
           pointerEvents="none"
         />
       )}
-      {hovered && layer && target && <SegmentTooltip layer={layer} target={target} text={value} />}
+      {hovered && layer && target && (
+        <ChartPointerTooltip layer={layer} target={target}>
+          <ChartValueTooltipContent>{value}</ChartValueTooltipContent>
+        </ChartPointerTooltip>
+      )}
     </g>
   );
 }

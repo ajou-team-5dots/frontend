@@ -575,7 +575,6 @@ export function BarLineChart({
             />
             <ChartTooltip
               cursor={false}
-              besideBand
               defaultIndex={defaultTooltipIndex}
               formatTitle={(date) => {
                 const compareDate = compareDates.get(String(date));

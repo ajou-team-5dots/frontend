@@ -1,11 +1,17 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react';
 import {
   DefaultZIndexes,
   Tooltip,
   ZIndexLayer,
-  useChartLayout,
   usePlotArea,
   useXAxisDomain,
   useYAxisDomain,
@@ -13,12 +19,15 @@ import {
   type TooltipProps,
 } from 'recharts';
 
+import { createPortal } from 'react-dom';
+
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, DATAVIZ, SPACE } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
 import { useChartConfig, useChartTooltipLayer } from './chart-container';
+import { placeTooltipBox, useChartPointer, type TooltipPoint } from './tooltip-position';
 
 /** One series row: marker, name, value (value may carry the raw count, e.g. "3.2% · 12/340"). */
 export interface ChartTooltipRow {
@@ -49,7 +58,7 @@ export function ChartTooltipContent({ title, rows, className, ref }: ChartToolti
     <div
       ref={ref}
       className={cn(
-        'flex w-fit flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
+        'pointer-events-none flex w-fit flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
         className,
       )}
     >
@@ -86,48 +95,38 @@ interface TooltipPlacement {
   layer: HTMLElement;
   /** An element inside the chart svg, to find the svg (recharts coordinates are svg pixels). */
   anchor: RefObject<SVGGElement | null>;
-  /** Half the hovered band's width: the tooltip sits beside the band, not over its bars. */
-  halfBand: number;
-  /** Top of the plot in svg pixels: the tooltip's top edge (Figma Tooltip anchor top 0). */
+  /** Top of the plot in svg pixels: the keyboard anchor's height (no pointer to follow). */
   plotTop: number;
 }
-
-/** Gap between the tooltip and the hovered guide or band (Figma Tooltip anchor ±8). */
-const TOOLTIP_GAP = SPACE['8'];
 
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
 
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-
 /**
- * Puts the tooltip inside the tooltip layer (the whole ChartContainer), as Figma Chart Part /
- * Hover Target Kind=Column places it: top edge at the plot top, 8 right of the hovered guide
- * (Column right), or 8 left of it when the right side has no room (Column left, the last
- * dates). Bar charts keep it 8 beside the hovered band instead, so it never covers the bars. A
- * tooltip taller (or wider) than the container keeps its top (left) edge at the container's
- * and runs past the other edge; nothing in the chart clips it. Returns the offset of the
- * content in layer pixels.
+ * Puts the tooltip inside the tooltip layer (the whole ChartContainer) with the shared rule
+ * (placeTooltipBox): 12 right of and above the pointer, flipped at the container's edges. With
+ * the keyboard (no pointer over the chart) it goes by the active point instead: the active x at
+ * the plot top. Returns the offset of the content in layer pixels.
  */
 function placeTooltip(
   content: HTMLElement,
-  { layer, anchor, halfBand, plotTop }: TooltipPlacement,
+  { layer, anchor, plotTop }: TooltipPlacement,
   coordinate: { x: number },
-): { x: number; y: number } | undefined {
+  pointer: TooltipPoint | null,
+): TooltipPoint | undefined {
   const svg = anchor.current?.ownerSVGElement;
   if (!svg) return undefined;
   const box = layer.getBoundingClientRect();
   const plot = svg.getBoundingClientRect();
-  const x = plot.left - box.left + coordinate.x;
-  const top = plot.top - box.top + plotTop;
-  const width = content.offsetWidth;
-  const height = content.offsetHeight;
-  const right = x + halfBand + TOOLTIP_GAP;
-  const left = x - halfBand - TOOLTIP_GAP - width;
-  let tx = right;
-  if (right + width > box.width) tx = left >= 0 ? left : Math.max(0, box.width - width);
-  const ty = height > box.height ? 0 : clamp(top, 0, box.height - height);
-  return { x: tx, y: ty };
+  const point = pointer ?? {
+    x: plot.left - box.left + coordinate.x,
+    y: plot.top - box.top + plotTop,
+  };
+  return placeTooltipBox(
+    point,
+    { width: content.offsetWidth, height: content.offsetHeight },
+    { width: box.width, height: box.height },
+  );
 }
 
 type ChartTooltipAdapterProps = TooltipFormatters &
@@ -146,17 +145,23 @@ function ChartTooltipAdapter({
   const config = useChartConfig();
   const contentRef = useRef<HTMLDivElement>(null);
   const x = coordinate?.x;
+  // Follows the pointer across the container: recharts re-renders only when the date changes, so
+  // each pointer move places the box again (through placeRef, set after render).
+  const placeRef = useRef<() => void>(undefined);
+  const onPointerMove = useCallback(() => placeRef.current?.(), []);
+  const pointer = useChartPointer(placement?.layer.parentElement ?? null, onPointerMove);
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      const offset = placeTooltip(content, placement, { x });
+      const offset = placeTooltip(content, placement, { x }, pointer.current);
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
     };
+    placeRef.current = place;
     place();
     const root = placement.layer.parentElement;
     root?.addEventListener('scroll', place, { capture: true, passive: true });
@@ -295,22 +300,7 @@ const CURSOR = {
 type ChartTooltipProps = TooltipFormatters &
   Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & {
     cursor?: ChartTooltipCursor | false;
-    /**
-     * Places the tooltip 8 beside the hovered category band rather than 8 beside its center,
-     * so it never covers the bars. Default on with the band cursor; bar charts without a guide
-     * (cursor false) turn it on.
-     */
-    besideBand?: boolean;
   };
-
-/** Width of one category band along x (vertical bars), 0 for other layouts. */
-function useBandWidth(): number {
-  const layout = useChartLayout();
-  const plot = usePlotArea();
-  const count = useXAxisDomain()?.length ?? 0;
-  if (layout !== 'horizontal' || !plot || count === 0) return 0;
-  return plot.width / count;
-}
 
 /** Top of the plot area in svg pixels (inside the chart margin). */
 function usePlotTop(): number {
@@ -322,24 +312,21 @@ function usePlotTop(): number {
  * the ChartContainer config by data key; series with tooltipType="none" are left out. Opens on
  * hover and on keyboard focus (recharts accessibility layer). No animation.
  *
- * Inside a ChartContainer it renders into the container's tooltip layer and stays inside the
- * container box (see placeTooltip), beside the band cursor rather than over the hovered bars.
- * A scrolling plot no longer clips it. Outside a container recharts places it as usual.
+ * Inside a ChartContainer it renders into the container's tooltip layer (pointer-events none)
+ * and follows the pointer by the shared rule (placeTooltipBox: 12 right of and above it, flipped
+ * at the container's edges); with the keyboard it sits by the active point. A scrolling plot no
+ * longer clips it. Outside a container recharts places it as usual.
  */
 export function ChartTooltip({
   formatTitle,
   formatValue,
   cursor = 'line',
-  besideBand = cursor === 'band',
   ...props
 }: ChartTooltipProps) {
   const layer = useChartTooltipLayer();
   const anchor = useRef<SVGGElement>(null);
-  const bandWidth = useBandWidth();
   const plotTop = usePlotTop();
-  const placement: TooltipPlacement | undefined = layer
-    ? { layer, anchor, halfBand: besideBand ? bandWidth / 2 : 0, plotTop }
-    : undefined;
+  const placement: TooltipPlacement | undefined = layer ? { layer, anchor, plotTop } : undefined;
   return (
     <>
       <g ref={anchor} />
@@ -359,5 +346,62 @@ export function ChartTooltip({
         {...props}
       />
     </>
+  );
+}
+
+interface ChartPointerTooltipProps {
+  /**
+   * The tooltip layer to render into: a pointer-events-none box over the whole chart (the
+   * ChartContainer's, or a chart's own), whose parent is the bounds and gets the pointer events.
+   */
+  layer: HTMLElement;
+  /** Before the first pointer move (or with the keyboard): the top center of this element. */
+  target?: Element | null;
+  /** The tooltip box, e.g. <ChartTooltipContent /> or <ChartValueTooltipContent />. */
+  children: ReactNode;
+}
+
+/**
+ * A tooltip for marks drawn by hand (100% bar segments, sankey flows, heatmap cells), placed by
+ * the same rule as ChartTooltip (placeTooltipBox): 12 right of and above the pointer, flipped at
+ * the edges of the layer's parent. Rendered into the layer, so a plot's svg does not clip it.
+ */
+export function ChartPointerTooltip({ layer, target, children }: ChartPointerTooltipProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const root = layer.parentElement;
+  // Each pointer move places the box again (through placeRef, set after render).
+  const placeRef = useRef<() => void>(undefined);
+  const onPointerMove = useCallback(() => placeRef.current?.(), []);
+  const pointer = useChartPointer(root, onPointerMove);
+  useLayoutEffect(() => {
+    const place = () => {
+      const content = ref.current;
+      if (!content || !root) return;
+      const box = root.getBoundingClientRect();
+      const rect = target?.getBoundingClientRect();
+      const anchor =
+        pointer.current ??
+        (rect ? { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top } : null);
+      if (!anchor) return;
+      const { x, y } = placeTooltipBox(
+        anchor,
+        { width: content.offsetWidth, height: content.offsetHeight },
+        { width: box.width, height: box.height },
+      );
+      content.style.setProperty('--ak-tooltip-x', `${x}px`);
+      content.style.setProperty('--ak-tooltip-y', `${y}px`);
+    };
+    placeRef.current = place;
+    place();
+  });
+  return createPortal(
+    <div
+      ref={ref}
+      data-slot="chart-pointer-tooltip"
+      className="pointer-events-none w-fit translate-x-(--ak-tooltip-x) translate-y-(--ak-tooltip-y)"
+    >
+      {children}
+    </div>,
+    layer,
   );
 }
