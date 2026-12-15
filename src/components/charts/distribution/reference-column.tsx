@@ -308,6 +308,20 @@ function tickFormat(
 const PAIR_LABEL_CLEAR = SPACE['2'];
 
 /**
+ * A pair value label's estimated width (A with a value AK/Label/S-Strong, else AK/Caption), a
+ * little over the drawn one. Both the collision boxes (stackLabels) and the drawn label's
+ * clampAnchor use it, so they agree on where a label sits and the drawn text stays inside the box
+ * the collisions were worked out with (#110 review).
+ */
+function pairLabelWidth(period: 'A' | 'B', value: number | null, text: string): number {
+  const size =
+    period === 'A' && value != null
+      ? TYPOGRAPHY.label.sStrong.fontSize
+      : TYPOGRAPHY.caption.fontSize;
+  return estimateLabelWidth(text, size);
+}
+
+/**
  * A pair label's anchor kept inside the plot: A (anchored at its end) no further left than the
  * plot's left plus its width, B (anchored at its start) no further right than the plot's right
  * less 2 and its width.
@@ -378,7 +392,9 @@ function PeriodValueLabel({
   const middle0 =
     period === 'A' ? Number(x) + Number(width ?? 0) + PAIR_GAP / 2 : Number(x) - PAIR_GAP / 2;
   const hug = middle0 + (period === 'A' ? -PLAYERS_HALF_GAP : PLAYERS_HALF_GAP);
-  const anchor = bounds ? clampAnchor(period, hug, textWidth, bounds) : hug;
+  const anchor = bounds
+    ? clampAnchor(period, hug, pairLabelWidth(period, value, text), bounds)
+    : hug;
   const boxLeft = period === 'A' ? anchor - textWidth : anchor;
   const shift = shifts[index * 2 + (period === 'A' ? 0 : 1)] ?? 0;
   const middle = Number(y) - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine + shift;
@@ -537,11 +553,7 @@ export function ReferenceColumn({
               (['A', 'B'] as const).map((period) => {
                 const v = period === 'A' ? values[i] : compareValues[i];
                 const barTop = PLOT_TOP + (1 - (v ?? 0) / pairTop) * plotHeight;
-                const size =
-                  period === 'A' && v != null
-                    ? TYPOGRAPHY.label.sStrong.fontSize
-                    : TYPOGRAPHY.caption.fontSize;
-                const width = estimateLabelWidth(formatValue(v), size);
+                const width = pairLabelWidth(period, v, formatValue(v));
                 // A ends 3 left of the group's middle, B starts 3 right of it, inside the plot
                 // (PeriodValueLabel, clampAnchor; here the plot starts at 0).
                 const hug =
