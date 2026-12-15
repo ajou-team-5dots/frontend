@@ -320,7 +320,9 @@ export const TwoPeriods: Story = {
     await expect(bottom.textContent).toBe('11/16');
     await expect(getComputedStyle(bottom).fill).toBe('rgb(109, 105, 100)');
     // B's patch at Day 2, named for its period.
-    await expect(canvas.getByText('비교 B · 11/17 패치')).toBeInTheDocument();
+    // Its name centered at 17 (Figma 8–26), 6 right of the line.
+    const patchLabel = canvas.getByText('비교 B · 11/17 패치');
+    await expect(Number(patchLabel.getAttribute('y'))).toBeCloseTo(17, 5);
     // Legend row: the faded low-sample item left, the patch note right.
     await expect(canvas.getByText('표본 부족(그날 교전 30회 미만)')).toBeVisible();
     await expect(canvas.queryByText('일별 값')).not.toBeInTheDocument();
@@ -338,7 +340,7 @@ export const TwoPeriodsSameDayPatches: Story = {
   play: async ({ canvas, canvasElement }) => {
     const a = await canvas.findByText('조회 A · 11/24 패치');
     const b = canvas.getByText('비교 B · 11/17 패치');
-    await expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBe(18);
+    await expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBeCloseTo(18, 5);
     await expect(Number(b.getAttribute('x'))).toBe(Number(a.getAttribute('x')));
     await expect(canvasElement.querySelectorAll('[data-part="patch-label"]')).toHaveLength(2);
   },

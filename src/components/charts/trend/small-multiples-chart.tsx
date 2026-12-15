@@ -155,11 +155,12 @@ function PatchMarkLabel({ text, period, line = 0, viewBox }: PatchMarkLabelProps
   return (
     <text
       x={viewBox.x + COMPARE.patchLabelX}
+      // viewBox.y is the line's top (Figma 18): the label's 18 line box ends 8 under it, so its
+      // middle is 1 over it (Figma 17); B's under A's goes one line lower.
       y={
-        viewBox.y -
-        COMPARE.patchOverTop +
-        CHART_GEOMETRY.captionHalfLine -
-        SPACE['4'] +
+        viewBox.y +
+        SPACE['8'] -
+        CHART_GEOMETRY.captionHalfLine +
         line * TYPOGRAPHY.caption.lineHeight
       }
       data-part="patch-label"
