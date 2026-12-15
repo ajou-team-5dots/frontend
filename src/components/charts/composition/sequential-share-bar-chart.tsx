@@ -347,15 +347,19 @@ interface CompareRowBarsProps {
 /**
  * The A bar, the B bar 8 under it and, between them, a 1px compare-ink line from each inner
  * boundary of A to the same boundary of B (Figma "boundary"), so a shift reads as a slope. A line
- * whose two ends meet at the bar's start or end is left out, and so is a repeat.
+ * whose two ends meet at the bar's start or end is left out, and so is a repeat; a period without
+ * runs in the stage (an empty bar) gets no lines.
  */
 function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const { compare } = row;
   const aY = 0;
   const bY = COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap;
+  const total = (values: Readonly<Record<string, number>>) =>
+    bins.reduce((sum, bin) => sum + (values[bin.key] ?? 0), 0);
+  // A bar without runs (all 0) has no boundaries: every one would sit at 0 and fan out.
   const lines =
-    compare && width > 0
+    compare && width > 0 && total(row.values) > 0 && total(compare.values) > 0
       ? (() => {
           const a = boundariesOf(row.values, bins, width);
           const b = boundariesOf(compare.values, bins, width);

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { SequentialShareBarChart, type SequentialShareRow } from './sequential-share-bar-chart';
 
@@ -339,5 +339,35 @@ export const TwoPeriodsWithoutB: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('table[data-layout="compare"]')).toBeNull();
     await expect(canvasElement.querySelectorAll('[data-slot="period-chip"]')).toHaveLength(0);
+  },
+};
+
+// A stage without runs in one period (B's 2단계 all 0, A's 4단계 all 0): an empty bar and no
+// boundary lines for that stage (they would all start at 0 and fan out).
+export const TwoPeriodsEmptyBar: Story = {
+  ...TwoPeriods,
+  args: {
+    ...TwoPeriods.args,
+    rows: TWO_PERIOD_ROWS.map((item) => {
+      if (item.key === '2' && item.compare) {
+        return {
+          ...item,
+          compare: { values: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 }, perDay: 0, lowSample: true },
+        };
+      }
+      if (item.key === '4') return { ...item, values: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 } };
+      return item;
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const svgs = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll('table[data-layout="compare"] tbody svg')];
+      if (found.length !== 5) throw new Error('bars not drawn yet');
+      return found;
+    });
+    await expect(svgs[1].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
+    await expect(svgs[3].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
+    // The other stages keep theirs (전체: four).
+    await expect(svgs[0].querySelectorAll('[data-part="boundary"]')).toHaveLength(4);
   },
 };
