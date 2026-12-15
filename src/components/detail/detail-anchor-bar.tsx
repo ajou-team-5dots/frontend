@@ -124,7 +124,8 @@ export function DetailAnchorBar({ items, disabled = false, controls }: DetailAnc
   // The tabs are the nav; the controls sit beside it in the same 52 row (Tailwind h-13: no token).
   // Where the row is too narrow for all the tabs and the controls (1366 and under), the tabs wrap
   // onto a second row rather than push the page sideways or hide behind a scroll: every section
-  // stays one click away and the pinned area just grows (the scroll offsets read its height).
+  // stays one click away and the pinned area just grows (the scroll offsets read its height). The
+  // two rows are 4 apart (space/4), so the first row's underline does not sit on the second.
   return (
     <div
       data-slot="detail-anchor-bar"
@@ -133,7 +134,7 @@ export function DetailAnchorBar({ items, disabled = false, controls }: DetailAnc
       <nav
         ref={barRef}
         aria-label="섹션 바로 가기"
-        className="flex min-w-0 flex-wrap items-start gap-x-ak-32"
+        className="flex min-w-0 flex-wrap items-start gap-x-ak-32 gap-y-ak-4"
       >
         {items.map((item) => (
           <AnchorTab

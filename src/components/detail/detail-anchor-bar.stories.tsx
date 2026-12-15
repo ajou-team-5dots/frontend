@@ -182,6 +182,7 @@ export const Widths: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    await document.fonts.ready;
     const frames = probeFrames(canvasElement);
     await expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
     const bars = [...canvasElement.querySelectorAll('[data-slot="detail-anchor-bar"]')];
@@ -189,6 +190,8 @@ export const Widths: Story = {
       const frame = bar.parentElement?.getBoundingClientRect();
       expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual((frame?.right ?? 0) + 0.5);
     });
+    // 1280: the tabs wrap onto a second row (taller than 52); 1920: one 52 row as Figma.
+    await expect(bars[0].getBoundingClientRect().height).toBeGreaterThan(52);
     await expect(bars[2].getBoundingClientRect().height).toBe(52);
   },
 };
