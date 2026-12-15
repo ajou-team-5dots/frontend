@@ -1,19 +1,11 @@
 'use client';
 
-import {
-  createContext,
-  use,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type ComponentProps,
-  type RefObject,
-} from 'react';
+import { createContext, use, useLayoutEffect, useMemo, useState, type ComponentProps } from 'react';
 
 import { cn } from '@/lib/utils';
 
 import { CHART_GEOMETRY, type ChartConfig } from './chart-config';
-import { useChartPointer, type TooltipPoint } from './tooltip-position';
+import { useChartPointerTracker, type ChartPointerTracker } from './tooltip-position';
 
 const ChartConfigContext = createContext<ChartConfig>({});
 
@@ -59,14 +51,14 @@ export function ChartTooltipBounds({ className, children, ...props }: ComponentP
   );
 }
 
-const ChartPointerContext = createContext<RefObject<TooltipPoint | null> | null>(null);
+const ChartPointerContext = createContext<ChartPointerTracker | null>(null);
 
 /**
  * The pointer over the nearest ChartContainer (its pixels, null when it is not over it or the
  * last input was the keyboard), tracked from the container's mount, so a tooltip that opens on
  * hover knows where the pointer already is.
  */
-export function useChartContainerPointer(): RefObject<TooltipPoint | null> | null {
+export function useChartContainerPointer(): ChartPointerTracker | null {
   return use(ChartPointerContext);
 }
 
@@ -125,7 +117,7 @@ export function ChartContainer({
   // Inside ChartTooltipBounds the tooltips use the shared layer (and its box) instead.
   const sharedLayer = use(SharedTooltipLayerContext);
   const tooltipLayer = sharedLayer ?? ownLayer;
-  const pointer = useChartPointer(tooltipLayer?.parentElement ?? null);
+  const pointer = useChartPointerTracker(tooltipLayer?.parentElement ?? null);
   const [yLabelWidth, setYLabelWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
   const yLabelColumn = useMemo(
     () => ({ width: yLabelWidth, setWidth: setYLabelWidth }),

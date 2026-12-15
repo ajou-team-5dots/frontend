@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 
 import { SPACE } from '@/styles/tokens';
 
@@ -78,4 +78,37 @@ export function useChartPointer(
     };
   }, [element, onMove]);
   return pointer;
+}
+
+/** One pointer tracker per chart box: its position and who to tell when it moves. */
+export interface ChartPointerTracker {
+  pointer: RefObject<TooltipPoint | null>;
+  /** Calls `listener` at most once a frame after the pointer moved; returns the unsubscribe. */
+  subscribe: (listener: () => void) => () => void;
+}
+
+/**
+ * useChartPointer with subscribers: the chart box (ChartContainer, ChartTooltipBounds, a chart's
+ * own layer root) tracks the pointer once, and only the open tooltip subscribes to place itself.
+ * Moves are batched with requestAnimationFrame, so a burst of moves places the box once a frame.
+ */
+export function useChartPointerTracker(element: HTMLElement | null): ChartPointerTracker {
+  const listeners = useRef(new Set<() => void>());
+  const frame = useRef(0);
+  const notify = useCallback(() => {
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      listeners.current.forEach((listener) => listener());
+    });
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const pointer = useChartPointer(element, notify);
+  const subscribe = useCallback((listener: () => void) => {
+    listeners.current.add(listener);
+    return () => {
+      listeners.current.delete(listener);
+    };
+  }, []);
+  return useMemo(() => ({ pointer, subscribe }), [pointer, subscribe]);
 }

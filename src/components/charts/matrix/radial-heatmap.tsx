@@ -1,10 +1,13 @@
 'use client';
 
-import { useState, type RefObject } from 'react';
+import { useState } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
 import { ChartPointerTooltip, ChartTooltipContent } from '@/components/charts/parts/tooltip';
-import { useChartPointer, type TooltipPoint } from '@/components/charts/parts/tooltip-position';
+import {
+  useChartPointerTracker,
+  type ChartPointerTracker,
+} from '@/components/charts/parts/tooltip-position';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -155,7 +158,7 @@ interface HeatmapMapProps {
   /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
   tooltipLayer: HTMLElement | null;
   /** The pointer over the chart, tracked before a cell's tooltip opens. */
-  tooltipPointer: RefObject<TooltipPoint | null>;
+  tooltipPointer: ChartPointerTracker;
   bins: readonly number[];
   hovered: HoveredCell | null;
   onHover: (cell: HoveredCell | null) => void;
@@ -442,7 +445,7 @@ interface CompareMapPlotProps {
   /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
   tooltipLayer: HTMLElement | null;
   /** The pointer over the chart, tracked before a cell's tooltip opens. */
-  tooltipPointer: RefObject<TooltipPoint | null>;
+  tooltipPointer: ChartPointerTracker;
 }
 
 interface ChartTooltipRowLike {
@@ -584,7 +587,7 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
   const cellOf = (map: RadialHeatmapMap | undefined, ring: number, sector: number) =>
     map?.cells[ring]?.[sector] ?? 0;
   const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
-  const tooltipPointer = useChartPointer(tooltipLayer?.parentElement ?? null);
+  const tooltipPointer = useChartPointerTracker(tooltipLayer?.parentElement ?? null);
   return (
     <div
       role="figure"
@@ -823,7 +826,7 @@ export function RadialHeatmap({
   const geometry = detail ? DETAIL : COMPACT;
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
   const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
-  const tooltipPointer = useChartPointer(tooltipLayer?.parentElement ?? null);
+  const tooltipPointer = useChartPointerTracker(tooltipLayer?.parentElement ?? null);
   if (maps.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>

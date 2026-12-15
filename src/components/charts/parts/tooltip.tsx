@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-} from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   DefaultZIndexes,
   Tooltip,
@@ -28,7 +20,7 @@ import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
 import { useChartConfig, useChartContainerPointer, useChartTooltipLayer } from './chart-container';
-import { placeTooltipBox, useChartPointer, type TooltipPoint } from './tooltip-position';
+import { placeTooltipBox, type ChartPointerTracker, type TooltipPoint } from './tooltip-position';
 
 /** One series row: marker, name, value (value may carry the raw count, e.g. "3.2% · 12/340"). */
 export interface ChartTooltipRow {
@@ -107,22 +99,6 @@ interface TooltipPlacement {
   plotTop: number;
 }
 
-/**
- * A pointer-move handler that runs the current place function at most once a frame
- * (requestAnimationFrame), so a burst of moves places the box once.
- */
-function usePlaceOnMove(placeRef: RefObject<(() => void) | undefined>) {
-  const frame = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  return useCallback(() => {
-    if (frame.current) return;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0;
-      placeRef.current?.();
-    });
-  }, [placeRef]);
-}
-
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
 
@@ -170,36 +146,27 @@ function ChartTooltipAdapter({
   const config = useChartConfig();
   const contentRef = useRef<HTMLDivElement>(null);
   const x = coordinate?.x;
-  // Follows the pointer across the container: recharts re-renders only when the date changes, so
-  // each pointer move places the box again (through placeRef, set after render).
-  const placeRef = useRef<() => void>(undefined);
-  const onPointerMove = usePlaceOnMove(placeRef);
-  const moved = useChartPointer(placement?.layer.parentElement ?? null, onPointerMove);
-  const tracked = useChartContainerPointer();
+  // The container tracks the pointer; recharts re-renders only when the date changes, so the open
+  // tooltip subscribes to pointer moves to place itself again. A closed one (an inactive small
+  // multiple) does not subscribe.
+  const tracker = useChartContainerPointer();
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
-  // A closed tooltip (an inactive small multiple) keeps no place, so moves only place the open one.
   useLayoutEffect(() => {
-    placeRef.current = undefined;
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      const offset = placeTooltip(
-        content,
-        placement,
-        { x },
-        moved.current ?? tracked?.current ?? null,
-      );
+      const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
     };
-    placeRef.current = place;
     place();
+    const unsubscribe = tracker?.subscribe(place);
     const root = placement.layer.parentElement;
     root?.addEventListener('scroll', place, { capture: true, passive: true });
     return () => {
-      placeRef.current = undefined;
+      unsubscribe?.();
       root?.removeEventListener('scroll', place, { capture: true });
     };
   });
@@ -410,10 +377,10 @@ interface ChartPointerTooltipProps {
   /** Before the first pointer move (or with the keyboard): the top center of this element. */
   target?: Element | null;
   /**
-   * The pointer tracked over the chart before this tooltip opened (layer parent pixels). Default
-   * the ChartContainer's; a chart with its own layer passes its own (useChartPointer).
+   * The pointer tracker of the layer's parent. Default the ChartContainer's; a chart with its own
+   * layer passes its own (useChartPointerTracker).
    */
-  pointer?: RefObject<TooltipPoint | null> | null;
+  pointer?: ChartPointerTracker | null;
   /** The tooltip box, e.g. <ChartTooltipContent /> or <ChartValueTooltipContent />. */
   children: ReactNode;
 }
@@ -430,23 +397,18 @@ export function ChartPointerTooltip({
   children,
 }: ChartPointerTooltipProps) {
   const containerPointer = useChartContainerPointer();
-  const tracked = trackedPointer ?? containerPointer;
+  const tracker = trackedPointer ?? containerPointer;
   const ref = useRef<HTMLDivElement>(null);
   const root = layer.parentElement;
-  // Each pointer move places the box again (through placeRef, set after render).
-  const placeRef = useRef<() => void>(undefined);
-  const onPointerMove = usePlaceOnMove(placeRef);
-  const moved = useChartPointer(root, onPointerMove);
+  // Placed after every render and on each pointer move (subscribed while open).
   useLayoutEffect(() => {
-    placeRef.current = undefined;
     const place = () => {
       const content = ref.current;
       if (!content || !root) return;
       const box = root.getBoundingClientRect();
       const rect = target?.getBoundingClientRect();
       const anchor =
-        moved.current ??
-        tracked?.current ??
+        tracker?.pointer.current ??
         (rect ? { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top } : null);
       if (!anchor) return;
       const { x, y } = placeTooltipBox(
@@ -457,11 +419,8 @@ export function ChartPointerTooltip({
       content.style.setProperty('--ak-tooltip-x', `${x}px`);
       content.style.setProperty('--ak-tooltip-y', `${y}px`);
     };
-    placeRef.current = place;
     place();
-    return () => {
-      placeRef.current = undefined;
-    };
+    return tracker?.subscribe(place);
   });
   return createPortal(
     <div
