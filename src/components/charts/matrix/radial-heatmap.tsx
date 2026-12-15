@@ -642,7 +642,8 @@ function PeriodHead({ period, head }: PeriodHeadProps) {
     <th
       scope="row"
       className={cn(
-        // Figma: 140 wide, 16 in; the letter 84 (A) · 72 (B) under the row's top.
+        // Figma: 140 wide, 16 in; the letter 84 (A, 83 inside the box's top line) · 72 (B, the
+        // row line included) under the row's top.
         'w-35 border-r-(length:--ak-border-width-thin) border-ak-border-subtle pl-ak-16 text-left align-top font-normal',
         // B's head also carries the row's top line (1px), so 71 + 1 = 72.
         period === 'A' ? 'pt-21' : 'border-t-(length:--ak-border-width-thin) pt-17.75',
@@ -713,7 +714,9 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                   <td
                     key={map.key}
                     className={cn(
-                      'pt-2.5 pb-3.75 align-top',
+                      // Figma: the title 9 under the box's top line, the scale labels 15 over
+                      // the row line (291 inside the box's 1px border).
+                      'pt-2.25 pb-3.75 align-top',
                       i > 0 && 'border-l-(length:--ak-border-width-thin) border-ak-border-subtle',
                     )}
                   >
@@ -764,8 +767,9 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                   <td
                     key={map.key}
                     className={cn(
-                      // The row's 1px top line, then 9 to the total (Figma 292 → 302).
-                      'border-t-(length:--ak-border-width-thin) border-ak-border-subtle pt-2.25 pb-3.75 align-top',
+                      // The row's 1px top line, 9 to the total (Figma 292 → 302), the scale
+                      // labels 14 over the box's bottom line (273 with the line).
+                      'border-t-(length:--ak-border-width-thin) border-ak-border-subtle pt-2.25 pb-3.5 align-top',
                       i > 0 && 'border-l-(length:--ak-border-width-thin) border-ak-border-subtle',
                     )}
                   >

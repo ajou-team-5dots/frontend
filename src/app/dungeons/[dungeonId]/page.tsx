@@ -150,13 +150,16 @@ async function Dungeon({ dungeonId, searchParams }: DungeonProps) {
   }
 
   const name = catalog.data.dungeonNames[dungeonId];
-  const { view, compareShown } = resolveOverviewPeriod(query, catalog.data.dates);
+  const { view, compare, compareShown } = resolveOverviewPeriod(query, catalog.data.dates);
   const { stage, mapStage } = resolveDungeonState(query);
-  // Each section gets only the values it uses, so its cache key holds nothing else.
+  // Each section gets only the values it uses, so its cache key holds nothing else. The compare
+  // period goes only when one is picked in the URL; otherwise the backend compares the same
+  // number of days right before the view (or answers no B when those are not all in the data).
   const base: DungeonCardArgs = {
     dungeon: dungeonId,
     to: view.to,
     days: view.days,
+    ...(compare ? { compareTo: compare.to, compareDays: compare.days } : {}),
     v: catalog.data.dataVersion,
   };
 

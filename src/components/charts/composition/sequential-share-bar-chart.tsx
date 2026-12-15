@@ -455,6 +455,8 @@ function CompareShareTable({
           // Figma: stages 18 apart; the overall row's divider 10 under its B bar, 7 over the next.
           const cell = cn(
             i === 1 ? 'pt-1.75' : i > 1 && 'pt-4.5',
+            // Figma Plot 324: 2 under the last B bar.
+            i === rows.length - 1 && 'pb-0.5',
             isTotal &&
               rows.length > 1 &&
               'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-2.5',

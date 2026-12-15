@@ -13,7 +13,15 @@ import type {
   StageShareRow,
 } from '@/server/data/dungeon-transform';
 
-import { ARMOR_BINS, ENC_PER_RUN_BINS, LEVEL_BINS, RUN_TYPE_BINS } from './dungeon-bins';
+import {
+  ARMOR_BINS,
+  ENC_PER_RUN_BINS,
+  LEVEL_BINS,
+  RUN_TYPE_BINS,
+  TO_FIRST_BINS,
+  TO_NEXT_BINS,
+  TO_NEXT_NONE,
+} from './dungeon-bins';
 import { DungeonDeathsCard } from './dungeon-deaths-card';
 import { DungeonFlowCard } from './dungeon-flow-card';
 import { DungeonMonstersCard } from './dungeon-monsters-card';
@@ -181,6 +189,156 @@ const MONSTERS: DungeonMonstersCardData = {
   })),
 };
 
+// ---------- with the compare period B (Figma 309:101, 03.8 기간 비교 차트) ----------
+
+// B = 11/16 – 11/22, the Figma sample (values read off its charts where Figma has them).
+const B_PERIOD = { from: '2026-11-16', to: '2026-11-22', days: 7 };
+const B_PER_DAY = [8.9, 1.1, 4.6, 1.7, 1.4];
+const B_LOW = [false, true, false, true, true];
+
+const withCompare = (
+  rows: readonly StageShareRow[],
+  bins: readonly { key: string }[],
+  shares: readonly (readonly number[])[],
+): StageShareRow[] =>
+  rows.map((row, i) => ({
+    ...row,
+    compare: {
+      values: Object.fromEntries(bins.map((bin, b) => [bin.key, shares[i][b]])),
+      perDay: B_PER_DAY[i],
+      lowSample: B_LOW[i],
+    },
+  }));
+
+const TREND_B: DungeonTrendCardData = {
+  ...TREND,
+  patchNote: '조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500',
+  comparePeriod: B_PERIOD,
+  compare: {
+    dates: ['11/16', '11/17', '11/18', '11/19', '11/20', '11/21', '11/22'],
+    enc: [980, 1620, 1240, 860, 540, 420, 690],
+    runs: [9, 14, 11, 8, 6, 5, 7],
+    death: [0.1, 0.43, 0.24, 0, 0.56, 0.24, 0.14],
+    encounters: [980, 1620, 1240, 860, 540, 420, 690],
+    patches: [{ date: '11/17', label: '패치 11/17' }],
+  },
+};
+
+const PLAYERS_B: DungeonPlayersCardData = {
+  ...PLAYERS,
+  comparePeriod: B_PERIOD,
+  level: withCompare(PLAYERS.level, LEVEL_BINS, [
+    [6, 5, 2, 11, 76],
+    [50, 12.5, 0, 12.5, 25],
+    [0, 6, 3, 9, 82],
+    [0, 0, 0, 17, 83],
+    [0, 0, 0, 10, 90],
+  ]),
+  armor: withCompare(PLAYERS.armor, ARMOR_BINS, [
+    [2, 10, 88],
+    [12.5, 25, 62.5],
+    [0, 9, 91],
+    [0, 17, 83],
+    [0, 10, 90],
+  ]),
+};
+
+const FLOW_B: DungeonFlowCardData = {
+  ...FLOW,
+  comparePeriod: B_PERIOD,
+  runType: withCompare(FLOW.runType, RUN_TYPE_BINS, [
+    [24, 55, 21],
+    [57, 29, 14],
+    [10, 72, 18],
+    [17, 50, 33],
+    [10, 60, 30],
+  ]),
+  toFirst: withCompare(
+    stageRows(TO_FIRST_BINS, [
+      [40, 30, 20, 10],
+      [67, 33, 0, 0],
+      [37, 33, 20, 10],
+      [44, 33, 22, 0],
+      [50, 25, 25, 0],
+    ]),
+    TO_FIRST_BINS,
+    [
+      [35, 30, 25, 10],
+      [50, 25, 25, 0],
+      [31, 34, 22, 13],
+      [42, 33, 17, 8],
+      [40, 30, 20, 10],
+    ],
+  ),
+  toNext: withCompare(
+    stageRows(
+      [...TO_NEXT_BINS, TO_NEXT_NONE],
+      [
+        [68, 16, 14, 0, 2],
+        [67, 0, 0, 0, 33],
+        [70, 13, 13, 0, 4],
+        [56, 22, 11, 0, 11],
+        [63, 25, 12, 0, 0],
+      ],
+    ),
+    [...TO_NEXT_BINS, TO_NEXT_NONE],
+    [
+      [48, 24, 16, 3, 9],
+      [50, 25, 0, 0, 25],
+      [47, 28, 16, 3, 6],
+      [50, 17, 17, 8, 8],
+      [40, 30, 20, 0, 10],
+    ],
+  ),
+  encPerRun: withCompare(FLOW.encPerRun, ENC_PER_RUN_BINS, [
+    [14, 21, 34, 31],
+    [25, 25, 25, 25],
+    [6, 13, 41, 40],
+    [8, 17, 25, 50],
+    [0, 10, 30, 60],
+  ]),
+};
+
+const DEATHS_B: DungeonDeathsCardData = {
+  ...DEATHS,
+  comparePeriod: B_PERIOD,
+  compareStages: [
+    { stage: '2단계', count: 2, total: 8 },
+    { stage: '3단계', count: 3, total: 32 },
+    { stage: '4단계', count: 1, total: 12 },
+    { stage: '5단계', count: 1, total: 10 },
+  ],
+  compareMaps: DEATHS.maps.map((map, i) => ({
+    ...map,
+    total: [15930, 2410, 4][i],
+    cells: map.cells.map((cells, r) =>
+      cells.map((count, s) => {
+        if (i === 2) return r === 2 && [2, 3, 9, 10].includes(s) ? 1 : 0;
+        return Math.max(0, count + ((s % 3) - 1) * (i === 0 ? 60 : 6) + r * 2);
+      }),
+    ),
+  })),
+};
+
+const MONSTERS_B: DungeonMonstersCardData = {
+  ...MONSTERS,
+  comparePeriod: B_PERIOD,
+  rows: MONSTERS.rows.map((row, i) => ({
+    ...row,
+    compare:
+      i === 4
+        ? { encPerDay: 0, death100: null, ttk: null, hp: null, level: null, lowSample: true }
+        : {
+            encPerDay: (row.encPerDay ?? 0) - 24.6 + i * 3,
+            death100: 0.22,
+            ttk: (row.ttk ?? 0) + 0.2,
+            hp: (row.hp ?? 0) + 0.35,
+            level: (row.level ?? 0) - 31,
+            lowSample: row.lowSample,
+          },
+  })),
+};
+
 // Sections of 던전 상세 (Figma 309:101), each with the Figma sample values. Sections are not a
 // Figma component; each story points at its section frame.
 const meta = {
@@ -192,8 +350,8 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      // Figma section width 1644.
-      <div className="w-411 bg-ak-bg-canvas p-ak-16">
+      // Figma Content 1676 with 16 each side: the section 1644, its body 1602.
+      <div className="w-419 bg-ak-bg-canvas p-ak-16">
         <Story />
       </div>
     ),
@@ -248,6 +406,138 @@ export const Deaths: Story = {
     );
     await expect(canvas.getByRole('button', { name: '1단계' })).toBeDisabled();
     await expect(canvas.getByText('이동 기록이 가장 많은 3단계부터 보여 줍니다')).toBeVisible();
+  },
+};
+
+const NOTICE = '비교 기간(B)의 기록이 없어 조회 기간(A)만 보여 줍니다.';
+
+export const TrendTwoPeriods: Story = {
+  render: () => <DungeonTrendCard data={TREND_B} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Three panels side by side, 24 apart (Figma 518 · 542 · 1084).
+    const panels = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('svg.recharts-surface');
+      if (found.length !== 3) throw new Error('charts not drawn yet');
+      return found;
+    });
+    await expect(panels[0].getBoundingClientRect().height).toBe(224);
+    await expect(canvas.getByText('100교전당 사망 · 회')).toBeVisible();
+    // The patch note of both periods on the legend row, not in the header.
+    await expect(
+      canvas.getByText('조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500'),
+    ).toBeVisible();
+    await expect(canvas.getAllByText('비교 B · 11/17 패치')).toHaveLength(3);
+    await expect(canvas.queryByText(NOTICE)).not.toBeInTheDocument();
+  },
+};
+
+export const PlayersTwoPeriods: Story = {
+  render: () => <DungeonPlayersCard data={PLAYERS_B} stage={3} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-157` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(2);
+    // Each chart 789 wide at the Figma 1644 (two side by side, 24 apart): bars 636.
+    const bars = await waitFor(() => {
+      const found = canvasElement.querySelector('table[data-layout="compare"] tbody svg');
+      if (!found) throw new Error('bars not drawn yet');
+      return found;
+    });
+    await expect(bars.getBoundingClientRect().width).toBe(636);
+    await expect(canvas.getAllByText('8.9')).toHaveLength(2);
+    await expect(canvas.getByText(/A와 B 사이 선 = 같은 구간의 경계/)).toBeVisible();
+  },
+};
+
+export const FlowTwoPeriods: Story = {
+  render: () => <DungeonFlowCard data={FLOW_B} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The four share charts get B bars (activity-compare, seq-gray); the sankey stays as it is.
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(4);
+    await expect(canvas.getByText('분류 런')).toBeVisible();
+    await expect(canvas.getByText('교전 경험 100%')).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('rect[fill="var(--ak-viz-activity-compare-mixed)"]'),
+      ).not.toBeNull(),
+    );
+  },
+};
+
+export const DeathsTwoPeriods: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS_B} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // From 2xl the dot-line 520 and the 3×2 maps 1058 side by side, 24 apart (Figma 313:437 ·
+    // 313:475); under it the maps take the whole width under the rate chart.
+    const maps = canvasElement
+      .querySelector('table[data-layout="compare"]')
+      ?.closest('[role="figure"]');
+    const wide = window.matchMedia('(min-width: 96rem)').matches;
+    await expect(maps?.getBoundingClientRect().width).toBe(wide ? 1058 : 1602);
+    await expect(canvas.getByText('A 1/3런')).toBeVisible();
+    await expect(canvas.getByText('B 2/8런')).toBeVisible();
+    await expect(canvas.getByText('전체 −1,270건', { exact: false })).toBeVisible();
+    await expect(canvas.getByText(/384블록 이상은 두 기간 모두 0건/)).toBeVisible();
+  },
+};
+
+export const MonstersTwoPeriods: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS_B} dungeon="forest" />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-198` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('+ / − = 조회 A(11.23 – 11.29) − 비교 B(11.16 – 11.22)'),
+    ).toBeVisible();
+    // First row: 110.4 vs 85.8 → +24.6 (increase-3); 0.00 vs 0.22 → −0.22 (decrease-3).
+    const first = canvasElement.querySelector('tbody tr');
+    const changes = [...(first?.querySelectorAll('[data-slot="table-cell-change"]') ?? [])];
+    await expect(changes.map((item) => item.textContent)).toEqual([
+      '+24.6',
+      '\u22120.22',
+      '\u22120.2',
+      '\u22120.35',
+      '+31',
+    ]);
+    await expect(getComputedStyle(changes[0]).color).toBe('rgb(175, 43, 37)');
+    // A monster not met in B: its changes read "–" except 교전 수.
+    const fifth = canvasElement.querySelectorAll('tbody tr')[4];
+    await expect(
+      [...fifth.querySelectorAll('[data-slot="table-cell-change"]')]
+        .slice(1)
+        .map((c) => c.textContent),
+    ).toEqual(['–', '–', '–', '–']);
+    // Columns 372 · 190 · 200 × 5 · 40 at the Figma 1602.
+    const cells = [...(first?.querySelectorAll('td') ?? [])].map(
+      (td) => td.getBoundingClientRect().width,
+    );
+    await expect(cells).toEqual([372, 190, 200, 200, 200, 200, 200, 40]);
+  },
+};
+
+/** B empty: each section says so under its header and draws the view alone. */
+export const WithoutComparePeriod: Story = {
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      <DungeonTrendCard data={TREND} />
+      <DungeonPlayersCard data={PLAYERS} />
+      <DungeonDeathsCard data={DEATHS} />
+      <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText(NOTICE)).toHaveLength(4);
+    await expect(canvasElement.querySelectorAll('[data-slot="period-chip"]')).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll('[data-slot="table-cell-change"]')).toHaveLength(0);
+    await expect(canvas.queryByText(/^\+ \/ −/)).not.toBeInTheDocument();
+    await expect(canvasElement.querySelector('table[data-layout="compare"]')).toBeNull();
   },
 };
 
@@ -311,6 +601,38 @@ export const MonstersAt1280: Story = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
     await expect(section?.getBoundingClientRect().width).toBe(1004);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+/**
+ * With B at 1280 (section 1004) and 1536 (1260, the first 2xl width): nothing sticks out of the
+ * page; under 2xl the rate chart sits above the 3×2 maps.
+ */
+export const DeathsTwoPeriodsAt1280: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS_B} />,
+  decorators: DeathsAt1280.decorators,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1004);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+export const DeathsTwoPeriodsAt1536: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS_B} />,
+  decorators: [
+    (Story) => (
+      <div className="w-315">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1260);
     await expect(overflowsRight(section)).toBe(false);
   },
 };
@@ -480,8 +802,8 @@ export const SectionError: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}306-1043` } },
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
-    // The error keeps the section's Figma height (475).
-    await expect(section?.getBoundingClientRect().height).toBe(475);
+    // The error keeps the section's Figma height (605, with B).
+    await expect(section?.getBoundingClientRect().height).toBe(605);
     await expect(within(canvasElement).getByRole('button', { name: '다시 시도' })).toBeVisible();
   },
 };
@@ -490,20 +812,21 @@ export const SectionSkeleton: Story = {
   render: () => <DungeonSectionSkeleton section="trend" />,
   parameters: { design: { type: 'figma', url: `${FIGMA}1105-6345` } },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(441);
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(495);
   },
 };
 
 /**
- * 사망 섹션 자리: under 2xl (1536) it holds 685 (the note under the map chips adds a line), from
- * 2xl the Figma 643, the same as the loaded section at that width (CSS, so before hydration too).
+ * 사망 섹션 자리: under 2xl (1536) it holds 1601 (the rate chart above the 3×2 maps), from 2xl
+ * the Figma 901, the same as the loaded two-period section at that width (CSS, so before
+ * hydration too).
  */
 export const DeathsSectionSkeleton: Story = {
   render: () => <DungeonSectionSkeleton section="deaths" />,
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
     const wide = window.matchMedia('(min-width: 96rem)').matches;
-    await expect(section?.getBoundingClientRect().height).toBe(wide ? 643 : 685);
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 901 : 1601);
   },
 };
 

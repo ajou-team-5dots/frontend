@@ -239,9 +239,10 @@ export const TwoPeriods: Story = {
   play: async ({ canvas, canvasElement }) => {
     const table = canvasElement.querySelector('table[data-layout="compare"]');
     const [rowA, rowB] = [...(table?.querySelectorAll('tbody > tr') ?? [])];
-    // Rows 292 and 274 (Figma 0–292 · 292–566 with the 1px line), the head column 140.
-    await expect(Math.round(rowA.getBoundingClientRect().height)).toBe(292);
-    await expect(Math.round(rowB.getBoundingClientRect().height)).toBe(274);
+    // Rows 291 and 273 with its line: the Figma box of 566 with its 1px border inside.
+    await expect(rowA.getBoundingClientRect().height).toBe(291);
+    await expect(rowB.getBoundingClientRect().height).toBe(273);
+    await expect(table?.parentElement?.getBoundingClientRect().height).toBe(566);
     await expect(rowA.querySelector('th')?.getBoundingClientRect().width).toBe(140);
     // Maps 168 across; the view's teal, A − B's red and blue.
     const maps = canvasElement.querySelectorAll('[data-part="map"]');

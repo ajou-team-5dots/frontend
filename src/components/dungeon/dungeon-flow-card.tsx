@@ -3,6 +3,7 @@
 import { SankeyChart, type FlowNode } from '@/components/charts/composition/sankey-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { RunTypeInfo } from '@/components/overview/run-type-info';
 import type { DungeonFlowCardData } from '@/server/data/dungeon-transform';
@@ -15,7 +16,7 @@ import {
   TO_NEXT_BINS,
   TO_NEXT_NONE,
 } from './dungeon-bins';
-import { DUNGEON_SECTIONS, SECTION_CHROME } from './dungeon-layout';
+import { DUNGEON_SECTIONS, NO_COMPARE_MESSAGE, SECTION_CHROME } from './dungeon-layout';
 import { StageShare } from './stage-share';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
@@ -52,7 +53,9 @@ interface DungeonFlowCardProps {
 /**
  * 활동과 전투 흐름 (Figma 309:167): run types and encounters per run by stage, the flow around
  * the first fight (the chosen stage, or every stage), then the time to the first fight and to the
- * next one, over the view period.
+ * next one, over the view period. With a compare period the four share charts add each stage's B
+ * bar (03.8 100% 누적 가로 막대); the sankey stays the view's (its two-period design is its own
+ * work).
  */
 export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
   const scopeDays = `조회 기간 ${data.period.days}일`;
@@ -63,7 +66,12 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
       id={id}
       title={title}
       subtitle={subtitle}
-      footnote={`런 수 = ${scopeDays} 일평균`}
+      notice={data.comparePeriod ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
+      footnote={
+        data.comparePeriod
+          ? `막대 = 차트마다 집계한 런을 100%로 표시 · 분류 런 = 1분 미만 짧은 런 제외 · 교전 횟수와 전투 간격은 교전이 있었던 런만 · A와 B 사이 선 = 같은 구간의 경계 · 런 수 = 각 기간 ${data.period.days}일 일평균 · 반올림해 합이 100%와 다를 수 있음`
+          : `런 수 = ${scopeDays} 일평균`
+      }
     >
       {data.empty ? (
         <EmptyState height={height - SECTION_CHROME - 20 - 31} />
@@ -77,6 +85,7 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
               bins={RUN_TYPE_BINS}
               rows={data.runType}
               stage={stage}
+              columnTitle={data.comparePeriod ? '분류 런' : undefined}
               className="flex-1"
             />
             <StageShare

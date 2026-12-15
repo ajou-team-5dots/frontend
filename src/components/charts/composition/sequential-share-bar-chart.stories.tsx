@@ -322,8 +322,8 @@ export const TwoPeriods: Story = {
     // Runs per day: A 7.1 (bold), B 8.9 in compare-text #6d6964.
     await expect(getComputedStyle(canvas.getByText('8.9')).color).toBe('rgb(109, 105, 100)');
     await expect(getComputedStyle(canvas.getByText('7.1')).fontWeight).toBe('700');
-    // Stage rows 18 apart; five rows end 322 under the top (Figma Plot 324 with 2 under it).
-    await expect(table?.getBoundingClientRect().height).toBe(322);
+    // Stage rows 18 apart; five rows and 2 under the last: Figma Plot 324.
+    await expect(table?.getBoundingClientRect().height).toBe(324);
     // Low-sample bars hatch with chips; 4단계 B 83% sits in a chip.
     await expect(canvas.getAllByText('83%')).toHaveLength(1);
   },

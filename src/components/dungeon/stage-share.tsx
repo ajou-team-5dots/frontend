@@ -23,6 +23,8 @@ interface StageShareProps {
   stage?: number;
   /** The bin's name before its share where it fits ("101 이상 96%", 입장한 플레이어 310:421). */
   labelBins?: boolean;
+  /** Column head title instead of "런 수" (런 유형 312:374: "분류 런"). */
+  columnTitle?: string;
   className?: string;
 }
 
@@ -40,6 +42,7 @@ export function StageShare({
   rows,
   stage,
   labelBins = false,
+  columnTitle,
   className,
 }: StageShareProps) {
   return (
@@ -52,7 +55,7 @@ export function StageShare({
         selectedRowKey={stage === undefined ? undefined : String(stage)}
         formatShare={formatShare}
         lowSampleLabel="표본 부족(30런 미만)"
-        columnHead={RUN_COLUMN}
+        columnHead={columnTitle ? { ...RUN_COLUMN, title: columnTitle } : RUN_COLUMN}
         layout="detail"
         labelBins={labelBins}
       />
