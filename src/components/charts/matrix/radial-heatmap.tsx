@@ -386,6 +386,22 @@ interface ScaleDrawing {
   format: (value: number) => string;
 }
 
+/** A w × h box with its left corners rounded by `left` and its right ones by `right`. */
+function swatchPath(x: number, y: number, w: number, h: number, left: number, right: number) {
+  return [
+    `M${x + left} ${y}`,
+    `H${x + w - right}`,
+    right ? `A${right} ${right} 0 0 1 ${x + w} ${y + right}` : '',
+    `V${y + h - right}`,
+    right ? `A${right} ${right} 0 0 1 ${x + w - right} ${y + h}` : '',
+    `H${x + left}`,
+    left ? `A${left} ${left} 0 0 1 ${x} ${y + h - left}` : '',
+    `V${y + left}`,
+    left ? `A${left} ${left} 0 0 1 ${x + left} ${y}` : '',
+    'Z',
+  ].join('');
+}
+
 /**
  * Scale legend (Figma scale 1–7): swatches 35 × 10, 1 apart, the end ones radius/xs, the empty
  * step outlined in border/subtle; labels 3 under them, centered on a swatch or on the edge before
@@ -407,14 +423,19 @@ function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
     >
       {spec.levels.map((level, i) => {
         const outlined = level === 0;
+        const inset = outlined ? half : 0;
         return (
-          <rect
+          <path
             key={level}
-            x={i * SWATCH_PITCH + (outlined ? half : 0)}
-            y={outlined ? half : 0}
-            width={SWATCH_WIDTH - (outlined ? BORDER_WIDTH.thin : 0)}
-            height={SWATCH_HEIGHT - (outlined ? BORDER_WIDTH.thin : 0)}
-            rx={i === 0 || i === spec.levels.length - 1 ? RADIUS.xs : 0}
+            // Figma: the end swatches round their outer corners only (radius/xs).
+            d={swatchPath(
+              i * SWATCH_PITCH + inset,
+              inset,
+              SWATCH_WIDTH - inset * 2,
+              SWATCH_HEIGHT - inset * 2,
+              i === 0 ? RADIUS.xs - inset : 0,
+              i === spec.levels.length - 1 ? RADIUS.xs - inset : 0,
+            )}
             fill={colorOf(level)}
             stroke={outlined ? COLOR.border.subtle : undefined}
             strokeWidth={outlined ? BORDER_WIDTH.thin : undefined}
@@ -499,29 +520,27 @@ function CompareMapPlot({ map, colorOf, rowsOf, bins, tooltipSide }: CompareMapP
             key={`${String(r)}-${String(sector)}`}
             d={cellPath(r, sector, sectors, COMPARE_RADII)}
             fill={colorOf(r, sector)}
+            // Figma: each cell a 1px bg/surface line inside, so 2 between two cells; a centered
+            // 2 gives the same (its outer half falls on the bg/surface around the map).
             stroke={COLOR.bg.surface}
-            strokeWidth={STROKE.icon}
+            strokeWidth={BORDER_WIDTH.thick}
             data-part="cell"
             onMouseEnter={() => setHovered({ ring: r, sector })}
           />
         )),
       )}
-      {COMPARE_RADII.map((radius) => (
-        <circle
-          key={radius}
-          r={radius - BORDER_WIDTH.thin / 4}
-          fill="none"
-          stroke={DATAVIZ.axis.grid}
-          strokeWidth={BORDER_WIDTH.thin / 2}
-          className="pointer-events-none"
-        />
-      ))}
+      {/* Figma 입구: 8 across in text/primary with a 1.5 bg/surface line outside. */}
+      <circle
+        r={ENTRANCE_RADIUS + STROKE.icon}
+        fill={COLOR.bg.surface}
+        className="pointer-events-none"
+        data-part="entrance-ring"
+      />
       <circle
         r={ENTRANCE_RADIUS}
         fill={COLOR.text.primary}
-        stroke={COLOR.bg.surface}
-        strokeWidth={ENTRANCE_RING}
         className="pointer-events-none"
+        data-part="entrance"
       />
       {tooltip}
     </svg>

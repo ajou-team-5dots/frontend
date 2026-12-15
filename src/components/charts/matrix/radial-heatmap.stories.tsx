@@ -279,7 +279,28 @@ export const TwoPeriods: Story = {
     // Scales: swatches 35 × 10; the death map's B scale shows only −1 · 0 · +1.
     const scales = canvasElement.querySelectorAll('[data-part="scale"]');
     await expect(scales).toHaveLength(6);
-    await expect(scales[0].querySelector('rect')?.getAttribute('width')).toBe('34');
+    // Swatches 35 × 10; only the end ones round, and only their outer corners (radius/xs 2).
+    const swatches = [...scales[0].querySelectorAll('[data-part="swatch"]')];
+    await expect(swatches[1].getBoundingClientRect().width).toBe(35);
+    await expect(swatches[1].getBoundingClientRect().height).toBe(10);
+    const arcs = (el: Element) => (el.getAttribute('d')?.match(/A/g) ?? []).length;
+    await expect(swatches.map(arcs)).toEqual([2, 0, 0, 0, 0, 0, 2]);
+    await expect(swatches[0].getAttribute('d')).toMatch(/^M2 0\.5|^M2\.?\d* /);
+    // Cells: 2 between them (each Figma cell a 1px bg/surface line inside), no ring outlines;
+    // the entrance 8 across in text/primary with a 1.5 bg/surface ring.
+    const firstMap = canvasElement.querySelector('[data-part="map"]');
+    await expect(firstMap?.querySelector('[data-part="cell"]')).toHaveAttribute(
+      'stroke-width',
+      '2',
+    );
+    await expect(firstMap?.querySelectorAll('circle[fill="none"]')).toHaveLength(0);
+    const entrance = firstMap?.querySelector('[data-part="entrance"]');
+    await expect(entrance).toHaveAttribute('r', '4');
+    await expect(entrance).toHaveAttribute('fill', 'var(--ak-text-primary)');
+    await expect(firstMap?.querySelector('[data-part="entrance-ring"]')).toHaveAttribute(
+      'r',
+      '5.5',
+    );
     await expect([...scales[5].querySelectorAll('text')].map((text) => text.textContent)).toEqual([
       '−1',
       '0',
