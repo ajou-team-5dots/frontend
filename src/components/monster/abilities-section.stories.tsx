@@ -138,6 +138,17 @@ export const WithoutCompare: Story = {
     await expect(canvas.getByText('피해 91.3%')).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="period-chip"]')).toBeNull();
     await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
+    // Worded as the period table (#106): "동등급 중앙값" line and legend, "중앙값 n%" cells with no
+    // "모든 기술" tail, Figma's footnote (every median here is of every kind, so no "*").
+    await expect(
+      canvas.getByText(/^동등급 중앙값 = 같은 기간, .* · 조회 기간 \d+일$/),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText('동등급 중앙값')).toBeInTheDocument();
+    await expect(canvas.queryByText(/비교 중앙값/)).toBeNull();
+    await expect(canvas.queryByText(/모든 기술$/)).toBeNull();
+    await expect(canvas.getAllByText(/^중앙값 \d+\.\d%$/).length).toBeGreaterThan(0);
+    await expect(starsIn(canvasElement)).toHaveLength(0);
+    await expect(canvas.getByText(FOOTNOTE_ALL_KINDS)).toBeInTheDocument();
   },
 };
 

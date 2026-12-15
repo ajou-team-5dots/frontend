@@ -76,8 +76,13 @@ export const Default: Story = {
     await expect(await canvas.findByText('시전 1,539회')).toBeInTheDocument();
     await expect(await canvas.findByText('사용 49.3%')).toBeInTheDocument();
     await expect(await canvas.findByText('피해 91.3%')).toHaveClass('text-ak-label-s-strong');
-    await expect(await canvas.findAllByText('비교 중앙값 28.9% ·')).toHaveLength(2);
-    await expect(await canvas.findAllByText('모든 기술')).toHaveLength(4);
+    // Medians as the period table (#106): "중앙값 n%", no "· 모든 기술" and, every median being
+    // of every kind, no "*"; the legend's tick is "동등급 중앙값".
+    await expect(await canvas.findAllByText('중앙값 28.9%')).toHaveLength(2);
+    await expect(canvas.queryByText(/모든 기술/)).toBeNull();
+    await expect(canvas.queryByText('*')).toBeNull();
+    await expect(canvas.getByText('동등급 중앙값')).toBeInTheDocument();
+    await expect(canvas.queryByText(/비교 중앙값/)).toBeNull();
     // 순간이동 공격 has under 30 hits: "명중 적음(25번)", no bar, the track and median tick stay.
     await expect(await canvas.findByText('명중 적음(25번)')).toHaveClass('text-ak-text-secondary');
     const damage = canvasElement.querySelectorAll('svg[data-column="damage-per-hit"]');
@@ -361,5 +366,24 @@ export const PeriodSwitchAt1280: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '기간 바꾸기' }));
     await expect(canvas.getAllByText('B')).toHaveLength(2);
     await clean();
+  },
+};
+
+// One period, mixed medians (#106): only the every-kind row's medians get "*", read as
+// "(모든 기술 중앙값)" by screen readers.
+export const MixedMedians: Story = {
+  args: {
+    rows: ROWS.map((row, i) => ({ ...row, normalFromAllKinds: i === 0 })),
+  },
+  play: async ({ canvasElement }) => {
+    const lines = [...canvasElement.querySelectorAll('tbody tr')];
+    const stars = (line: Element) =>
+      [...line.querySelectorAll('span')].filter((span) => span.textContent === '*');
+    await expect(stars(lines[0])).toHaveLength(2);
+    await expect(stars(lines[1])).toHaveLength(0);
+    stars(lines[0]).forEach((star) => {
+      expect(star).toHaveAttribute('aria-hidden', 'true');
+      expect(star.parentElement?.textContent).toMatch(/^중앙값 \d+\.\d%\* \(모든 기술 중앙값\)$/);
+    });
   },
 };

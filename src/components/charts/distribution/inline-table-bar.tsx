@@ -161,13 +161,53 @@ function PairBar({
   );
 }
 
+/** "중앙값 n%" (Figma 309:313), or "비교 대상 없음". */
+const medianText = (median: number | null) =>
+  median == null ? '비교 대상 없음' : `중앙값 ${formatFixed(median, 1)}%`;
+
+/**
+ * Where the medians a table shows come from: none shown, the same kind only, every kind only, or
+ * both mixed (A and B lines together). Only a mixed table marks its every-kind cells (#106).
+ */
+export type MedianSources = 'none' | 'same' | 'all' | 'mixed';
+
+export function medianSources(rows: readonly InlineTableBarRow[]): MedianSources {
+  const shown = rows.filter((row) => row.hitRateNormal != null || row.damagePerHitNormal != null);
+  const all = shown.filter((row) => row.normalFromAllKinds === true).length;
+  if (shown.length === 0) return 'none';
+  if (all === 0) return 'same';
+  return all === shown.length ? 'all' : 'mixed';
+}
+
+/** The mark of an every-kind median in a mixed table; the footnote explains it. */
+const ALL_KINDS_MARK = '*';
+
+/**
+ * "중앙값 n%", with "*" when it is an every-kind median in a mixed table (`starred`). The star is
+ * hidden from screen readers, which read "(모든 기술 중앙값)" instead.
+ */
+function MedianText({ median, starred }: { median: number | null; starred: boolean }) {
+  return (
+    <>
+      {medianText(median)}
+      {median != null && starred && (
+        <>
+          <span aria-hidden>{ALL_KINDS_MARK}</span>
+          <span className="sr-only"> (모든 기술 중앙값)</span>
+        </>
+      )}
+    </>
+  );
+}
+
 interface TrackValueProps {
   /** Which column, for tests and Design Mode. */
   column: 'hit-rate' | 'damage-per-hit';
   /** null: no value ("–", no bar). */
   value: number | null;
   normal: number | null;
-  allKinds: boolean;
+  /** An every-kind median in a mixed table: "*" (see MedianText). */
+  starred: boolean;
   max: number;
   /** Text read instead of the value (no bar), e.g. "명중 적음(12번)"; null shows the value. */
   note: string | null;
@@ -189,12 +229,12 @@ function damageNote(row: InlineTableBarRow): string | null {
   return isLowSample(row.hits) ? `명중 적음(${formatCount(row.hits)}번)` : null;
 }
 
-/** Track + value bar + median tick, the value 8 right, "비교 중앙값 n%" 8 under it. */
+/** Track + value bar + median tick, the value 8 right, "중앙값 n%" 8 under it. */
 function TrackValue({
   column,
   value,
   normal,
-  allKinds,
+  starred,
   max,
   note,
   layout,
@@ -246,22 +286,10 @@ function TrackValue({
           {note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
         </span>
       </div>
-      {/* Figma node: "비교 중앙값 n% ·" / "모든 기술" in two lines when the median comes from
-          every kind (the description's "(전체)" differs; the node wins). */}
-      <span
-        className={cn(
-          'flex text-ak-caption text-ak-text-secondary',
-          wide ? 'flex-row flex-wrap gap-x-ak-4' : 'flex-col',
-        )}
-      >
-        {normal == null ? (
-          '비교 대상 없음'
-        ) : (
-          <>
-            <span>{`비교 중앙값 ${formatFixed(normal, 1)}%${allKinds ? ' ·' : ''}`}</span>
-            {allKinds && <span>모든 기술</span>}
-          </>
-        )}
+      {/* "중앙값 n%" as the period table (Figma 309:313, #106): the footnote says where the
+          medians come from. */}
+      <span className="text-ak-caption text-ak-text-secondary">
+        <MedianText median={normal} starred={starred} />
       </span>
     </div>
   );
@@ -343,45 +371,6 @@ const P_TRACK_WIDTH = 170;
 const P_BAR_HEIGHT = 14;
 const P_TICK_HEIGHT = 22;
 const P_TICK_EDGE = 1;
-
-/** "중앙값 n%" (Figma 309:313), or "비교 대상 없음". */
-const medianText = (median: number | null) =>
-  median == null ? '비교 대상 없음' : `중앙값 ${formatFixed(median, 1)}%`;
-
-/**
- * Where the medians a table shows come from: none shown, the same kind only, every kind only, or
- * both mixed (A and B lines together). Only a mixed table marks its every-kind cells (#106).
- */
-export type MedianSources = 'none' | 'same' | 'all' | 'mixed';
-
-export function medianSources(rows: readonly InlineTableBarRow[]): MedianSources {
-  const shown = rows.filter((row) => row.hitRateNormal != null || row.damagePerHitNormal != null);
-  const all = shown.filter((row) => row.normalFromAllKinds === true).length;
-  if (shown.length === 0) return 'none';
-  if (all === 0) return 'same';
-  return all === shown.length ? 'all' : 'mixed';
-}
-
-/** The mark of an every-kind median in a mixed table; the footnote explains it. */
-const ALL_KINDS_MARK = '*';
-
-/**
- * "중앙값 n%", with "*" when it is an every-kind median in a mixed table (`starred`). The star is
- * hidden from screen readers, which read "(모든 기술 중앙값)" instead.
- */
-function MedianText({ median, starred }: { median: number | null; starred: boolean }) {
-  return (
-    <>
-      {medianText(median)}
-      {median != null && starred && (
-        <>
-          <span aria-hidden>{ALL_KINDS_MARK}</span>
-          <span className="sr-only"> (모든 기술 중앙값)</span>
-        </>
-      )}
-    </>
-  );
-}
 
 /** A 170 track with the period's bar (and the median tick). */
 function PeriodTrack({
@@ -879,6 +868,7 @@ export function InlineTableBar({
     );
   }
   const wide = layout === 'wide';
+  const mixed = medianSources(rows) === 'mixed';
   const geometry = GEOMETRY[layout];
   const cell = wide ? WIDE_CELL : CELL;
   const tracks = wide ? wideTracks(figureWidth, rows) : undefined;
@@ -903,11 +893,11 @@ export function InlineTableBar({
       aria-label={label}
       className={cn('flex flex-col', wide ? 'gap-ak-12' : 'gap-ak-16', className)}
     >
-      {/* "비교 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
+      {/* "동등급 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="사용 비중" markerClassName="text-ak-viz-attack-usage" />
         <LegendItem label="피해 비중" markerClassName="text-ak-viz-attack-damage" />
-        <LegendItem label="비교 중앙값" shape="tick" />
+        <LegendItem label="동등급 중앙값" shape="tick" />
         <span className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
           적음 = 시전·명중 30회 미만
         </span>
@@ -986,7 +976,7 @@ export function InlineTableBar({
                   column="hit-rate"
                   value={row.hitRate}
                   normal={row.hitRateNormal}
-                  allKinds={row.normalFromAllKinds ?? false}
+                  starred={mixed && row.normalFromAllKinds === true}
                   max={hitTop}
                   note={hitRateNote(row)}
                   layout={layout}
@@ -998,7 +988,7 @@ export function InlineTableBar({
                   column="damage-per-hit"
                   value={row.damagePerHit}
                   normal={row.damagePerHitNormal}
-                  allKinds={row.normalFromAllKinds ?? false}
+                  starred={mixed && row.normalFromAllKinds === true}
                   max={damageTop}
                   note={damageNote(row)}
                   layout={layout}
