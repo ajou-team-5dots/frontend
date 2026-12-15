@@ -9,6 +9,7 @@ import {
   columnTooltipCheck,
   pointerTooltipCheck,
   scrollChart,
+  tooltipBox,
 } from '../parts/tooltip-play';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
 import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
@@ -351,6 +352,59 @@ export const CardTooltipKeyboard: Story = {
     await expectKeyboardSteps(canvasElement, {
       titles: data.map((datum) => `${datum.date} 처치 · 채집`),
       middle: (index) => columnMiddle(canvasElement, data[index].date),
+    });
+  },
+};
+
+// The page moves the plot without a render (a scrolling plot has a fixed width): a page scroll
+// under a still pointer hides the box until the pointer moves (as the pointer rule does), and a
+// resize places a keyboard-opened box again, here flipping it left in a narrower card.
+export const CardTooltipPageShift: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    const svg = canvasElement.querySelector<SVGSVGElement>('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    const visibility = () => {
+      const box = tooltipBox(canvasElement);
+      return box && getComputedStyle(box).visibility;
+    };
+    await expectCardTooltip(canvasElement, data[0]);
+    document.dispatchEvent(new Event('scroll'));
+    await waitFor(() => expect(visibility()).toBe('hidden'));
+    const plot = svg.getBoundingClientRect();
+    fireEvent.pointerMove(svg, {
+      clientX: columnMiddle(canvasElement, data[0].date) + 2,
+      clientY: plot.top + plot.height / 2,
+    });
+    await waitFor(() => expect(visibility()).toBe('visible'));
+
+    // The pointer leaves; the keyboard goes to the third date: right of its column at 570.
+    const wrapper = svg.closest('.recharts-wrapper') ?? svg;
+    fireEvent.mouseOut(wrapper, { relatedTarget: document.body });
+    fireEvent.mouseLeave(wrapper, { relatedTarget: document.body });
+    fireEvent.pointerLeave(canvasElement.querySelector('[data-slot="chart"]') ?? svg);
+    await expectKeyboardSteps(canvasElement, {
+      titles: data.slice(0, 3).map((datum) => `${datum.date} 처치 · 채집`),
+      middle: (index) => columnMiddle(canvasElement, data[index].date),
+    });
+    const frame = canvasElement.querySelector<HTMLElement>('.w-142\\.5');
+    if (!frame) throw new Error('card frame not found');
+    const middle = columnMiddle(canvasElement, data[2].date);
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement)?.getBoundingClientRect();
+      expect((box?.left ?? 0) - middle).toBeCloseTo(8, 0);
+    });
+    // Narrower than the box's right edge: placed again on resize, it flips left.
+    const right = tooltipBox(canvasElement)?.getBoundingClientRect().right ?? 0;
+    frame.style.width = `${right - frame.getBoundingClientRect().left - 40}px`;
+    window.dispatchEvent(new Event('resize'));
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement)?.getBoundingClientRect();
+      expect(middle - (box?.right ?? 0)).toBeCloseTo(8, 0);
+      expect(visibility()).toBe('visible');
     });
   },
 };

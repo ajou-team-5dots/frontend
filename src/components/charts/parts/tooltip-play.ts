@@ -192,7 +192,7 @@ export const columnTooltipCheck =
   };
 
 /** The open tooltip box in the chart's tooltip layer. */
-function tooltipBox(canvasElement: HTMLElement) {
+export function tooltipBox(canvasElement: HTMLElement) {
   return canvasElement.querySelector<HTMLElement>(
     '[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]',
   );

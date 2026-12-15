@@ -233,33 +233,53 @@ function ChartTooltipAdapter({
   // multiple) does not subscribe.
   const tracker = useChartContainerPointer();
   const revealed = useRef<number | undefined>(undefined);
+  // Column mode: the page scrolled or the window resized under a still pointer.
+  const shifted = useRef(false);
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
-    if (placement.mode === 'column' && revealed.current !== x) {
+    const column = placement.mode === 'column';
+    if (column && revealed.current !== x) {
       revealed.current = x;
       revealColumn(placement, x);
     }
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
+      const stale = tracker?.stale.current ?? false;
+      if (!stale) shifted.current = false;
       const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
-      // Hidden while stale (the page scrolled or resized under a still pointer), or while the
-      // pinned column is out of sight.
-      content.style.visibility =
-        (placement.mode === 'pointer' && tracker?.stale.current) || offset?.hidden ? 'hidden' : '';
+      // Hidden while stale (the page scrolled or resized under a still pointer; a column box
+      // only then, not when its own plot scrolls), or while the pinned column is out of sight.
+      const hidden = column ? offset?.hidden || (shifted.current && stale) : stale;
+      content.style.visibility = hidden ? 'hidden' : '';
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
     };
     place();
-    // A column tooltip does not follow the pointer; it moves with its column (scroll below).
-    const unsubscribe = placement.mode === 'pointer' ? tracker?.subscribe(place) : undefined;
+    // A pointer move places the box again (and shows a column box hidden by a page shift).
+    const unsubscribe = tracker?.subscribe(place);
     const root = placement.layer.parentElement;
     root?.addEventListener('scroll', place, { capture: true, passive: true });
+    // Column mode: a page scroll or a window resize moves the plot without a render (a scrolling
+    // plot has a fixed width). Under a still pointer the box hides like the pointer rule's;
+    // opened by the keyboard it is placed again.
+    const onPage = (event: Event) => {
+      const own = event.target instanceof Node && root?.contains(event.target);
+      if (event.type === 'scroll' && own) return;
+      if (tracker?.pointer.current != null) shifted.current = true;
+      place();
+    };
+    if (column) {
+      window.addEventListener('scroll', onPage, { capture: true, passive: true });
+      window.addEventListener('resize', onPage, { passive: true });
+    }
     return () => {
       unsubscribe?.();
       root?.removeEventListener('scroll', place, { capture: true });
+      window.removeEventListener('scroll', onPage, { capture: true });
+      window.removeEventListener('resize', onPage);
     };
   });
   if (!active || !payload?.length) return null;
