@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
+import { probeLayout, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
+
+import type { MonsterAbilitiesData } from '@/server/data/monster-transform';
+
 import { AbilitiesSection } from './abilities-section';
 import { STORY_ABILITIES, STORY_ABILITIES_COMPARE } from './monster-story-data';
 
@@ -68,5 +72,54 @@ export const NoAttacks: Story = {
   args: { data: { ...STORY_ABILITIES_COMPARE, rows: [], compareRows: [] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('이 기간에 공격 기록이 없습니다')).toBeInTheDocument();
+  },
+};
+
+// Production's rift_stalker_strong (12-15): B's 순간이동 공격 with 25 hits reads "명중 적음(25번)"
+// beside "중앙값 7.4% · 모든 기술", the longest text of a rate column.
+const LOW_HITS_COMPARE: MonsterAbilitiesData = {
+  ...STORY_ABILITIES_COMPARE,
+  compareRows:
+    STORY_ABILITIES_COMPARE.compareRows?.map((row, i) =>
+      i === 1
+        ? { ...row, hits: 25, normalFromAllKinds: true }
+        : { ...row, normalFromAllKinds: true },
+    ) ?? null,
+};
+
+const WIDTH_CASES = [
+  ['A와 B', STORY_ABILITIES_COMPARE],
+  ['명중 적음', LOW_HITS_COMPARE],
+  ['A만', STORY_ABILITIES],
+] as const;
+
+// The section on the 1280, 1512, 1536 and 1920 screens, with B and without: nothing runs past
+// the section, is cut, overlaps or scrolls (#89; the tracks give way to the columns).
+export const Widths: Story = {
+  name: '폭별(1280 · 1512 · 1536 · 1920)',
+  parameters: { a11y: WIDTHS_A11Y },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {SECTION_WIDTHS.flatMap(({ screen, className }) =>
+        WIDTH_CASES.map(([name, data]) => (
+          <div key={`${screen}-${name}`} data-screen={screen} className={className}>
+            <AbilitiesSection data={data} />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const frames = [...canvasElement.querySelectorAll('[data-screen]')];
+    await expect(frames).toHaveLength(12);
+    frames.forEach((frame) => {
+      const section = frame.querySelector('section');
+      if (!section) throw new Error('section not found');
+      expect({ screen: frame.getAttribute('data-screen'), issues: probeLayout(section) }).toEqual({
+        screen: frame.getAttribute('data-screen'),
+        issues: [],
+      });
+    });
   },
 };
