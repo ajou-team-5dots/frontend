@@ -4,6 +4,8 @@ import { expect } from 'storybook/test';
 import { STORY_READINESS, STORY_READINESS_COMPARE } from './monster-story-data';
 import { ReadinessSection } from './readiness-section';
 
+import { MONSTER_SECTIONS } from './monster-layout';
+
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
@@ -62,6 +64,10 @@ export const Default: Story = {
     await expect(canvas.getByText(/'<5명'/)).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
     await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
+    // The loading and error boxes keep this height (MONSTER_SECTIONS, A and B measured).
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
+      MONSTER_SECTIONS.readiness.height,
+    );
   },
 };
 

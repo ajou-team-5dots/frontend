@@ -23,8 +23,8 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'outcomes',
     title: '전투 결과와 최근 변화',
     subtitle: '이 몬스터와의 전투는 어떻게 끝나며, 언제 달라졌나?',
-    // Figma 309:268 with A and B (12-15, 1451:* charts). The section with the example data
-    // measures 1053 (the 59 annotated rows are 60 here).
+    // Figma 309:268 with A and B (12-15, 1451:* charts) = the section measured with B (the
+    // default: B is the days right before). Without B it is 1047.
     height: 1051,
     skeleton: 'bar-line',
   },
@@ -39,6 +39,7 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'readiness',
     title: '플레이어의 준비 상태와 전투 결과',
     subtitle: '어떤 플레이어가 상대할 때 부담이 컸나?',
+    // Measured with B (Figma 309:294 is 887: no 플레이어 조건 field row). Without B 1021.
     height: 965,
     skeleton: 'reference-column',
   },
@@ -46,7 +47,7 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'abilities',
     title: '공격 패턴별 부담',
     subtitle: '어떤 기술을 많이 쓰고, 어떤 기술에 많이 다치나?',
-    // Figma 309:313 with A and B lines per ability (1451:12595).
+    // Figma 309:313 with A and B lines per ability (1451:12595) = measured with B. Without B 516.
     height: 494,
     skeleton: 'inline-table-bar',
   },

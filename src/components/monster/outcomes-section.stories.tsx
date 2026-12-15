@@ -4,6 +4,8 @@ import { expect } from 'storybook/test';
 import { STORY_OUTCOMES, STORY_OUTCOMES_COMPARE } from './monster-story-data';
 import { OutcomesSection } from './outcomes-section';
 
+import { MONSTER_SECTIONS } from './monster-layout';
+
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
@@ -56,7 +58,9 @@ export const Default: Story = {
     await expect(canvas.getByRole('button', { name: '판정 순서' })).toBeInTheDocument();
     await expect(canvasElement.querySelectorAll('[data-period="B"]').length).toBeGreaterThan(0);
     // Figma 309:268 with A and B: 1051 (legend to plot 12, the annotated plot 388).
-    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(1051);
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
+      MONSTER_SECTIONS.outcomes.height,
+    );
   },
 };
 
