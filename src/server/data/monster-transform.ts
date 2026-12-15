@@ -22,7 +22,6 @@ import type {
   MonsterReadinessResponse,
   Period,
   ReadinessBy,
-  Scope,
 } from '@/types/screen-api';
 
 import type { DungeonNames } from './overview-transform';
@@ -88,9 +87,8 @@ export function placeShortLabel(place: MonsterPlace, names: DungeonNames): strin
   return `${names[place.area]} ${place.stage}단계`;
 }
 
-/** "조회 기간 7일" / "전체 날짜 49일" (monster.js scopeNote). */
-export const scopeNote = (scope: Scope, period: Period) =>
-  `${scope === 'all' ? '전체 날짜' : '조회 기간'} ${period.days}일`;
+/** "조회 기간 7일": the days a card adds up (every card is over the view period). */
+export const scopeNote = (period: Period) => `조회 기간 ${period.days}일`;
 
 // ---------- 기본 정보 ----------
 
@@ -261,7 +259,6 @@ export interface DurationGroupData {
 
 export interface MonsterOutcomesData {
   period: Period;
-  scope: Scope;
   /** "조회 기간 7일" of the two lower charts. */
   scopeNote: string;
   daily: BarLineDatum[];
@@ -284,15 +281,8 @@ export interface MonsterOutcomesData {
   unkilledCount: number;
 }
 
-/**
- * `allDays`: days with data (/catalog). The outcomes `period` is always the view (its summary and
- * daily ignore `scope`), so on 전체 날짜 the lower charts' day count comes from the catalog.
- */
-export function toOutcomesCard(
-  outcomes: MonsterOutcomesResponse,
-  allDays: number,
-): MonsterOutcomesData {
-  const { daily, duration, unkilledEnd, period, scope } = outcomes;
+export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcomesData {
+  const { daily, duration, unkilledEnd, period } = outcomes;
   const first = daily.days[0];
   const last = daily.days[daily.days.length - 1];
   const inView = daily.events.filter(
@@ -302,8 +292,7 @@ export function toOutcomesCard(
   const unkilledPct = duration.unkilled.pct ?? [];
   return {
     period,
-    scope,
-    scopeNote: scope === 'all' ? `전체 날짜 ${allDays}일` : scopeNote(scope, period),
+    scopeNote: scopeNote(period),
     daily: daily.days.map((day, i) => ({
       date: toAxisDate(day),
       count: daily.day[i].enc,
@@ -364,7 +353,6 @@ export interface ComparisonRowData {
 
 export interface MonsterComparisonData {
   period: Period;
-  scope: Scope;
   peers: MonsterComparisonResponse['peers'];
   /** Where this monster's values come from; null when it has no dungeon stage. */
   mePlace: MonsterPlace | null;
@@ -424,7 +412,6 @@ export function toComparisonCard(
   });
   return {
     period: comparison.period,
-    scope: comparison.scope,
     peers: comparison.peers,
     mePlace,
     selfLabel: mePlace ? `이 몬스터 · ${placeShortLabel(mePlace, names)}` : '이 몬스터',
@@ -434,7 +421,7 @@ export function toComparisonCard(
     areaPeersLabel: mePlace
       ? `같은 장소(${placeLabel(mePlace, names)})의 모든 몬스터`
       : '같은 장소의 모든 몬스터',
-    caption: `${group} ${formatCount(comparison.units)}건과 비교 · 교전 ${LOW_SAMPLE_MIN}회 미만 제외 · ${scopeNote(comparison.scope, comparison.period)}`,
+    caption: `${group} ${formatCount(comparison.units)}건과 비교 · 교전 ${LOW_SAMPLE_MIN}회 미만 제외 · ${scopeNote(comparison.period)}`,
     rows,
     empty:
       comparison.units === 0 ||
@@ -470,7 +457,6 @@ export type ReadinessMetric = 'encPerDay' | 'death100' | 'killRate' | 'dur';
 
 export interface MonsterReadinessData {
   period: Period;
-  scope: Scope;
   by: ReadinessBy;
   /** "무기". */
   axisLabel: string;
@@ -497,10 +483,9 @@ export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterRea
     }));
   return {
     period: readiness.period,
-    scope: readiness.scope,
     by: readiness.by,
     axisLabel: axis.label,
-    scopeNote: scopeNote(readiness.scope, readiness.period),
+    scopeNote: scopeNote(readiness.period),
     definition: axis.definition,
     charts: {
       encPerDay: column('encPerDay'),
@@ -517,7 +502,6 @@ export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterRea
 
 export interface MonsterAbilitiesData {
   period: Period;
-  scope: Scope;
   scopeNote: string;
   rows: InlineTableBarRow[];
 }
@@ -539,8 +523,7 @@ const toAbilityRow = (row: MonsterAbilityRow): InlineTableBarRow => ({
 export function toAbilitiesCard(abilities: MonsterAbilitiesResponse): MonsterAbilitiesData {
   return {
     period: abilities.period,
-    scope: abilities.scope,
-    scopeNote: scopeNote(abilities.scope, abilities.period),
+    scopeNote: scopeNote(abilities.period),
     rows: abilities.rows.map(toAbilityRow),
   };
 }

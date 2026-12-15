@@ -28,7 +28,6 @@ import type {
   DungeonPlayersResponse,
   DungeonTrendResponse,
   Period,
-  Scope,
   StageBar,
   StageRunType,
 } from '@/types/screen-api';
@@ -107,7 +106,6 @@ function toStageRows(rows: readonly StageBar[], bins: readonly ShareBin[]): Stag
 }
 
 export interface DungeonPlayersCardData {
-  scope: Scope;
   period: Period;
   level: StageShareRow[];
   armor: StageShareRow[];
@@ -117,7 +115,6 @@ export interface DungeonPlayersCardData {
 
 export function toDungeonPlayersCard(players: DungeonPlayersResponse): DungeonPlayersCardData {
   return {
-    scope: players.scope,
     period: players.period,
     level: toStageRows(players.level, LEVEL_BINS),
     armor: toStageRows(players.armor, ARMOR_BINS),
@@ -133,7 +130,6 @@ export interface DungeonSankeyData {
 }
 
 export interface DungeonFlowCardData {
-  scope: Scope;
   period: Period;
   runType: StageShareRow[];
   encPerRun: StageShareRow[];
@@ -196,7 +192,6 @@ export function toSankey(sankey: DungeonFlowResponse['sankey']): DungeonSankeyDa
 
 export function toDungeonFlowCard(flow: DungeonFlowResponse): DungeonFlowCardData {
   return {
-    scope: flow.scope,
     period: flow.period,
     runType: toRunTypeRows(flow.runType),
     encPerRun: toStageRows(flow.encPerRun, ENC_PER_RUN_BINS),
@@ -210,7 +205,6 @@ export function toDungeonFlowCard(flow: DungeonFlowResponse): DungeonFlowCardDat
 // ---------- 사망이 집중된 조건과 공간 ----------
 
 export interface DungeonDeathsCardData {
-  scope: Scope;
   period: Period;
   /** Stages 2~5: runs with a death / runs. */
   stages: StageRateDatum[];
@@ -229,7 +223,6 @@ const INNER_RINGS = 4;
 export function toDungeonDeathsCard(deaths: DungeonDeathsResponse): DungeonDeathsCardData {
   const { map } = deaths;
   return {
-    scope: deaths.scope,
     period: deaths.period,
     stages: deaths.deathRuns
       .filter((row) => row.stage !== 0)
@@ -267,7 +260,6 @@ export interface DungeonMonsterRowData {
 }
 
 export interface DungeonMonstersCardData {
-  scope: Scope;
   period: Period;
   /** Most encounters first (as the API gives them). */
   rows: DungeonMonsterRowData[];
@@ -282,7 +274,6 @@ export function roleGradeLabel(role: string | null, grade: string | null): strin
 
 export function toDungeonMonstersCard(monsters: DungeonMonstersResponse): DungeonMonstersCardData {
   return {
-    scope: monsters.scope,
     period: monsters.period,
     rows: monsters.rows.map((row) => ({
       monster: row.monster,

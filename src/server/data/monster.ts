@@ -127,15 +127,11 @@ export async function getMonsterKpis(
   return mapResult(await getOutcomes(args), toMonsterKpis);
 }
 
-/**
- * 전투 결과와 최근 변화. `allDays` (days with data, /catalog) is what the transform names the
- * lower charts' days with on 전체 날짜, which the screen no longer asks for.
- */
+/** 전투 결과와 최근 변화. */
 export async function getOutcomesCard(
   args: MonsterCardArgs,
-  allDays: number,
 ): Promise<ScreenApiResult<MonsterOutcomesData>> {
-  return mapResult(await getOutcomes(args), (data) => toOutcomesCard(data, allDays));
+  return mapResult(await getOutcomes(args), toOutcomesCard);
 }
 
 /** Role and grade of the monster, for the comparison caption ("일반 · 강함(고대의) 몬스터의 …"). */

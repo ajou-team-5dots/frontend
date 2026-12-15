@@ -59,7 +59,6 @@ const TREND: DungeonTrendCardData = {
 };
 
 const PLAYERS: DungeonPlayersCardData = {
-  scope: 'period',
   period: PERIOD,
   level: stageRows(LEVEL_BINS, [
     [4, 0, 0, 0, 96],
@@ -79,7 +78,6 @@ const PLAYERS: DungeonPlayersCardData = {
 };
 
 const FLOW: DungeonFlowCardData = {
-  scope: 'period',
   period: PERIOD,
   runType: stageRows(RUN_TYPE_BINS, [
     [21.3, 66, 12.8],
@@ -121,7 +119,6 @@ const FLOW: DungeonFlowCardData = {
 const ring = (values: readonly number[]) => Array.from({ length: 12 }, (_, i) => values[i % 3]);
 
 const DEATHS: DungeonDeathsCardData = {
-  scope: 'period',
   period: PERIOD,
   stages: [
     { stage: '2단계', count: 1, total: 3 },
@@ -157,7 +154,6 @@ const DEATHS: DungeonDeathsCardData = {
 };
 
 const MONSTERS: DungeonMonstersCardData = {
-  scope: 'period',
   period: PERIOD,
   rows: Array.from({ length: 12 }, (_, i) => ({
     monster: `monster_${String(i)}`,
