@@ -34,6 +34,14 @@ const meta = {
     onCancel: fn(),
   },
   parameters: figma('1432-9134'),
+  decorators: [
+    (Story) => (
+      // The panel hugs its calendars (651 wide) as in the popup, not the canvas width.
+      <div className="w-fit">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof PeriodPairPicker>;
 
 export default meta;
@@ -45,7 +53,9 @@ export const Default: Story = {
     await document.fonts.ready;
     const panel = canvasElement.querySelector<HTMLElement>('.shadow-ak-elevation-1');
     const style = panel && getComputedStyle(panel);
-    // Figma 1432:9134: padding 20, gap 16, radius 12; two 280-wide calendars 24 + 1 + 24 apart.
+    // Figma 1432:9134: 651 wide (20 + 280 + 24 + 1 + 24 + 280 + 20 and the 1px border), padding
+    // 20, gap 16, radius 12; two 280-wide calendars 24 + 1 + 24 apart.
+    await expect(panel?.getBoundingClientRect().width).toBe(651);
     await expect({
       padding: style?.paddingTop,
       gap: style?.rowGap,
