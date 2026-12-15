@@ -52,7 +52,8 @@ interface TableCellPlainProps extends TableCellBaseProps {
 type TableCellProps = TableCellLinkProps | TableCellPlainProps;
 
 /**
- * Figma Table Cell (292:370): body cell, height 48, 12 sides (0 for action), 8 inside.
+ * Figma Table Cell (292:370): body cell, height 48 (49 with the row's line), 12 sides (0 for
+ * action), 8 inside.
  * Background and lines come from the row.
  */
 export function TableCell({
@@ -66,7 +67,9 @@ export function TableCell({
   const isAction = type === 'action';
   return (
     <td
-      className={cn('h-ak-48 py-ak-8', isAction ? 'w-ak-40 px-ak-0' : 'px-ak-12', className)}
+      // Figma Table Row 49 = the 48 cell + its 1px line, which TableRow puts on the cells: the
+      // box is 49 with the line, 48 above it.
+      className={cn('h-12.25 py-ak-8', isAction ? 'w-ak-40 px-ak-0' : 'px-ak-12', className)}
       {...props}
     >
       <div className={cn('flex items-center gap-ak-8', CONTENT[type])}>

@@ -533,6 +533,13 @@ export const MonstersTwoPeriods: Story = {
       '–',
       '–',
     ]);
+    // Rows 49 apart (48 cells + the 1px line), the table 55 + 49 × 10 = 545 (Figma 313:618).
+    const table = canvasElement.querySelector('[data-slot="monster-table"] table');
+    const rowTops = [...(table?.querySelectorAll('tbody tr') ?? [])].map(
+      (tr) => tr.getBoundingClientRect().top,
+    );
+    await expect(rowTops[1] - rowTops[0]).toBe(49);
+    await expect(table?.getBoundingClientRect().height).toBe(545);
     // Columns 372 · 190 · 200 × 5 · 40 at the Figma 1602.
     const cells = [...(first?.querySelectorAll('td') ?? [])].map(
       (td) => td.getBoundingClientRect().width,

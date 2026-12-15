@@ -60,15 +60,16 @@ const check =
     const link = row?.querySelector('a');
     if (!row || cells.length !== 8 || !link) throw new Error('Row not found');
     const style = getComputedStyle(row);
-    // Cells are 48 high; the 1px line under them makes Figma's 49.
+    const cellStyle = getComputedStyle(cells[0]);
+    // Cells are 48 high with the 1px line under them on the cell: Figma's 49.
     await expect({
       widths: cells.map((c) => c.getBoundingClientRect().width),
       heights: cells.map((c) => c.getBoundingClientRect().height),
-      line: [style.borderBottomWidth, style.borderBottomColor],
+      line: [cellStyle.borderBottomWidth, cellStyle.borderBottomColor],
       bg: style.backgroundColor,
     }).toEqual({
       widths: [372, 190, 200, 200, 200, 200, 200, 40],
-      heights: Array(8).fill(48),
+      heights: Array(8).fill(49),
       line: ['1px', 'rgb(216, 230, 230)'],
       bg,
     });

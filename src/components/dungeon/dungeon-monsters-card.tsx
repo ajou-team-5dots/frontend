@@ -315,7 +315,9 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
         // The table keeps its Figma height (597) however many rows the filters leave, so the
         // card does not jump while searching.
         <div data-slot="monster-table" className="flex min-h-149.25 flex-col">
-          <Table>
+          {/* Separate borders: each line belongs to its row, so rows are 49 apart and the table
+              is 55 + 49 × 10 = 545 (Figma 313:618), not half a pixel more. */}
+          <Table className="border-separate border-spacing-0">
             <caption className="sr-only">{`${title} · ${sortColumn.sortLabel}`}</caption>
             <TableHeader>
               <tr>
