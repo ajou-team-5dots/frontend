@@ -23,6 +23,7 @@ import {
   isLowSample,
   readNumber,
   type ChartConfig,
+  COMPARE_LINE,
 } from '../parts/chart-config';
 import { ChartAxisTick, useReportTickWidth } from '../parts/chart-axis-tick';
 import { ChartBar } from '../parts/bar';
@@ -63,13 +64,11 @@ export interface BarLineDatum {
  */
 const SVG_HEIGHT = 247;
 // Figma 1451:11475 (기간 비교): A and B bars 32 wide, 4 apart, the pair centered on the day; two
-// date lines under the baseline (A over B, 8 below it); B's line 2 wide in compare-ink, dashed 6/4
-// over a 5 wide bg/surface halo; B's points hollow (compare-ink ring 1.5 around a 2.5 hole); a B
+// date lines under the baseline (A over B, 8 below it); B's line COMPARE_LINE (2 wide, dashed 6/4)
+// in compare-ink over a 5 wide bg/surface halo; B's points hollow (compare-ink ring 1.5 around a 2.5 hole); a B
 // point on A's point rings it (r 7 with a 5.6 hole). Hard values in Figma (no token).
 const PAIR_BAR_WIDTH = SPACE['32'];
 const PAIR_GAP = SPACE['4'];
-const COMPARE_LINE_WIDTH = 2;
-const COMPARE_LINE_DASH = '6 4';
 const COMPARE_HALO_WIDTH = 5;
 const POINT_RADIUS = 4;
 const HOLE_RADIUS = 2.5;
@@ -598,8 +597,8 @@ export function BarLineChart({
                 yAxisId="right"
                 dataKey="compareRate"
                 stroke={DATAVIZ.period.compareInk}
-                strokeWidth={COMPARE_LINE_WIDTH}
-                strokeDasharray={COMPARE_LINE_DASH}
+                strokeWidth={COMPARE_LINE.width}
+                strokeDasharray={COMPARE_LINE.dash}
                 strokeLinejoin="round"
                 dot={compareDot}
                 activeDot={chartActiveDot()}

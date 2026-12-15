@@ -4,16 +4,7 @@ import { useState } from 'react';
 import { LabelList, Line, LineChart, ReferenceArea, XAxis, type DotItemDotProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import {
-  BORDER_WIDTH,
-  COLOR,
-  DATAVIZ,
-  OPACITY,
-  RADIUS,
-  SPACE,
-  STROKE,
-  TYPOGRAPHY,
-} from '@/styles/tokens';
+import { COLOR, DATAVIZ, OPACITY, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -22,6 +13,7 @@ import {
   isLowSample,
   readNumber,
   type ChartConfig,
+  COMPARE_LINE,
 } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartDot } from '../parts/chart-dot';
@@ -257,9 +249,6 @@ const COMPARE_X_AXIS_HEIGHT = 560 - 470;
 /** The band reaches 4 under the B line (Figma 548): 78 under the axis. */
 const COMPARE_BAND_BELOW = COMPARE_X_AXIS_HEIGHT - SPACE['12'];
 const COMPARE_BAND_WIDTH = SPACE['64'] + SPACE['8'];
-/** B's line: 2 wide (Figma, no stroke token; border-width/thick), dashed 6/4. */
-const COMPARE_LINE_WIDTH = BORDER_WIDTH.thick;
-const COMPARE_DASH = '6 4';
 
 interface PeriodPointProps {
   cx?: number;
@@ -505,8 +494,8 @@ export function DotLineChart({
             <Line
               dataKey="compareRate"
               stroke={DATAVIZ.period.compareInk}
-              strokeWidth={COMPARE_LINE_WIDTH}
-              strokeDasharray={COMPARE_DASH}
+              strokeWidth={COMPARE_LINE.width}
+              strokeDasharray={COMPARE_LINE.dash}
               strokeLinejoin="round"
               dot={periodDot('B')}
               activeDot={false}

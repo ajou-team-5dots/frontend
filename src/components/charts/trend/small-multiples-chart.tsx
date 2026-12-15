@@ -22,6 +22,7 @@ import {
   formatCount,
   isLowSample,
   readNumber,
+  COMPARE_LINE,
 } from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
@@ -112,12 +113,6 @@ const COMPARE = {
   patchLabelX: SPACE['6'],
 } as const;
 
-/**
- * B's line: 2 wide (Figma, no stroke token; border-width/thick has the value), dashed 6 on 4
- * off (the Figma 1451:11009 dashes, unbound).
- */
-const COMPARE_LINE_WIDTH = BORDER_WIDTH.thick;
-const COMPARE_DASH = '6 4';
 /** Marker hole: radius 2.5 in the 4 dot (Marker Fill=Hollow 1.5 ring). */
 const HOLE_RADIUS = 2.5;
 
@@ -320,8 +315,8 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
         <Line
           dataKey="compare"
           stroke={DATAVIZ.period.compareInk}
-          strokeWidth={COMPARE_LINE_WIDTH}
-          strokeDasharray={COMPARE_DASH}
+          strokeWidth={COMPARE_LINE.width}
+          strokeDasharray={COMPARE_LINE.dash}
           strokeLinejoin="round"
           dot={periodDot(DATAVIZ.period.compareInk, true, 'bn')}
           activeDot={chartActiveDot()}
