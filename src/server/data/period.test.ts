@@ -14,11 +14,52 @@ const catalog = catalogFixture as CatalogResponse;
 const { dates } = catalog;
 
 describe('resolveOverviewPeriod', () => {
-  it('defaults to the last 7 days of data and the default compare period', () => {
+  it('opens a URL without any period value on the demo pair (11/18–29 against 11/05–16)', () => {
+    // 발표용 결정(12/15): B is a picked one, so every card asks the backend for it.
     expect(resolveOverviewPeriod({}, dates)).toEqual({
-      view: { from: '2026-11-23', to: '2026-11-29', days: 7 },
+      view: { from: '2026-11-18', to: '2026-11-29', days: 12 },
+      compare: { from: '2026-11-05', to: '2026-11-16', days: 12 },
+      compareShown: { from: '2026-11-05', to: '2026-11-16', days: 12 },
+    });
+    // Empty values count as missing.
+    expect(resolveOverviewPeriod({ to: '', days: [] }, dates).view.days).toBe(12);
+  });
+
+  it('keeps the days right before A when the URL has A but no B', () => {
+    expect(resolveOverviewPeriod({ to: '2026-11-29', days: '12' }, dates)).toEqual({
+      view: { from: '2026-11-18', to: '2026-11-29', days: 12 },
       compare: null,
-      compareShown: { from: '2026-11-16', to: '2026-11-22', days: 7 },
+      compareShown: { from: '2026-11-06', to: '2026-11-17', days: 12 },
+    });
+    expect(resolveOverviewPeriod({ to: '2026-11-29' }, dates).view.days).toBe(7);
+  });
+
+  it('uses the usual rules once any period value is in the URL', () => {
+    // A B with other days than A falls back to the days right before A.
+    const broken = resolveOverviewPeriod(
+      { to: '2026-11-29', days: '12', compareTo: '2026-11-16', compareDays: '7' },
+      dates,
+    );
+    expect(broken.compare).toBeNull();
+    expect(broken.compareShown).toEqual({ from: '2026-11-06', to: '2026-11-17', days: 12 });
+  });
+
+  it('moves the demo pair to the data edge when the data ends earlier', () => {
+    // Data up to 11/25: A is 11/14–25; B 11/05–16 overlaps it, so B is the 12 days before A.
+    const end = dates.list.indexOf('2026-11-25');
+    const shorter = { ...dates, to: '2026-11-25', list: dates.list.slice(0, end + 1) };
+    expect(resolveOverviewPeriod({}, shorter)).toEqual({
+      view: { from: '2026-11-14', to: '2026-11-25', days: 12 },
+      compare: null,
+      compareShown: { from: '2026-11-02', to: '2026-11-13', days: 12 },
+    });
+    // Data from 11/10 only: no 12 days before A, so no B.
+    const start = dates.list.indexOf('2026-11-10');
+    const later = { ...dates, from: '2026-11-10', list: dates.list.slice(start) };
+    expect(resolveOverviewPeriod({}, later)).toEqual({
+      view: { from: '2026-11-18', to: '2026-11-29', days: 12 },
+      compare: null,
+      compareShown: null,
     });
   });
 
