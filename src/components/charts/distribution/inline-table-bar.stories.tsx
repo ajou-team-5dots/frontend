@@ -257,6 +257,16 @@ export const Compare: Story = {
     await expect(tick.getBBox().height).toBe(22);
     await expect(canvas.getAllByText('중앙값 28.9%')).toHaveLength(2);
     await expect(canvas.getAllByText('중앙값 30.4%')).toHaveLength(2);
+    // Columns at Figma x: shares 353, hit rate 900, damage 1253 (of 1602; the story is 1600).
+    const table = canvasElement.querySelector('table');
+    const left = table?.getBoundingClientRect().left ?? 0;
+    const heads = [...canvasElement.querySelectorAll('thead th')].map(
+      (th) => th.getBoundingClientRect().left - left,
+    );
+    await expect(heads[2]).toBeCloseTo(353, 0);
+    const scale = 1600 / 1602;
+    await expect(heads[3]).toBeCloseTo(353 + 547 * scale, 0);
+    await expect(heads[4]).toBeCloseTo(353 + (547 + 353) * scale, 0);
   },
 };
 

@@ -562,12 +562,12 @@ function PeriodInlineTableBar({
       </div>
       <Table className="table-fixed">
         {/* Figma at 1602: name 190 (chip at 190), casts 163 (to 353), shares 547 (to 900),
-            hit rate 353 (to 1253), damage the rest; as shares for the wide columns. */}
+            hit rate 353 (to 1253), damage the rest; the wide columns as exact shares of 1602. */}
         <colgroup>
           <col className="w-47.5" />
           <col className="w-40.75" />
-          <col className="w-17/50" />
-          <col className="w-2/9" />
+          <col className="w-547/1602" />
+          <col className="w-353/1602" />
           <col />
         </colgroup>
         <thead className={P_LINE}>
