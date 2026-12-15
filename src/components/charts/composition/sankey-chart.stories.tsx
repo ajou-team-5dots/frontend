@@ -1,76 +1,77 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
-
-import { DATAVIZ } from '@/styles/tokens';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { SankeyChart, type FlowLink, type FlowNode } from './sankey-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma 326:1505: entry → before the first fight → first fight → after it (50 runs, 7 days).
+// Figma 1451:11350: entry → before the first fight → first fight → after it.
 const NODES: FlowNode[] = [
-  { key: 'entry', label: '입장', strong: true },
-  { key: 'noMining', label: '채굴 없이', color: DATAVIZ.sankeyLegacy.muted },
-  { key: 'mined', label: '채굴 후', color: DATAVIZ.sankeyLegacy.gather },
-  { key: 'leftEarly', label: '무교전 퇴장', color: DATAVIZ.sankeyLegacy.unresolved },
-  { key: 'first', label: '첫 교전', strong: true },
-  { key: 'mining', label: '채굴', color: DATAVIZ.sankeyLegacy.gather },
-  { key: 'next', label: '다음 전투', color: DATAVIZ.sankeyLegacy.combat },
-  { key: 'death', label: '사망', color: DATAVIZ.sankeyLegacy.death },
-  { key: 'left', label: '퇴장', color: DATAVIZ.sankeyLegacy.unresolved },
+  { key: 'entry', label: '입장' },
+  { key: 'noMining', label: '채굴 없이 교전' },
+  { key: 'mined', label: '채굴 후 교전' },
+  { key: 'leftEarly', label: '무교전 퇴장' },
+  { key: 'first', label: '첫 교전' },
+  { key: 'mining', label: '채굴' },
+  { key: 'next', label: '다음 전투' },
+  { key: 'death', label: '사망' },
+  { key: 'left', label: '퇴장' },
 ];
 
-// The Figma example: no early exits, no deaths and no exits after the first fight.
+// The Figma example's shares as runs (A 200 and B 100 entries, so every share is exactly the
+// Figma percent): A 65 · 29 · 6 and B 51 · 43 · 6 before the first fight, A 52 · 35 · 4 · 3 and
+// B 47 · 40 · 3 · 4 after it. (Figma writes "A 50런 · B 62런"; those runs cannot give 65 · 29.)
 const LINKS: FlowLink[] = [
-  { source: 'entry', target: 'noMining', value: 11 },
-  { source: 'entry', target: 'mined', value: 39 },
-  { source: 'entry', target: 'leftEarly', value: 0 },
-  { source: 'noMining', target: 'first', value: 11 },
-  { source: 'mined', target: 'first', value: 39 },
-  { source: 'first', target: 'mining', value: 42 },
-  { source: 'first', target: 'next', value: 8 },
-  { source: 'first', target: 'death', value: 0 },
-  { source: 'first', target: 'left', value: 0 },
+  { source: 'entry', target: 'noMining', value: 130, compareValue: 51 },
+  { source: 'entry', target: 'mined', value: 58, compareValue: 43 },
+  { source: 'entry', target: 'leftEarly', value: 12, compareValue: 6 },
+  { source: 'noMining', target: 'first', value: 130, compareValue: 51 },
+  { source: 'mined', target: 'first', value: 58, compareValue: 43 },
+  { source: 'first', target: 'mining', value: 104, compareValue: 47 },
+  { source: 'first', target: 'next', value: 70, compareValue: 40 },
+  { source: 'first', target: 'death', value: 8, compareValue: 3 },
+  { source: 'first', target: 'left', value: 6, compareValue: 4 },
 ];
 
-// A busier period: every state has runs (no zero caption), 36 days.
-const BUSY: FlowLink[] = [
-  { source: 'entry', target: 'noMining', value: 284 },
-  { source: 'entry', target: 'mined', value: 537 },
-  { source: 'entry', target: 'leftEarly', value: 36 },
-  { source: 'noMining', target: 'first', value: 284 },
-  { source: 'mined', target: 'first', value: 537 },
-  { source: 'first', target: 'mining', value: 610 },
-  { source: 'first', target: 'next', value: 180 },
-  { source: 'first', target: 'death', value: 13 },
-  { source: 'first', target: 'left', value: 18 },
+const A_ONLY: FlowLink[] = LINKS.map(({ source, target, value }) => ({ source, target, value }));
+
+// A small sample: 6 and 4 runs, some states empty in one period only.
+const SMALL: FlowLink[] = [
+  { source: 'entry', target: 'noMining', value: 4, compareValue: 1 },
+  { source: 'entry', target: 'mined', value: 1, compareValue: 3 },
+  { source: 'entry', target: 'leftEarly', value: 1, compareValue: 0 },
+  { source: 'noMining', target: 'first', value: 4, compareValue: 1 },
+  { source: 'mined', target: 'first', value: 1, compareValue: 3 },
+  { source: 'first', target: 'mining', value: 3, compareValue: 3 },
+  { source: 'first', target: 'next', value: 2, compareValue: 0 },
+  { source: 'first', target: 'death', value: 0, compareValue: 1 },
+  { source: 'first', target: 'left', value: 0, compareValue: 0 },
 ];
 
-const LEGEND = [
-  { label: '채굴 있음', color: DATAVIZ.sankeyLegacy.gather, marker: 'bar' },
-  { label: '채굴 없이 교전', color: DATAVIZ.sankeyLegacy.muted, marker: 'bar' },
-  { label: '다음 전투', color: DATAVIZ.sankeyLegacy.combat, marker: 'bar' },
-  { label: '사망', color: DATAVIZ.sankeyLegacy.death, marker: 'bar' },
-  { label: '퇴장', color: DATAVIZ.sankeyLegacy.unresolved, marker: 'bar' },
-] as const;
+const VIEWPORT = {
+  options: { figma: { name: '1920 × 1080', styles: { width: '1920px', height: '1080px' } } },
+};
 
 const meta = {
-  title: 'Charts/구성/생키(흐름)',
+  title: 'Charts/기간 비교/생키(흐름) 증감',
   component: SankeyChart,
   args: {
     label: '첫 교전 전후의 플레이 흐름',
     nodes: NODES,
     links: LINKS,
-    legend: LEGEND,
     days: 7,
+    compareDays: 7,
   },
   parameters: {
-    design: { type: 'figma', url: `${FIGMA}326-1505` },
+    design: { type: 'figma', url: `${FIGMA}1451-11350` },
+    viewport: VIEWPORT,
   },
+  globals: { viewport: { value: 'figma' } },
   decorators: [
     (Story) => (
-      <div className="w-175">
+      // Figma frame 1602 wide; w-400 = 1600 (Tailwind scale), so x runs 0.1% short of Figma.
+      <div className="w-400">
         <Story />
       </div>
     ),
@@ -81,118 +82,149 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const RGB = {
+  aNode: 'rgb(3, 121, 122)',
+  linkStart: 'rgb(220, 243, 241)',
+  linkEnd: 'rgb(88, 188, 184)',
+  rise: 'rgb(253, 201, 193)',
+  riseInk: 'rgb(175, 43, 37)',
+  fall: 'rgb(157, 199, 254)',
+  fallInk: 'rgb(36, 87, 166)',
+};
+
+const find = (root: Element, selector: string) => {
+  const element = root.querySelector(selector);
+  if (!element) throw new Error(`${selector} not found`);
+  return element;
+};
+
 export const Default: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(await canvas.findByText('입장 50런')).toBeInTheDocument();
-    await expect(canvas.getByText('첫 교전 50런')).toBeInTheDocument();
-    await expect(canvas.getByText('채굴 없이 11런')).toBeInTheDocument();
-    // Figma 326:1505 columns at 700 wide: 73 · 277 · 447 · 577, nodes 6 wide in
-    // viz/sankey-legacy/baseline.
-    const node = (key: string) => canvasElement.querySelector(`[data-sankey-node="${key}"]`);
-    const nodeX = (key: string) => Number(node(key)?.getAttribute('x'));
-    await expect(nodeX('entry')).toBeCloseTo(73, 0);
-    await expect(nodeX('mined')).toBeCloseTo(277, 0);
-    await expect(nodeX('first')).toBeCloseTo(447, 0);
-    await expect(nodeX('mining')).toBeCloseTo(577, 0);
-    await expect(node('first')).toHaveAttribute('width', '6');
-    await expect(node('first')).toHaveAttribute('fill', 'var(--ak-viz-sankey-legacy-baseline)');
-    // Column heads left-aligned on their nodes; the summary under the hub head.
-    const head = canvas.getByText('첫 교전 후 첫 행동');
-    await expect(Number(head.getAttribute('x'))).toBeCloseTo(577, 0);
-    await expect(getComputedStyle(head).fontWeight).toBe('700');
-    await expect(canvas.getByText('교전 경험 100%')).toBeInTheDocument();
-    await expect(canvas.getByText('· 50 / 50런')).toBeInTheDocument();
-    // Labels: no boxes; 8 from the node (start column on the left).
-    await expect(canvasElement.querySelectorAll('rect[data-label-box]')).toHaveLength(0);
-    await expect(Number(canvas.getByText('채굴 42런').getAttribute('x'))).toBeCloseTo(
-      577 + 6 + 8,
-      0,
-    );
-    await expect(Number(canvas.getByText('입장 50런').getAttribute('x'))).toBeCloseTo(73 - 8, 0);
-    await expect(getComputedStyle(canvas.getByText('채굴 42런')).fontWeight).toBe('500');
-    // Zero results under the last column (viz/sankey-legacy/text-tertiary, the old text/tertiary),
-    // so every legend item shows up.
-    const zero = canvas.getByText('사망 0런 · 퇴장 0런', { selector: 'text' });
-    await expect(getComputedStyle(zero).fill).toBe('rgb(106, 128, 143)');
-    // Flows: opaque gradient bands, baseline at the hub end, category 75% along.
-    const flow = canvasElement.querySelector('[data-sankey-flow]');
-    if (!flow) throw new Error('flow not found');
-    await expect(flow.getAttribute('fill')).toMatch(/^url\(#/);
-    const stops = [...canvasElement.querySelectorAll('linearGradient')[0].querySelectorAll('stop')];
-    await expect(stops.map((stop) => stop.getAttribute('offset'))).toEqual(['0', '0.75']);
-    // Until the sankey is redesigned it keeps the colors from before the 12-15 palette
-    // (viz/sankey-legacy): nodes neutral-300 #a1b1bd, mining green-300 #91c867, no mining
-    // neutral-200 #becad5, next fight red-300 #de866b, death red-600, leave slate-600.
-    await expect(getComputedStyle(node('entry') as Element).fill).toBe('rgb(161, 177, 189)');
-    const stopColors = [...canvasElement.querySelectorAll('linearGradient stop')].map(
-      (stop) => getComputedStyle(stop).stopColor,
-    );
-    await expect([...new Set(stopColors)].sort()).toEqual(
-      [
-        'rgb(145, 200, 103)',
-        'rgb(161, 177, 189)',
-        'rgb(190, 202, 213)',
-        'rgb(222, 134, 107)',
-      ].sort(),
-    );
-    const legend = (label: string) =>
-      getComputedStyle(canvas.getByText(label).querySelector('svg') as Element).color;
-    await expect(['채굴 있음', '채굴 없이 교전', '다음 전투', '사망', '퇴장'].map(legend)).toEqual([
-      'rgb(145, 200, 103)',
-      'rgb(190, 202, 213)',
-      'rgb(222, 134, 107)',
-      'rgb(190, 64, 40)',
-      'rgb(71, 92, 119)',
-    ]);
-    // Hover a flow: from → to, daily average and the period's runs.
-    await userEvent.hover(flow);
-    await expect(await canvas.findByText('입장 → 채굴 없이')).toBeInTheDocument();
-    await expect(await canvas.findByText('1.6런')).toBeInTheDocument();
-    await expect(await canvas.findByText('11런')).toBeInTheDocument();
-  },
-};
-
-// Every state with runs: no zero caption; end labels do not overlap.
-export const Busy: Story = {
-  args: { links: BUSY, days: 36 },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('입장 857런')).toBeInTheDocument();
-    await expect(canvas.getByText('사망 13런')).toBeInTheDocument();
-    await expect(canvas.getByText('교전 경험 96%')).toBeInTheDocument();
-    await expect(canvas.queryByText(/0런 ·/)).toBeNull();
-  },
-};
-
-// Flows naming states missing from `nodes` are dropped, not drawn from the start state.
-export const UnknownStateIgnored: Story = {
-  args: {
-    links: [
-      ...LINKS,
-      { source: 'ghost', target: 'first', value: 999 },
-      { source: 'first', target: 'nowhere', value: 50 },
-    ],
-  },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText('입장 50런')).toBeInTheDocument();
-    await expect(canvas.getByText('첫 교전 50런')).toBeInTheDocument();
-    await expect(canvasElement.querySelectorAll('[data-sankey-flow]')).toHaveLength(6);
-  },
-};
-
-export const Empty: Story = {
-  args: { links: [] },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
-  },
-};
-
-/** 던전 상세 frame (312:500): legend 12 above the heads, heads 12 above a Plot of 340. */
-export const DetailLayout: Story = {
-  args: { layout: 'detail' },
-  parameters: { design: { type: 'figma', url: `${FIGMA}312-500` } },
+  name: 'A/B',
   play: async ({ canvasElement }) => {
-    // Legend 20 + 12 + heads 44 + 12 + plot 340 = 428 (Figma 486 with the 46 header + 12).
-    const figure = canvasElement.querySelector('[role="figure"]');
-    await expect(figure?.getBoundingClientRect().height).toBe(428);
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('첫 교전 94%')).toBeInTheDocument();
+    // Legend: 조회 A 흐름 · 증가 A > B · 감소 A < B.
+    await expect(
+      [...canvasElement.querySelectorAll('[data-flow-legend]')].map((item) => item.textContent),
+    ).toEqual(['조회 A 흐름', '증가 A > B', '감소 A < B']);
+    // Nodes: one teal, 12 wide, as tall as their bands (2.5 per percent, 2 between bands).
+    const node = (key: string) => find(canvasElement, `[data-flow-node="${key}"]`);
+    await expect(getComputedStyle(node('entry')).fill).toBe(RGB.aNode);
+    await expect(node('entry').getAttribute('width')).toBe('12');
+    await expect(
+      ['entry', 'noMining', 'mined', 'leftEarly', 'first', 'mining', 'next', 'death', 'left'].map(
+        (key) => Number(node(key).getAttribute('height')),
+      ),
+    ).toEqual([289, 162.5, 107.5, 15, 272, 130, 100, 10, 10]);
+    // A band: teal a-link-start → a-link-end, then the rise (solid red edges) or fall (dashed).
+    const band = find(canvasElement, '[data-flow-band="entry-noMining"]');
+    await expect(
+      [...band.querySelectorAll('stop')].map((stop) => getComputedStyle(stop).stopColor),
+    ).toEqual([RGB.linkStart, RGB.linkEnd]);
+    const rise = find(band, '[data-flow-part="rise"]');
+    const riseEdge = find(band, '[data-flow-edge="rise"]');
+    await expect(getComputedStyle(rise).fill).toBe(RGB.rise);
+    await expect(getComputedStyle(riseEdge).stroke).toBe(RGB.riseInk);
+    await expect(riseEdge.getAttribute('stroke-width')).toBe('1.25');
+    await expect(riseEdge.getAttribute('stroke-dasharray')).toBeNull();
+    const fallBand = find(canvasElement, '[data-flow-band="entry-mined"]');
+    await expect(getComputedStyle(find(fallBand, '[data-flow-part="fall"]')).fill).toBe(RGB.fall);
+    const fallEdge = find(fallBand, '[data-flow-edge="fall"]');
+    await expect(getComputedStyle(fallEdge).stroke).toBe(RGB.fallInk);
+    await expect(fallEdge.getAttribute('stroke-dasharray')).toBe('6 4');
+    // No A−B part where the shares match (무교전 퇴장 6% in both).
+    const even = find(canvasElement, '[data-flow-band="entry-leftEarly"]');
+    await expect(even.querySelector('[data-flow-part="rise"], [data-flow-part="fall"]')).toBeNull();
+    // Labels: %p in its change color, left out where it rounds to 0.
+    await expect(
+      [...canvasElement.querySelectorAll('[data-flow-points]')].map((tspan) => [
+        tspan.textContent,
+        getComputedStyle(tspan).fill,
+      ]),
+    ).toEqual([
+      ['+14%p', RGB.riseInk],
+      ['−14%p', RGB.fallInk],
+      ['+5%p', RGB.riseInk],
+      ['−5%p', RGB.fallInk],
+      ['+1%p', RGB.riseInk],
+      ['−1%p', RGB.fallInk],
+    ]);
+    await expect(canvas.getByText('무교전 퇴장 6%')).toBeInTheDocument();
+    await expect(canvas.getByText('A 200런 · B 100런')).toBeInTheDocument();
+    await expect(find(canvasElement, '[data-flow-summary]').textContent).toBe(
+      '조회 188 / 200런· 비교 94 / 100런',
+    );
+    // Hug: the last column's %p share one column, 20 after the widest "name A%" (web font in).
+    await document.fonts.ready;
+    const last = ['mining', 'next', 'death', 'left'].map(
+      (key) => find(canvasElement, `[data-flow-label="${key}"]`) as SVGTextElement,
+    );
+    const pointsX = last.map((text) => Number(text.querySelector('tspan')?.getAttribute('x')));
+    await expect(new Set(pointsX).size).toBe(1);
+    const nameEnd = Math.max(
+      ...last.map((text) => {
+        const name = text.textContent.slice(0, text.textContent.indexOf('%') + 1);
+        return Number(text.getAttribute('x')) + text.getSubStringLength(0, name.length);
+      }),
+    );
+    await waitFor(() => {
+      const x = Number(last[0].querySelector('tspan')?.getAttribute('x'));
+      expect(x - nameEnd).toBeCloseTo(20, 0);
+    });
+    // Hub label ends 8 left of its node.
+    const hub = find(canvasElement, '[data-flow-label="first"]');
+    await expect(hub.getAttribute('text-anchor')).toBe('end');
+    await expect(Number(node('first').getAttribute('x')) - Number(hub.getAttribute('x'))).toBe(8);
+    // Hover a flow: both periods' runs and daily averages.
+    await userEvent.hover(find(band, '[data-flow-part="base"]'));
+    await expect(await canvas.findByText('입장 → 채굴 없이 교전')).toBeInTheDocument();
+    await expect(canvas.getByText('130런 · 일평균 18.6런')).toBeInTheDocument();
+    await expect(canvas.getByText('51런 · 일평균 7.3런')).toBeInTheDocument();
+  },
+};
+
+// No compare period record (compare: null): only A, with the No-record notice (Figma 1073:18045).
+export const WithoutCompare: Story = {
+  name: 'B 없음',
+  args: { links: A_ONLY, compareDays: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText('비교할 이전 기간의 기록이 없습니다.'),
+    ).toBeInTheDocument();
+    await expect(
+      [...canvasElement.querySelectorAll('[data-flow-legend]')].map((item) => item.textContent),
+    ).toEqual(['조회 A 흐름']);
+    await expect(
+      canvasElement.querySelector('[data-flow-part="rise"], [data-flow-part="fall"]'),
+    ).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-points]')).toBeNull();
+    await expect(await canvas.findByText('200런')).toBeInTheDocument();
+    await expect(find(canvasElement, '[data-flow-summary]').textContent).toBe('조회 188 / 200런');
+    // Without B each band is A's share: 65% → 162.5.
+    await expect(
+      Number(find(canvasElement, '[data-flow-node="noMining"]').getAttribute('height')),
+    ).toBe(162.5);
+  },
+};
+
+// Boundary: a handful of runs; a state empty in one period is drawn from the other period only.
+export const SmallSample: Story = {
+  name: '적은 표본',
+  args: { links: SMALL },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('A 6런 · B 4런')).toBeInTheDocument();
+    // 사망: no A runs, only B's share as a fall; 퇴장: no runs in either, not drawn.
+    const death = find(canvasElement, '[data-flow-band="first-death"]');
+    await expect(death.querySelector('[data-flow-part="base"]')).toBeNull();
+    await expect(death.querySelector('[data-flow-part="fall"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-node="left"]')).toBeNull();
+    // Every node stays inside the plot (16 … 327).
+    [...canvasElement.querySelectorAll('[data-flow-node]')].forEach((rect) => {
+      const y = Number(rect.getAttribute('y'));
+      expect(y).toBeGreaterThanOrEqual(16);
+      expect(y + Number(rect.getAttribute('height'))).toBeLessThanOrEqual(327.01);
+    });
   },
 };

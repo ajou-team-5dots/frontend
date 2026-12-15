@@ -390,7 +390,8 @@ export const Flow: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('교전 경험 100%')).toBeVisible();
+    // The sankey writes the share that fought on the hub (Figma 1451:11350 "첫 교전 94%").
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
     await expect(canvas.getByRole('button', { name: /런 분류 기준/ })).toBeVisible();
   },
 };
