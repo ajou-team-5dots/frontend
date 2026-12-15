@@ -208,6 +208,19 @@ export const BarFaded: Story = {
   },
 };
 
+// Not a Figma variant: the swatch of the Change Badge Sample=Low (difficulty card legend) takes the
+// badge's dash, 3 2, in the same viz/low-sample.
+export const BarFadedBadgeDash: Story = {
+  name: 'Bar · Faded · badge dash',
+  args: { shape: 'bar', fill: 'faded', dash: '3 2' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}292-279` } },
+  play: async ({ canvasElement }) => {
+    const border = canvasElement.querySelector('[data-part="border"]');
+    await expect(border ? getComputedStyle(border).stroke : '').toBe(LOW_SAMPLE);
+    await expect(border?.getAttribute('stroke-dasharray')).toBe('3 2');
+  },
+};
+
 // A Fill that Figma does not draw for the shape (line has no hollow) falls back to solid.
 export const UnsupportedFillFallsBack: Story = {
   args: { shape: 'line', fill: 'hollow' },

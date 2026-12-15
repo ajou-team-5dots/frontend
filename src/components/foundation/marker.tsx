@@ -40,6 +40,11 @@ interface MarkerProps extends Omit<SVGProps<SVGSVGElement>, 'children' | 'fill'>
   shape?: MarkerShape;
   /** Figma Fill property (see MarkerFill). */
   fill?: MarkerFill;
+  /**
+   * Dash of the Bar · Faded border: 2 2 (Figma Marker), or 3 2 where the swatch stands for the
+   * Change Badge Sample=Low border (its dash, so the legend matches the badges it explains).
+   */
+  dash?: '2 2' | '3 2';
 }
 
 // Figma Marker shapes inside the 12×12 frame: circle 8, square 8, diamond 10 at (1, 1), triangle
@@ -138,7 +143,13 @@ function HatchVeil({ shape }: { shape: MarkerShape }) {
  * tick; 12-15 colors, same hex as viz/emphasis/value). Pass a viz text color to recolor it, e.g.
  * className="text-ak-viz-dungeon-forest".
  */
-export function Marker({ shape = 'circle', fill = 'solid', className, ...props }: MarkerProps) {
+export function Marker({
+  shape = 'circle',
+  fill = 'solid',
+  dash = '2 2',
+  className,
+  ...props
+}: MarkerProps) {
   const variant = FILL_SHAPES[fill].includes(shape) ? fill : 'solid';
   return (
     <svg
@@ -173,7 +184,7 @@ export function Marker({ shape = 'circle', fill = 'solid', className, ...props }
           rx={RADIUS.xs - BORDER_WIDTH.thin / 2}
           fill="none"
           strokeWidth={BORDER_WIDTH.thin}
-          strokeDasharray="2 2"
+          strokeDasharray={dash}
           data-part="border"
           className="stroke-ak-viz-low-sample"
         />

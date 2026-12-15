@@ -196,8 +196,8 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
               작아짐
             </span>
             <span className="inline-flex items-center gap-ak-6">
-              {/* Figma Marker Bar · Faded with no fill: the badges have none either. */}
-              <Marker shape="bar" fill="faded" className="text-transparent" />
+              {/* The Change Badge Sample=Low it explains: no fill, viz/low-sample dash 3 2. */}
+              <Marker shape="bar" fill="faded" dash="3 2" className="text-transparent" />
               표본 부족(교전 30회 미만)
             </span>
           </div>
