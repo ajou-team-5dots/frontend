@@ -64,6 +64,36 @@ describe('resolveOverviewPeriod', () => {
     ).toBeNull();
   });
 
+  it('drops a malformed compareDays (backend rules: digits only, 1–400) or a lone one', () => {
+    ['0x10', '1e2', '401', '0', ' 7', '-7'].forEach((compareDays) => {
+      expect(
+        resolveOverviewPeriod({ compareTo: '2026-11-08', compareDays }, dates).compare,
+      ).toBeNull();
+    });
+    // compareDays without compareTo (and the other way round) is a 400: dropped.
+    const lone = resolveOverviewPeriod({ compareDays: '7' }, dates);
+    expect(lone.compare).toBeNull();
+    expect(lone.compareShown).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
+  });
+
+  it('gives no picked compare period when the view is cut at the first day', () => {
+    // to=10-14 days=7 is cut to 10-12 – 10-14 (3 days): nothing with data comes before it.
+    const view = { to: '2026-10-14', days: '7' };
+    ['7', '3'].forEach((compareDays) => {
+      const state = resolveOverviewPeriod({ ...view, compareTo: '2026-10-11', compareDays }, dates);
+      expect(state.view).toEqual({ from: '2026-10-12', to: '2026-10-14', days: 3 });
+      expect(state.compare).toBeNull();
+      expect(state.compareShown).toBeNull();
+    });
+    // A picked compare period of the asked 7 days no longer has the cut view's 3 days.
+    expect(
+      resolveOverviewPeriod(
+        { to: '2026-10-21', days: '3', compareTo: '2026-10-14', compareDays: '7' },
+        dates,
+      ).compare,
+    ).toBeNull();
+  });
+
   it('falls back to the default compare period instead of moving compareTo', () => {
     // Not a day (2026-11-00), in the future (past the data, 2026-12-15) or before the data: moving
     // it to the edge would compare other days than the ones asked for.
