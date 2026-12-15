@@ -18,10 +18,9 @@ const MAX_DAYS = 400;
 export const DEFAULT_DAYS = 7;
 
 // The two periods when the URL has no period value at all (none of to, days, compareTo,
-// compareDays): 발표용 결정(12/15), 11/17 패치 전후, kept in one place (lib/default-period.ts).
-// Both follow the usual rules: A is moved to the data's edge, and a B that breaks a rule for it
-// goes back to the days right before A (or none).
-export { DEFAULT_COMPARE, DEFAULT_VIEW };
+// compareDays) are DEFAULT_VIEW and DEFAULT_COMPARE: 발표용 결정(12/15), 11/17 패치 전후, kept in
+// one place (lib/default-period.ts). Both follow the usual rules: A is moved to the data's edge,
+// and a B that breaks a rule for it goes back to the days right before A (or none).
 
 const PERIOD_KEYS = ['to', 'days', 'compareTo', 'compareDays'] as const;
 
