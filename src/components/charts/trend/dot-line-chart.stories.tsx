@@ -324,14 +324,22 @@ export const NearZeroLabels: Story = {
     await document.fonts.ready;
     const frames = probeFrames(canvasElement);
     await expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
-    // The right label keeps at least 4 from the other period's label at its stage.
-    const labels = [...canvasElement.querySelectorAll('[data-screen="w-130"] text[data-period]')];
-    const zeros = labels.filter((text) => text.textContent === '0.0%');
-    const boxes = zeros.map((text) => text.getBoundingClientRect());
-    const sameStage = boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 2);
-    if (sameStage.length === 2) {
-      const [left, right] = [...sameStage].sort((p, q) => p.left - q.left);
-      await expect(right.left - left.right).toBeGreaterThanOrEqual(4 - 0.5);
-    }
+    // 3단계: A's 0.0% above its point, B's 0.0% right of its point at the same height, at least 4
+    // after A's. 5단계: A's 0.0% right of its point clears B's 3.1% above.
+    const frame = canvasElement.querySelector('[data-screen="w-130"]');
+    if (!frame) throw new Error('frame not found');
+    const texts = (period: 'A' | 'B', text: string) =>
+      [...frame.querySelectorAll(`text[data-period="${period}"]`)]
+        .filter((label) => label.textContent === text)
+        .map((label) => label.getBoundingClientRect())
+        .sort((p, q) => p.left - q.left);
+    const [aStage3, aStage5] = texts('A', '0.0%');
+    const [bStage3] = texts('B', '0.0%');
+    const [bStage5] = texts('B', '3.1%');
+    await expect(Math.abs(aStage3.top - bStage3.top)).toBeLessThan(2);
+    await expect(bStage3.left - aStage3.right).toBeGreaterThanOrEqual(4 - 0.5);
+    const gapX = Math.max(aStage5.left - bStage5.right, bStage5.left - aStage5.right);
+    const gapY = Math.max(aStage5.top - bStage5.bottom, bStage5.top - aStage5.bottom);
+    await expect(Math.max(gapX, gapY)).toBeGreaterThanOrEqual(4 - 0.5);
   },
 };
