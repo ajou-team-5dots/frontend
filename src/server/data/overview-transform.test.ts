@@ -130,7 +130,7 @@ describe('toPlayCard', () => {
 describe('difficulty cells', () => {
   it('writes the backend diff (view − cmp) in each metric unit: %p, 초', () => {
     const card = toDifficultyCard(difficulty, names);
-    expect(card.compare).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
+    expect(card.comparePeriod).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
     const [all] = card.rows;
     expect(all).toMatchObject({ label: '던전 전체', dungeon: null, lowSample: false });
     // diff -0.0409 → two decimals for the death rate (per 100 encounters).
@@ -178,6 +178,7 @@ describe('difficulty cells', () => {
   it('without a compare period: every cell "–" with no sample border, names muted by A alone', () => {
     const none = {
       ...difficulty,
+      comparePeriod: null,
       compare: null,
       rows: difficulty.rows.map((row) => ({
         ...row,
@@ -190,7 +191,7 @@ describe('difficulty cells', () => {
       })),
     };
     const card = toDifficultyCard(none, names);
-    expect(card.compare).toBeNull();
+    expect(card.comparePeriod).toBeNull();
     expect(card.rows[0].cells.death.change).toEqual({ direction: 'empty', encounters: undefined });
     expect(card.rows.every((row) => !row.lowSample)).toBe(true);
   });

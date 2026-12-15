@@ -183,8 +183,8 @@ export interface DifficultyRowData {
 
 export interface DifficultyCardData {
   period: Period;
-  /** null when there is no compare period (its days do not all have data). */
-  compare: Period | null;
+  /** B (API `comparePeriod`); null when there is none (its days do not all have data). */
+  comparePeriod: Period | null;
   rows: DifficultyRowData[];
   /** No value in the viewed period for any row or metric: the card shows the empty state. */
   empty: boolean;
@@ -229,12 +229,12 @@ export function toDifficultyCard(
 ): DifficultyCardData {
   return {
     period: difficulty.period,
-    compare: difficulty.compare,
+    comparePeriod: difficulty.comparePeriod,
     empty: difficulty.rows.every((row) =>
       DIFFICULTY_METRICS.every((metric) => row.cells[metric].view == null),
     ),
     rows: difficulty.rows.map((row) => {
-      const hasCompare = difficulty.compare !== null;
+      const hasCompare = difficulty.comparePeriod !== null;
       const withChange = (metric: DifficultyMetric): DifficultyCellData => ({
         ...row.cells[metric],
         change: toChangeCell(row.cells[metric], metric, hasCompare),

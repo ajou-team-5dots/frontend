@@ -131,7 +131,7 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
     },
   }));
 
-  const { compare, period } = data;
+  const { comparePeriod: compare, period } = data;
   // Figma 338:603: "직전 7일(11.16 – 11.22) 대비 …"; a picked compare period names its dates.
   let question = `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
   if (compare && isDefaultCompare(period, compare)) {

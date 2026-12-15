@@ -1,6 +1,7 @@
 {
   "dataVersion": "77487209d06a",
   "period": { "from": "2026-11-23", "to": "2026-11-29", "days": 7 },
+  "comparePeriod": { "from": "2026-11-16", "to": "2026-11-22", "days": 7 },
   "compare": { "from": "2026-11-16", "to": "2026-11-22", "days": 7 },
   "rows": [
     {
