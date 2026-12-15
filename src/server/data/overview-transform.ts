@@ -192,8 +192,9 @@ export interface DifficultyCardData {
 
 /**
  * Unit and decimals of each metric's change (Figma 326:2077: %p · %p · 초 · %p). Death rate (per
- * 100 encounters, about 0.1–0.6) and HP loss move in hundredths, so they keep the two decimals
- * their values are written with; a tenth would round most changes to 0.0.
+ * 100 encounters, about 0.1–0.6) and HP loss (a few %) move in hundredths, so they keep the two
+ * decimals their values are written with; a tenth would round most changes to 0.0. The widest
+ * text is then "99.9%p" / "9.99%p", which the 88-wide compact badge holds.
  */
 export const DIFFICULTY_CHANGE: Record<DifficultyMetric, { unit: string; digits: number }> = {
   death: { unit: '%p', digits: 2 },

@@ -124,13 +124,15 @@ export const CompareStart: Story = {
       dot: { x: 4, y: 2, width: 32, height: 32 },
     });
     const cell = within(canvasElement).getByRole('button');
-    const ring = getComputedStyle(cell.children[1]);
+    const ring = cell.children[1];
     const text = getComputedStyle(cell.children[2]);
+    // The ring is stroke/icon (1.5); Chrome draws a border in whole device pixels (1 at 1x).
+    await expect(ring).toHaveClass('border-(length:--ak-stroke-icon)');
     await expect({
-      ring: ring.borderTopWidth,
+      ring: getComputedStyle(ring).borderTopStyle,
       size: text.fontSize,
       weight: text.fontWeight,
-    }).toEqual({ ring: '1.5px', size: '13px', weight: '700' });
+    }).toEqual({ ring: 'solid', size: '13px', weight: '700' });
   },
 };
 

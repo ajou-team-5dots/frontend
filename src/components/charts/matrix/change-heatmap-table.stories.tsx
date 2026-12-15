@@ -93,19 +93,10 @@ const meta = {
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-2077` },
     // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류). Row Link marks
-    // a low-sample name with data-low-sample. The ↑/↓ badge text on its fill (12-15 colors:
-    // increase 4.48:1, decrease 4.03:1) is also kept as Figma and held in tokens.json; low-sample
-    // badges (data-sample="low") pass and stay checked.
+    // a low-sample name with data-low-sample. The ↑/↓ badges have no fill now (Figma 292:286), so
+    // their ink passes on the white table (increase 6.57:1, decrease 7.03:1).
     a11y: {
-      config: {
-        rules: [
-          {
-            id: 'color-contrast',
-            selector:
-              '*:not([data-low-sample] *):not([data-direction="up"]:not([data-sample="low"])):not([data-direction="down"]:not([data-sample="low"]))',
-          },
-        ],
-      },
+      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
     },
   },
   decorators: [
@@ -125,7 +116,7 @@ export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     // Heads: name over its unit.
     await expect(
-      await canvas.findByRole('columnheader', { name: '처치 시간 %' }),
+      await canvas.findByRole('columnheader', { name: '처치 시간 초' }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText('HP 소모')).toHaveClass('text-ak-text-primary');
     // Rows 64 high; the total row on bg/surface-subtle without a link.
@@ -144,13 +135,15 @@ export const Default: Story = {
     // The collapsed row box starts in the middle of the 1px line above: 6 below the line.
     await expect(link.y - mineRow.y - 0.5).toBe(6);
     await expect(canvas.queryByRole('link', { name: /던전 전체/ })).toBeNull();
-    // Badges by direction; 네더 is faded, with "–" for its missing value.
+    // Badges by direction; 네더 is dashed (low sample), with "–" for its missing value.
     const badge = (direction: string, sample = 'default') =>
       canvasElement.querySelectorAll(`[data-direction="${direction}"][data-sample="${sample}"]`);
     await expect(badge('zero')).toHaveLength(1);
     await expect(badge('up', 'low')).toHaveLength(3);
     await expect(badge('empty', 'low')).toHaveLength(1);
-    await expect(badge('up')[0]).toHaveClass('bg-ak-viz-diverging-increase-fill');
+    // No fill (Figma 292:286): the ink alone, red up and blue down.
+    await expect(getComputedStyle(badge('up')[0]).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await expect(badge('up')[0]).toHaveClass('text-ak-viz-diverging-increase-ink');
     await expect(await canvas.findByText('네더')).toHaveClass('text-ak-text-tertiary');
     // Change Badge height 28.
     await expect(badge('down')[0].getBoundingClientRect().height).toBe(28);
@@ -182,14 +175,15 @@ export const ChangeFormat: Story = {
   },
 };
 
-// Long values (4 digits: "99.99%p", "99.9초") in every cell, dashed or not.
+// Long values in every cell, dashed or not: 3 digits, the most the overview writes (death rate and
+// HP loss with two decimals stay under 10%p, kill rate and kill time have one: "99.9%p", "99.9초").
 const LONG_ROWS: ChangeHeatmapRow[] = ROWS.map((row, i) => ({
   ...row,
   cells: cells(
-    up('99.99%p', i === 4 ? 12 : 400),
+    up('9.99%p', i === 4 ? 12 : 400),
     down('99.9%p', i === 4 ? 12 : 400),
     up('99.9초', i === 4 ? 12 : 400),
-    down('99.99%p', i === 4 ? 12 : 400),
+    down('9.99%p', i === 4 ? 12 : 400),
   ),
 }));
 

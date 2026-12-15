@@ -26,8 +26,7 @@ export type CalendarDaySelection =
 // on the dot. Compare-start/in/end (1432:9123, 1432:9127, 1432:9130) = the same band and dot
 // places in viz/period/compare-fill, the ends a bg/surface dot with a 1.5 (stroke/icon)
 // viz/period/compare-ink ring and AK/Label/S-Strong text/primary, the days between AK/Label/S.
-// TODO(F1): viz/period/compare-fill · compare-ink are not tokens yet: viz/track and
-// viz/annotation/patch stand in.
+// In the Period Pair Picker the view's band is viz/seq/teal-1 (tone="period", Figma 1432:9181).
 const BAND_CLASS: Partial<Record<CalendarDaySelection, string>> = {
   'in-range': 'inset-x-0',
   'range-start': 'right-0 left-1/2',
@@ -62,6 +61,11 @@ interface CalendarDayProps extends Omit<ComponentProps<'button'>, 'children' | '
   blocked?: boolean;
   /** Full date read by screen readers instead of the bare number (e.g. "2026년 11월 10일"). */
   dateLabel?: string;
+  /**
+   * Band color of a range: default = bg/selected (Date Range Picker); period = viz/seq/teal-1, the
+   * view period (A) in the Period Pair Picker.
+   */
+  tone?: 'default' | 'period';
 }
 
 /**
@@ -75,6 +79,7 @@ export function CalendarDay({
   outside = false,
   blocked = false,
   dateLabel,
+  tone = 'default',
   disabled,
   className,
   ...props
@@ -100,7 +105,8 @@ export function CalendarDay({
           aria-hidden
           className={cn(
             'absolute inset-y-ak-2',
-            compare ? 'bg-ak-viz-track' : 'bg-ak-bg-selected',
+            compare && 'bg-ak-viz-period-compare-fill',
+            !compare && (tone === 'period' ? 'bg-ak-viz-seq-teal-1' : 'bg-ak-bg-selected'),
             band,
           )}
         />
@@ -114,7 +120,7 @@ export function CalendarDay({
           'absolute top-ak-2 left-ak-4 size-ak-32 rounded-(--ak-radius-full) transition-colors duration-150 ease-out group-focus-visible/day:shadow-ak-focus-ring motion-reduce:transition-none',
           filled && 'bg-ak-action-primary',
           ringed &&
-            'border-(length:--ak-stroke-icon) border-ak-viz-annotation-patch bg-ak-bg-surface',
+            'border-(length:--ak-stroke-icon) border-ak-viz-period-compare-ink bg-ak-bg-surface',
           !filled &&
             !ringed &&
             today &&

@@ -72,7 +72,8 @@ const measure = (canvasElement: HTMLElement) => {
 const meta = {
   title: 'Layout/Page Header',
   component: PageHeader,
-  parameters: { ...figma('328-1287'), layout: 'fullscreen' },
+  // The overview's Calendar Button writes the page URL (Next app router).
+  parameters: { ...figma('328-1287'), layout: 'fullscreen', nextjs: { appDirectory: true } },
   decorators: [
     (Story) => (
       <div className="p-ak-24">

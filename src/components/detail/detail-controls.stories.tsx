@@ -14,7 +14,7 @@ const FIGMA =
 const RESET_HINT =
   '던전 단계·몬스터 표 필터를 처음 상태로 되돌립니다.\n조회 기간과 비교 기간은 그대로입니다.';
 
-const calendar = (
+const CALENDAR = (
   <PeriodCalendarButton
     value={{
       view: { start: new Date(2026, 10, 23), end: new Date(2026, 10, 29) },
@@ -43,15 +43,16 @@ const dungeonControls = (
         defaultValue="all"
       />
     </DetailControlField>
-    {calendar}
+    {CALENDAR}
   </DetailControls>
 );
 
-/** Left offsets of the controls' direct parts, from the first. */
+/** The Detail Controls row (the Calendar Button's parent). */
 function offsets(canvasElement: HTMLElement) {
-  const row = canvasElement.querySelector<HTMLElement>('.gap-ak-12');
-  const parts = Array.from(row?.children ?? []).map((node) => node.getBoundingClientRect());
-  return { row: row?.getBoundingClientRect(), parts };
+  const calendar = within(canvasElement).getByRole('button', {
+    name: '조회 기간과 비교 기간 바꾸기',
+  });
+  return { row: calendar.parentElement?.getBoundingClientRect() };
 }
 
 // One story per Figma variant: Page=Dungeon|Monster, Hint=Off|Reset (Detail Controls 1433:9580).
@@ -78,20 +79,31 @@ export const Dungeon: Story = {
   name: 'Page=Dungeon',
   parameters: { design: { type: 'figma', url: `${FIGMA}1433-9435` } },
   play: async ({ canvasElement }) => {
-    const { row, parts } = offsets(canvasElement);
-    // Figma 1433:9435: 36 high, parts 12 apart; the field's caption 8 from its Select (200).
-    await expect(row?.height).toBe(36);
-    await expect(parts[1].left - parts[0].right).toBe(12);
-    await expect(parts[2].left - parts[1].right).toBe(12);
-    const caption = within(canvasElement).getByText('던전 단계');
-    const select = within(canvasElement).getByRole('combobox', { name: '던전 단계' });
-    const gap = select.getBoundingClientRect().left - caption.getBoundingClientRect().right;
-    await expect({ gap, select: select.getBoundingClientRect().width }).toEqual({
-      gap: 8,
+    const canvas = within(canvasElement);
+    const { row } = offsets(canvasElement);
+    const reset = canvas.getByRole('button', { name: '조건 초기화' }).getBoundingClientRect();
+    const caption = canvas.getByText('던전 단계').getBoundingClientRect();
+    const select = canvas.getByRole('combobox', { name: '던전 단계' }).getBoundingClientRect();
+    const calendar = canvas
+      .getByRole('button', { name: '조회 기간과 비교 기간 바꾸기' })
+      .getBoundingClientRect();
+    // Figma 1433:9435: 36 high; 조건 초기화, 12, Field (caption, 8, Select 200), 12, Calendar
+    // Button at the right end.
+    await expect({
+      height: row?.height,
+      resetToField: caption.left - reset.right,
+      captionToSelect: select.left - caption.right,
+      select: select.width,
+      fieldToCalendar: calendar.left - select.right,
+      end: calendar.right === row?.right,
+    }).toEqual({
+      height: 36,
+      resetToField: 12,
+      captionToSelect: 8,
       select: 200,
+      fieldToCalendar: 12,
+      end: true,
     });
-    // The Calendar Button is last, at the right end.
-    await expect(parts[2].right).toBe(row?.right);
   },
 };
 
@@ -128,15 +140,19 @@ export const Monster: Story = {
           defaultValue="all"
         />
       </DetailControlField>
-      {calendar}
+      {CALENDAR}
     </DetailControls>
   ),
   play: async ({ canvasElement }) => {
-    const { row, parts } = offsets(canvasElement);
-    await expect(row?.height).toBe(36);
-    await expect(parts[1].left - parts[0].right).toBe(12);
-    await expect(
-      within(canvasElement).getByRole('button', { name: '조회 기간과 비교 기간 바꾸기' }),
-    ).toBeVisible();
+    const canvas = within(canvasElement);
+    const { row } = offsets(canvasElement);
+    const select = canvas.getByRole('combobox', { name: '집계 범위' }).getBoundingClientRect();
+    const calendar = canvas
+      .getByRole('button', { name: '조회 기간과 비교 기간 바꾸기' })
+      .getBoundingClientRect();
+    await expect({ height: row?.height, gap: calendar.left - select.right }).toEqual({
+      height: 36,
+      gap: 12,
+    });
   },
 };

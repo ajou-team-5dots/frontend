@@ -187,8 +187,6 @@ export function PeriodPairPicker({
       )}
     >
       <div className="flex items-start gap-ak-24">
-        {/* TODO(F1): viz/seq/teal-1 (the view's band) is not a token yet: the Date Range
-            Picker's bg/selected band stands in. */}
         <PeriodColumn name="조회 기간" swatch={PERIOD_SWATCH.view} range={viewText}>
           <CalendarMonth
             month={viewMonth}
@@ -197,6 +195,7 @@ export function PeriodPairPicker({
             maxDate={maxDate}
             selectionOf={(day) => viewSelection(day, view)}
             anchor={view.start}
+            tone="period"
             today={today}
             onPick={pickView}
           />

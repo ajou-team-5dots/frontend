@@ -103,7 +103,8 @@ export const Disabled: Story = {
   args: { disabled: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}1105-6345` } },
   play: async ({ canvasElement }) => {
-    const links = within(canvasElement).getAllByRole('link');
+    const nav = within(canvasElement).getByRole('navigation', { name: '섹션 바로 가기' });
+    const links = within(nav).getAllByRole('link');
     await expect(links.every((link) => link.getAttribute('aria-disabled') === 'true')).toBe(true);
   },
 };

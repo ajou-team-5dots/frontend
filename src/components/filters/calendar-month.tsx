@@ -44,6 +44,8 @@ export interface CalendarMonthProps {
   selectionOf: (date: Date) => CalendarDaySelection;
   /** The day in the tab order when it is in this month (the picked start), before today. */
   anchor?: Date | null;
+  /** Band color of the selected range (Calendar Day tone). */
+  tone?: 'default' | 'period';
   /** Hint on the next-month button while it is off (Figma Hint=Next month). */
   nextHint?: string;
   today: Date;
@@ -66,6 +68,7 @@ export function CalendarMonth({
   isDateBlocked,
   selectionOf,
   anchor,
+  tone,
   nextHint = '가장 최근 기간입니다',
   today,
   onPick,
@@ -184,6 +187,7 @@ export function CalendarMonth({
                       blocked={!isOutside(day) && isBlocked(day)}
                       disabled={!isSelectable(day)}
                       dateLabel={formatFullDate(day)}
+                      tone={tone}
                       aria-current={isSameDay(day, today) ? 'date' : undefined}
                       tabIndex={tabDay && isSameDay(day, tabDay) ? 0 : -1}
                       onClick={() => {

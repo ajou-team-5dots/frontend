@@ -11,7 +11,7 @@ export type ChangeSample = 'default' | 'low';
 /**
  * Default = Figma 12 sides, hugging the value. Compact, for a table cell: every badge is the same
  * 88 wide (w-22, Tailwind scale; no token), content centered, so a column of badges lines up
- * (user decision 12/10). 88 holds the widest value the overview writes, "↑ 99.99%p" (4 sides),
+ * (user decision 12/10). 88 holds the widest value the overview writes, "↑ 99.9%p" (4 sides),
  * and the overview change table gives each cell 91–97px between 1536 and 1920. Figma has no
  * compact variant (its badges fill the cell less 6 each side); the height, gap, type and colors
  * stay the same.

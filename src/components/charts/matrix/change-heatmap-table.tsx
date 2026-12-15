@@ -148,7 +148,7 @@ const NAME_HEIGHT: Record<ChangeHeatmapDensity, string> = {
   fit: 'h-(--overview-heatmap-name)',
 };
 
-// Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 99.99%p" fits with a gap.
+// Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 99.9%p" fits with a gap.
 function CellBadge({ cell }: { cell: ChangeCell }) {
   const sample = isLowSample(cell.encounters) ? 'low' : 'default';
   return cell.direction === 'empty' ? (

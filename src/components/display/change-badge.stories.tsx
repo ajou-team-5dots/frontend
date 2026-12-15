@@ -29,27 +29,11 @@ function badgeOf(canvasElement: HTMLElement) {
 
 // One story per Figma variant: Direction=Up|Down|Zero|Empty × Sample=Default|Low ×
 // State=Default|Hover (value "0.3%p", as Figma). Hover is forced with pseudo-states.
-// 12-15 colors: the ↑/↓ badge text on its fill is Figma's increase 4.48:1 and decrease 4.03:1
-// (under 4.5:1). Kept as in Figma and recorded as a hold in tokens.json; the up/down badges skip
-// the color-contrast rule, except low-sample ones (data-sample="low"), which pass and stay checked.
 const meta = {
   title: 'Display/Change Badge',
   component: ChangeBadge,
   args: { direction: 'up', value: '0.3%p' },
-  parameters: {
-    ...figma('292-286'),
-    a11y: {
-      config: {
-        rules: [
-          {
-            id: 'color-contrast',
-            selector:
-              '*:not([data-direction="up"]:not([data-sample="low"])):not([data-direction="down"]:not([data-sample="low"]))',
-          },
-        ],
-      },
-    },
-  },
+  parameters: figma('292-286'),
 } satisfies Meta<typeof ChangeBadge>;
 
 export default meta;
@@ -207,10 +191,10 @@ export const EmptyLowHover: Story = {
 };
 
 // Not a Figma variant: Compact for the change table's cells, a fixed 88 wide (w-22) that holds the
-// longest value the overview writes, 4 digits ("99.99%p"); height, gap and type stay as Default.
+// longest value the overview writes, 3 digits ("99.9%p"); height, gap and type stay as Default.
 export const Compact: Story = {
-  name: 'Compact / 99.99%p',
-  args: { direction: 'up', value: '99.99%p', density: 'compact' },
+  name: 'Compact / 99.9%p',
+  args: { direction: 'up', value: '99.9%p', density: 'compact' },
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
     const badge = badgeOf(canvasElement);
@@ -223,7 +207,7 @@ export const Compact: Story = {
       left: style.paddingLeft,
       right: style.paddingRight,
     }).toEqual({ height: 28, left: '4px', right: '4px' });
-    // Fixed 88, and the widest value (4 + icon 16 + gap 4 + "99.99%p" + 4) fits inside it.
+    // Fixed 88, and the widest value (4 + icon 16 + gap 4 + "99.9%p" + 4) fits inside it.
     await expect(box.width).toBe(88);
     await expect(4 + 16 + 4 + textWidth(text) + 4).toBeLessThanOrEqual(88);
   },

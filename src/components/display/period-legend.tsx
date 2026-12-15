@@ -5,12 +5,11 @@ import { cn } from '@/lib/utils';
 /**
  * The swatch (12, radius 2) of each period, shared by the Period Legend and the Period Pair
  * Picker. A = viz/period/current; B = viz/period/compare-fill with a 1px compare-ink border.
- * TODO(F1): viz/period/* are not tokens yet: action/primary (#03797a in Figma, the same value),
- * viz/track and viz/annotation/patch stand in.
  */
 export const PERIOD_SWATCH = {
-  view: 'bg-ak-action-primary',
-  compare: 'border-(length:--ak-border-width-thin) border-ak-viz-annotation-patch bg-ak-viz-track',
+  view: 'bg-ak-viz-period-current',
+  compare:
+    'border-(length:--ak-border-width-thin) border-ak-viz-period-compare-ink bg-ak-viz-period-compare-fill',
 } as const;
 
 /** A run of days, both ends included, as the pages read it from the URL (period.ts). */
