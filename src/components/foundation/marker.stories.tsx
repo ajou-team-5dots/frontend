@@ -35,10 +35,10 @@ const fillOf = (el: Element | null) => (el ? getComputedStyle(el).fill : '');
 
 // viz/emphasis/value #2c6baf, viz/emphasis/reference #475c77, bg/surface #ffffff,
 // viz/low-sample #becad5.
-const VALUE = 'rgb(44, 107, 175)';
-const REFERENCE = 'rgb(71, 92, 119)';
+const VALUE = 'rgb(3, 121, 122)';
+const REFERENCE = 'rgb(57, 54, 58)';
 const SURFACE = 'rgb(255, 255, 255)';
-const LOW_SAMPLE = 'rgb(190, 202, 213)';
+const LOW_SAMPLE = 'rgb(210, 205, 199)';
 
 export const Circle: Story = {
   args: { shape: 'circle' },

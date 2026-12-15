@@ -51,7 +51,7 @@ export const Selected: Story = {
       background: style.backgroundColor,
       weight: style.fontWeight,
       color: style.color,
-    }).toEqual({ background: 'rgb(231, 239, 252)', weight: '700', color: 'rgb(36, 87, 166)' });
+    }).toEqual({ background: 'rgb(224, 243, 242)', weight: '700', color: 'rgb(0, 104, 106)' });
   },
 };
 

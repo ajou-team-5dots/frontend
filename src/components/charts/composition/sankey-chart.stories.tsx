@@ -111,7 +111,7 @@ export const Default: Story = {
     await expect(getComputedStyle(canvas.getByText('채굴 42런')).fontWeight).toBe('500');
     // Zero results under the last column (text/tertiary), so every legend item shows up.
     const zero = canvas.getByText('사망 0런 · 퇴장 0런', { selector: 'text' });
-    await expect(getComputedStyle(zero).fill).toBe('rgb(106, 128, 143)');
+    await expect(getComputedStyle(zero).fill).toBe('rgb(99, 131, 131)');
     // Flows: opaque gradient bands, baseline at the hub end, category 75% along.
     const flow = canvasElement.querySelector('[data-sankey-flow]');
     if (!flow) throw new Error('flow not found');

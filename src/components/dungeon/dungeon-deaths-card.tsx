@@ -74,7 +74,7 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
               label="표본 부족(30런 미만)"
               shape="circle"
               fill="hollow"
-              markerClassName="text-ak-viz-emphasis-value"
+              markerClassName="text-ak-viz-period-current"
             />
             <DotLineChart
               label="단계별 사망 경험 비율"

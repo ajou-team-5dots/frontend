@@ -8,7 +8,7 @@
 
 | 파일                    | 역할                                                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/styles/tokens.css` | `:root`의 `--ak-*` CSS 변수 253개 (별칭은 `var()` 유지)                                                                                                                 |
+| `src/styles/tokens.css` | `:root`의 `--ak-*` CSS 변수 315개 (별칭은 `var()` 유지)                                                                                                                 |
 | `src/styles/theme.css`  | Tailwind `@theme inline` 유틸리티 매핑                                                                                                                                  |
 | `src/styles/tokens.ts`  | 차트·SVG용 TypeScript 상수 (`COLOR`, `DATAVIZ`, `SPACE`, `RADIUS`, `BORDER_WIDTH`, `SIZE`, `STROKE`, `LAYOUT`, `OPACITY`, `FONT`, `TYPOGRAPHY`, `SHADOW`, `TOKEN_LIST`) |
 
@@ -30,7 +30,7 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `dataviz.<경로>`                                                                                                 | `--ak-viz-<경로>`      | `dataviz.dungeon.forest` → `--ak-viz-dungeon-forest`, `dataviz.track` → `--ak-viz-track`                                                         |
 | 그 밖 (`space`, `radius`, `border-width`, `size`, `stroke`, `layout`, `opacity`, `font`, `typography`, `shadow`) | `--ak-<경로 전체>`     | `space.16` → `--ak-space-16`, `typography.body.m.font-size` → `--ak-typography-body-m-font-size`, `shadow.focus.ring` → `--ak-shadow-focus-ring` |
 
-- `primitive.*`는 Figma에서 `hiddenFromPublishing`이다. 별칭 해석을 위해 CSS 변수로만 내보내며, 컴포넌트에서는 직접 쓰지 않고 의미 토큰(`color.*`, `dataviz.*`)만 사용한다.
+- `primitive.*`는 원색이다(Figma에서도 상당수가 `hiddenFromPublishing`). 별칭 해석을 위해 CSS 변수로만 내보내며, 컴포넌트에서는 직접 쓰지 않고 의미 토큰(`color.*`, `dataviz.*`)만 사용한다.
 
 ### Tailwind 유틸리티 (`src/styles/theme.css`)
 
@@ -57,136 +57,179 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | shadcn 변수                                                                                                                                                         | 매핑 토큰                          | 값        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | --------- |
 | `--background`                                                                                                                                                      | `var(--ak-bg-canvas)`              | `#fbfbfb` |
-| `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground`, `--sidebar-foreground`, `--sidebar-accent-foreground` | `var(--ak-text-primary)`           | `#192d3a` |
+| `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground`, `--sidebar-foreground`, `--sidebar-accent-foreground` | `var(--ak-text-primary)`           | `#132f2f` |
 | `--card`, `--popover`, `--sidebar`                                                                                                                                  | `var(--ak-bg-surface)`             | `#ffffff` |
-| `--primary`, `--sidebar-primary`                                                                                                                                    | `var(--ak-action-primary)`         | `#2457a6` |
+| `--primary`, `--sidebar-primary`                                                                                                                                    | `var(--ak-action-primary)`         | `#03797a` |
 | `--primary-foreground`, `--sidebar-primary-foreground`                                                                                                              | `var(--ak-text-on-action)`         | `#ffffff` |
 | `--secondary`                                                                                                                                                       | `var(--ak-bg-surface)`             | `#ffffff` |
-| `--muted`                                                                                                                                                           | `var(--ak-bg-surface-muted)`       | `#e8eff5` |
-| `--muted-foreground`                                                                                                                                                | `var(--ak-text-secondary)`         | `#4c6271` |
-| `--accent`, `--sidebar-accent`                                                                                                                                      | `var(--ak-action-secondary-hover)` | `#f0f4f9` |
+| `--muted`                                                                                                                                                           | `var(--ak-bg-surface-muted)`       | `#e6f0f0` |
+| `--muted-foreground`                                                                                                                                                | `var(--ak-text-secondary)`         | `#456565` |
+| `--accent`, `--sidebar-accent`                                                                                                                                      | `var(--ak-action-secondary-hover)` | `#eef5f5` |
 | `--destructive`                                                                                                                                                     | `var(--ak-status-negative)`        | `#a33729` |
-| `--border`, `--sidebar-border`                                                                                                                                      | `var(--ak-border-subtle)`          | `#dce4ed` |
-| `--input`                                                                                                                                                           | `var(--ak-border-control)`         | `#6a808f` |
-| `--ring`, `--sidebar-ring`                                                                                                                                          | `var(--ak-border-focus)`           | `#2c6baf` |
+| `--border`, `--sidebar-border`                                                                                                                                      | `var(--ak-border-subtle)`          | `#d8e6e6` |
+| `--input`                                                                                                                                                           | `var(--ak-border-control)`         | `#638383` |
+| `--ring`, `--sidebar-ring`                                                                                                                                          | `var(--ak-border-focus)`           | `#148e8d` |
 | `--radius`                                                                                                                                                          | `var(--ak-radius-lg)`              | `12px`    |
 
 ## 4. 대비·색약 검사와 `hold`
 
-**색은 Figma 값 그대로 두고, 대비 기준에 못 미치는 항목은 값을 바꾸지 않고 `hold`로 기록만 남긴다.** (`pnpm tokens:contrast` 결과: 65 통과, 11 보류, 2 색약 경고, 0 실패)
+**색은 Figma 값 그대로 두고, 대비 기준에 못 미치는 항목은 값을 바꾸지 않고 `hold`로 기록만 남긴다.** (`pnpm tokens:contrast` 결과: 77 통과, 17 보류, 0 색약 경고, 0 실패)
 
-- **글자 4.5:1**: `text/*`, `status/*` on `bg/canvas`·`bg/surface`, `text/on-action` on `action/primary*`, `diverging/*-ink` on 짝 fill, `neutral-ink`·`axis/label` on `bg/surface`.
-- **아이콘·테두리·차트 3:1**: `icon/*`, `border/control·strong·focus`, `dungeon`·`activity`·`role`·`outcome`·`emphasis/value·reference`·`annotation/patch` on `bg/surface`.
-- **색약 거리(경고만)**: `dungeon`·`activity`·`role`·`outcome`에 OKLab 0.1 / 색약 시뮬레이션 0.05 경고(`dungeon` deutan `forest·nether` ΔE 0.022, tritan `forest·mine` ΔE 0.041).
+- **글자 4.5:1**: `text/*`, `status/*` on `bg/canvas`·`bg/surface`, `text/on-action` on `action/primary*`, `diverging/*-ink` on 짝 fill, `neutral-ink`·`axis/label`·`period/compare-text`·`change/*-3` on `bg/surface`.
+- **아이콘·테두리·차트 3:1**: `icon/*`, `border/control·strong·focus`, `dungeon`·`activity`·`activity-compare`·`role`·`outcome`·`period/current·compare-ink`·`attack/*`·`emphasis/value·reference`·`annotation/patch` on `bg/surface`.
+- **색약 거리(경고만)**: `dungeon`·`activity`·`activity-compare`·`role`·`outcome`에 OKLab 0.1 / 색약 시뮬레이션 0.05 경고(12-15 색에서 경고 없음).
 
-### 보류 (`hold`) 목록 (11개)
+### 보류 (`hold`) 목록 (12개)
 
-| 규칙                                                | 값        | 대비        | 비고                                                 |
-| --------------------------------------------------- | --------- | ----------- | ---------------------------------------------------- |
-| `text/tertiary` on `bg/canvas` · `bg/surface` (4.5) | `#6a808f` | 3.98 · 4.12 | Figma 값 그대로 유지(대비 미달 기록만)               |
-| `text/disabled` on `bg/canvas` · `bg/surface` (4.5) | `#8598a6` | 2.88 · 2.98 | Figma 값 그대로 유지 (비활성 요소는 WCAG 1.4.3 예외) |
-| `text/brand` on `bg/canvas` · `bg/surface` (4.5)    | `#d3b881` | 1.85 · 1.92 | Figma 값 그대로 유지 (`bg/inverse` 위에서는 7.40)    |
-| `icon/disabled` on `bg/canvas` · `bg/surface` (3.0) | `#a1b1bd` | 2.13 · 2.20 | Figma 값 그대로 유지 (WCAG 1.4.11 예외)              |
-| `activity/gather` on `bg/surface` (3.0)             | `#91c867` | 1.97        | Figma 값 그대로 유지(대비 미달 기록만)               |
-| `activity/mixed` on `bg/surface` (3.0)              | `#f7dc78` | 1.36        | Figma 값 그대로 유지(대비 미달 기록만)               |
-| `activity/combat` on `bg/surface` (3.0)             | `#de866b` | 2.72        | Figma 값 그대로 유지(대비 미달 기록만)               |
+| 규칙                                                        | 값        | 대비        | 비고                                                                         |
+| ----------------------------------------------------------- | --------- | ----------- | ---------------------------------------------------------------------------- |
+| `text/tertiary` on `bg/canvas` · `bg/surface` (4.5)         | `#638383` | 3.98 · 4.11 | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `text/disabled` on `bg/canvas` · `bg/surface` (4.5)         | `#7f9b9a` | 2.88 · 2.98 | Figma 값 그대로 유지(대비 미달 기록만) · 비활성 요소는 WCAG 1.4.3 대비 예외  |
+| `text/brand` on `bg/canvas` · `bg/surface` (4.5)            | `#d3b881` | 1.85 · 1.92 | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `text/low-sample` on `bg/canvas` · `bg/surface` (4.5)       | `#9db3b3` | 2.13 · 2.20 | Figma 값 그대로 유지(대비 미달 기록만) · 표본 부족 줄을 일부러 흐리게 씀     |
+| `icon/disabled` on `bg/canvas` · `bg/surface` (3.0)         | `#9db3b3` | 2.13 · 2.20 | Figma 값 그대로 유지(대비 미달 기록만) · 비활성 요소는 WCAG 1.4.11 대비 예외 |
+| `activity/gather` on `bg/surface` (3.0)                     | `#dfad40` | 2.06        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `activity/mixed` on `bg/surface` (3.0)                      | `#eeddb9` | 1.34        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `activity-compare/gather` on `bg/surface` (3.0)             | `#bda36b` | 2.44        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `activity-compare/mixed` on `bg/surface` (3.0)              | `#e6dece` | 1.34        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `diverging/increase-ink` on `diverging/increase-fill` (4.5) | `#af2b25` | 4.48        | Figma 값 그대로 유지(대비 미달 기록만) · 12-15 새 색(배지 바탕 위 글자)      |
+| `diverging/decrease-ink` on `diverging/decrease-fill` (4.5) | `#2457a6` | 4.03        | Figma 값 그대로 유지(대비 미달 기록만) · 12-15 새 색(배지 바탕 위 글자)      |
+| `attack/usage` on `bg/surface` (3.0)                        | `#3aaaa6` | 2.81        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
 
 ## 5. 전체 토큰 표
 
-### AK · 01 Primitive (53, `gray` 외 내부 별칭 전용)
+### AK · 01 Primitive (95, 별칭 원본 전용)
 
-| 색상군                     | 단계: 값                                                                                                                                                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `neutral`                  | `0` `#ffffff` · `25` `#fbfbfb` · `50` `#f0f4f9` · `75` `#e8eff5` · `100` `#dce4ed` · `200` `#becad5` · `300` `#a1b1bd` · `400` `#8598a6` · `500` `#6a808f` · `600` `#4c6271` · `700` `#3a505e` · `800` `#293e4c` · `900` `#192d3a` · `950` `#0f1c25` |
-| `blue`                     | `50` `#e7effc` · `100` `#dceafe` · `200` `#c2d8f5` · `300` `#a9c6eb` · `400` `#7ea4d5` · `500` `#5382be` · `600` `#2c6baf` · `700` `#2457a6` · `800` `#1c478a` · `900` `#16376c`                                                                     |
-| `steel`                    | `100` `#cedff5` · `200` `#a9c6eb` · `300` `#7da3d7` · `400` `#5382be` · `500` `#2f609a` · `600` `#234679`                                                                                                                                            |
-| `amber`                    | `50` `#fae4ad` · `100` `#f7dc78` · `200` `#f3c861` · `400` `#dc9a22` · `600` `#a76415` · `700` `#956008`                                                                                                                                             |
-| `red`                      | `50` `#ffddd5` · `300` `#de866b` · `600` `#be4028` · `700` `#a33729`                                                                                                                                                                                 |
-| `green`                    | `300` `#91c867` · `600` `#35852e` · `700` `#24715b`                                                                                                                                                                                                  |
-| `teal`                     | `50` `#cef0f3` · `600` `#00849b` · `800` `#086574`                                                                                                                                                                                                   |
-| `slate`                    | `600` `#475c77` · `800` `#363b47`                                                                                                                                                                                                                    |
-| `sand` / `berry` / `alpha` | `sand-300` `#d3b881` · `berry-700` `#87304e` · `alpha-scrim` `#192d3a52`                                                                                                                                                                             |
-| `gray`                     | `50` `#f3f3f3` · `75` `#e2e2e2` (무채색. Figma에서 유일하게 공개된 원색이지만 컴포넌트는 `bg/skeleton-shape`로만 쓴다)                                                                                                                               |
+| 색상군    | 단계: 값                                                                                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `neutral` | `0` `#ffffff` · `25` `#fbfbfb` · `50` `#eef5f5` · `75` `#e6f0f0` · `100` `#d8e6e6` · `200` `#bacccc` · `300` `#9db3b3` · `400` `#7f9b9a` · `500` `#638383` · `600` `#456565` · `700` `#365252` · `800` `#244040` · `900` `#132f2f` · `950` `#091e1e`   |
+| `blue`    | `50` `#e7effc` · `100` `#dceafe` · `200` `#9dc7fe` · `300` `#8fbbf0` · `400` `#6e9edb` · `500` `#5382be` · `600` `#2c6baf` · `700` `#2457a6` · `800` `#1c478a` · `900` `#16376c`                                                                       |
+| `jade`    | `20` `#e0f3f2` · `25` `#dcf3f1` · `50` `#cbecea` · `100` `#bce6e2` · `150` `#b9e4e2` · `175` `#a0d8d6` · `200` `#8ad2cd` · `300` `#58bcb8` · `350` `#3aaaa6` · `400` `#26a3a0` · `450` `#148e8d` · `500` `#03797a` · `550` `#00686a` · `600` `#00524f` |
+| `sand`    | `100` `#e6dece` · `200` `#e6d8bc` · `300` `#d3b881` · `400` `#bda36b`                                                                                                                                                                                  |
+| `amber`   | `50` `#f6e5b9` · `100` `#eeddb9` · `150` `#f8da8e` · `200` `#e8c673` · `250` `#efc255` · `300` `#dfad40` · `400` `#be8a2e` · `500` `#b57a12` · `600` `#946327` · `700` `#956008`                                                                       |
+| `red`     | `50` `#fdc9c1` · `200` `#f39d93` · `300` `#e97368` · `400` `#d64f43` · `600` `#be4028` · `650` `#af2b25` · `700` `#a33729`                                                                                                                             |
+| `berry`   | `700` `#87304e`                                                                                                                                                                                                                                        |
+| `green`   | `600` `#2c640f` · `700` `#24715b`                                                                                                                                                                                                                      |
+| `teal`    | `50` `#cef0f3` · `600` `#00849b` · `800` `#086574`                                                                                                                                                                                                     |
+| `slate`   | `600` `#475c77`                                                                                                                                                                                                                                        |
+| `ash`     | `50` `#f5f3ef` · `100` `#f1efec` · `150` `#ebe7e1` · `200` `#e5e1db` · `300` `#d2cdc7` · `400` `#bcb6af` · `500` `#99948d` · `550` `#97918b` · `575` `#8d8780` · `600` `#726e69` · `625` `#6f6c69` · `650` `#6d6964` · `800` `#39363a`                 |
+| `plum`    | `100` `#ecd0e8` · `150` `#e0d4e2` · `200` `#dcb3cd` · `250` `#d9a9d4` · `300` `#bda9bd` · `325` `#c98bb3` · `350` `#b583b3` · `400` `#8d58b7` · `450` `#806a7c` · `500` `#83449a` · `600` `#7c2767` · `700` `#4c3148`                                  |
+| `gray`    | `50` `#f3f3f3` · `75` `#e2e2e2` (무채색. 컴포넌트는 `bg/skeleton-shape`로만 쓴다)                                                                                                                                                                      |
+| `alpha`   | `scrim` `#132f2f52` · `band` `#03797a14`                                                                                                                                                                                                               |
 
-### AK · 02 Color (38, 의미 색)
+### AK · 02 Color (39, 의미 색)
 
 | CSS 변수                        | Tailwind                        | 별칭                    | 값          |
 | ------------------------------- | ------------------------------- | ----------------------- | ----------- |
 | `--ak-bg-canvas`                | `*-ak-bg-canvas`                | `var(--ak-neutral-25)`  | `#fbfbfb`   |
 | `--ak-bg-surface`               | `*-ak-bg-surface`               | `var(--ak-neutral-0)`   | `#ffffff`   |
-| `--ak-bg-surface-subtle`        | `*-ak-bg-surface-subtle`        | `var(--ak-neutral-50)`  | `#f0f4f9`   |
-| `--ak-bg-surface-muted`         | `*-ak-bg-surface-muted`         | `var(--ak-neutral-75)`  | `#e8eff5`   |
-| `--ak-bg-selected`              | `*-ak-bg-selected`              | `var(--ak-blue-50)`     | `#e7effc`   |
-| `--ak-bg-inverse`               | `*-ak-bg-inverse`               | `var(--ak-neutral-900)` | `#192d3a`   |
+| `--ak-bg-surface-subtle`        | `*-ak-bg-surface-subtle`        | `var(--ak-neutral-50)`  | `#eef5f5`   |
+| `--ak-bg-surface-muted`         | `*-ak-bg-surface-muted`         | `var(--ak-neutral-75)`  | `#e6f0f0`   |
+| `--ak-bg-selected`              | `*-ak-bg-selected`              | `var(--ak-jade-20)`     | `#e0f3f2`   |
+| `--ak-bg-inverse`               | `*-ak-bg-inverse`               | `var(--ak-neutral-900)` | `#132f2f`   |
 | `--ak-bg-skeleton`              | `*-ak-bg-skeleton`              | `var(--ak-neutral-0)`   | `#ffffff`   |
 | `--ak-bg-skeleton-shape`        | `*-ak-bg-skeleton-shape`        | `var(--ak-gray-50)`     | `#f3f3f3`   |
-| `--ak-text-primary`             | `*-ak-text-primary`             | `var(--ak-neutral-900)` | `#192d3a`   |
-| `--ak-text-secondary`           | `*-ak-text-secondary`           | `var(--ak-neutral-600)` | `#4c6271`   |
-| `--ak-text-tertiary`            | `*-ak-text-tertiary`            | `var(--ak-neutral-500)` | `#6a808f`   |
-| `--ak-text-disabled`            | `*-ak-text-disabled`            | `var(--ak-neutral-400)` | `#8598a6`   |
+| `--ak-text-primary`             | `*-ak-text-primary`             | `var(--ak-neutral-900)` | `#132f2f`   |
+| `--ak-text-secondary`           | `*-ak-text-secondary`           | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-text-tertiary`            | `*-ak-text-tertiary`            | `var(--ak-neutral-500)` | `#638383`   |
+| `--ak-text-disabled`            | `*-ak-text-disabled`            | `var(--ak-neutral-400)` | `#7f9b9a`   |
 | `--ak-text-on-action`           | `*-ak-text-on-action`           | `var(--ak-neutral-0)`   | `#ffffff`   |
-| `--ak-text-action`              | `*-ak-text-action`              | `var(--ak-blue-700)`    | `#2457a6`   |
+| `--ak-text-action`              | `*-ak-text-action`              | `var(--ak-jade-550)`    | `#00686a`   |
 | `--ak-text-brand`               | `*-ak-text-brand`               | `var(--ak-sand-300)`    | `#d3b881`   |
 | `--ak-text-danger`              | `*-ak-text-danger`              | `var(--ak-red-700)`     | `#a33729`   |
 | `--ak-text-success`             | `*-ak-text-success`             | `var(--ak-green-700)`   | `#24715b`   |
-| `--ak-icon-primary`             | `*-ak-icon-primary`             | `var(--ak-neutral-900)` | `#192d3a`   |
-| `--ak-icon-secondary`           | `*-ak-icon-secondary`           | `var(--ak-neutral-600)` | `#4c6271`   |
-| `--ak-icon-action`              | `*-ak-icon-action`              | `var(--ak-blue-700)`    | `#2457a6`   |
+| `--ak-text-low-sample`          | `*-ak-text-low-sample`          | `var(--ak-neutral-300)` | `#9db3b3`   |
+| `--ak-icon-primary`             | `*-ak-icon-primary`             | `var(--ak-neutral-900)` | `#132f2f`   |
+| `--ak-icon-secondary`           | `*-ak-icon-secondary`           | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-icon-action`              | `*-ak-icon-action`              | `var(--ak-jade-550)`    | `#00686a`   |
 | `--ak-icon-on-action`           | `*-ak-icon-on-action`           | `var(--ak-neutral-0)`   | `#ffffff`   |
-| `--ak-icon-disabled`            | `*-ak-icon-disabled`            | `var(--ak-neutral-300)` | `#a1b1bd`   |
-| `--ak-border-subtle`            | `*-ak-border-subtle`            | `var(--ak-neutral-100)` | `#dce4ed`   |
-| `--ak-border-control`           | `*-ak-border-control`           | `var(--ak-neutral-500)` | `#6a808f`   |
-| `--ak-border-strong`            | `*-ak-border-strong`            | `var(--ak-neutral-600)` | `#4c6271`   |
-| `--ak-border-selected`          | `*-ak-border-selected`          | `var(--ak-blue-700)`    | `#2457a6`   |
-| `--ak-border-focus`             | `*-ak-border-focus`             | `var(--ak-blue-600)`    | `#2c6baf`   |
-| `--ak-action-primary`           | `*-ak-action-primary`           | `var(--ak-blue-700)`    | `#2457a6`   |
-| `--ak-action-primary-hover`     | `*-ak-action-primary-hover`     | `var(--ak-blue-800)`    | `#1c478a`   |
-| `--ak-action-primary-pressed`   | `*-ak-action-primary-pressed`   | `var(--ak-blue-900)`    | `#16376c`   |
-| `--ak-action-secondary-hover`   | `*-ak-action-secondary-hover`   | `var(--ak-neutral-50)`  | `#f0f4f9`   |
-| `--ak-action-secondary-pressed` | `*-ak-action-secondary-pressed` | `var(--ak-neutral-75)`  | `#e8eff5`   |
-| `--ak-action-disabled`          | `*-ak-action-disabled`          | `var(--ak-neutral-100)` | `#dce4ed`   |
+| `--ak-icon-disabled`            | `*-ak-icon-disabled`            | `var(--ak-neutral-300)` | `#9db3b3`   |
+| `--ak-border-subtle`            | `*-ak-border-subtle`            | `var(--ak-neutral-100)` | `#d8e6e6`   |
+| `--ak-border-control`           | `*-ak-border-control`           | `var(--ak-neutral-500)` | `#638383`   |
+| `--ak-border-strong`            | `*-ak-border-strong`            | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-border-selected`          | `*-ak-border-selected`          | `var(--ak-jade-550)`    | `#00686a`   |
+| `--ak-border-focus`             | `*-ak-border-focus`             | `var(--ak-jade-450)`    | `#148e8d`   |
+| `--ak-action-primary`           | `*-ak-action-primary`           | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-action-primary-hover`     | `*-ak-action-primary-hover`     | `var(--ak-jade-550)`    | `#00686a`   |
+| `--ak-action-primary-pressed`   | `*-ak-action-primary-pressed`   | `var(--ak-jade-600)`    | `#00524f`   |
+| `--ak-action-secondary-hover`   | `*-ak-action-secondary-hover`   | `var(--ak-neutral-50)`  | `#eef5f5`   |
+| `--ak-action-secondary-pressed` | `*-ak-action-secondary-pressed` | `var(--ak-neutral-75)`  | `#e6f0f0`   |
+| `--ak-action-disabled`          | `*-ak-action-disabled`          | `var(--ak-neutral-100)` | `#d8e6e6`   |
 | `--ak-status-positive`          | `*-ak-status-positive`          | `var(--ak-green-700)`   | `#24715b`   |
 | `--ak-status-negative`          | `*-ak-status-negative`          | `var(--ak-red-700)`     | `#a33729`   |
 | `--ak-status-warning`           | `*-ak-status-warning`           | `var(--ak-amber-700)`   | `#956008`   |
-| `--ak-status-info`              | `*-ak-status-info`              | `var(--ak-blue-700)`    | `#2457a6`   |
-| `--ak-overlay-scrim`            | `*-ak-overlay-scrim`            | `var(--ak-alpha-scrim)` | `#192d3a52` |
+| `--ak-status-info`              | `*-ak-status-info`              | `var(--ak-jade-550)`    | `#00686a`   |
+| `--ak-overlay-scrim`            | `*-ak-overlay-scrim`            | `var(--ak-alpha-scrim)` | `#132f2f52` |
 
-### AK · 03 Data Viz (38)
+### AK · 03 Data Viz (61)
 
-- `diverging`은 `increase`(↑ 커짐, 빨강) / `decrease`(↓ 작아짐, 청록) / `neutral`이다(Figma 이름 그대로).
+- `diverging`은 `increase`(↑ 커짐, 빨강) / `decrease`(↓ 작아짐, 파랑) / `neutral`이다(Figma 이름 그대로).
+- `period`는 조회 기간 A(`current`)와 비교 기간 B(`compare-*`), `seq-teal`·`seq-gray`는 A·B의 순서 구간, `change`는 조회 − 비교 증감의 세기다(12-15 색 정의, Figma 1556:10502).
+- Figma의 `viz/flow/*`(생키 전용)는 아직 넣지 않았다. 생키는 지금 색 그대로다.
 
-| CSS 변수                           | Tailwind                           | 별칭                             | 값                                                          |
-| ---------------------------------- | ---------------------------------- | -------------------------------- | ----------------------------------------------------------- |
-| `--ak-viz-dungeon-forest`          | `*-ak-viz-dungeon-forest`          | `var(--ak-green-600)`            | `#35852e`                                                   |
-| `--ak-viz-dungeon-rock`            | `*-ak-viz-dungeon-rock`            | `var(--ak-slate-800)`            | `#363b47`                                                   |
-| `--ak-viz-dungeon-mine`            | `*-ak-viz-dungeon-mine`            | `var(--ak-teal-600)`             | `#00849b`                                                   |
-| `--ak-viz-dungeon-nether`          | `*-ak-viz-dungeon-nether`          | `var(--ak-red-600)`              | `#be4028`                                                   |
-| `--ak-viz-activity-gather`         | `*-ak-viz-activity-gather`         | `var(--ak-green-300)`            | `#91c867`                                                   |
-| `--ak-viz-activity-mixed`          | `*-ak-viz-activity-mixed`          | `var(--ak-amber-100)`            | `#f7dc78`                                                   |
-| `--ak-viz-activity-combat`         | `*-ak-viz-activity-combat`         | `var(--ak-red-300)`              | `#de866b`                                                   |
-| `--ak-viz-role-normal`             | `*-ak-viz-role-normal`             | `var(--ak-blue-600)`             | `#2c6baf`                                                   |
-| `--ak-viz-role-mid`                | `*-ak-viz-role-mid`                | `var(--ak-amber-700)`            | `#956008`                                                   |
-| `--ak-viz-role-boss`               | `*-ak-viz-role-boss`               | `var(--ak-berry-700)`            | `#87304e`                                                   |
-| `--ak-viz-outcome-kill`            | `*-ak-viz-outcome-kill`            | `var(--ak-teal-600)`             | `#00849b`                                                   |
-| `--ak-viz-outcome-death`           | `*-ak-viz-outcome-death`           | `var(--ak-red-600)`              | `#be4028`                                                   |
-| `--ak-viz-outcome-unresolved`      | `*-ak-viz-outcome-unresolved`      | `var(--ak-slate-600)`            | `#475c77`                                                   |
-| `--ak-viz-seq-blue-1` ~ `6`        | `*-ak-viz-seq-blue-1` ~ `6`        | `var(--ak-steel-100)` ~ `600`    | `#cedff5` `#a9c6eb` `#7da3d7` `#5382be` `#2f609a` `#234679` |
-| `--ak-viz-seq-gold-1` ~ `4`        | `*-ak-viz-seq-gold-1` ~ `4`        | `var(--ak-amber-50/200/400/600)` | `#fae4ad` `#f3c861` `#dc9a22` `#a76415`                     |
-| `--ak-viz-diverging-increase-fill` | `*-ak-viz-diverging-increase-fill` | `var(--ak-red-50)`               | `#ffddd5`                                                   |
-| `--ak-viz-diverging-increase-ink`  | `*-ak-viz-diverging-increase-ink`  | `var(--ak-red-700)`              | `#a33729`                                                   |
-| `--ak-viz-diverging-decrease-fill` | `*-ak-viz-diverging-decrease-fill` | `var(--ak-teal-50)`              | `#cef0f3`                                                   |
-| `--ak-viz-diverging-decrease-ink`  | `*-ak-viz-diverging-decrease-ink`  | `var(--ak-teal-800)`             | `#086574`                                                   |
-| `--ak-viz-diverging-neutral-ink`   | `*-ak-viz-diverging-neutral-ink`   | `var(--ak-neutral-600)`          | `#4c6271`                                                   |
-| `--ak-viz-emphasis-value`          | `*-ak-viz-emphasis-value`          | `var(--ak-blue-600)`             | `#2c6baf`                                                   |
-| `--ak-viz-emphasis-reference`      | `*-ak-viz-emphasis-reference`      | `var(--ak-slate-600)`            | `#475c77`                                                   |
-| `--ak-viz-emphasis-band`           | `*-ak-viz-emphasis-band`           | `var(--ak-blue-100)`             | `#dceafe`                                                   |
-| `--ak-viz-emphasis-muted`          | `*-ak-viz-emphasis-muted`          | `var(--ak-neutral-200)`          | `#becad5`                                                   |
-| `--ak-viz-annotation-patch`        | `*-ak-viz-annotation-patch`        | `var(--ak-neutral-500)`          | `#6a808f`                                                   |
-| `--ak-viz-axis-grid`               | `*-ak-viz-axis-grid`               | `var(--ak-neutral-100)`          | `#dce4ed`                                                   |
-| `--ak-viz-axis-baseline`           | `*-ak-viz-axis-baseline`           | `var(--ak-neutral-300)`          | `#a1b1bd`                                                   |
-| `--ak-viz-axis-label`              | `*-ak-viz-axis-label`              | `var(--ak-neutral-600)`          | `#4c6271`                                                   |
-| `--ak-viz-track`                   | `*-ak-viz-track`                   | `var(--ak-neutral-75)`           | `#e8eff5`                                                   |
-| `--ak-viz-low-sample`              | `*-ak-viz-low-sample`              | `var(--ak-neutral-200)`          | `#becad5`                                                   |
+| CSS 변수                           | Tailwind                           | 별칭                    | 값          |
+| ---------------------------------- | ---------------------------------- | ----------------------- | ----------- |
+| `--ak-viz-dungeon-forest`          | `*-ak-viz-dungeon-forest`          | `var(--ak-green-600)`   | `#2c640f`   |
+| `--ak-viz-dungeon-rock`            | `*-ak-viz-dungeon-rock`            | `var(--ak-ash-625)`     | `#6f6c69`   |
+| `--ak-viz-dungeon-mine`            | `*-ak-viz-dungeon-mine`            | `var(--ak-amber-500)`   | `#b57a12`   |
+| `--ak-viz-dungeon-nether`          | `*-ak-viz-dungeon-nether`          | `var(--ak-plum-400)`    | `#8d58b7`   |
+| `--ak-viz-activity-gather`         | `*-ak-viz-activity-gather`         | `var(--ak-amber-300)`   | `#dfad40`   |
+| `--ak-viz-activity-mixed`          | `*-ak-viz-activity-mixed`          | `var(--ak-amber-100)`   | `#eeddb9`   |
+| `--ak-viz-activity-combat`         | `*-ak-viz-activity-combat`         | `var(--ak-plum-700)`    | `#4c3148`   |
+| `--ak-viz-activity-compare-gather` | `*-ak-viz-activity-compare-gather` | `var(--ak-sand-400)`    | `#bda36b`   |
+| `--ak-viz-activity-compare-mixed`  | `*-ak-viz-activity-compare-mixed`  | `var(--ak-sand-100)`    | `#e6dece`   |
+| `--ak-viz-activity-compare-combat` | `*-ak-viz-activity-compare-combat` | `var(--ak-plum-450)`    | `#806a7c`   |
+| `--ak-viz-role-normal`             | `*-ak-viz-role-normal`             | `var(--ak-ash-500)`     | `#99948d`   |
+| `--ak-viz-role-mid`                | `*-ak-viz-role-mid`                | `var(--ak-ash-600)`     | `#726e69`   |
+| `--ak-viz-role-boss`               | `*-ak-viz-role-boss`               | `var(--ak-ash-800)`     | `#39363a`   |
+| `--ak-viz-outcome-kill`            | `*-ak-viz-outcome-kill`            | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-outcome-death`           | `*-ak-viz-outcome-death`           | `var(--ak-plum-600)`    | `#7c2767`   |
+| `--ak-viz-outcome-unresolved`      | `*-ak-viz-outcome-unresolved`      | `var(--ak-ash-500)`     | `#99948d`   |
+| `--ak-viz-period-current`          | `*-ak-viz-period-current`          | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-period-compare-fill`     | `*-ak-viz-period-compare-fill`     | `var(--ak-ash-150)`     | `#ebe7e1`   |
+| `--ak-viz-period-compare-ink`      | `*-ak-viz-period-compare-ink`      | `var(--ak-ash-550)`     | `#97918b`   |
+| `--ak-viz-period-compare-text`     | `*-ak-viz-period-compare-text`     | `var(--ak-ash-650)`     | `#6d6964`   |
+| `--ak-viz-seq-teal-1`              | `*-ak-viz-seq-teal-1`              | `var(--ak-jade-100)`    | `#bce6e2`   |
+| `--ak-viz-seq-teal-2`              | `*-ak-viz-seq-teal-2`              | `var(--ak-jade-200)`    | `#8ad2cd`   |
+| `--ak-viz-seq-teal-3`              | `*-ak-viz-seq-teal-3`              | `var(--ak-jade-300)`    | `#58bcb8`   |
+| `--ak-viz-seq-teal-4`              | `*-ak-viz-seq-teal-4`              | `var(--ak-jade-400)`    | `#26a3a0`   |
+| `--ak-viz-seq-teal-5`              | `*-ak-viz-seq-teal-5`              | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-seq-teal-6`              | `*-ak-viz-seq-teal-6`              | `var(--ak-jade-600)`    | `#00524f`   |
+| `--ak-viz-seq-gray-1`              | `*-ak-viz-seq-gray-1`              | `var(--ak-ash-50)`      | `#f5f3ef`   |
+| `--ak-viz-seq-gray-2`              | `*-ak-viz-seq-gray-2`              | `var(--ak-ash-200)`     | `#e5e1db`   |
+| `--ak-viz-seq-gray-3`              | `*-ak-viz-seq-gray-3`              | `var(--ak-ash-300)`     | `#d2cdc7`   |
+| `--ak-viz-seq-gray-4`              | `*-ak-viz-seq-gray-4`              | `var(--ak-ash-400)`     | `#bcb6af`   |
+| `--ak-viz-seq-gray-5`              | `*-ak-viz-seq-gray-5`              | `var(--ak-ash-500)`     | `#99948d`   |
+| `--ak-viz-seq-gray-6`              | `*-ak-viz-seq-gray-6`              | `var(--ak-ash-600)`     | `#726e69`   |
+| `--ak-viz-seq-gold-1`              | `*-ak-viz-seq-gold-1`              | `var(--ak-amber-50)`    | `#f6e5b9`   |
+| `--ak-viz-seq-gold-2`              | `*-ak-viz-seq-gold-2`              | `var(--ak-amber-200)`   | `#e8c673`   |
+| `--ak-viz-seq-gold-3`              | `*-ak-viz-seq-gold-3`              | `var(--ak-amber-400)`   | `#be8a2e`   |
+| `--ak-viz-seq-gold-4`              | `*-ak-viz-seq-gold-4`              | `var(--ak-amber-600)`   | `#946327`   |
+| `--ak-viz-diverging-increase-fill` | `*-ak-viz-diverging-increase-fill` | `var(--ak-red-50)`      | `#fdc9c1`   |
+| `--ak-viz-diverging-increase-ink`  | `*-ak-viz-diverging-increase-ink`  | `var(--ak-red-650)`     | `#af2b25`   |
+| `--ak-viz-diverging-decrease-fill` | `*-ak-viz-diverging-decrease-fill` | `var(--ak-blue-200)`    | `#9dc7fe`   |
+| `--ak-viz-diverging-decrease-ink`  | `*-ak-viz-diverging-decrease-ink`  | `var(--ak-blue-700)`    | `#2457a6`   |
+| `--ak-viz-diverging-neutral-ink`   | `*-ak-viz-diverging-neutral-ink`   | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-viz-change-increase-1`       | `*-ak-viz-change-increase-1`       | `var(--ak-red-50)`      | `#fdc9c1`   |
+| `--ak-viz-change-increase-2`       | `*-ak-viz-change-increase-2`       | `var(--ak-red-300)`     | `#e97368`   |
+| `--ak-viz-change-increase-3`       | `*-ak-viz-change-increase-3`       | `var(--ak-red-650)`     | `#af2b25`   |
+| `--ak-viz-change-decrease-1`       | `*-ak-viz-change-decrease-1`       | `var(--ak-blue-200)`    | `#9dc7fe`   |
+| `--ak-viz-change-decrease-2`       | `*-ak-viz-change-decrease-2`       | `var(--ak-blue-400)`    | `#6e9edb`   |
+| `--ak-viz-change-decrease-3`       | `*-ak-viz-change-decrease-3`       | `var(--ak-blue-700)`    | `#2457a6`   |
+| `--ak-viz-change-none`             | `*-ak-viz-change-none`             | `var(--ak-ash-100)`     | `#f1efec`   |
+| `--ak-viz-emphasis-value`          | `*-ak-viz-emphasis-value`          | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-emphasis-reference`      | `*-ak-viz-emphasis-reference`      | `var(--ak-ash-800)`     | `#39363a`   |
+| `--ak-viz-emphasis-band`           | `*-ak-viz-emphasis-band`           | `var(--ak-sand-200)`    | `#e6d8bc`   |
+| `--ak-viz-emphasis-muted`          | `*-ak-viz-emphasis-muted`          | `var(--ak-ash-300)`     | `#d2cdc7`   |
+| `--ak-viz-emphasis-selection`      | `*-ak-viz-emphasis-selection`      | `var(--ak-alpha-band)`  | `#03797a14` |
+| `--ak-viz-attack-usage`            | `*-ak-viz-attack-usage`            | `var(--ak-jade-350)`    | `#3aaaa6`   |
+| `--ak-viz-attack-damage`           | `*-ak-viz-attack-damage`           | `var(--ak-plum-600)`    | `#7c2767`   |
+| `--ak-viz-annotation-patch`        | `*-ak-viz-annotation-patch`        | `var(--ak-ash-575)`     | `#8d8780`   |
+| `--ak-viz-axis-grid`               | `*-ak-viz-axis-grid`               | `var(--ak-neutral-100)` | `#d8e6e6`   |
+| `--ak-viz-axis-baseline`           | `*-ak-viz-axis-baseline`           | `var(--ak-neutral-300)` | `#9db3b3`   |
+| `--ak-viz-axis-label`              | `*-ak-viz-axis-label`              | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-viz-track`                   | `*-ak-viz-track`                   | `var(--ak-ash-100)`     | `#f1efec`   |
+| `--ak-viz-low-sample`              | `*-ak-viz-low-sample`              | `var(--ak-ash-300)`     | `#d2cdc7`   |
 
 ### AK · 04 Dimension (45)
 
@@ -213,6 +256,6 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `typography.caption`                                                | `text-ak-caption`                                                | 13px / 18px · 400                                         |
 | `typography.label.l` / `m` / `s`                                    | `text-ak-label-l` / `m` / `s`                                    | 16/22 · 15/20 · 14/20 · 500                               |
 | `typography.label.l-strong` / `m-strong` / `s-strong` / `xs-strong` | `text-ak-label-l-strong` / `m-strong` / `s-strong` / `xs-strong` | 16/22 · 15/20 · 13/18 · 12/16 · 700                       |
-| `shadow.elevation.1`                                                | `shadow-ak-elevation-1`                                          | `0 4px 16px 0 #192d3a1f` (Popover)                        |
-| `shadow.elevation.2`                                                | `shadow-ak-elevation-2`                                          | `0 2px 6px 0 #192d3a14, 0 16px 40px 0 #192d3a2e` (Dialog) |
-| `shadow.focus.ring`                                                 | `shadow-ak-focus-ring`                                           | `0 0 0 2px #ffffff, 0 0 0 4px #2c6baf` (Focus)            |
+| `shadow.elevation.1`                                                | `shadow-ak-elevation-1`                                          | `0 4px 16px 0 #132f2f1f` (Popover)                        |
+| `shadow.elevation.2`                                                | `shadow-ak-elevation-2`                                          | `0 2px 6px 0 #132f2f14, 0 16px 40px 0 #132f2f2e` (Dialog) |
+| `shadow.focus.ring`                                                 | `shadow-ak-focus-ring`                                           | `0 0 0 2px #ffffff, 0 0 0 4px #148e8d` (Focus)            |

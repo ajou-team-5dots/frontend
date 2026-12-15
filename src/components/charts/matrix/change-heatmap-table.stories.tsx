@@ -94,9 +94,18 @@ const meta = {
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-2077` },
     // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류). Row Link marks
-    // a low-sample name with data-low-sample.
+    // a low-sample name with data-low-sample. The ↑/↓ badge text on its fill (12-15 colors:
+    // increase 4.48:1, decrease 4.03:1) is also kept as Figma and held in tokens.json.
     a11y: {
-      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
+      config: {
+        rules: [
+          {
+            id: 'color-contrast',
+            selector:
+              '*:not([data-low-sample] *):not([data-direction="up"]):not([data-direction="down"])',
+          },
+        ],
+      },
     },
   },
   decorators: [

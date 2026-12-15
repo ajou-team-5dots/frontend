@@ -82,7 +82,7 @@ interface SmallMultiplesChartProps {
   patches?: readonly ChartPatch[];
   /** The card's patch checkbox: false hides the lines and their legend item. */
   showPatches?: boolean;
-  /** Queried days inside a padded 7-day range, as a viz/emphasis/band band. */
+  /** Queried days inside a padded 7-day range, as a viz/emphasis/selection band. */
   highlight?: ChartDateRange;
   /**
    * 'compact' (default) = the 326:984 component. 'detail' = the 던전 상세 section frame (309:140):
@@ -94,7 +94,7 @@ interface SmallMultiplesChartProps {
 /**
  * Figma Chart / 추이 / 작은 배수 선 그래프 (326:984): 2–4 metrics side by side over the query's 7
  * days. Each panel: "지표 · 단위" title (AK/Label/S-Strong), its own 0-based axis with 3 ticks, one
- * 1.5 line in viz/emphasis/value with a filled point each day (hollow on a rate panel under 30
+ * 1.5 line in viz/period/current with a filled point each day (hollow on a rate panel under 30
  * encounters; none and a break on days without encounters), every other date labeled under its
  * point. Legend
  * "일별 값" (+ "패치" when patch lines show, at the same dates in every panel); an optional band
@@ -125,7 +125,7 @@ export function SmallMultiplesChart({
         <LegendItem
           label="일별 값"
           shape={detail ? 'circle' : 'line'}
-          markerClassName="text-ak-viz-emphasis-value"
+          markerClassName="text-ak-viz-period-current"
         />
         {shownPatches.length > 0 && (
           <LegendItem label="패치" shape="dash" markerClassName="text-ak-viz-annotation-patch" />
@@ -177,7 +177,7 @@ export function SmallMultiplesChart({
                 <ChartContainer
                   label={panel.title}
                   config={{
-                    value: { label: panel.title, color: DATAVIZ.emphasis.value, marker: 'line' },
+                    value: { label: panel.title, color: DATAVIZ.period.current, marker: 'line' },
                   }}
                 >
                   <LineChart
@@ -222,7 +222,7 @@ export function SmallMultiplesChart({
                       <ReferenceArea
                         x1={highlight.from}
                         x2={highlight.to}
-                        fill={DATAVIZ.emphasis.band}
+                        fill={DATAVIZ.emphasis.selection}
                         fillOpacity={1}
                         stroke="none"
                       />
@@ -232,7 +232,7 @@ export function SmallMultiplesChart({
                     ))}
                     <Line
                       dataKey="value"
-                      stroke={DATAVIZ.emphasis.value}
+                      stroke={DATAVIZ.period.current}
                       // Figma 1.5 (unbound); stroke/chart-reference has the same value.
                       strokeWidth={STROKE.chartReference}
                       strokeLinecap="round"

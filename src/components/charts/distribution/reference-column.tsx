@@ -220,7 +220,7 @@ export function ReferenceColumn({
   const largest = Math.max(0, reference?.value ?? 0, ...values.map((value) => value ?? 0));
   const top = max ?? niceMax(largest);
   const config: ChartConfig = {
-    value: { label: seriesLabel, color: DATAVIZ.emphasis.value, marker: 'bar' },
+    value: { label: seriesLabel, color: DATAVIZ.period.current, marker: 'bar' },
   };
   const playersByGroup = new Map(data.map((datum) => [datum.group, datum.players]));
   // A null group still gets a 0 bar slot so its "–" label sits over the baseline.
@@ -235,7 +235,7 @@ export function ReferenceColumn({
     >
       {showLegend && (
         <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
-          <LegendItem label={seriesLabel} markerClassName="text-ak-viz-emphasis-value" />
+          <LegendItem label={seriesLabel} markerClassName="text-ak-viz-period-current" />
           <LegendItem
             label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
             markerClassName="text-ak-viz-low-sample"

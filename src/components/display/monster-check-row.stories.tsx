@@ -7,8 +7,8 @@ import { Table, TableBody } from './table';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma Sample=Low text is text/tertiary (about 4.1:1, under 4.5:1). Kept as in Figma and
-// recorded as a hold; only the low-sample row skips the color-contrast rule.
+// Figma Sample=Low text and › are text/low-sample (12-15 colors, about 2.2:1, under 4.5:1). Kept as
+// in Figma and recorded as a hold; only the low-sample row skips the color-contrast rule.
 const LOW_A11Y = {
   config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
 };
@@ -69,7 +69,7 @@ const check =
     }).toEqual({
       widths: [502, 180, 170, 190, 180, 170, 170, 40],
       heights: Array(8).fill(48),
-      line: ['1px', 'rgb(220, 228, 237)'],
+      line: ['1px', 'rgb(216, 230, 230)'],
       bg,
     });
     // Table Cell puts the text style and color on the cell's inner box.
@@ -90,10 +90,10 @@ const check =
     });
   };
 
-const PRIMARY = 'rgb(25, 45, 58)';
-const TERTIARY = 'rgb(106, 128, 143)';
+const PRIMARY = 'rgb(19, 47, 47)';
+const LOW_SAMPLE = 'rgb(157, 179, 179)';
 const NONE = 'rgba(0, 0, 0, 0)';
-const SECONDARY = 'rgb(76, 98, 113)';
+const SECONDARY = 'rgb(69, 101, 101)';
 
 export const DefaultDefault: Story = {
   name: 'State=Default, Sample=Default',
@@ -113,7 +113,7 @@ export const DefaultLow: Story = {
   name: 'State=Default, Sample=Low',
   args: { lowSample: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}1043-15133` }, a11y: LOW_A11Y },
-  play: check(TERTIARY, NONE, SECONDARY),
+  play: check(LOW_SAMPLE, NONE, LOW_SAMPLE),
 };
 
 export const HoverLow: Story = {

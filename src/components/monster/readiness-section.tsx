@@ -126,7 +126,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
         {`${data.axisLabel}별 전투 결과 · ${placeLabel} · ${data.scopeNote} · ${data.definition}`}
       </p>
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
-        <LegendItem label={`${data.axisLabel}별 값`} markerClassName="text-ak-viz-emphasis-value" />
+        <LegendItem label={`${data.axisLabel}별 값`} markerClassName="text-ak-viz-period-current" />
         <LegendItem label="이 몬스터 전체" shape="dash" />
         <LegendItem
           label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}

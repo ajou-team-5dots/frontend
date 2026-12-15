@@ -289,8 +289,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
           <LegendItem
             label="흐린 줄 = 표본 부족(교전 30회 미만)"
             shape="square"
-            fill="faded"
-            markerClassName="text-ak-viz-emphasis-value"
+            markerClassName="text-ak-text-low-sample"
           />
           <p aria-live="polite" className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
             {`${rows.length}종 · ${stage === undefined ? '전체 단계' : stageLabel(stage)} · ${sortColumn.sortLabel}`}

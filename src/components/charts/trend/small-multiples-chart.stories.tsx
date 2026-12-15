@@ -211,7 +211,7 @@ export const WithSubtitles: Story = {
     await expect([style.fontSize, style.lineHeight, style.color]).toEqual([
       '14px',
       '20px',
-      'rgb(76, 98, 113)',
+      'rgb(69, 101, 101)',
     ]);
     const title = subtitle.previousElementSibling?.getBoundingClientRect();
     await expect(subtitle.getBoundingClientRect().top - (title?.bottom ?? 0)).toBe(2);

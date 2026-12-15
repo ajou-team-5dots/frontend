@@ -8,7 +8,7 @@ const FIGMA =
 
 /**
  * Example counts in the shape of Figma 326:1924 (12 sectors × 4 rings). Each table is the
- * seq-blue step per cell (0 = none), rings inside out, sectors 북 → 북북서 clockwise; a step n
+ * seq-teal step per cell (0 = none), rings inside out, sectors 북 → 북북서 clockwise; a step n
  * becomes a count just under n sixths of the map's maximum.
  */
 function countsFromSteps(steps: readonly (readonly number[])[], max: number): number[][] {
@@ -70,7 +70,7 @@ export const Default: Story = {
       await canvas.findByText('이동 기록 · 14,660건', { selector: 'p' }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText('많음 · 3단계 · 7일 합계')).toBeInTheDocument();
-    // Scale legend: track + seq-blue 1–6, each 24×12.
+    // Scale legend: track + seq-teal 1–6, each 24×12.
     const swatches = canvasElement.querySelectorAll('[data-part="swatch"]');
     await expect(swatches).toHaveLength(7);
     await expect(swatches[0].getBoundingClientRect().width).toBe(24);

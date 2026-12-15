@@ -29,11 +29,26 @@ function badgeOf(canvasElement: HTMLElement) {
 
 // One story per Figma variant: Direction=Up|Down|Zero|Empty × Sample=Default|Low ×
 // State=Default|Hover (value "0.3%p", as Figma). Hover is forced with pseudo-states.
+// 12-15 colors: the ↑/↓ badge text on its fill is Figma's increase 4.48:1 and decrease 4.03:1
+// (under 4.5:1). Kept as in Figma and recorded as a hold in tokens.json; the up/down badges skip
+// the color-contrast rule.
 const meta = {
   title: 'Display/Change Badge',
   component: ChangeBadge,
   args: { direction: 'up', value: '0.3%p' },
-  parameters: figma('292-286'),
+  parameters: {
+    ...figma('292-286'),
+    a11y: {
+      config: {
+        rules: [
+          {
+            id: 'color-contrast',
+            selector: '*:not([data-direction="up"]):not([data-direction="down"])',
+          },
+        ],
+      },
+    },
+  },
 } satisfies Meta<typeof ChangeBadge>;
 
 export default meta;

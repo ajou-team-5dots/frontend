@@ -103,7 +103,7 @@ const COMPASS_12 = [
 const LEVELS = 6;
 
 /**
- * 0 = no records (viz/track), 1–6 = share of the map's own maximum in sixths (seq-blue 1–6),
+ * 0 = no records (viz/track), 1–6 = share of the map's own maximum in sixths (seq-teal 1–6),
  * ceil(v / max × 6), as dungeon.js polar (line 132).
  */
 function levelOf(count: number, max: number): number {
@@ -111,7 +111,7 @@ function levelOf(count: number, max: number): number {
   return Math.min(LEVELS, Math.max(1, Math.ceil((count / max) * LEVELS)));
 }
 
-const LEVEL_COLORS = [DATAVIZ.track, ...DATAVIZ.seqBlue] as const;
+const LEVEL_COLORS = [DATAVIZ.track, ...DATAVIZ.seqTeal] as const;
 
 function sectorName(sector: number, sectors: number): string {
   if (sectors === 12) return COMPASS_12[sector];
@@ -345,18 +345,18 @@ function HeatmapMap({
 }
 
 const SCALE_STEPS = [
-  'bg-ak-viz-seq-blue-1',
-  'bg-ak-viz-seq-blue-2',
-  'bg-ak-viz-seq-blue-3',
-  'bg-ak-viz-seq-blue-4',
-  'bg-ak-viz-seq-blue-5',
-  'bg-ak-viz-seq-blue-6',
+  'bg-ak-viz-seq-teal-1',
+  'bg-ak-viz-seq-teal-2',
+  'bg-ak-viz-seq-teal-3',
+  'bg-ak-viz-seq-teal-4',
+  'bg-ak-viz-seq-teal-5',
+  'bg-ak-viz-seq-teal-6',
 ] as const;
 
 /**
  * Figma Chart / 공간과 매트릭스 / 방사형 히트맵 (326:1924): maps around the dungeon entrance,
  * direction sectors (12 × 30°, north centered) × distance rings, each cell shaded by its count in
- * six steps of that map's own maximum (seq-blue 1–6, 0 = viz/track). Maps share rings and
+ * six steps of that map's own maximum (seq-teal 1–6, 0 = viz/track). Maps share rings and
  * sectors; only the scale differs. Hovering a cell shows direction · distance · count · share; a
  * hidden table gives screen readers the counts.
  */

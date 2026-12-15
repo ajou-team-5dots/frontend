@@ -42,13 +42,13 @@ export const OUTCOME_SERIES = {
 } as const satisfies ChartConfig;
 
 /**
- * Which seq-blue steps (1-based) to use for n ordered bins: 3–4 from the Figma 03.5 note, 5 from
- * the sequential 100% bar (326:1417: seq-blue/2–6, as on the dungeon detail; a label on step 4
- * is an allowed in-bar exception), 6 from the grouped stacked column (326:1165).
+ * Which seq-teal steps (1-based) to use for n ordered bins, as the Figma variable notes them
+ * (viz/seq-teal, 12-15): 3 bins 2·4·6, 4 bins 2·4·5·6, 5 bins 2–6, and all 6 in the grouped
+ * stacked column (326:1165).
  */
-const SEQ_BLUE_STEPS: Record<number, readonly number[]> = {
-  3: [2, 3, 6],
-  4: [2, 3, 5, 6],
+const SEQ_TEAL_STEPS: Record<number, readonly number[]> = {
+  3: [2, 4, 6],
+  4: [2, 4, 5, 6],
   5: [2, 3, 4, 5, 6],
   6: [1, 2, 3, 4, 5, 6],
 };
@@ -79,19 +79,18 @@ function spreadSteps(steps: readonly number[], count: number): number[] {
 }
 
 /**
- * Colors for n ordered bins, light to dark (low to high). With 3–4 bins seq-blue skips step 4,
- * because labels inside a step-4 segment are short of contrast (Figma 03.5 note).
+ * Colors for n ordered bins, light to dark (low to high), on the steps of SEQ_TEAL_STEPS.
  *
- * Each chart fixes its bin count, so call it with a documented count: seq-blue 3–6, seq-gold 4.
+ * Each chart fixes its bin count, so call it with a documented count: seq-teal 3–6, seq-gold 4.
  * Any other count does not throw (a chart must still render); it spreads the nearest rule's
  * steps evenly, which can repeat colors above 6. A dev-only throw is not possible here because
  * process.env is only allowed under src/server (lint rule n/no-process-env).
  */
-export function sequentialColors(scale: 'blue' | 'gold', count: number): string[] {
+export function sequentialColors(scale: 'teal' | 'gold', count: number): string[] {
   if (count <= 0) return [];
-  const rules = scale === 'blue' ? SEQ_BLUE_STEPS : SEQ_GOLD_STEPS;
+  const rules = scale === 'teal' ? SEQ_TEAL_STEPS : SEQ_GOLD_STEPS;
   const steps = rules[count] ?? spreadSteps(nearestRule(rules, count), count);
-  const palette = scale === 'blue' ? DATAVIZ.seqBlue : DATAVIZ.seqGold;
+  const palette = scale === 'teal' ? DATAVIZ.seqTeal : DATAVIZ.seqGold;
   return steps.map((step) => palette[step - 1]);
 }
 
@@ -100,7 +99,7 @@ export function sequentialColors(scale: 'blue' | 'gold', count: number): string[
  * Non-ordered extras such as "다음 없음" should use DATAVIZ.emphasis.muted instead.
  */
 export function sequentialSeries(
-  scale: 'blue' | 'gold',
+  scale: 'teal' | 'gold',
   bins: readonly { key: string; label: string }[],
 ): ChartConfig {
   const colors = sequentialColors(scale, bins.length);
@@ -109,10 +108,17 @@ export function sequentialSeries(
   );
 }
 
-/** Label ink on a filled shape: light text on seq-blue 5–6, dark text everywhere else. */
+/**
+ * Label ink on a filled shape: light text on seq-teal 5–6 and on activity/combat (Figma: its
+ * label is text/on-action), dark text everywhere else.
+ */
 export type ChartInk = 'dark' | 'light';
 
-const LIGHT_INK_FILLS: readonly string[] = [DATAVIZ.seqBlue[4], DATAVIZ.seqBlue[5]];
+const LIGHT_INK_FILLS: readonly string[] = [
+  DATAVIZ.seqTeal[4],
+  DATAVIZ.seqTeal[5],
+  DATAVIZ.activity.combat,
+];
 
 export function inkFor(fill: string): ChartInk {
   return LIGHT_INK_FILLS.includes(fill) ? 'light' : 'dark';
@@ -141,18 +147,31 @@ const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-activity-gather)': 'text-ak-viz-activity-gather',
   'var(--ak-viz-activity-mixed)': 'text-ak-viz-activity-mixed',
   'var(--ak-viz-activity-combat)': 'text-ak-viz-activity-combat',
+  'var(--ak-viz-activity-compare-gather)': 'text-ak-viz-activity-compare-gather',
+  'var(--ak-viz-activity-compare-mixed)': 'text-ak-viz-activity-compare-mixed',
+  'var(--ak-viz-activity-compare-combat)': 'text-ak-viz-activity-compare-combat',
   'var(--ak-viz-role-normal)': 'text-ak-viz-role-normal',
   'var(--ak-viz-role-mid)': 'text-ak-viz-role-mid',
   'var(--ak-viz-role-boss)': 'text-ak-viz-role-boss',
   'var(--ak-viz-outcome-kill)': 'text-ak-viz-outcome-kill',
   'var(--ak-viz-outcome-death)': 'text-ak-viz-outcome-death',
   'var(--ak-viz-outcome-unresolved)': 'text-ak-viz-outcome-unresolved',
-  'var(--ak-viz-seq-blue-1)': 'text-ak-viz-seq-blue-1',
-  'var(--ak-viz-seq-blue-2)': 'text-ak-viz-seq-blue-2',
-  'var(--ak-viz-seq-blue-3)': 'text-ak-viz-seq-blue-3',
-  'var(--ak-viz-seq-blue-4)': 'text-ak-viz-seq-blue-4',
-  'var(--ak-viz-seq-blue-5)': 'text-ak-viz-seq-blue-5',
-  'var(--ak-viz-seq-blue-6)': 'text-ak-viz-seq-blue-6',
+  'var(--ak-viz-period-current)': 'text-ak-viz-period-current',
+  'var(--ak-viz-period-compare-fill)': 'text-ak-viz-period-compare-fill',
+  'var(--ak-viz-period-compare-ink)': 'text-ak-viz-period-compare-ink',
+  'var(--ak-viz-period-compare-text)': 'text-ak-viz-period-compare-text',
+  'var(--ak-viz-seq-teal-1)': 'text-ak-viz-seq-teal-1',
+  'var(--ak-viz-seq-teal-2)': 'text-ak-viz-seq-teal-2',
+  'var(--ak-viz-seq-teal-3)': 'text-ak-viz-seq-teal-3',
+  'var(--ak-viz-seq-teal-4)': 'text-ak-viz-seq-teal-4',
+  'var(--ak-viz-seq-teal-5)': 'text-ak-viz-seq-teal-5',
+  'var(--ak-viz-seq-teal-6)': 'text-ak-viz-seq-teal-6',
+  'var(--ak-viz-seq-gray-1)': 'text-ak-viz-seq-gray-1',
+  'var(--ak-viz-seq-gray-2)': 'text-ak-viz-seq-gray-2',
+  'var(--ak-viz-seq-gray-3)': 'text-ak-viz-seq-gray-3',
+  'var(--ak-viz-seq-gray-4)': 'text-ak-viz-seq-gray-4',
+  'var(--ak-viz-seq-gray-5)': 'text-ak-viz-seq-gray-5',
+  'var(--ak-viz-seq-gray-6)': 'text-ak-viz-seq-gray-6',
   'var(--ak-viz-seq-gold-1)': 'text-ak-viz-seq-gold-1',
   'var(--ak-viz-seq-gold-2)': 'text-ak-viz-seq-gold-2',
   'var(--ak-viz-seq-gold-3)': 'text-ak-viz-seq-gold-3',
@@ -162,10 +181,20 @@ const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-diverging-decrease-fill)': 'text-ak-viz-diverging-decrease-fill',
   'var(--ak-viz-diverging-decrease-ink)': 'text-ak-viz-diverging-decrease-ink',
   'var(--ak-viz-diverging-neutral-ink)': 'text-ak-viz-diverging-neutral-ink',
+  'var(--ak-viz-change-increase-1)': 'text-ak-viz-change-increase-1',
+  'var(--ak-viz-change-increase-2)': 'text-ak-viz-change-increase-2',
+  'var(--ak-viz-change-increase-3)': 'text-ak-viz-change-increase-3',
+  'var(--ak-viz-change-decrease-1)': 'text-ak-viz-change-decrease-1',
+  'var(--ak-viz-change-decrease-2)': 'text-ak-viz-change-decrease-2',
+  'var(--ak-viz-change-decrease-3)': 'text-ak-viz-change-decrease-3',
+  'var(--ak-viz-change-none)': 'text-ak-viz-change-none',
   'var(--ak-viz-emphasis-value)': 'text-ak-viz-emphasis-value',
   'var(--ak-viz-emphasis-reference)': 'text-ak-viz-emphasis-reference',
   'var(--ak-viz-emphasis-band)': 'text-ak-viz-emphasis-band',
   'var(--ak-viz-emphasis-muted)': 'text-ak-viz-emphasis-muted',
+  'var(--ak-viz-emphasis-selection)': 'text-ak-viz-emphasis-selection',
+  'var(--ak-viz-attack-usage)': 'text-ak-viz-attack-usage',
+  'var(--ak-viz-attack-damage)': 'text-ak-viz-attack-damage',
   'var(--ak-viz-annotation-patch)': 'text-ak-viz-annotation-patch',
   'var(--ak-viz-axis-grid)': 'text-ak-viz-axis-grid',
   'var(--ak-viz-axis-baseline)': 'text-ak-viz-axis-baseline',

@@ -193,7 +193,7 @@ function TrackValue({ column, value, normal, allKinds, max, note, layout }: Trac
             <EndRoundedBar
               y={trackTop}
               width={scale(shown)}
-              fill={DATAVIZ.emphasis.value}
+              fill={DATAVIZ.period.current}
               height={barHeight}
             />
           )}
@@ -308,8 +308,8 @@ export function InlineTableBar({
     >
       {/* "비교 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
-        <LegendItem label="사용 비중" markerClassName="text-ak-viz-seq-blue-3" />
-        <LegendItem label="피해 비중" markerClassName="text-ak-viz-outcome-death" />
+        <LegendItem label="사용 비중" markerClassName="text-ak-viz-attack-usage" />
+        <LegendItem label="피해 비중" markerClassName="text-ak-viz-attack-damage" />
         <LegendItem label="비교 중앙값" shape="tick" />
         <span className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
           적음 = 시전·명중 30회 미만
@@ -361,7 +361,7 @@ export function InlineTableBar({
                 {/* Figma 오타 판단: the two bars are 10 apart; 8. Wide: 8, text 12 right. */}
                 <div className="flex flex-col gap-ak-8">
                   <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
-                    <PairBar share={row.useShare} fill={DATAVIZ.seqBlue[2]} geometry={geometry} />
+                    <PairBar share={row.useShare} fill={DATAVIZ.attack.usage} geometry={geometry} />
                     <span className="text-ak-caption text-ak-text-primary">
                       사용 {formatFixed(row.useShare, 1)}%
                     </span>
@@ -369,7 +369,7 @@ export function InlineTableBar({
                   <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
                     <PairBar
                       share={row.damageShare}
-                      fill={DATAVIZ.outcome.death}
+                      fill={DATAVIZ.attack.damage}
                       geometry={geometry}
                     />
                     <span className="text-ak-label-s-strong text-ak-text-primary">

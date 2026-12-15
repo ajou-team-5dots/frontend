@@ -10,82 +10,107 @@
 | --- | --- | --- |
 | `--ak-bg-canvas` | `#fbfbfb` | 페이지 바탕 (Figma 값 그대로) |
 | `--ak-bg-surface` | `#ffffff` | 카드·팝오버·사이드바 바탕 (Figma 값 그대로) |
-| `--ak-bg-surface-subtle` | `#f0f4f9` | 보조 표면 바탕 (Figma 값 그대로) |
-| `--ak-bg-surface-muted` | `#e8eff5` | 비강조 표면·트랙 바탕 (Figma 값 그대로) |
-| `--ak-bg-selected` | `#e7effc` | 선택 상태 바탕 (Figma 값 그대로) |
-| `--ak-bg-inverse` | `#192d3a` | 반전 바탕 (Figma 값 그대로) |
+| `--ak-bg-surface-subtle` | `#eef5f5` | 보조 표면 바탕 (Figma 값 그대로) |
+| `--ak-bg-surface-muted` | `#e6f0f0` | 비강조 표면·트랙 바탕 (Figma 값 그대로) |
+| `--ak-bg-selected` | `#e0f3f2` | 선택 상태 바탕 (Figma 값 그대로) |
+| `--ak-bg-inverse` | `#132f2f` | 반전 바탕 (Figma 값 그대로) |
 | `--ak-bg-skeleton` | `#ffffff` | 불러오는 중 스켈레톤의 흰 박스 (Figma 값 그대로) |
 | `--ak-bg-skeleton-shape` | `#f3f3f3` | 스켈레톤 박스 안 차트·글자 실루엣, 무채색 회색 (Figma 값 그대로) |
-| `--ak-text-primary` | `#192d3a` | 기본 글자 (Figma 값 그대로) |
-| `--ak-text-secondary` | `#4c6271` | 보조 글자·부제 (Figma 값 그대로) |
-| `--ak-text-tertiary` | `#6a808f` | 약한 보조 글자 (Figma 값 그대로, 대비 hold) |
-| `--ak-text-disabled` | `#8598a6` | 비활성 글자 (Figma 값 그대로, 대비 hold) |
+| `--ak-text-primary` | `#132f2f` | 기본 글자 (Figma 값 그대로) |
+| `--ak-text-secondary` | `#456565` | 보조 글자·부제 (Figma 값 그대로) |
+| `--ak-text-tertiary` | `#638383` | 약한 보조 글자 (Figma 값 그대로, 대비 hold) |
+| `--ak-text-disabled` | `#7f9b9a` | 비활성 글자 (Figma 값 그대로, 대비 hold) |
 | `--ak-text-on-action` | `#ffffff` | Primary 액션 위 글자 (Figma 값 그대로) |
-| `--ak-text-action` | `#2457a6` | 액션·링크 글자 (Figma 값 그대로) |
+| `--ak-text-action` | `#00686a` | 액션·링크 글자 (Figma 값 그대로) |
 | `--ak-text-brand` | `#d3b881` | 브랜드 텍스트 (Figma 값 그대로, 대비 hold) |
 | `--ak-text-danger` | `#a33729` | 위험·오류 글자 (Figma 값 그대로) |
 | `--ak-text-success` | `#24715b` | 긍정·성공 글자 (Figma 값 그대로) |
-| `--ak-icon-primary` | `#192d3a` | 기본 아이콘 (Figma 값 그대로) |
-| `--ak-icon-secondary` | `#4c6271` | 보조 아이콘 (Figma 값 그대로) |
-| `--ak-icon-action` | `#2457a6` | 액션 아이콘 (Figma 값 그대로) |
+| `--ak-text-low-sample` | `#9db3b3` | 표본 부족 줄의 글자(몬스터별 점검 표) (Figma 값 그대로, 대비 hold) |
+| `--ak-icon-primary` | `#132f2f` | 기본 아이콘 (Figma 값 그대로) |
+| `--ak-icon-secondary` | `#456565` | 보조 아이콘 (Figma 값 그대로) |
+| `--ak-icon-action` | `#00686a` | 액션 아이콘 (Figma 값 그대로) |
 | `--ak-icon-on-action` | `#ffffff` | Primary 액션 위 아이콘 (Figma 값 그대로) |
-| `--ak-icon-disabled` | `#a1b1bd` | 비활성 아이콘 (Figma 값 그대로, 대비 hold) |
-| `--ak-border-subtle` | `#dce4ed` | 카드·구분선 테두리 (Figma 값 그대로) |
-| `--ak-border-control` | `#6a808f` | 입력·컨트롤 테두리 (Figma 값 그대로) |
-| `--ak-border-strong` | `#4c6271` | 강조 테두리 (Figma 값 그대로) |
-| `--ak-border-selected` | `#2457a6` | 선택 상태 테두리 (Figma 값 그대로) |
-| `--ak-border-focus` | `#2c6baf` | 포커스 테두리·링 (Figma 값 그대로) |
-| `--ak-action-primary` | `#2457a6` | Primary 버튼 바탕 (Figma 값 그대로) |
-| `--ak-action-primary-hover` | `#1c478a` | Primary 버튼 hover 바탕 (Figma 값 그대로) |
-| `--ak-action-primary-pressed` | `#16376c` | Primary 버튼 pressed 바탕 (Figma 값 그대로) |
-| `--ak-action-secondary-hover` | `#f0f4f9` | Secondary·Ghost hover 바탕 (Figma 값 그대로) |
-| `--ak-action-secondary-pressed` | `#e8eff5` | Secondary·Ghost pressed 바탕 (Figma 값 그대로) |
-| `--ak-action-disabled` | `#dce4ed` | 비활성 액션 바탕 (Figma 값 그대로) |
+| `--ak-icon-disabled` | `#9db3b3` | 비활성 아이콘 (Figma 값 그대로, 대비 hold) |
+| `--ak-border-subtle` | `#d8e6e6` | 카드·구분선 테두리 (Figma 값 그대로) |
+| `--ak-border-control` | `#638383` | 입력·컨트롤 테두리 (Figma 값 그대로) |
+| `--ak-border-strong` | `#456565` | 강조 테두리 (Figma 값 그대로) |
+| `--ak-border-selected` | `#00686a` | 선택 상태 테두리 (Figma 값 그대로) |
+| `--ak-border-focus` | `#148e8d` | 포커스 테두리·링 (Figma 값 그대로) |
+| `--ak-action-primary` | `#03797a` | Primary 버튼 바탕 (Figma 값 그대로) |
+| `--ak-action-primary-hover` | `#00686a` | Primary 버튼 hover 바탕 (Figma 값 그대로) |
+| `--ak-action-primary-pressed` | `#00524f` | Primary 버튼 pressed 바탕 (Figma 값 그대로) |
+| `--ak-action-secondary-hover` | `#eef5f5` | Secondary·Ghost hover 바탕 (Figma 값 그대로) |
+| `--ak-action-secondary-pressed` | `#e6f0f0` | Secondary·Ghost pressed 바탕 (Figma 값 그대로) |
+| `--ak-action-disabled` | `#d8e6e6` | 비활성 액션 바탕 (Figma 값 그대로) |
 | `--ak-status-positive` | `#24715b` | 긍정 상태 (Figma 값 그대로) |
 | `--ak-status-negative` | `#a33729` | 부정·오류 상태 (Figma 값 그대로) |
 | `--ak-status-warning` | `#956008` | 경고 상태 (Figma 값 그대로) |
-| `--ak-status-info` | `#2457a6` | 정보 상태 (Figma 값 그대로) |
-| `--ak-overlay-scrim` | `#192d3a52` | 모달 배경 딤 (Figma 값 그대로) |
+| `--ak-status-info` | `#00686a` | 정보 상태 (Figma 값 그대로) |
+| `--ak-overlay-scrim` | `#132f2f52` | 모달 배경 딤 (Figma 값 그대로) |
 
 ## 2. 데이터 시각화 색 (`AK · 03 Data Viz`)
 
 | 토큰 | hex | 쓰임 |
 | --- | --- | --- |
-| `--ak-viz-dungeon-forest` | `#35852e` | 던전 범주: 숲 (Figma 값 그대로) |
-| `--ak-viz-dungeon-rock` | `#363b47` | 던전 범주: 바위산 (Figma 값 그대로) |
-| `--ak-viz-dungeon-mine` | `#00849b` | 던전 범주: 광산 (Figma 값 그대로) |
-| `--ak-viz-dungeon-nether` | `#be4028` | 던전 범주: 네더 (Figma 값 그대로) |
-| `--ak-viz-activity-gather` | `#91c867` | 활동 범주: 수집 위주 (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-activity-mixed` | `#f7dc78` | 활동 범주: 섞임 (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-activity-combat` | `#de866b` | 활동 범주: 전투 위주 (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-role-normal` | `#2c6baf` | 몬스터 역할: 일반 (Figma 값 그대로) |
-| `--ak-viz-role-mid` | `#956008` | 몬스터 역할: 중간 보스 (Figma 값 그대로) |
-| `--ak-viz-role-boss` | `#87304e` | 몬스터 역할: 보스 (Figma 값 그대로) |
-| `--ak-viz-outcome-kill` | `#00849b` | 결과 범주: 처치 (Figma 값 그대로) |
-| `--ak-viz-outcome-death` | `#be4028` | 결과 범주: 사망 (Figma 값 그대로) |
-| `--ak-viz-outcome-unresolved` | `#475c77` | 결과 범주: 미처치 (Figma 값 그대로) |
-| `--ak-viz-seq-blue-1` | `#cedff5` | 순차 파랑 1단계 (Figma 값 그대로) |
-| `--ak-viz-seq-blue-2` | `#a9c6eb` | 순차 파랑 2단계 (Figma 값 그대로) |
-| `--ak-viz-seq-blue-3` | `#7da3d7` | 순차 파랑 3단계 (Figma 값 그대로) |
-| `--ak-viz-seq-blue-4` | `#5382be` | 순차 파랑 4단계 (Figma 값 그대로) |
-| `--ak-viz-seq-blue-5` | `#2f609a` | 순차 파랑 5단계 (Figma 값 그대로) |
-| `--ak-viz-seq-blue-6` | `#234679` | 순차 파랑 6단계 (Figma 값 그대로) |
-| `--ak-viz-seq-gold-1` | `#fae4ad` | 순차 금색 1단계 (Figma 값 그대로) |
-| `--ak-viz-seq-gold-2` | `#f3c861` | 순차 금색 2단계 (Figma 값 그대로) |
-| `--ak-viz-seq-gold-3` | `#dc9a22` | 순차 금색 3단계 (Figma 값 그대로) |
-| `--ak-viz-seq-gold-4` | `#a76415` | 순차 금색 4단계 (Figma 값 그대로) |
-| `--ak-viz-diverging-increase-fill` | `#ffddd5` | 발산: 증가(↑ 커짐) 배지 바탕 (Figma 값 그대로) |
-| `--ak-viz-diverging-increase-ink` | `#a33729` | 발산: 증가(↑ 커짐) 글자·화살표 (Figma 값 그대로) |
-| `--ak-viz-diverging-decrease-fill` | `#cef0f3` | 발산: 감소(↓ 작아짐) 배지 바탕 (Figma 값 그대로) |
-| `--ak-viz-diverging-decrease-ink` | `#086574` | 발산: 감소(↓ 작아짐) 글자·화살표 (Figma 값 그대로) |
-| `--ak-viz-diverging-neutral-ink` | `#4c6271` | 발산: 변화 없음 글자 (Figma 값 그대로) |
-| `--ak-viz-emphasis-value` | `#2c6baf` | 강조: 현재 값 (Figma 값 그대로) |
-| `--ak-viz-emphasis-reference` | `#475c77` | 강조: 기준선·평균 (Figma 값 그대로) |
-| `--ak-viz-emphasis-band` | `#dceafe` | 강조: 범위 띠 (Figma 값 그대로) |
-| `--ak-viz-emphasis-muted` | `#becad5` | 비강조 요소 (Figma 값 그대로) |
-| `--ak-viz-annotation-patch` | `#6a808f` | 패치 날짜 주석 선 (Figma 값 그대로) |
-| `--ak-viz-axis-grid` | `#dce4ed` | 차트 눈금선 (Figma 값 그대로) |
-| `--ak-viz-axis-baseline` | `#a1b1bd` | 차트 기준축 (Figma 값 그대로) |
-| `--ak-viz-axis-label` | `#4c6271` | 차트 축 라벨 (Figma 값 그대로) |
-| `--ak-viz-track` | `#e8eff5` | 막대 트랙 바탕 (Figma 값 그대로) |
-| `--ak-viz-low-sample` | `#becad5` | 표본 부족(30회 미만) 표시 (Figma 값 그대로) |
+| `--ak-viz-dungeon-forest` | `#2c640f` | 던전 범주: 숲 (Figma 값 그대로) |
+| `--ak-viz-dungeon-rock` | `#6f6c69` | 던전 범주: 바위산 (Figma 값 그대로) |
+| `--ak-viz-dungeon-mine` | `#b57a12` | 던전 범주: 광산 (Figma 값 그대로) |
+| `--ak-viz-dungeon-nether` | `#8d58b7` | 던전 범주: 네더 (Figma 값 그대로) |
+| `--ak-viz-activity-gather` | `#dfad40` | 활동 범주: 수집 위주 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-activity-mixed` | `#eeddb9` | 활동 범주: 섞임 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-activity-combat` | `#4c3148` | 활동 범주: 전투 위주 (Figma 값 그대로) |
+| `--ak-viz-activity-compare-gather` | `#bda36b` | 활동 범주 · 비교 B 줄: 수집 위주 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-activity-compare-mixed` | `#e6dece` | 활동 범주 · 비교 B 줄: 섞임 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-activity-compare-combat` | `#806a7c` | 활동 범주 · 비교 B 줄: 전투 위주 (Figma 값 그대로) |
+| `--ak-viz-role-normal` | `#99948d` | 몬스터 역할: 일반 (Figma 값 그대로) |
+| `--ak-viz-role-mid` | `#726e69` | 몬스터 역할: 중간 보스 (Figma 값 그대로) |
+| `--ak-viz-role-boss` | `#39363a` | 몬스터 역할: 보스 (Figma 값 그대로) |
+| `--ak-viz-outcome-kill` | `#03797a` | 결과 범주: 처치 (Figma 값 그대로) |
+| `--ak-viz-outcome-death` | `#7c2767` | 결과 범주: 사망 (Figma 값 그대로) |
+| `--ak-viz-outcome-unresolved` | `#99948d` | 결과 범주: 미처치 (Figma 값 그대로) |
+| `--ak-viz-period-current` | `#03797a` | 조회 기간 A: 채운 막대·실선·채운 점 (Figma 값 그대로) |
+| `--ak-viz-period-compare-fill` | `#ebe7e1` | 비교 기간 B: 막대의 연한 채움 (Figma 값 그대로) |
+| `--ak-viz-period-compare-ink` | `#97918b` | 비교 기간 B: 테두리·점선·빈 점 (Figma 값 그대로) |
+| `--ak-viz-period-compare-text` | `#6d6964` | 비교 기간 B: 값 글자 (Figma 값 그대로) |
+| `--ak-viz-seq-teal-1` | `#bce6e2` | 순차 청록 1단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
+| `--ak-viz-seq-teal-2` | `#8ad2cd` | 순차 청록 2단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
+| `--ak-viz-seq-teal-3` | `#58bcb8` | 순차 청록 3단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
+| `--ak-viz-seq-teal-4` | `#26a3a0` | 순차 청록 4단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
+| `--ak-viz-seq-teal-5` | `#03797a` | 순차 청록 5단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
+| `--ak-viz-seq-teal-6` | `#00524f` | 순차 청록 6단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-1` | `#f5f3ef` | 순차 회색 1단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-2` | `#e5e1db` | 순차 회색 2단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-3` | `#d2cdc7` | 순차 회색 3단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-4` | `#bcb6af` | 순차 회색 4단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-5` | `#99948d` | 순차 회색 5단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-6` | `#726e69` | 순차 회색 6단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gold-1` | `#f6e5b9` | 순차 금색 1단계 (Figma 값 그대로) |
+| `--ak-viz-seq-gold-2` | `#e8c673` | 순차 금색 2단계 (Figma 값 그대로) |
+| `--ak-viz-seq-gold-3` | `#be8a2e` | 순차 금색 3단계 (Figma 값 그대로) |
+| `--ak-viz-seq-gold-4` | `#946327` | 순차 금색 4단계 (Figma 값 그대로) |
+| `--ak-viz-diverging-increase-fill` | `#fdc9c1` | 발산: 증가(↑ 커짐) 배지 바탕 (Figma 값 그대로) |
+| `--ak-viz-diverging-increase-ink` | `#af2b25` | 발산: 증가(↑ 커짐) 글자·화살표 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-diverging-decrease-fill` | `#9dc7fe` | 발산: 감소(↓ 작아짐) 배지 바탕, 파랑 (Figma 값 그대로) |
+| `--ak-viz-diverging-decrease-ink` | `#2457a6` | 발산: 감소(↓ 작아짐) 글자·화살표, 파랑 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-diverging-neutral-ink` | `#456565` | 발산: 변화 없음 글자 (Figma 값 그대로) |
+| `--ak-viz-change-increase-1` | `#fdc9c1` | 증감: 조회 − 비교가 늘어난 구간, 작은 차이 (Figma 값 그대로) |
+| `--ak-viz-change-increase-2` | `#e97368` | 증감: 조회 − 비교가 늘어난 구간, 중간 차이 (Figma 값 그대로) |
+| `--ak-viz-change-increase-3` | `#af2b25` | 증감: 조회 − 비교가 늘어난 구간, 큰 차이 · 증가 숫자 글자 (Figma 값 그대로) |
+| `--ak-viz-change-decrease-1` | `#9dc7fe` | 증감: 조회 − 비교가 줄어든 구간, 작은 차이 (Figma 값 그대로) |
+| `--ak-viz-change-decrease-2` | `#6e9edb` | 증감: 조회 − 비교가 줄어든 구간, 중간 차이 (Figma 값 그대로) |
+| `--ak-viz-change-decrease-3` | `#2457a6` | 증감: 조회 − 비교가 줄어든 구간, 큰 차이 · 감소 숫자 글자 (Figma 값 그대로) |
+| `--ak-viz-change-none` | `#f1efec` | 증감 없음 칸·0건 칸 (Figma 값 그대로) |
+| `--ak-viz-emphasis-value` | `#03797a` | 강조: 이 몬스터 점(값) (Figma 값 그대로) |
+| `--ak-viz-emphasis-reference` | `#39363a` | 강조: 기준선·평균·중앙값 눈금 (Figma 값 그대로) |
+| `--ak-viz-emphasis-band` | `#e6d8bc` | 강조: 비교 대상 범위 띠(모래) (Figma 값 그대로) |
+| `--ak-viz-emphasis-muted` | `#d2cdc7` | 비강조 요소 (Figma 값 그대로) |
+| `--ak-viz-emphasis-selection` | `#03797a14` | 고른 단계·hover한 열의 세로 띠(청록 8%) (Figma 값 그대로) |
+| `--ak-viz-attack-usage` | `#3aaaa6` | 공격 종류별 사용 비중 막대 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-attack-damage` | `#7c2767` | 공격 종류별 피해 비중 막대 (Figma 값 그대로) |
+| `--ak-viz-annotation-patch` | `#8d8780` | 패치 날짜 주석 선 (Figma 값 그대로) |
+| `--ak-viz-axis-grid` | `#d8e6e6` | 차트 눈금선 (Figma 값 그대로) |
+| `--ak-viz-axis-baseline` | `#9db3b3` | 차트 기준축 (Figma 값 그대로) |
+| `--ak-viz-axis-label` | `#456565` | 차트 축 라벨 (Figma 값 그대로) |
+| `--ak-viz-track` | `#f1efec` | 막대 트랙 바탕 (Figma 값 그대로) |
+| `--ak-viz-low-sample` | `#d2cdc7` | 표본 부족(30회 미만) 표시 (Figma 값 그대로) |
+

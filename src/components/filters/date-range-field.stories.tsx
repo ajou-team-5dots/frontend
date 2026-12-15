@@ -63,14 +63,14 @@ export const Open: Story = {
     // Figma 399:3166: AK/Focus/Ring on the field while open.
     // Tailwind adds empty shadow layers before it, so check the ring part.
     await expect(getComputedStyle(trigger).boxShadow).toContain(
-      'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(44, 107, 175) 0px 0px 0px 4px',
+      'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(20, 142, 141) 0px 0px 0px 4px',
     );
     // Focus starts on the selected start day (10), not on the previous-month button.
     const start = await screen.findByRole('button', { name: '2026년 11월 10일' });
     await expect(start).toHaveFocus();
     // Opening by pointer or on load shows no ring on the day (Figma 392:1892 has none).
     const dot = start.children[1];
-    await expect(getComputedStyle(dot).boxShadow).not.toContain('rgb(44, 107, 175)');
+    await expect(getComputedStyle(dot).boxShadow).not.toContain('rgb(20, 142, 141)');
     await expect(screen.getByRole('button', { name: '이전 달' })).not.toHaveFocus();
     const field = trigger.getBoundingClientRect();
     const picker = (await screen.findByRole('dialog')).getBoundingClientRect();
@@ -95,7 +95,7 @@ export const KeyboardOpen: Story = {
     const start = await screen.findByRole('button', { name: '2026년 11월 10일' });
     await waitFor(() => expect(start).toHaveFocus());
     await expect(getComputedStyle(start.children[1]).boxShadow).toContain(
-      'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(44, 107, 175) 0px 0px 0px 4px',
+      'rgb(255, 255, 255) 0px 0px 0px 2px, rgb(20, 142, 141) 0px 0px 0px 4px',
     );
   },
 };

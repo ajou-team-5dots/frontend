@@ -8,8 +8,8 @@ import { TableRow } from './table-row';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma Sample=Low text is text/tertiary (about 4.1:1, under 4.5:1). Kept as in Figma and
-// recorded as a hold; only the faded row text skips the color-contrast rule.
+// Figma Sample=Low text is text/low-sample (12-15 colors, about 2.2:1, under 4.5:1). Kept as in
+// Figma and recorded as a hold; only the faded row text skips the color-contrast rule.
 const LOW_A11Y = {
   config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
 };
@@ -78,19 +78,17 @@ export const DefaultLow: Story = {
   args: { lowSample: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}963-4250` }, a11y: LOW_A11Y },
   play: async ({ canvasElement }) => {
-    // Figma 963:4250: only the cell text fades (text/tertiary); the › keeps icon/secondary.
+    // Figma 1043:15133 (12-15 colors): the cell text and the › turn text/low-sample.
     const canvas = within(canvasElement);
     const name = canvas.getByText('고대의 균열 추적자');
     const link = canvas.getByRole('link');
     const probe = document.createElement('span');
-    probe.className = 'text-ak-text-tertiary';
+    probe.className = 'text-ak-text-low-sample';
     canvasElement.append(probe);
-    const tertiary = getComputedStyle(probe).color;
-    probe.className = 'text-ak-icon-secondary';
-    const iconSecondary = getComputedStyle(probe).color;
+    const lowSample = getComputedStyle(probe).color;
     probe.remove();
-    await expect(getComputedStyle(name).color).toBe(tertiary);
-    await expect(getComputedStyle(link.parentElement ?? link).color).toBe(iconSecondary);
+    await expect(getComputedStyle(name).color).toBe(lowSample);
+    await expect(getComputedStyle(link.parentElement ?? link).color).toBe(lowSample);
   },
 };
 

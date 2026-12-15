@@ -61,12 +61,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    // Figma 326:1049: bars 24 wide in viz/seq-blue/2, one per date.
+    // Figma 326:1049: bars 24 wide, one per date, in the query period color (12-15 colors).
     await waitFor(() => {
       const bars = [...canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle')];
       expect(bars).toHaveLength(7);
       expect(bars[0].getBBox().width).toBe(24);
-      expect(bars[0]).toHaveAttribute('fill', 'var(--ak-viz-seq-blue-2)');
+      expect(bars[0]).toHaveAttribute('fill', 'var(--ak-viz-period-current)');
     });
     await expect(canvas.getByText('교전 수 · 왼쪽 축')).toBeInTheDocument();
     await expect(canvas.getByText('100교전당 사망 · 오른쪽 축')).toBeInTheDocument();
@@ -76,8 +76,8 @@ export const Default: Story = {
     // Units over the axis tops, AK/Caption; the right one in the line color.
     const rateUnit = canvas.getByText('(100교전당)');
     await expect(getComputedStyle(rateUnit).fontSize).toBe('13px');
-    await expect(getComputedStyle(rateUnit).color).toBe('rgb(190, 64, 40)');
-    await expect(getComputedStyle(canvas.getByText('(회)')).color).toBe('rgb(76, 98, 113)');
+    await expect(getComputedStyle(rateUnit).color).toBe('rgb(124, 39, 103)');
+    await expect(getComputedStyle(canvas.getByText('(회)')).color).toBe('rgb(69, 101, 101)');
     // All 7 dates labeled; a point every day, hollow on 11/27 (25 encounters).
     await expect(canvas.getByText('11/24')).toBeInTheDocument();
     const dots = [...canvasElement.querySelectorAll('.recharts-line-dots circle')];

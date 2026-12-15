@@ -62,7 +62,7 @@ export const Dark: Story = {
 };
 
 export const Light: Story = {
-  args: { fill: DATAVIZ.seqBlue[5] },
+  args: { fill: DATAVIZ.seqTeal[5] },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-1138` } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('63%')).toHaveClass('fill-ak-text-on-action');
@@ -72,7 +72,7 @@ export const Light: Story = {
 // Not a Figma variant: the sequential bar (326:1417) labels its segments in AK/Caption (13
 // Regular) with the same inks, via labelText="caption".
 export const CaptionLabel: Story = {
-  args: { fill: DATAVIZ.seqBlue[1], labelText: 'caption' },
+  args: { fill: DATAVIZ.seqTeal[1], labelText: 'caption' },
   parameters: { design: { type: 'figma', url: `${FIGMA}326-1417` } },
   play: async ({ canvas }) => {
     const label = await canvas.findByText('63%');
@@ -111,7 +111,7 @@ export const DarkLow: Story = {
 
 // Light ink only applies to Sample=Default: a low-sample label is text/primary in its chip.
 export const LightLow: Story = {
-  args: { fill: DATAVIZ.seqBlue[5], lowSample: true },
+  args: { fill: DATAVIZ.seqTeal[5], lowSample: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}962-4184` } },
   play: expectLowSample(),
 };
@@ -135,7 +135,7 @@ export const Hover: Story = {
     await userEvent.hover(target);
     const outline = canvasElement.querySelector<SVGRectElement>('[data-slot="hover-outline"]');
     if (!outline) throw new Error('outline not found');
-    await expect(getComputedStyle(outline).stroke).toBe('rgb(25, 45, 58)');
+    await expect(getComputedStyle(outline).stroke).toBe('rgb(19, 47, 47)');
     await expect(outline.getAttribute('stroke-width')).toBe('2');
     const tooltip = await within(canvasElement).findByText('수집 위주 63%');
     const box = tooltip.getBoundingClientRect();
