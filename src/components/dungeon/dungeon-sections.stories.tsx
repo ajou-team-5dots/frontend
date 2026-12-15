@@ -494,7 +494,14 @@ export const DeathsTwoPeriods: Story = {
 
 export const MonstersTwoPeriods: Story = {
   render: () => <DungeonMonstersCard data={MONSTERS_B} dungeon="forest" />,
-  parameters: { design: { type: 'figma', url: `${FIGMA}309-198` } },
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}309-198` },
+    // A change over a low-sample B is text/low-sample (about 2.2:1), the recorded hold of the
+    // low-sample rows (Table Row / 몬스터 점검 Sample=Low); only those skip color-contrast.
+    a11y: {
+      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-sample="low"])' }] },
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
@@ -511,13 +518,20 @@ export const MonstersTwoPeriods: Story = {
       '+31',
     ]);
     await expect(getComputedStyle(changes[0]).color).toBe('rgb(175, 43, 37)');
-    // A monster not met in B: its changes read "–" except 교전 수.
+    // A monster not met in B (B low-sample): its changes read "–" except 교전 수, all faint
+    // (text/low-sample) and named so for screen readers.
     const fifth = canvasElement.querySelectorAll('tbody tr')[4];
-    await expect(
-      [...fifth.querySelectorAll('[data-slot="table-cell-change"]')]
-        .slice(1)
-        .map((c) => c.textContent),
-    ).toEqual(['–', '–', '–', '–']);
+    const fifthChanges = [...fifth.querySelectorAll('[data-slot="table-cell-change"]')];
+    fifthChanges.forEach((item) => expect(item).toHaveAttribute('data-sample', 'low'));
+    await expect(getComputedStyle(fifthChanges[0]).color).toBe('rgb(157, 179, 179)');
+    await expect(fifthChanges[0]).toHaveTextContent('(비교 B 표본 부족)');
+    await expect(changes[0]).not.toHaveAttribute('data-sample');
+    await expect(fifthChanges.slice(1).map((c) => c.firstChild?.textContent)).toEqual([
+      '–',
+      '–',
+      '–',
+      '–',
+    ]);
     // Columns 372 · 190 · 200 × 5 · 40 at the Figma 1602.
     const cells = [...(first?.querySelectorAll('td') ?? [])].map(
       (td) => td.getBoundingClientRect().width,

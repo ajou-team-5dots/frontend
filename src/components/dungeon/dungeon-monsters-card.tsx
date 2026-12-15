@@ -57,17 +57,18 @@ const fixed = (digits: number) => (value: number | null) =>
 
 /**
  * A − B in the column's own digits (Figma 1441:8533: "+24.6", "−0.22", "+31"): increase-3 above
- * 0, decrease-3 below, text/secondary for 0 (as it rounds) or when either side is missing ("–").
+ * 0, decrease-3 below, text/secondary for 0 (as it rounds) or when either side is missing ("–");
+ * faint when B has under 30 encounters.
  */
 const change =
   (digits: number) =>
-  (a: number | null, b: number | null): MonsterCheckChange => {
-    if (a == null || b == null) return { text: '–', tone: 'none' };
+  (a: number | null, b: number | null, lowSample = false): MonsterCheckChange => {
+    if (a == null || b == null) return { text: '–', tone: 'none', lowSample };
     const diff = Number((a - b).toFixed(digits));
     const text = fixed(digits)(Math.abs(diff)) ?? '';
-    if (diff > 0) return { text: `+${text}`, tone: 'increase' };
-    if (diff < 0) return { text: `\u2212${text}`, tone: 'decrease' };
-    return { text, tone: 'none' };
+    if (diff > 0) return { text: `+${text}`, tone: 'increase', lowSample };
+    if (diff < 0) return { text: `\u2212${text}`, tone: 'decrease', lowSample };
+    return { text, tone: 'none', lowSample };
   };
 
 const dots = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
@@ -274,7 +275,8 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
     return Object.fromEntries(
       COLUMNS.map((column) => [
         column.cell,
-        change(column.digits)(row[column.key], compare[column.key]),
+        // B under 30 encounters makes the change low-sample (period.js: nCmp < MIN_N).
+        change(column.digits)(row[column.key], compare[column.key], compare.lowSample),
       ]),
     );
   };

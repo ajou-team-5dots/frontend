@@ -99,28 +99,43 @@ interface TableCellChangeProps extends Omit<ComponentProps<'span'>, 'children'> 
   tone: TableChangeTone;
   /** Signed text, e.g. "+24.6", "−0.22", "0.0" or "–". */
   text: string;
+  /**
+   * The compare side has under 30 encounters (analysis period.js: low = nView < 30 || nCmp < 30):
+   * the change turns text/low-sample like a low-sample row, and says so to screen readers. The
+   * view side's low sample comes from the row (Table Row Sample=Low).
+   */
+  lowSample?: boolean;
 }
 
 /**
  * Figma Table Cell Type=Number change (1441:8533): the change after a number cell's value, 8
  * after it: AK/Caption in a 46 right-aligned box, increase-3 for +, decrease-3 for −,
  * text/secondary for none. A low-sample row turns it text/low-sample like the rest (Table Row /
- * 몬스터 점검 Sample=Low). Put it in a TableCell type="number" after the value.
+ * 몬스터 점검 Sample=Low), and so does a low-sample compare side (`lowSample`). Put it in a
+ * TableCell type="number" after the value.
  */
-export function TableCellChange({ tone, text, className, ...props }: TableCellChangeProps) {
+export function TableCellChange({
+  tone,
+  text,
+  lowSample = false,
+  className,
+  ...props
+}: TableCellChangeProps) {
   return (
     <span
       data-slot="table-cell-change"
       data-tone={tone}
+      data-sample={lowSample ? 'low' : undefined}
       className={cn(
         'w-11.5 shrink-0 text-right text-ak-caption',
-        CHANGE_TONE[tone],
+        lowSample ? 'text-ak-text-low-sample' : CHANGE_TONE[tone],
         LOW,
         className,
       )}
       {...props}
     >
       {text}
+      {lowSample ? <span className="sr-only"> (비교 B 표본 부족)</span> : null}
     </span>
   );
 }

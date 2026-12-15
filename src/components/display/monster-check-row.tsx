@@ -8,6 +8,8 @@ type CellValue = string | null;
 export interface MonsterCheckChange {
   text: string;
   tone: TableChangeTone;
+  /** B has under 30 encounters: the change is shown faint (TableCellChange lowSample). */
+  lowSample?: boolean;
 }
 
 type NumberKey = 'engagements' | 'deathsPer100' | 'killTime' | 'hpUsed' | 'level';
@@ -76,7 +78,11 @@ export function MonsterCheckRow({
         <TableCell key={key} type="number" className="w-50">
           <span>{value ?? '–'}</span>
           {changes ? (
-            <TableCellChange tone={changes[key]?.tone ?? 'none'} text={changes[key]?.text ?? '–'} />
+            <TableCellChange
+              tone={changes[key]?.tone ?? 'none'}
+              text={changes[key]?.text ?? '–'}
+              lowSample={changes[key]?.lowSample}
+            />
           ) : null}
         </TableCell>
       ))}
