@@ -34,12 +34,6 @@ const PLOT_HEIGHT = 202;
  */
 const PLOT_MIN = 120;
 
-/** Column heads of the day's counts (Figma 1043:15769 · 15796). */
-const COLUMN_TITLE: Record<string, string> = {
-  kill: '몬스터 처치(장소별)',
-  gather: '재료 채집(희귀도별)',
-};
-
 /**
  * One column of the day's counts (Figma Column · 몬스터 처치(장소별)): the head (AK/Label/S-Strong)
  * with the unit 「회」 at its end (AK/Caption), 12, then one 28 row per bin (h-7: no token): the
@@ -47,7 +41,7 @@ const COLUMN_TITLE: Record<string, string> = {
  */
 function StackCounts({ stack, values }: { stack: ColumnStack; values: readonly number[] }) {
   const colors = sequentialColors(stack.scale, stack.bins.length);
-  const title = COLUMN_TITLE[stack.key] ?? stack.label;
+  const title = stack.dialogTitle ?? stack.label;
   const headId = useId();
   return (
     <section aria-labelledby={headId} className="flex min-w-0 flex-1 flex-col gap-ak-12">

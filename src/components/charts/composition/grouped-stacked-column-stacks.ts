@@ -11,6 +11,8 @@ export interface ColumnStack {
    * with legend="titled". The component (326:1165) has no heads.
    */
   legendTitle?: string;
+  /** Column head in the day's counts dialog (Figma 1043:15769 · 15796), e.g. "몬스터 처치(장소별)". */
+  dialogTitle?: string;
   scale: 'teal' | 'gold';
   /** Bin names, low to high. seq-teal takes 3–6 bins, seq-gold 4. */
   bins: readonly string[];
@@ -21,6 +23,7 @@ export const KILL_STACK: ColumnStack = {
   key: 'kill',
   label: '처치',
   legendTitle: '왼쪽 막대 · 몬스터 처치',
+  dialogTitle: '몬스터 처치(장소별)',
   scale: 'teal',
   bins: ['필드', '1단계', '2단계', '3단계', '4단계', '5단계'],
 };
@@ -33,6 +36,7 @@ export const GATHER_STACK: ColumnStack = {
   key: 'gather',
   label: '채집',
   legendTitle: '오른쪽 막대 · 재료 채집',
+  dialogTitle: '재료 채집(희귀도별)',
   scale: 'gold',
   bins: ['일반', '고급', '희귀', '유일'],
 };
