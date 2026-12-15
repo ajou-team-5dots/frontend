@@ -408,3 +408,20 @@ export const CardTooltipPageShift: Story = {
     });
   },
 };
+
+// More counts than bins (a fifth gathering grade the stack does not draw): the totals add up
+// only the drawn bins, as the bars and the read-out sentence do.
+export const CardTooltipExtraValues: Story = {
+  args: {
+    ...CARD_ARGS,
+    data: daysOf(7).map((datum) => ({
+      ...datum,
+      values: { kill: [...datum.values.kill, 9000], gather: [...datum.values.gather, 9000] },
+    })),
+  },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    await expectCardTooltip(canvasElement, daysOf(7)[2]);
+  },
+};

@@ -156,7 +156,9 @@ export function GroupedStackedColumnChart({
     ]),
   ]);
   const rows = data.map((datum) => {
-    const values = (stack: ColumnStack) => datum.values[stack.key] ?? [];
+    // Only as many counts as the stack has bins, as the bars and the read-out sentence take.
+    const values = (stack: ColumnStack) =>
+      (datum.values[stack.key] ?? []).slice(0, stack.bins.length);
     return {
       date: datum.date,
       ...Object.fromEntries(
@@ -168,7 +170,11 @@ export function GroupedStackedColumnChart({
     };
   });
   const totals = data.flatMap((datum) =>
-    stacks.map((stack) => (datum.values[stack.key] ?? []).reduce((sum, value) => sum + value, 0)),
+    stacks.map((stack) =>
+      (datum.values[stack.key] ?? [])
+        .slice(0, stack.bins.length)
+        .reduce((sum, value) => sum + value, 0),
+    ),
   );
   const ticks = axisTicks(max, Math.max(0, ...totals), 2);
   const describe = (date: unknown, points: readonly unknown[]) =>
