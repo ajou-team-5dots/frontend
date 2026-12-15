@@ -123,11 +123,11 @@ function RowBar({ share, max, color }: { share: number | null; max: number; colo
 
 // ---------- 기간 비교 (Figma 1451:11737) ----------
 
-// Rows every 59 in Figma; 60 here, the HTML name rows' h-15 (Tailwind scale, no 59 token). The
-// name line 4 under the row top with A's 16-high bar on it (5–21), the definition line under it
+// Rows every 59 (Figma; the HTML name rows' h-14.75, Tailwind scale, no 59 token), the plot 8
+// longer than the last row (Figma Plot 388: grid to 380). The name line 4 under the row top with A's 16-high bar on it (5–21), the definition line under it
 // with B's bar (26–42), 5 apart. Values 8 right of each bar end, on a bg/surface backing 14 high
 // so grid lines do not cross them. Hard values in Figma (no token).
-const PERIOD_ROW_HEIGHT = 60;
+const PERIOD_ROW_HEIGHT = 59;
 const PERIOD_BAR_HEIGHT = 16;
 const PERIOD_A_TOP = 5;
 const PERIOD_B_TOP = 26;
@@ -234,7 +234,7 @@ function PeriodAnnotatedBar({
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col font-sans', className)}
+      className={cn('flex w-full flex-col pb-ak-8 font-sans', className)}
     >
       <div className="flex" aria-hidden>
         {/* Figma: the scale from 209 (label column 200 + 9) to 80% at 680, 109 right of it for
@@ -266,7 +266,7 @@ function PeriodAnnotatedBar({
       <div className="flex">
         <ul className="w-52.25 shrink-0">
           {rows.map((row) => (
-            <li key={row.key} className="flex h-15 flex-col gap-ak-2 pt-ak-4 pr-ak-8">
+            <li key={row.key} className="flex h-14.75 flex-col gap-ak-2 pt-ak-4 pr-ak-8">
               <span className="text-ak-label-s-strong text-ak-text-primary">{row.label}</span>
               <span className="text-ak-caption text-ak-text-secondary">{row.description}</span>
               {/* The values live in the aria-hidden plot; screen readers get them here. */}

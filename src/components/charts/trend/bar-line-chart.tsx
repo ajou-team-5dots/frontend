@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
+import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
@@ -434,7 +435,12 @@ export function BarLineChart({
     ? (['count', 'compareCount', 'rate', 'compareRate'] as const)
     : (['count', 'rate'] as const);
   return (
-    <ChartContainer config={config} label={label} className="flex flex-col gap-ak-16">
+    // Legend to plot: 16 (326:1049), 12 with B (Figma 1451:11475).
+    <ChartContainer
+      config={config}
+      label={label}
+      className={cn('flex flex-col', hasCompare ? 'gap-ak-12' : 'gap-ak-16')}
+    >
       <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
         <LegendItem
           label={`${countLabel} · 왼쪽 축`}
