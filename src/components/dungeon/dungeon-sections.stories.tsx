@@ -4,7 +4,7 @@ import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { resetRequests } from '@/lib/url-requests';
 import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import { probeFrames, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
+import { probeFrames, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
 import type {
   DungeonDeathsCardData,
   DungeonFlowCardData,
@@ -1085,5 +1085,62 @@ export const MonstersUnknownFilter: Story = {
     await expect(canvas.getByRole('combobox', { name: '역할' })).toHaveTextContent('역할 전체');
     await expect(canvas.getByRole('combobox', { name: '등급' })).toHaveTextContent('등급 전체');
     await expect(canvas.getByText('12종 · 전체 단계 · 처치 시간 긴 순')).toBeVisible();
+  },
+};
+
+/**
+ * Every section with B on the 1280, 1512, 1536 and 1920 screens (sections 1004 · 1236 · 1260 ·
+ * 1644; the story's viewport is under 2xl, so 사망 stacks as on 1280 and 1512, its 2xl layout is
+ * DeathsTwoPeriodsWidths): nothing runs past its section, is cut, overlaps or scrolls (#89).
+ */
+export const SectionsWidths: Story = {
+  name: '섹션 폭별(1280 · 1512 · 1536 · 1920)',
+  // As MonstersTwoPeriods: the low-sample B changes keep their recorded contrast hold.
+  parameters: {
+    a11y: {
+      config: {
+        rules: [
+          ...WIDTHS_A11Y.config.rules,
+          { id: 'color-contrast', selector: '*:not([data-sample="low"])' },
+        ],
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {SECTION_WIDTHS.map(({ screen: width, className }) => (
+        <div key={width} className="flex flex-col gap-ak-24">
+          {[
+            ['trend', <DungeonTrendCard key="trend" data={TREND_B} />],
+            ['players', <DungeonPlayersCard key="players" data={PLAYERS_B} />],
+            ['flow', <DungeonFlowCard key="flow" data={FLOW_B} />],
+            ['deaths', <DungeonDeathsCard key="deaths" data={DEATHS_B} />],
+            ['monsters', <DungeonMonstersCard key="monsters" data={MONSTERS_B} dungeon="forest" />],
+          ].map(([name, card]) => (
+            <div
+              key={`${width}-${String(name)}`}
+              data-screen={`${width} ${String(name)}`}
+              className={className}
+            >
+              {card}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      if (canvasElement.querySelectorAll('svg.recharts-surface').length === 0) {
+        throw new Error('no chart yet');
+      }
+    });
+    await document.fonts.ready;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    const frames = probeFrames(canvasElement);
+    await expect(frames).toHaveLength(SECTION_WIDTHS.length * 5);
+    await expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
   },
 };
