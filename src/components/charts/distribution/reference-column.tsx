@@ -210,6 +210,12 @@ function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
 const PAIR_BAR_SIZE = SPACE['32'];
 const PAIR_GAP = SPACE['4'];
 const PLAYERS_HALF_GAP = 3;
+/**
+ * Figma 789 frames (315:587): the plot starts at 44 and the y labels end at 38, not the Y Axis
+ * part's 48 / 40. Only the period comparison; the single-period chart keeps 48 / 40.
+ */
+const PAIR_Y_AXIS_WIDTH = SPACE['40'] + SPACE['4'];
+const PAIR_Y_TICK_MARGIN = SPACE['6'];
 /** The value's 18 line box ends 1 above the bar (Figma 315:587 "A 63.6" 37.13 + 18, bar 56.13). */
 const PAIR_LABEL_GAP = 1;
 const PERIOD_REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'] + SPACE['20'];
@@ -465,6 +471,8 @@ export function ReferenceColumn({
             max={pairTop}
             ticks={ticksTo(pairTop)}
             formatValue={valueSuffix === '%' ? formatPercent : formatCount}
+            width={PAIR_Y_AXIS_WIDTH}
+            tickMargin={PAIR_Y_TICK_MARGIN}
           />
           <XAxis
             dataKey="group"

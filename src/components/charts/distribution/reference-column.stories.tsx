@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { ReferenceColumn, type ReferenceColumnDatum } from './reference-column';
 
@@ -27,6 +27,21 @@ function byWeapon(
 
 // One story per Figma node: the component (326:1692) and the four small-multiple frames on the
 // monster detail screen that use it, plus an empty-state boundary.
+/** Plot left (grid start) and the y labels' right end, relative to the chart's left (Figma 44 / 38). */
+function axisEdges(root: Element) {
+  const svg = root.querySelector('svg.recharts-surface');
+  const grid = root.querySelector('[data-chart-line="grid"]');
+  const label = root.querySelector(
+    '.recharts-yAxis-tick-labels text, .recharts-cartesian-axis-tick text',
+  );
+  if (!svg || !grid || !label) throw new Error('axis parts not found');
+  const { left } = svg.getBoundingClientRect();
+  return {
+    gridLeft: grid.getBoundingClientRect().left - left,
+    labelRight: label.getBoundingClientRect().right - left,
+  };
+}
+
 const meta = {
   title: 'Charts/분포와 비교/기준선 세로 막대',
   component: ReferenceColumn,
@@ -215,6 +230,12 @@ export const Compare: Story = {
     await expect(aIron.width).toBe(32);
     await expect(getComputedStyle(bIron).fill).toBe('rgb(235, 231, 225)');
     // Values: A bold teal, B regular compare-text.
+    // Figma 315:587: plot from 44, y labels ending at 38.
+    await waitFor(() => {
+      const edges = axisEdges(canvasElement);
+      expect(edges.gridLeft).toBeCloseTo(44, 0);
+      expect(edges.labelRight).toBeCloseTo(38, 0);
+    });
     const a63 = await canvas.findByText('63.6');
     // Figma: the value's 18 box ends 1 above the bar (middle 10 above it).
     await expect(Number(a63.getAttribute('y'))).toBeCloseTo(aIron.y - 10, 5);

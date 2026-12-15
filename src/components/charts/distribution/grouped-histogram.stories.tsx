@@ -35,6 +35,21 @@ const ROWS: HistogramRow[] = [
   },
 ];
 
+/** Plot left (grid start) and the y labels' right end, relative to the chart's left (Figma 44 / 38). */
+function axisEdges(root: Element) {
+  const svg = root.querySelector('svg.recharts-surface');
+  const grid = root.querySelector('[data-chart-line="grid"]');
+  const label = root.querySelector(
+    '.recharts-yAxis-tick-labels text, .recharts-cartesian-axis-tick text',
+  );
+  if (!svg || !grid || !label) throw new Error('axis parts not found');
+  const { left } = svg.getBoundingClientRect();
+  return {
+    gridLeft: grid.getBoundingClientRect().left - left,
+    labelRight: label.getBoundingClientRect().right - left,
+  };
+}
+
 const meta = {
   title: 'Charts/기간 비교/히스토그램 두 줄',
   component: GroupedHistogram,
@@ -87,6 +102,12 @@ export const Default: Story = {
       expect(aBox.height).toBeCloseTo(22.8, 1);
     });
     // Labels from 3%: A bold teal, B regular compare-text; 2.6% (A 10–20초) has none.
+    // Figma 1451:11623: plot from 44, y labels ending at 38, bins 83 apart.
+    await waitFor(() => {
+      const edges = axisEdges(canvasElement.querySelector('[data-row="killed"]') ?? canvasElement);
+      expect(edges.gridLeft).toBeCloseTo(44, 0);
+      expect(edges.labelRight).toBeCloseTo(38, 0);
+    });
     const a46 = await canvas.findByText('46%');
     // Figma: the label's 18 box sits right on the bar (gap 0), so its middle is 9 above it.
     const killedA = [

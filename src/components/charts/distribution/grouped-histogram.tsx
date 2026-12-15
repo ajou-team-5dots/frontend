@@ -78,6 +78,12 @@ const BIN_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + TYPOGRAPHY.caption.lineHeight;
 /** Label backing: bg/surface 14 high, 2 wider than the text each side (Figma "label backing"). */
 const LABEL_BACKING_HEIGHT = 14;
 const LABEL_BACKING_PAD = SPACE['2'];
+/**
+ * Figma 789 frames (1451:11623, 1451:11856): the plot starts at 44 and the y labels end at 38, not
+ * the Y Axis part's 48 / 40. Only these frames; the other charts keep 48 / 40.
+ */
+const Y_AXIS_WIDTH = SPACE['40'] + SPACE['4'];
+const Y_TICK_MARGIN = SPACE['6'];
 /** The label's 18 line box sits right on the bar (Figma 1451:11623: "20%" box ends at the bar). */
 const LABEL_GAP = 0;
 
@@ -217,7 +223,13 @@ export function GroupedHistogram({
                 barSize={barSize ?? `${(PERIOD_BAR_SHARE * 100) / bins.length}%`}
                 margin={{ top: ROW_TEXT_GAP, right: SPACE['2'], bottom: 0, left: 0 }}
               >
-                <ChartYAxis max={top} ticks={ticksTo(top)} formatValue={formatPercent} />
+                <ChartYAxis
+                  max={top}
+                  ticks={ticksTo(top)}
+                  formatValue={formatPercent}
+                  width={Y_AXIS_WIDTH}
+                  tickMargin={Y_TICK_MARGIN}
+                />
                 <XAxis
                   dataKey="bin"
                   hide={!last}

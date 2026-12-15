@@ -47,6 +47,16 @@ export const Default: Story = {
     // Paired values: no 회/일 (the subtitle names it), % and 초 kept (Figma 315:587 · 315:667).
     await expect(canvas.getByText('무기별 교전 횟수(회/일)')).toBeInTheDocument();
     await expect(await canvas.findByText('63.6')).toBeInTheDocument();
+    // Figma 315:591 Plot 250: the top grid 18 under the plot top (Figma rect 18–19).
+    const chart = canvasElement.querySelector('[aria-label="무기별 교전 수"]');
+    const plot = chart?.parentElement;
+    const grid = [...(chart?.querySelectorAll('[data-chart-line="grid"]') ?? [])].map(
+      (line) => line.getBoundingClientRect().top,
+    );
+    if (!plot || grid.length === 0) throw new Error('plot not found');
+    // (The 1px line is drawn on the half pixel under its value, 18.5–19.5.)
+    await expect(Math.min(...grid) - plot.getBoundingClientRect().top).toBe(18.5);
+    await expect(plot.getBoundingClientRect().height).toBe(250);
     await expect(await canvas.findByText('93.4%')).toBeInTheDocument();
     await expect(await canvas.findByText('3.4초')).toBeInTheDocument();
     await expect(canvas.getByText(/'<5명'/)).toBeInTheDocument();
