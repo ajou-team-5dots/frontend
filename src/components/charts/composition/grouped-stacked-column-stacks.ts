@@ -11,17 +11,17 @@ export interface ColumnStack {
    * with legend="titled". The component (326:1165) has no heads.
    */
   legendTitle?: string;
-  scale: 'blue' | 'gold';
-  /** Bin names, low to high. seq-blue takes 3–6 bins, seq-gold 4. */
+  scale: 'teal' | 'gold';
+  /** Bin names, low to high. seq-teal takes 3–6 bins, seq-gold 4. */
   bins: readonly string[];
 }
 
-/** Kill progress by stage, seq-blue 1–6 (Figma 326:1165 left column). */
+/** Kill progress by stage, seq-teal 1–6 (Figma 326:1165 left column). */
 export const KILL_STACK: ColumnStack = {
   key: 'kill',
   label: '처치',
   legendTitle: '왼쪽 막대 · 몬스터 처치',
-  scale: 'blue',
+  scale: 'teal',
   bins: ['필드', '1단계', '2단계', '3단계', '4단계', '5단계'],
 };
 

@@ -90,7 +90,7 @@ export const Default: Story = {
     // Axis title: AK/Body/S (14/20) in viz/axis/label (Figma 1073:17556).
     const title = canvas.getByText('교전 수 (회)');
     await expect(getComputedStyle(title).fontSize).toBe('14px');
-    await expect(getComputedStyle(title).color).toBe('rgb(76, 98, 113)');
+    await expect(getComputedStyle(title).color).toBe('rgb(69, 101, 101)');
     await waitFor(() => {
       const [row] = probeXLabelRows(canvasElement);
       if (!row) throw new Error('x labels not found');

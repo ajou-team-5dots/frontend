@@ -39,7 +39,7 @@ interface ChangeBadgeEmptyProps {
 
 type ChangeBadgeProps = ChangeBadgeValueProps | ChangeBadgeEmptyProps;
 
-// Fill and ink by direction (Figma viz/diverging/increase-* = red, decrease-* = teal).
+// Fill and ink by direction (Figma viz/diverging/increase-* = red, decrease-* = blue).
 const DIRECTION_CLASS: Record<ChangeDirection, { fill?: string; ink: string }> = {
   up: { fill: 'bg-ak-viz-diverging-increase-fill', ink: 'text-ak-viz-diverging-increase-ink' },
   down: { fill: 'bg-ak-viz-diverging-decrease-fill', ink: 'text-ak-viz-diverging-decrease-ink' },

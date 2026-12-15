@@ -134,8 +134,9 @@ function HatchVeil({ shape }: { shape: MarkerShape }) {
 
 /**
  * Figma Marker (12×12): series mark for legends, tables and navigation. Draws in currentColor;
- * the default is viz/emphasis/value (viz/emphasis/reference for dash and tick) as in Figma. Pass
- * a viz text color to recolor it, e.g. className="text-ak-viz-dungeon-forest".
+ * the default is viz/period/current, the query period A (viz/emphasis/reference for dash and
+ * tick; 12-15 colors, same hex as viz/emphasis/value). Pass a viz text color to recolor it, e.g.
+ * className="text-ak-viz-dungeon-forest".
  */
 export function Marker({ shape = 'circle', fill = 'solid', className, ...props }: MarkerProps) {
   const variant = FILL_SHAPES[fill].includes(shape) ? fill : 'solid';
@@ -151,7 +152,7 @@ export function Marker({ shape = 'circle', fill = 'solid', className, ...props }
         'shrink-0',
         shape === 'dash' || shape === 'tick'
           ? 'text-ak-viz-emphasis-reference'
-          : 'text-ak-viz-emphasis-value',
+          : 'text-ak-viz-period-current',
         className,
       )}
       {...props}

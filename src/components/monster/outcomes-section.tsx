@@ -101,7 +101,9 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
               label="처치 여부별 교전 지속 시간"
               bins={data.durationBins}
               groups={[
-                { key: 'killed', label: '처치', color: DATAVIZ.outcome.kill, ...data.killed },
+                { key: 'killed', label: '처치', color: DATAVIZ.period.current, ...data.killed },
+                // Unkilled stays outcome/unresolved so the two groups read apart; F4 turns this
+                // into A/B rows per group (12-15 colors).
                 {
                   key: 'unkilled',
                   label: '미처치',
@@ -130,8 +132,8 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
           ) : (
             <AnnotatedBar
               label="처치하지 못한 교전은 어떻게 끝났나?"
-              // Figma 314:687: every bar in the unkilled color (the share of unkilled encounters).
-              rows={data.unkilledEnd.map((row) => ({ ...row, color: DATAVIZ.outcome.unresolved }))}
+              // 12-15 colors (Figma 1556:10502): every bar is the query period A (viz/period/current).
+              rows={data.unkilledEnd.map((row) => ({ ...row, color: DATAVIZ.period.current }))}
             />
           )}
         </ChartBlock>

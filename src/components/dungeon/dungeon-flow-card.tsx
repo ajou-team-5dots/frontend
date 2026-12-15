@@ -23,23 +23,26 @@ import { StageShare } from './stage-share';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
 
-/** Flow colors (Figma 326:1505 생키): mining green, no mining muted, next fight, death, leave. */
+/**
+ * Flow colors (Figma 326:1505 생키): mining green, no mining muted, next fight, death, leave. Until
+ * the sankey is redesigned they stay the colors from before the 12-15 palette (viz/sankey-legacy).
+ */
 const NODE_COLORS: Readonly<Record<string, string>> = {
-  noMining: DATAVIZ.emphasis.muted,
-  mined: DATAVIZ.activity.gather,
-  leftEarly: DATAVIZ.outcome.unresolved,
-  mining: DATAVIZ.activity.gather,
-  next: DATAVIZ.activity.combat,
-  death: DATAVIZ.outcome.death,
-  left: DATAVIZ.outcome.unresolved,
+  noMining: DATAVIZ.sankeyLegacy.muted,
+  mined: DATAVIZ.sankeyLegacy.gather,
+  leftEarly: DATAVIZ.sankeyLegacy.unresolved,
+  mining: DATAVIZ.sankeyLegacy.gather,
+  next: DATAVIZ.sankeyLegacy.combat,
+  death: DATAVIZ.sankeyLegacy.death,
+  left: DATAVIZ.sankeyLegacy.unresolved,
 };
 
 const SANKEY_LEGEND = [
-  { label: '채굴 있음', color: DATAVIZ.activity.gather, marker: 'bar' },
-  { label: '채굴 없이 교전', color: DATAVIZ.emphasis.muted, marker: 'bar' },
-  { label: '다음 전투', color: DATAVIZ.activity.combat, marker: 'bar' },
-  { label: '사망', color: DATAVIZ.outcome.death, marker: 'bar' },
-  { label: '퇴장', color: DATAVIZ.outcome.unresolved, marker: 'bar' },
+  { label: '채굴 있음', color: DATAVIZ.sankeyLegacy.gather, marker: 'bar' },
+  { label: '채굴 없이 교전', color: DATAVIZ.sankeyLegacy.muted, marker: 'bar' },
+  { label: '다음 전투', color: DATAVIZ.sankeyLegacy.combat, marker: 'bar' },
+  { label: '사망', color: DATAVIZ.sankeyLegacy.death, marker: 'bar' },
+  { label: '퇴장', color: DATAVIZ.sankeyLegacy.unresolved, marker: 'bar' },
 ] as const;
 
 const SANKEY_COLUMNS = ['입장', '첫 교전 전 행동', '첫 교전', '첫 교전 후 첫 행동'];

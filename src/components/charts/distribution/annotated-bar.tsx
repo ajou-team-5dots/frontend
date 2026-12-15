@@ -20,7 +20,7 @@ export interface AnnotatedBarRow {
   /** Share of the denominator, %. Written with one decimal ("0.0%"). */
   share: number;
   count: number;
-  /** Bar color. Default viz/emphasis/value; the one emphasized row uses its meaning color. */
+  /** Bar color. Default viz/period/current; the one emphasized row uses its meaning color. */
   color?: DataVizColor;
 }
 
@@ -175,7 +175,7 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
               <RowBar
                 share={row.share}
                 max={top}
-                color={lowSample ? DATAVIZ.lowSample : (row.color ?? DATAVIZ.emphasis.value)}
+                color={lowSample ? DATAVIZ.lowSample : (row.color ?? DATAVIZ.period.current)}
               />
             </svg>
             <span className="w-35 shrink-0 pt-ak-6 text-right text-ak-label-s-strong text-ak-text-primary">

@@ -132,7 +132,7 @@ export const NoHits: Story = {
     await expect(await canvas.findByText('맞힌 기록 없음')).toHaveClass('text-ak-text-secondary');
     await expect(await canvas.findByText('–')).toHaveClass('text-ak-text-secondary');
     await expect(
-      canvasElement.querySelector('[data-part="bar"][fill="var(--ak-viz-emphasis-value)"]'),
+      canvasElement.querySelector('[data-part="bar"][fill="var(--ak-viz-period-current)"]'),
     ).toBeNull();
   },
 };

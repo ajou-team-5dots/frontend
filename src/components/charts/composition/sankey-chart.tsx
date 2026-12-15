@@ -45,7 +45,10 @@ const HEAD_GAP = SPACE['16'];
 const PLOT_HEIGHT = 308;
 /** Summary line (교전 경험 %) top: under the column head (18) and 2 (Figma y 20). */
 const SUMMARY_TOP = TYPOGRAPHY.caption.lineHeight + SPACE['2'];
-/** Node width 6 in viz/axis/baseline (Figma #25 rule). */
+/**
+ * Node width 6 in viz/sankey-legacy/baseline (Figma #25 rule). Until the sankey is redesigned it
+ * keeps the colors from before the 12-15 palette (viz/sankey-legacy, tokens.json).
+ */
 const NODE_WIDTH = SPACE['6'];
 /** Space between nodes in a column: Figma 12.3 between stacked nodes → space/12. */
 const NODE_GAP = SPACE['12'];
@@ -53,7 +56,9 @@ const NODE_GAP = SPACE['12'];
 const MIN_FLOW_WIDTH = 2;
 /** Label 8 from its node (Figma 1st column ends 8 left of it, others start 8 right of it). */
 const LABEL_GAP = SPACE['8'];
-/** The flow turns from viz/axis/baseline to its category color over its first (last) 75%. */
+/**
+ * The flow turns from viz/sankey-legacy/baseline to its category color over its first (last) 75%.
+ */
 const GRADIENT_STOP = 0.75;
 /** Figma 326:1505 frame width and node columns at that width (left edges): 73 · 277 · 447 · 577. */
 const FIGMA_WIDTH = 700;
@@ -118,10 +123,10 @@ interface NodeShapeProps extends Partial<SankeyNodeProps> {
 }
 
 /**
- * Node: 6 wide in viz/axis/baseline. Label without a box: the start column's left of the node
- * (AK/Label/M-Strong), every other one right of it, centered on it (hub AK/Label/M-Strong, the
+ * Node: 6 wide in viz/sankey-legacy/baseline. Label without a box: the start column's left of the
+ * node (AK/Label/M-Strong), every other one right of it, centered on it (hub AK/Label/M-Strong, the
  * rest AK/Label/S). The top node of a column also draws the column head (AK/Label/S-Strong,
- * text/secondary, left edge on the node).
+ * viz/sankey-legacy/text-secondary, left edge on the node).
  */
 function NodeShape({
   x: rechartsX = 0,
@@ -153,7 +158,7 @@ function NodeShape({
         y={y}
         width={width}
         height={height}
-        fill={DATAVIZ.axis.baseline}
+        fill={DATAVIZ.sankeyLegacy.baseline}
       />
       <text
         data-sankey-label={node.key}
@@ -162,7 +167,7 @@ function NodeShape({
         textAnchor={isStart ? 'end' : 'start'}
         dominantBaseline="central"
         className={cn(
-          'pointer-events-none fill-ak-text-primary',
+          'pointer-events-none fill-ak-viz-sankey-legacy-text-primary',
           strong ? 'text-ak-label-m-strong' : 'text-ak-label-s',
         )}
       >
@@ -174,7 +179,7 @@ function NodeShape({
           x={x}
           y={TYPOGRAPHY.caption.lineHeight / 2}
           dominantBaseline="central"
-          className="fill-ak-text-secondary text-ak-label-s-strong"
+          className="fill-ak-viz-sankey-legacy-text-secondary text-ak-label-s-strong"
         >
           {head.text}
         </text>
@@ -186,8 +191,13 @@ function NodeShape({
           y={SUMMARY_TOP + TYPOGRAPHY.label.lStrong.lineHeight / 2}
           dominantBaseline="central"
         >
-          <tspan className="fill-ak-text-primary text-ak-label-l-strong">{summary.share}</tspan>
-          <tspan dx={SPACE['6']} className="fill-ak-text-secondary text-ak-caption">
+          <tspan className="fill-ak-viz-sankey-legacy-text-primary text-ak-label-l-strong">
+            {summary.share}
+          </tspan>
+          <tspan
+            dx={SPACE['6']}
+            className="fill-ak-viz-sankey-legacy-text-secondary text-ak-caption"
+          >
             {summary.detail}
           </tspan>
         </text>
@@ -199,7 +209,7 @@ function NodeShape({
           // Right under the last label's line box (Figma 오타 판단: its 290 overlaps that box).
           y={cy + TYPOGRAPHY.label.s.lineHeight / 2 + TYPOGRAPHY.caption.lineHeight / 2}
           dominantBaseline="central"
-          className="pointer-events-none fill-ak-text-tertiary text-ak-caption"
+          className="pointer-events-none fill-ak-viz-sankey-legacy-text-tertiary text-ak-caption"
         >
           {zeroCaption}
         </text>
@@ -216,7 +226,7 @@ const readText = (node: unknown, key: string): string | undefined => {
 
 /** Flow color: the category of its colored end (the source's when both are colored). */
 function flowColor(source: unknown, target: unknown): string {
-  return readText(source, 'color') ?? readText(target, 'color') ?? DATAVIZ.axis.baseline;
+  return readText(source, 'color') ?? readText(target, 'color') ?? DATAVIZ.sankeyLegacy.baseline;
 }
 
 interface LinkShapeProps extends Partial<SankeyLinkProps> {
@@ -225,8 +235,8 @@ interface LinkShapeProps extends Partial<SankeyLinkProps> {
 
 /**
  * Flow band (filled, opaque): horizontal cubic curves (control points halfway, recharts
- * linkCurvature 0.5), at least 2 thick. Gradient along it: viz/axis/baseline at the neutral end
- * (start, hub) to the category color 75% along, as Figma (stops bound to variables).
+ * linkCurvature 0.5), at least 2 thick. Gradient along it: viz/sankey-legacy/baseline at the
+ * neutral end (start, hub) to the category color 75% along, as Figma (stops bound to variables).
  */
 function LinkShape({
   sourceX: rechartsSourceX = 0,
@@ -251,10 +261,10 @@ function LinkShape({
     sourceColor && !targetColor
       ? [
           { offset: 1 - GRADIENT_STOP, color },
-          { offset: 1, color: DATAVIZ.axis.baseline },
+          { offset: 1, color: DATAVIZ.sankeyLegacy.baseline },
         ]
       : [
-          { offset: 0, color: sourceColor ? color : DATAVIZ.axis.baseline },
+          { offset: 0, color: sourceColor ? color : DATAVIZ.sankeyLegacy.baseline },
           { offset: GRADIENT_STOP, color },
         ];
   return (
@@ -311,7 +321,7 @@ function FlowTooltip({ active, payload, nodes, unit, days }: FlowTooltipProps) {
   const source = find(Reflect.get(item, 'source'));
   const target = find(Reflect.get(item, 'target'));
   const isLink = source != null && target != null;
-  const color = isLink ? flowColor(source, target) : DATAVIZ.axis.baseline;
+  const color = isLink ? flowColor(source, target) : DATAVIZ.sankeyLegacy.baseline;
   const rows = [
     ...(days
       ? [
@@ -339,7 +349,7 @@ interface SankeyChartProps {
   links: readonly FlowLink[];
   /** Legend items (flow categories), left to right. */
   legend: readonly ChartSeries[];
-  /** Heads over the node columns, left to right (AK/Label/S-Strong text/secondary). */
+  /** Heads over the node columns, left to right (AK/Label/S-Strong, legacy text-secondary). */
   columns?: readonly string[];
   /**
    * Summary under the hub column's head: "<summaryLabel> <hub ÷ start>%" and " · hub / start
@@ -355,10 +365,10 @@ interface SankeyChartProps {
 /**
  * Figma Chart / 구성 / 생키(흐름) (326:1505), drawn by recharts Sankey: column heads over the
  * node columns (73 · 277 · 447 · 577 at 700) with the engagement summary under the hub's, states
- * as 6-wide viz/axis/baseline nodes, flows as opaque bands whose thickness is the period's runs,
- * shading from viz/axis/baseline at the start/hub end to their category color 75% along. Labels
+ * as 6-wide viz/sankey-legacy/baseline nodes, flows as opaque bands whose thickness is the period's runs,
+ * shading from viz/sankey-legacy/baseline at the start/hub end to their category color 75% along. Labels
  * without boxes: the start column's left of its node, the rest right of theirs. States of the
- * last column with 0 runs are written under it in text/tertiary, so every legend item shows.
+ * last column with 0 runs are written under it in legacy text-tertiary, so every legend item shows.
  * Hover a flow: from → to, daily average and the period's runs. Flows naming a state missing
  * from `nodes` are dropped. A screen-reader list repeats every flow.
  */

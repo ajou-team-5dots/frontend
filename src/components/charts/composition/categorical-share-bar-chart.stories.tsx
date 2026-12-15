@@ -81,8 +81,8 @@ export const Default: Story = {
     // Runs per day, AK/Body/M: classified text/primary, excluded text/secondary.
     const classified = canvas.getByText('6.7');
     await expect(getComputedStyle(classified).fontSize).toBe('15px');
-    await expect(getComputedStyle(classified).color).toBe('rgb(25, 45, 58)');
-    await expect(getComputedStyle(canvas.getByText('0.4')).color).toBe('rgb(76, 98, 113)');
+    await expect(getComputedStyle(classified).color).toBe('rgb(19, 47, 47)');
+    await expect(getComputedStyle(canvas.getByText('0.4')).color).toBe('rgb(69, 101, 101)');
     await expect(canvas.getAllByText('런/일')).toHaveLength(2);
     // Bars 40 tall; value columns 48 wide, 24 after the bar.
     const bar = canvasElement.querySelector('tbody .recharts-surface');
@@ -221,12 +221,12 @@ export const LowSample: Story = {
     const item = canvas.getByText('표본 부족(분류한 런 30 미만)');
     const swatch = item.querySelector('svg');
     await expect(swatch).toHaveAttribute('data-fill', 'hatch');
-    await expect(getComputedStyle(swatch as Element).color).toBe('rgb(76, 98, 113)');
+    await expect(getComputedStyle(swatch as Element).color).toBe('rgb(69, 101, 101)');
     const low = canvasElement.querySelectorAll('tr[data-low-sample]');
     await expect(low).toHaveLength(1);
     await expect(low[0].querySelectorAll('[data-slot="chart-hatch"]')).toHaveLength(3);
     await expect(await within(low[0] as HTMLElement).findAllByText('9%')).toHaveLength(2);
-    await expect(getComputedStyle(canvas.getByText('네더')).color).toBe('rgb(106, 128, 143)');
+    await expect(getComputedStyle(canvas.getByText('네더')).color).toBe('rgb(99, 131, 131)');
   },
 };
 

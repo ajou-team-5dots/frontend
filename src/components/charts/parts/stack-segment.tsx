@@ -235,9 +235,9 @@ interface ChartStackSegmentProps extends Omit<
   'shape' | 'fill' | 'radius' | 'label' | 'ref' | 'dataKey'
 > {
   dataKey: string;
-  /** Segment color, a DATAVIZ var (activity, seq-blue, seq-gold, ...). */
+  /** Segment color, a DATAVIZ var (activity, seq-teal, seq-gold, ...). */
   fill: string;
-  /** Figma Ink. Default from the fill: light text on seq-blue 5–6, dark elsewhere. */
+  /** Figma Ink. Default from the fill: light text on seq-teal 5–6 and activity/combat, dark elsewhere. */
   ink?: ChartInk;
   /** Figma Show value: label centered in the segment. */
   showValue?: boolean;

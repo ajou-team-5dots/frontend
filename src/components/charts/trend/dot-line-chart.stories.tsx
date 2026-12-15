@@ -53,11 +53,11 @@ export const Default: Story = {
       (curve) => curve.getAttribute('stroke-opacity') === '0.4',
     );
     await expect(faded).toHaveLength(1);
-    await expect(faded[0]).toHaveAttribute('stroke', 'var(--ak-viz-emphasis-value)');
+    await expect(faded[0]).toHaveAttribute('stroke', 'var(--ak-viz-period-current)');
     // The full-strength line stops at 4단계 (it never runs under the faded segment).
     const solid = [...canvasElement.querySelectorAll('.recharts-line-curve')].find(
       (curve) =>
-        curve.getAttribute('stroke') === 'var(--ak-viz-emphasis-value)' &&
+        curve.getAttribute('stroke') === 'var(--ak-viz-period-current)' &&
         !curve.hasAttribute('stroke-opacity'),
     );
     if (!solid) throw new Error('line not found');
@@ -96,7 +96,7 @@ export const HighlightStage: Story = {
   args: { highlightStage: STAGES[1].stage },
   parameters: { design: { type: 'figma', url: `${FIGMA}1043-15862` } },
   play: async ({ canvasElement }) => {
-    const band = canvasElement.querySelector('rect[fill="var(--ak-viz-emphasis-band)"]');
+    const band = canvasElement.querySelector('rect[fill="var(--ak-viz-emphasis-selection)"]');
     await expect(band?.getAttribute('width')).toBe('64');
   },
 };

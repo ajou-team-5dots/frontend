@@ -8,16 +8,19 @@ import { cn } from '@/lib/utils';
 /** Figma Type. */
 export type TableCellType = 'text' | 'number' | 'marker' | 'badge' | 'action';
 
-// Inside a TableRow with lowSample the text turns text/tertiary (Figma Sample=Low), and the
-// action › turns icon/action while the row is hovered (Figma State=Hover).
-const LOW = 'group-data-low-sample/table-row:text-ak-text-tertiary';
+// Inside a TableRow with lowSample the text and the action › turn text/low-sample (Figma
+// Sample=Low, 12-15 colors), and the action › turns icon/action while the row is hovered
+// (Figma State=Hover).
+const LOW = 'group-data-low-sample/table-row:text-ak-text-low-sample';
 const CONTENT: Record<TableCellType, string> = {
   text: cn('text-ak-body-m whitespace-nowrap text-ak-text-primary', LOW),
   number: cn('justify-end text-ak-body-m whitespace-nowrap text-ak-text-primary', LOW),
   marker: cn('text-ak-label-l-strong whitespace-nowrap text-ak-text-primary', LOW),
   badge: 'justify-center',
-  action:
+  action: cn(
     'justify-center text-ak-icon-secondary transition-colors duration-150 ease-out group-hover/table-row:text-ak-icon-action motion-reduce:transition-none',
+    LOW,
+  ),
 };
 
 interface TableCellBaseProps extends ComponentProps<'td'> {

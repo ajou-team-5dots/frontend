@@ -137,7 +137,7 @@ interface DotLineChartProps {
   max?: number;
   defaultTooltipIndex?: number;
   /**
-   * A stage marked by a 64-wide viz/emphasis/band column behind its point (던전 상세 309:101 map
+   * A stage marked by a 64-wide viz/emphasis/selection column behind its point (던전 상세 309:101 map
    * stage band 1043:15862: the stage the location maps beside the chart show).
    */
   highlightStage?: string;
@@ -167,14 +167,14 @@ function StageBand({ x = 0, y = 0, width = 0, height = 0 }: StageBandProps) {
       y={Number(y)}
       width={HIGHLIGHT_WIDTH}
       height={Number(height)}
-      fill={DATAVIZ.emphasis.band}
+      fill={DATAVIZ.emphasis.selection}
     />
   );
 }
 
 /**
  * Figma Chart / 추이 / 점 선 그래프(값 라벨) (326:1120): a rate over ordered stages (≤8). One
- * 2.5 viz/emphasis/value line with circle markers, the value above each point, the stage and
+ * 2.5 viz/period/current line with circle markers, the value above each point, the stage and
  * its denominator under the axis. A stage with fewer than 30 runs gets a hollow marker, its value
  * in text/tertiary, and the line segments touching it fade to opacity/low-sample (Figma
  * 964:9163: same color at 40%).
@@ -226,7 +226,7 @@ export function DotLineChart({
     ),
   }));
   const config: ChartConfig = {
-    rate: { label: metricLabel, color: DATAVIZ.emphasis.value, marker: 'circle' },
+    rate: { label: metricLabel, color: DATAVIZ.period.current, marker: 'circle' },
   };
   const describeRow = (row: ChartRow) =>
     `${row.stage} ${metricLabel} ${row.rate == null ? MISSING : formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
@@ -238,7 +238,7 @@ export function DotLineChart({
         key={index}
         cx={cx}
         cy={cy}
-        color={DATAVIZ.emphasis.value}
+        color={DATAVIZ.period.current}
         sampleSize={readNumber(payload, 'total')}
       />
     );
@@ -273,7 +273,7 @@ export function DotLineChart({
           ) : null}
           <Line
             dataKey="solid"
-            stroke={DATAVIZ.emphasis.value}
+            stroke={DATAVIZ.period.current}
             strokeWidth={STROKE.chartLine}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -286,7 +286,7 @@ export function DotLineChart({
             <Line
               key={end}
               dataKey={`low${end}`}
-              stroke={DATAVIZ.emphasis.value}
+              stroke={DATAVIZ.period.current}
               strokeOpacity={OPACITY.lowSample}
               strokeWidth={STROKE.chartLine}
               strokeLinejoin="round"

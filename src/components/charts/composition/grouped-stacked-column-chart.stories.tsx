@@ -89,7 +89,7 @@ export const Default: Story = {
         [...canvasElement.querySelectorAll<SVGPathElement>(`path[fill="${fill}"]`)].map((segment) =>
           segment.getBBox(),
         );
-      const field = box('var(--ak-viz-seq-blue-1)');
+      const field = box('var(--ak-viz-seq-teal-1)');
       const common = box('var(--ak-viz-seq-gold-1)');
       expect(field).toHaveLength(7);
       const pitch = (field[6].x - field[0].x) / 6;

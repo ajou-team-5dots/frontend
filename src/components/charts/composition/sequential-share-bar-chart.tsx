@@ -86,7 +86,7 @@ function ShareBar({ row, lowSample, config, formatShare, detail, labelBins }: Sh
       <XAxis type="number" hide domain={[0, 1]} />
       <YAxis type="category" dataKey="label" hide />
       {/*
-        AK/Caption inside (light on seq-blue 5–6). Under 32 wide no label at all: the Figma node
+        AK/Caption inside (light on seq-teal 5–6). Under 32 wide no label at all: the Figma node
         (326:1417, 2단계 80–99 ≈ 27 wide) has none, outside or inside. The value is still read
         out in the row's screen-reader sentence (describe).
       */}
@@ -112,7 +112,7 @@ function ShareBar({ row, lowSample, config, formatShare, detail, labelBins }: Sh
 interface SequentialShareBarChartProps {
   /** Accessible name of the chart (also the table caption), e.g. "입장 시 레벨". */
   label: string;
-  /** Ordered bins, low to high: seq-blue 2·3·6 (3), 2·3·5·6 (4), 1·2·3·5·6 (5). */
+  /** Ordered bins, low to high: seq-teal 2·4·6 (3), 2·4·5·6 (4), 2–6 (5). */
   bins: readonly ShareBin[];
   /** Non-ordered bins after them (e.g. "다음 없음"), in viz/emphasis/muted. */
   extraBins?: readonly ShareBin[];
@@ -146,9 +146,9 @@ interface SequentialShareBarChartProps {
 
 /**
  * Figma Chart / 구성 / 100% 누적 가로 막대 · 순차형 (326:1417): per stage, the share of each
- * ordered bin over the query period in one 100% bar (height 24, no radius, no gaps), seq-blue
- * light → dark = low → high (5 bins: seq-blue/2–6); non-ordered extras in viz/emphasis/muted.
- * Percent inside (AK/Caption, text/on-action on seq-blue 5–6), none under 32 wide (hover shows
+ * ordered bin over the query period in one 100% bar (height 24, no radius, no gaps), seq-teal
+ * light → dark = low → high (5 bins: seq-teal/2–6); non-ordered extras in viz/emphasis/muted.
+ * Percent inside (AK/Caption, text/on-action on seq-teal 5–6), none under 32 wide (hover shows
  * it). Overall row first with a divider, runs per day on the right. Rows under 30 runs get the
  * hatch (Style=Subtle) with value chips and a text/tertiary name.
  */
@@ -167,7 +167,7 @@ export function SequentialShareBarChart({
   labelBins = false,
 }: SequentialShareBarChartProps) {
   const detail = layout === 'detail';
-  const sequential = sequentialSeries('blue', bins);
+  const sequential = sequentialSeries('teal', bins);
   const config: ChartConfig = {
     ...Object.fromEntries(
       bins.map((bin) => [
@@ -207,7 +207,7 @@ export function SequentialShareBarChart({
               label={lowSampleLabel}
               shape="bar"
               fill="hatch"
-              markerClassName="text-ak-viz-emphasis-value"
+              markerClassName="text-ak-viz-period-current"
             />
           ) : null}
         </div>

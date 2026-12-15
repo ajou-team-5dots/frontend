@@ -51,7 +51,7 @@ const GAP_ROWS: SequentialShareRow[] = [
   { ...row('s5', '5단계', [], 164), values: { b1: 25, b2: 17, b3: 17, b4: 13, none: 28 } },
 ];
 
-// Dungeon detail "방어구 착용 상태" (310:493): 3 bins → seq-blue 2·3·6.
+// Dungeon detail "방어구 착용 상태" (310:493): 3 bins → seq-teal 2·4·6.
 const ARMOR_BINS = [
   { key: 'b1', label: '없음' },
   { key: 'b2', label: '일부 착용' },
@@ -99,17 +99,17 @@ export const Default: Story = {
     // row's screen-reader sentence still reads it.
     await expect(canvas.queryByText('4%')).not.toBeInTheDocument();
     await expect(canvas.getByText(/80–99 4%/)).toHaveClass('sr-only');
-    // 5 bins: seq-blue/2–6 (Figma 326:1417), step 4 included.
+    // 5 bins: seq-teal/2–6 (Figma 326:1417), step 4 included.
     const fills = new Set(
-      [...canvasElement.querySelectorAll('rect[fill^="var(--ak-viz-seq-blue"]')].map((rect) =>
+      [...canvasElement.querySelectorAll('rect[fill^="var(--ak-viz-seq-teal"]')].map((rect) =>
         rect.getAttribute('fill'),
       ),
     );
     await expect([...fills].sort()).toEqual(
-      [2, 3, 4, 5, 6].map((step) => `var(--ak-viz-seq-blue-${String(step)})`),
+      [2, 3, 4, 5, 6].map((step) => `var(--ak-viz-seq-teal-${String(step)})`),
     );
     // 5단계 (24 runs): hatch + chips, name in text/tertiary.
-    await expect(getComputedStyle(canvas.getByText('5단계')).color).toBe('rgb(106, 128, 143)');
+    await expect(getComputedStyle(canvas.getByText('5단계')).color).toBe('rgb(99, 131, 131)');
     await expect(canvasElement.querySelectorAll('[data-slot="chart-hatch"]')).toHaveLength(5);
     // Stage rows 34 apart (Figma 326:1417: bars 24, 10 between).
     const bars = [...canvasElement.querySelectorAll('tbody .recharts-surface')].map(
@@ -148,7 +148,7 @@ export const SelectedStage: Story = {
     // 2px border/selected (#2457a6) ring around the bar, drawn as a box-shadow so
     // ChartContainer's **:outline-hidden does not hide it.
     const style = getComputedStyle(selected[0]);
-    await expect(style.boxShadow).toContain('rgb(36, 87, 166) 0px 0px 0px 2px');
+    await expect(style.boxShadow).toContain('rgb(0, 104, 106) 0px 0px 0px 2px');
   },
 };
 

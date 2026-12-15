@@ -108,7 +108,7 @@ interface BarLineChartProps {
   patches?: readonly ChartPatch[];
   /** The card's patch checkbox. */
   showPatches?: boolean;
-  /** Queried days inside a padded 7-day range, as a viz/emphasis/band band. */
+  /** Queried days inside a padded 7-day range, as a viz/emphasis/selection band. */
   highlight?: ChartDateRange;
   defaultTooltipIndex?: number;
   /** svg height (plot + date labels), to fit a card. Default Figma 247 (under the 26 unit row; date labels included). */
@@ -116,7 +116,7 @@ interface BarLineChartProps {
 }
 
 /**
- * Figma Chart / 추이 / 막대 + 선 복합(이중 축) (326:1049): encounters as viz/seq-blue/2 bars on
+ * Figma Chart / 추이 / 막대 + 선 복합(이중 축) (326:1049): encounters as viz/period/current bars on
  * the left axis and deaths per 100 encounters as a 2.5 viz/outcome/death line with a point each
  * day on the right axis (0.00 | 0.50 | 1.00, no %), whose labels and unit take the line color.
  * Units over the axis tops ("(회)", "(100교전당)"); one grid (left axis), both axes from 0 with
@@ -146,7 +146,7 @@ export function BarLineChart({
   const [announcement, setAnnouncement] = useState('');
   const [plotWidth, setPlotWidth] = useState<number>();
   const config: ChartConfig = {
-    count: { label: countLabel, color: DATAVIZ.seqBlue[1], marker: 'bar' },
+    count: { label: countLabel, color: DATAVIZ.period.current, marker: 'bar' },
     rate: { label: rateLabel, color: DATAVIZ.outcome.death, marker: 'line' },
   };
   const countTicks = axisTicks(
@@ -171,7 +171,7 @@ export function BarLineChart({
         <LegendItem
           label={`${countLabel} · 왼쪽 축`}
           shape="bar"
-          markerClassName="text-ak-viz-seq-blue-2"
+          markerClassName="text-ak-viz-period-current"
         />
         <LegendItem
           label={`${rateLabel} · 오른쪽 축`}
@@ -238,12 +238,17 @@ export function BarLineChart({
                 yAxisId="left"
                 x1={highlight.from}
                 x2={highlight.to}
-                fill={DATAVIZ.emphasis.band}
+                fill={DATAVIZ.emphasis.selection}
                 fillOpacity={1}
                 stroke="none"
               />
             )}
-            <ChartBar yAxisId="left" dataKey="count" color={DATAVIZ.seqBlue[1]} showValue={false} />
+            <ChartBar
+              yAxisId="left"
+              dataKey="count"
+              color={DATAVIZ.period.current}
+              showValue={false}
+            />
             {showPatches &&
               patches.map((patch) => (
                 <ChartPatchLine key={patch.date} yAxisId="left" x={patch.date} />

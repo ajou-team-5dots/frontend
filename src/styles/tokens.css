@@ -2,65 +2,128 @@
 :root {
   --ak-neutral-0: #ffffff;
   --ak-neutral-25: #fbfbfb;
-  --ak-neutral-50: #f0f4f9;
-  --ak-neutral-75: #e8eff5;
-  --ak-neutral-100: #dce4ed;
-  --ak-neutral-200: #becad5;
-  --ak-neutral-300: #a1b1bd;
-  --ak-neutral-400: #8598a6;
-  --ak-neutral-500: #6a808f;
-  --ak-neutral-600: #4c6271;
-  --ak-neutral-700: #3a505e;
-  --ak-neutral-800: #293e4c;
-  --ak-neutral-900: #192d3a;
-  --ak-neutral-950: #0f1c25;
+  --ak-neutral-50: #eef5f5;
+  --ak-neutral-75: #e6f0f0;
+  --ak-neutral-100: #d8e6e6;
+  --ak-neutral-200: #bacccc;
+  --ak-neutral-300: #9db3b3;
+  --ak-neutral-400: #7f9b9a;
+  --ak-neutral-500: #638383;
+  --ak-neutral-600: #456565;
+  --ak-neutral-700: #365252;
+  --ak-neutral-800: #244040;
+  --ak-neutral-900: #132f2f;
+  --ak-neutral-950: #091e1e;
+  /* 예비 · 현재 쓰는 곳 없음. 12-15까지 생키의 줄어든 몫(viz/flow/fall)에 쓰던 값입니다. */
   --ak-blue-50: #e7effc;
+  /* 예비 · 현재 쓰는 곳 없음 */
   --ak-blue-100: #dceafe;
-  --ak-blue-200: #c2d8f5;
-  --ak-blue-300: #a9c6eb;
-  --ak-blue-400: #7ea4d5;
+  --ak-blue-200: #9dc7fe;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-blue-300: #8fbbf0;
+  --ak-blue-400: #6e9edb;
+  /* 예비 · 현재 쓰는 곳 없음 */
   --ak-blue-500: #5382be;
+  /* 예비 · 현재 쓰는 곳 없음 */
   --ak-blue-600: #2c6baf;
   --ak-blue-700: #2457a6;
+  /* 예비 · 현재 쓰는 곳 없음 */
   --ak-blue-800: #1c478a;
+  /* 예비 · 현재 쓰는 곳 없음 */
   --ak-blue-900: #16376c;
-  --ak-steel-100: #cedff5;
-  --ak-steel-200: #a9c6eb;
-  --ak-steel-300: #7da3d7;
-  --ak-steel-400: #5382be;
-  --ak-steel-500: #2f609a;
-  --ak-steel-600: #234679;
-  --ak-amber-50: #fae4ad;
-  --ak-amber-100: #f7dc78;
-  --ak-amber-200: #f3c861;
-  --ak-amber-400: #dc9a22;
-  --ak-amber-600: #a76415;
+  --ak-jade-20: #e0f3f2;
+  --ak-jade-25: #dcf3f1;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-jade-50: #cbecea;
+  --ak-jade-100: #bce6e2;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-jade-150: #b9e4e2;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-jade-175: #a0d8d6;
+  --ak-jade-200: #8ad2cd;
+  --ak-jade-300: #58bcb8;
+  --ak-jade-350: #3aaaa6;
+  --ak-jade-400: #26a3a0;
+  --ak-jade-450: #148e8d;
+  --ak-jade-500: #03797a;
+  --ak-jade-550: #00686a;
+  --ak-jade-600: #00524f;
+  --ak-sand-100: #e6dece;
+  --ak-sand-200: #e6d8bc;
+  --ak-sand-300: #d3b881;
+  --ak-sand-400: #bda36b;
+  --ak-amber-50: #f6e5b9;
+  --ak-amber-100: #eeddb9;
+  --ak-amber-150: #f8da8e;
+  --ak-amber-200: #e8c673;
+  /* 예비 · 현재 쓰는 곳 없음. 12-15까지 생키에서 B보다 늘어난 몫을 상태 색의 진한 톤(viz/flow/rise-*)으로 칠할 때 쓰던 값입니다. */
+  --ak-amber-250: #efc255;
+  --ak-amber-300: #dfad40;
+  --ak-amber-400: #be8a2e;
+  --ak-amber-500: #b57a12;
+  --ak-amber-600: #946327;
   --ak-amber-700: #956008;
-  --ak-red-50: #ffddd5;
-  --ak-red-300: #de866b;
+  --ak-red-50: #fdc9c1;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-red-200: #f39d93;
+  --ak-red-300: #e97368;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-red-400: #d64f43;
+  /* 예비 · 현재 쓰는 곳 없음 */
   --ak-red-600: #be4028;
+  --ak-red-650: #af2b25;
   --ak-red-700: #a33729;
-  --ak-green-300: #91c867;
-  --ak-green-600: #35852e;
+  --ak-berry-700: #87304e;
+  --ak-green-600: #2c640f;
   --ak-green-700: #24715b;
   --ak-teal-50: #cef0f3;
   --ak-teal-600: #00849b;
   --ak-teal-800: #086574;
   --ak-slate-600: #475c77;
-  --ak-slate-800: #363b47;
-  --ak-sand-300: #d3b881;
-  --ak-berry-700: #87304e;
-  /* neutral/900 #192d3a에 불투명도 32% */
-  --ak-alpha-scrim: #192d3a52;
+  --ak-ash-50: #f5f3ef;
+  --ak-ash-100: #f1efec;
+  --ak-ash-150: #ebe7e1;
+  --ak-ash-200: #e5e1db;
+  --ak-ash-300: #d2cdc7;
+  --ak-ash-400: #bcb6af;
+  --ak-ash-500: #99948d;
+  --ak-ash-550: #97918b;
+  --ak-ash-575: #8d8780;
+  --ak-ash-600: #726e69;
+  --ak-ash-625: #6f6c69;
+  --ak-ash-650: #6d6964;
+  --ak-ash-800: #39363a;
+  --ak-plum-100: #ecd0e8;
+  --ak-plum-150: #e0d4e2;
+  /* 예비 · 현재 쓰는 곳 없음. viz/flow/link-death(예비)만 가리킵니다. */
+  --ak-plum-200: #dcb3cd;
+  /* 예비 · 현재 쓰는 곳 없음. 12-15까지 생키에서 B보다 늘어난 몫을 상태 색의 진한 톤(viz/flow/rise-*)으로 칠할 때 쓰던 값입니다. */
+  --ak-plum-250: #d9a9d4;
+  /* 예비 · 현재 쓰는 곳 없음. 12-15까지 생키에서 B보다 늘어난 몫을 상태 색의 진한 톤(viz/flow/rise-*)으로 칠할 때 쓰던 값입니다. */
+  --ak-plum-300: #bda9bd;
+  /* 예비 · 현재 쓰는 곳 없음. 12-15까지 생키에서 B보다 늘어난 몫을 상태 색의 진한 톤(viz/flow/rise-*)으로 칠할 때 쓰던 값입니다. */
+  --ak-plum-325: #c98bb3;
+  --ak-plum-350: #b583b3;
+  --ak-plum-400: #8d58b7;
+  --ak-plum-450: #806a7c;
+  /* 예비 · 현재 쓰는 곳 없음 */
+  --ak-plum-500: #83449a;
+  --ak-plum-600: #7c2767;
+  --ak-plum-700: #4c3148;
   /* bg/skeleton-shape 전용(스켈레톤 박스 안 차트·글자 실루엣) */
   --ak-gray-50: #f3f3f3;
   /* 현재 쓰는 곳 없음(Figma: 예전 스켈레톤 색) */
   --ak-gray-75: #e2e2e2;
+  /* neutral/900 #132f2f에 불투명도 32% */
+  --ak-alpha-scrim: #132f2f52;
+  /* 청록 500(조회 A)을 8% 투명도로 쓴 값. 차트 위 선택·hover 띠에만 씁니다. */
+  --ak-alpha-band: #03797a14;
   --ak-bg-canvas: var(--ak-neutral-25);
   --ak-bg-surface: var(--ak-neutral-0);
   --ak-bg-surface-subtle: var(--ak-neutral-50);
   --ak-bg-surface-muted: var(--ak-neutral-75);
-  --ak-bg-selected: var(--ak-blue-50);
+  /* 선택한 메뉴·필터의 바탕. */
+  --ak-bg-selected: var(--ak-jade-20);
   --ak-bg-inverse: var(--ak-neutral-900);
   /* 페이지 로딩·카드 불러오는 중의 흰 박스(Skeleton / Block, Skeleton / Chart의 Box). 회색은 안쪽 실루엣(bg.skeleton-shape)에만 쓴다 */
   --ak-bg-skeleton: var(--ak-neutral-0);
@@ -71,50 +134,91 @@
   --ak-text-tertiary: var(--ak-neutral-500);
   --ak-text-disabled: var(--ak-neutral-400);
   --ak-text-on-action: var(--ak-neutral-0);
-  --ak-text-action: var(--ak-blue-700);
+  /* 링크와 선택한 항목의 글자. 청록 막대·버튼보다 한 단계 짙습니다. 흰 바탕 6.59:1, bg/selected 위 5.73:1. */
+  --ak-text-action: var(--ak-jade-550);
   --ak-text-brand: var(--ak-sand-300);
   --ak-text-danger: var(--ak-red-700);
   --ak-text-success: var(--ak-green-700);
+  /* 표본 부족 줄의 글자. 일반 글자와 뚜렷이 구분되도록 흐리게 씁니다. */
+  --ak-text-low-sample: var(--ak-neutral-300);
   --ak-icon-primary: var(--ak-neutral-900);
   --ak-icon-secondary: var(--ak-neutral-600);
-  --ak-icon-action: var(--ak-blue-700);
+  /* 링크와 선택한 항목의 아이콘. */
+  --ak-icon-action: var(--ak-jade-550);
   --ak-icon-on-action: var(--ak-neutral-0);
   --ak-icon-disabled: var(--ak-neutral-300);
   --ak-border-subtle: var(--ak-neutral-100);
   --ak-border-control: var(--ak-neutral-500);
   --ak-border-strong: var(--ak-neutral-600);
-  --ak-border-selected: var(--ak-blue-700);
-  --ak-border-focus: var(--ak-blue-600);
-  --ak-action-primary: var(--ak-blue-700);
-  --ak-action-primary-hover: var(--ak-blue-800);
-  --ak-action-primary-pressed: var(--ak-blue-900);
+  /* 선택한 필터 등의 테두리. */
+  --ak-border-selected: var(--ak-jade-550);
+  /* 키보드 초점 테두리. 흰 바탕 대비 3.97:1(기준 3:1). */
+  --ak-border-focus: var(--ak-jade-450);
+  /* 주요 버튼, 선택한 탭·체크의 채움. 조회 기간 A와 같은 청록입니다. 흰 글자 대비 5.22:1. */
+  --ak-action-primary: var(--ak-jade-500);
+  /* 주요 버튼에 마우스를 올렸을 때. */
+  --ak-action-primary-hover: var(--ak-jade-550);
+  /* 주요 버튼을 눌렀을 때. */
+  --ak-action-primary-pressed: var(--ak-jade-600);
   --ak-action-secondary-hover: var(--ak-neutral-50);
   --ak-action-secondary-pressed: var(--ak-neutral-75);
   --ak-action-disabled: var(--ak-neutral-100);
   --ak-status-positive: var(--ak-green-700);
   --ak-status-negative: var(--ak-red-700);
   --ak-status-warning: var(--ak-amber-700);
-  --ak-status-info: var(--ak-blue-700);
+  /* 안내 상자의 강조 선과 아이콘. 파랑은 감소만 뜻하므로 쓰지 않습니다. */
+  --ak-status-info: var(--ak-jade-550);
   --ak-overlay-scrim: var(--ak-alpha-scrim);
+  /* 숲 ●. 게임 잔디에서 가져온 초록. 흰 바탕 7.15:1. */
   --ak-viz-dungeon-forest: var(--ak-green-600);
-  --ak-viz-dungeon-rock: var(--ak-slate-800);
-  --ak-viz-dungeon-mine: var(--ak-teal-600);
-  --ak-viz-dungeon-nether: var(--ak-red-600);
-  --ak-viz-activity-gather: var(--ak-green-300);
+  /* 바위산 ■. 돌 블록의 따뜻한 회색. 흰 바탕 5.22:1. */
+  --ak-viz-dungeon-rock: var(--ak-ash-625);
+  /* 광산 ◆. 금괴의 금색. 흰 바탕 3.65:1이라 글자에는 쓰지 않습니다. */
+  --ak-viz-dungeon-mine: var(--ak-amber-500);
+  /* 네더 ▲. 자수정의 보라. 흰 바탕 4.99:1. */
+  --ak-viz-dungeon-nether: var(--ak-plum-400);
+  /* 수집 위주. 밝은 금색. 위 글자는 text/primary(6.91:1). */
+  --ak-viz-activity-gather: var(--ak-amber-300);
+  /* 혼합. 모래색. 위 글자는 text/primary(10.63:1). */
   --ak-viz-activity-mixed: var(--ak-amber-100);
-  --ak-viz-activity-combat: var(--ak-red-300);
-  --ak-viz-role-normal: var(--ak-blue-600);
-  --ak-viz-role-mid: var(--ak-amber-700);
-  --ak-viz-role-boss: var(--ak-berry-700);
-  --ak-viz-outcome-kill: var(--ak-teal-600);
-  --ak-viz-outcome-death: var(--ak-red-600);
-  --ak-viz-outcome-unresolved: var(--ak-slate-600);
-  --ak-viz-seq-blue-1: var(--ak-steel-100);
-  --ak-viz-seq-blue-2: var(--ak-steel-200);
-  --ak-viz-seq-blue-3: var(--ak-steel-300);
-  --ak-viz-seq-blue-4: var(--ak-steel-400);
-  --ak-viz-seq-blue-5: var(--ak-steel-500);
-  --ak-viz-seq-blue-6: var(--ak-steel-600);
+  /* 전투 위주. 네더라이트의 어두운 자주. 위 글자는 text/on-action(11.41:1). */
+  --ak-viz-activity-combat: var(--ak-plum-700);
+  /* 비교 B 줄의 수집 위주. activity/gather와 짝입니다. */
+  --ak-viz-activity-compare-gather: var(--ak-sand-400);
+  /* 비교 B 줄의 혼합. activity/mixed와 짝입니다. */
+  --ak-viz-activity-compare-mixed: var(--ak-sand-100);
+  /* 비교 B 줄의 전투 위주. activity/combat과 짝입니다. */
+  --ak-viz-activity-compare-combat: var(--ak-plum-450);
+  /* 역할은 화면에서 글자로 구분합니다. 색이 꼭 필요할 때만 회색 명도로 씁니다. */
+  --ak-viz-role-normal: var(--ak-ash-500);
+  /* 역할은 화면에서 글자로 구분합니다. 색이 꼭 필요할 때만 회색 명도로 씁니다. */
+  --ak-viz-role-mid: var(--ak-ash-600);
+  /* 역할은 화면에서 글자로 구분합니다. 색이 꼭 필요할 때만 회색 명도로 씁니다. */
+  --ak-viz-role-boss: var(--ak-ash-800);
+  --ak-viz-outcome-kill: var(--ak-jade-500);
+  /* 사망 선과 사망 축 글자. 막대와 한 차트에 겹칠 때 씁니다. 비교 B의 사망 선은 period/compare-ink 점선입니다. */
+  --ak-viz-outcome-death: var(--ak-plum-600);
+  --ak-viz-outcome-unresolved: var(--ak-ash-500);
+  /* 조회 기간(A). 채운 막대·실선·채운 점. 값 글자는 굵게 씁니다. */
+  --ak-viz-period-current: var(--ak-jade-500);
+  /* 비교 기간(B) 막대의 연한 채움. 항상 compare-ink 테두리와 함께 씁니다. */
+  --ak-viz-period-compare-fill: var(--ak-ash-150);
+  /* 비교 기간(B)의 테두리·점선·빈 점. 글자에는 compare-text를 씁니다. */
+  --ak-viz-period-compare-ink: var(--ak-ash-550);
+  /* 비교 기간(B)의 값 글자. 보통 굵기로 씁니다. */
+  --ak-viz-period-compare-text: var(--ak-ash-650);
+  --ak-viz-seq-teal-1: var(--ak-jade-100);
+  --ak-viz-seq-teal-2: var(--ak-jade-200);
+  --ak-viz-seq-teal-3: var(--ak-jade-300);
+  --ak-viz-seq-teal-4: var(--ak-jade-400);
+  --ak-viz-seq-teal-5: var(--ak-jade-500);
+  --ak-viz-seq-teal-6: var(--ak-jade-600);
+  --ak-viz-seq-gray-1: var(--ak-ash-50);
+  --ak-viz-seq-gray-2: var(--ak-ash-200);
+  --ak-viz-seq-gray-3: var(--ak-ash-300);
+  --ak-viz-seq-gray-4: var(--ak-ash-400);
+  --ak-viz-seq-gray-5: var(--ak-ash-500);
+  --ak-viz-seq-gray-6: var(--ak-ash-600);
   --ak-viz-seq-gold-1: var(--ak-amber-50);
   --ak-viz-seq-gold-2: var(--ak-amber-200);
   --ak-viz-seq-gold-3: var(--ak-amber-400);
@@ -122,22 +226,60 @@
   /* 증가(↑ 커짐) 배지 바탕 */
   --ak-viz-diverging-increase-fill: var(--ak-red-50);
   /* 증가(↑ 커짐) 글자·화살표 */
-  --ak-viz-diverging-increase-ink: var(--ak-red-700);
+  --ak-viz-diverging-increase-ink: var(--ak-red-650);
   /* 감소(↓ 작아짐) 배지 바탕 */
-  --ak-viz-diverging-decrease-fill: var(--ak-teal-50);
+  --ak-viz-diverging-decrease-fill: var(--ak-blue-200);
   /* 감소(↓ 작아짐) 글자·화살표 */
-  --ak-viz-diverging-decrease-ink: var(--ak-teal-800);
+  --ak-viz-diverging-decrease-ink: var(--ak-blue-700);
   --ak-viz-diverging-neutral-ink: var(--ak-neutral-600);
-  --ak-viz-emphasis-value: var(--ak-blue-600);
-  --ak-viz-emphasis-reference: var(--ak-slate-600);
-  --ak-viz-emphasis-band: var(--ak-blue-100);
-  --ak-viz-emphasis-muted: var(--ak-neutral-200);
-  --ak-viz-annotation-patch: var(--ak-neutral-500);
+  /* 조회 − 비교가 늘어난 구간, 작은 차이. */
+  --ak-viz-change-increase-1: var(--ak-red-50);
+  /* 조회 − 비교가 늘어난 구간, 중간 차이. */
+  --ak-viz-change-increase-2: var(--ak-red-300);
+  /* 조회 − 비교가 늘어난 구간, 큰 차이. 증가 숫자 글자색. */
+  --ak-viz-change-increase-3: var(--ak-red-650);
+  /* 조회 − 비교가 줄어든 구간, 작은 차이. */
+  --ak-viz-change-decrease-1: var(--ak-blue-200);
+  /* 조회 − 비교가 줄어든 구간, 중간 차이. */
+  --ak-viz-change-decrease-2: var(--ak-blue-400);
+  /* 조회 − 비교가 줄어든 구간, 큰 차이. 감소 숫자 글자색. */
+  --ak-viz-change-decrease-3: var(--ak-blue-700);
+  /* 조회와 비교의 차이가 없는 구간과 0건 칸. */
+  --ak-viz-change-none: var(--ak-ash-100);
+  --ak-viz-emphasis-value: var(--ak-jade-500);
+  --ak-viz-emphasis-reference: var(--ak-ash-800);
+  --ak-viz-emphasis-band: var(--ak-sand-200);
+  --ak-viz-emphasis-muted: var(--ak-ash-300);
+  /* 고른 단계·hover한 열을 알리는 세로 띠. 투명해서 뒤의 눈금선이 보입니다. */
+  --ak-viz-emphasis-selection: var(--ak-alpha-band);
+  /* 공격 종류별 사용 비중(조회 A 막대). */
+  --ak-viz-attack-usage: var(--ak-jade-350);
+  /* 공격 종류별 피해 비중(조회 A 막대). */
+  --ak-viz-attack-damage: var(--ak-plum-600);
+  --ak-viz-annotation-patch: var(--ak-ash-575);
   --ak-viz-axis-grid: var(--ak-neutral-100);
   --ak-viz-axis-baseline: var(--ak-neutral-300);
   --ak-viz-axis-label: var(--ak-neutral-600);
-  --ak-viz-track: var(--ak-neutral-75);
-  --ak-viz-low-sample: var(--ak-neutral-200);
+  --ak-viz-track: var(--ak-ash-100);
+  --ak-viz-low-sample: var(--ak-ash-300);
+  /* 채굴 있음 · 채굴 기둥 (이전 activity/gather, green/300) */
+  --ak-viz-sankey-legacy-gather: #91c867;
+  /* 다음 전투 기둥 (이전 activity/combat, red/300) */
+  --ak-viz-sankey-legacy-combat: #de866b;
+  /* 채굴 없이 교전 기둥 (이전 emphasis/muted, neutral/200) */
+  --ak-viz-sankey-legacy-muted: #becad5;
+  /* 퇴장 · 무교전 퇴장 기둥 (이전 outcome/unresolved, slate/600) */
+  --ak-viz-sankey-legacy-unresolved: #475c77;
+  /* 사망 기둥 (이전 outcome/death, red/600) */
+  --ak-viz-sankey-legacy-death: #be4028;
+  /* 기둥과 띠의 바탕(입장·허브 쪽) (이전 axis/baseline, neutral/300) */
+  --ak-viz-sankey-legacy-baseline: #a1b1bd;
+  /* 생키 안 글자: 기둥 이름·허브 비율 (이전 text/primary, neutral/900) */
+  --ak-viz-sankey-legacy-text-primary: #192d3a;
+  /* 생키 안 글자: 열 머리·요약 (이전 text/secondary, neutral/600) */
+  --ak-viz-sankey-legacy-text-secondary: #4c6271;
+  /* 생키 안 글자: 0런 결과 (이전 text/tertiary, neutral/500) */
+  --ak-viz-sankey-legacy-text-tertiary: #6a808f;
   --ak-space-0: 0px;
   --ak-space-2: 2px;
   --ak-space-4: 4px;
@@ -262,10 +404,10 @@
   --ak-typography-label-xs-strong-font-size: var(--ak-font-size-12);
   --ak-typography-label-xs-strong-line-height: var(--ak-font-line-height-16);
   --ak-typography-label-xs-strong-font-weight: var(--ak-font-weight-bold);
-  /* AK/Elevation/1 · Popover. 툴팁, 셀렉트 목록, 기간 선택. 색 #192d3a 12% */
-  --ak-shadow-elevation-1: 0px 4px 16px 0px #192d3a1f;
-  /* AK/Elevation/2 · Dialog. 모달(+ overlay/scrim). 색 #192d3a 8%, 18% */
-  --ak-shadow-elevation-2: 0px 2px 6px 0px #192d3a14, 0px 16px 40px 0px #192d3a2e;
-  /* AK/Focus/Ring. 모든 인터랙티브 요소 포커스. 안쪽 흰 2px + 바깥 #2c6baf(blue/600) 4px */
-  --ak-shadow-focus-ring: 0px 0px 0px 2px #ffffff, 0px 0px 0px 4px #2c6baf;
+  /* AK/Elevation/1 · Popover. 툴팁, 셀렉트 목록, 기간 선택. 색 #132f2f 12% */
+  --ak-shadow-elevation-1: 0px 4px 16px 0px #132f2f1f;
+  /* AK/Elevation/2 · Dialog. 모달(+ overlay/scrim). 색 #132f2f 8%, 18% */
+  --ak-shadow-elevation-2: 0px 2px 6px 0px #132f2f14, 0px 16px 40px 0px #132f2f2e;
+  /* AK/Focus/Ring. 모든 인터랙티브 요소 포커스. 안쪽 흰 2px + 바깥 #148e8d(border/focus, jade/450) 4px */
+  --ak-shadow-focus-ring: 0px 0px 0px 2px #ffffff, 0px 0px 0px 4px #148e8d;
 }

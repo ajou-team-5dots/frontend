@@ -48,7 +48,7 @@ async function expectPanel(canvasElement: HTMLElement, titleColor: string, conte
     radius: '8px',
     padding: '16px',
     gap: '8px',
-    bg: 'rgb(240, 244, 249)',
+    bg: 'rgb(238, 245, 245)',
   });
   const t = getComputedStyle(title);
   const d = getComputedStyle(description);
@@ -57,7 +57,7 @@ async function expectPanel(canvasElement: HTMLElement, titleColor: string, conte
     description: [d.fontSize, d.lineHeight, d.fontWeight, d.color],
   }).toEqual({
     title: ['15px', '20px', '700', titleColor],
-    description: ['14px', '20px', '400', 'rgb(76, 98, 113)'],
+    description: ['14px', '20px', '400', 'rgb(69, 101, 101)'],
   });
   // Centred column: the content block sits in the middle of the 180 high panel.
   await expect(title.getBoundingClientRect().top - box.top).toBe((180 - contentH) / 2);
@@ -69,7 +69,7 @@ export const EmptyData: Story = {
   render: () => <EmptyState />,
   play: async ({ canvasElement }) => {
     // Title 20 + 8 + description 20.
-    await expectPanel(canvasElement, 'rgb(25, 45, 58)', 48);
+    await expectPanel(canvasElement, 'rgb(19, 47, 47)', 48);
   },
 };
 
