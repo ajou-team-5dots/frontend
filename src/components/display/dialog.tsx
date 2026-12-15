@@ -58,8 +58,9 @@ export function DialogContent({
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ak-overlay-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
       <DialogPrimitive.Popup
         className={cn(
-          // A dialog taller than the window scrolls inside itself (max-h-dvh), never the page.
-          'fixed top-1/2 left-1/2 z-50 flex max-h-dvh w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-xl border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
+          // A dialog taller than the window scrolls inside itself, never the page, and keeps
+          // space/24 to the window's top and bottom (--dialog-max-height in globals.css).
+          'fixed top-1/2 left-1/2 z-50 flex max-h-(--dialog-max-height) w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-xl border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
           className,
         )}
         initialFocus={

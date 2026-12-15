@@ -238,3 +238,9 @@
     --overview-span-difficulty: 4;
   }
 }
+
+/* Tallest a Dialog grows: the window less space/24 above and below, so a long dialog keeps a gap
+   to the window's edges and scrolls inside itself (dialog.tsx). */
+:root {
+  --dialog-max-height: calc(100dvh - 2 * var(--ak-space-24));
+}
