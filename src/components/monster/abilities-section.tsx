@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import {
   InlineTableBar,
   drawnMedianSources,
@@ -31,15 +33,24 @@ const BENCH_NOTE =
 const ALL_KINDS_NOTE = '같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀';
 
 /**
- * The footnote for where the table's medians come from (#106): every kind only, Figma's sentence;
- * mixed with same-kind ones, the clause explains the "*" on the every-kind cells; same kind only
- * (or none shown), no clause.
+ * The footnote for where the drawn lines' medians come from (#106): every kind only, Figma's
+ * sentence; mixed with same-kind ones, the clause explains the "*" on the every-kind cells (the
+ * star hidden from screen readers, which read "(모든 기술 중앙값) 표시" as the cells read
+ * "(모든 기술 중앙값)"); same kind only (or none drawn), no clause.
  */
-function footnoteOf({ rows, compareRows }: MonsterAbilitiesData): string {
-  // The lines the table draws (none without A rows: the empty state).
+function footnoteOf({ rows, compareRows }: MonsterAbilitiesData): ReactNode {
   const sources = drawnMedianSources(rows, compareRows);
   if (sources === 'all') return `${FOOTNOTE} · ${ALL_KINDS_NOTE}`;
-  if (sources === 'mixed') return `${FOOTNOTE} · * = ${ALL_KINDS_NOTE}`;
+  if (sources === 'mixed') {
+    return (
+      <>
+        {`${FOOTNOTE} · `}
+        <span aria-hidden>*</span>
+        <span className="sr-only">(모든 기술 중앙값) 표시</span>
+        {` = ${ALL_KINDS_NOTE}`}
+      </>
+    );
+  }
   return FOOTNOTE;
 }
 

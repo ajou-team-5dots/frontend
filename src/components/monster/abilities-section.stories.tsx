@@ -14,12 +14,29 @@ import { MONSTER_SECTIONS } from './monster-layout';
 const FOOTNOTE =
   '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
 const FOOTNOTE_ALL_KINDS = `${FOOTNOTE} · 같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀`;
-/** A table mixing same-kind and every-kind medians: the clause explains the cells' "*" (#106). */
-const FOOTNOTE_MIXED = `${FOOTNOTE} · * = 같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀`;
+/**
+ * A table mixing same-kind and every-kind medians: the clause explains the cells' "*" (#106). On
+ * screen "* = …"; screen readers skip the star and read "(모든 기술 중앙값) 표시 = …" (#107).
+ */
+const MIXED_CLAUSE = '같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀';
+const FOOTNOTE_MIXED_SEEN = `${FOOTNOTE} · * = ${MIXED_CLAUSE}`;
+const FOOTNOTE_MIXED_READ = `${FOOTNOTE} · (모든 기술 중앙값) 표시 = ${MIXED_CLAUSE}`;
 
-/** The "*" marks drawn in the cells (each hidden from screen readers). */
+/** The footnote's text as seen (no sr-only) and as read (no aria-hidden). */
+function footnoteTexts(root: Element) {
+  const note = root.querySelector('[data-slot="card-footnote"] p');
+  if (!note) throw new Error('footnote not found');
+  const without = (selector: string) => {
+    const copy = note.cloneNode(true) as Element;
+    copy.querySelectorAll(selector).forEach((el) => el.remove());
+    return copy.textContent;
+  };
+  return { seen: without('.sr-only'), read: without('[aria-hidden]') };
+}
+
+/** The "*" marks drawn in the table's cells (each hidden from screen readers). */
 const starsIn = (root: Element) =>
-  [...root.querySelectorAll('span')].filter((span) => span.textContent === '*');
+  [...root.querySelectorAll('td span')].filter((span) => span.textContent === '*');
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -108,8 +125,14 @@ export const MixedMedians: Story = {
       compareRows: MIXED(STORY_ABILITIES_COMPARE.compareRows ?? []),
     },
   },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText(FOOTNOTE_MIXED)).toBeInTheDocument();
+  play: async ({ canvasElement }) => {
+    await expect(footnoteTexts(canvasElement)).toEqual({
+      seen: FOOTNOTE_MIXED_SEEN,
+      read: FOOTNOTE_MIXED_READ,
+    });
+    await expect(
+      canvasElement.querySelector('[data-slot="card-footnote"] p [aria-hidden]')?.textContent,
+    ).toBe('*');
     const lines = [...canvasElement.querySelectorAll('tbody tr')];
     const stars = starsIn(canvasElement);
     // Hit rate and damage, on the A and B lines of the first ability only.
