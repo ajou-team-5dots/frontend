@@ -43,6 +43,8 @@ interface ChartSpec {
    */
   pairSuffix: string;
   decimals: number;
+  /** Every tick in `decimals` digits (Figma 315:630 사망 "0.00 · 0.50 · 1.00"). */
+  fixedTicks?: boolean;
   max?: number;
   /** The monster's overall value as the dashed line (not on encounters, monster.js prep). */
   reference: boolean;
@@ -66,6 +68,7 @@ const CHARTS: readonly ChartSpec[] = [
     valueSuffix: '',
     pairSuffix: '',
     decimals: 2,
+    fixedTicks: true,
     reference: true,
   },
   {
@@ -91,6 +94,11 @@ const CHARTS: readonly ChartSpec[] = [
 
 interface ReadinessSectionProps {
   data: MonsterReadinessData;
+  /**
+   * 플레이어 조건 when the URL has none (the page's parse default, 레벨 since #109): picking it
+   * clears `readinessBy`, so the URL never holds the default.
+   */
+  defaultBy?: MonsterReadinessData['by'];
   /** The page's 집계 범위, e.g. "모든 장소 · 전체 단계" (Figma 980:13056). */
   placeLabel: string;
 }
@@ -102,7 +110,7 @@ interface ReadinessSectionProps {
  * four charts. Without B (no record) A only, the overall as a dashed line, under the No-record
  * notice.
  */
-export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
+export function ReadinessSection({ data, placeLabel, defaultBy = 'level' }: ReadinessSectionProps) {
   const [pending, update] = useSearchParamUpdate();
   const compare = data.compareCharts;
   return (
@@ -113,21 +121,23 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
       notice={compare ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
       status={pending ? <StatusUpdating /> : undefined}
       busy={pending}
-      field={{
-        label: '플레이어 조건',
-        control: (
-          <SegmentedControl
-            label="플레이어 조건"
-            items={AXES}
-            value={data.by}
-            onValueChange={(by) => update({ readinessBy: by === 'weapon' ? undefined : by })}
-          />
-        ),
-      }}
+      // Figma Card Header Action=Segmented + Show action label (309:296): 플레이어 조건 at the
+      // header's right end, not a field row in the body (#109).
+      actionLabel="플레이어 조건"
+      action={
+        <SegmentedControl
+          label="플레이어 조건"
+          items={AXES}
+          value={data.by}
+          onValueChange={(by) => update({ readinessBy: by === defaultBy ? undefined : by })}
+        />
+      }
+      // Figma Card Footnote 968:12115, then the data rule Figma leaves out (fewer than 5 players
+      // are not sent by the backend; a designer check item, #109).
       footnote={
         compare
-          ? "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(왼쪽 조회 A · 오른쪽 비교 B, 기간 전체) · 5명 미만은 숫자 대신 '<5명'(백엔드가 적은 인원 수를 내보내지 않음)"
-          : "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
+          ? "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체, 왼쪽 A · 오른쪽 B) · – = 그 기간에 교전 없음 · 5명 미만은 숫자 대신 '<5명'(백엔드가 적은 인원 수를 내보내지 않음)"
+          : "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · – = 그 기간에 교전 없음 · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
       }
     >
       {/* Figma 980:13054: with B the periods are in the page header, so no "조회 기간 7일". */}
@@ -198,6 +208,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
                     max={chart.max}
                     valueSuffix={compare ? chart.pairSuffix : chart.valueSuffix}
                     decimals={chart.decimals}
+                    fixedTicks={chart.fixedTicks}
                     showLegend={false}
                     height={PLOT_HEIGHT}
                   />
