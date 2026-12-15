@@ -389,7 +389,7 @@ interface ScaleDrawing {
 /**
  * Scale legend (Figma scale 1–7): swatches 35 × 10, 1 apart, the end ones radius/xs, the empty
  * step outlined in border/subtle; labels 3 under them, centered on a swatch or on the edge before
- * it. Its name says what each step covers.
+ * it. Its name lists what each swatch covers, left to right ("0 · 1~16 · 17~33 …").
  */
 function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
   const width = spec.levels.length * SWATCH_PITCH - BORDER_WIDTH.thin;
@@ -402,7 +402,7 @@ function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
       height={SCALE_HEIGHT}
       className="overflow-visible"
       role="img"
-      aria-label={`${label}: ${spec.labels.map((item) => format(item.value)).join(' · ')}`}
+      aria-label={`${label}: ${spec.ranges.map(([low, high]) => (low === high ? format(low) : `${format(low)}~${format(high)}`)).join(' · ')}`}
       data-part="scale"
     >
       {spec.levels.map((level, i) => {

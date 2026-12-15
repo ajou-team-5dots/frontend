@@ -289,6 +289,9 @@ export const TwoPeriods: Story = {
     // 0 sits under the middle swatch, so every step's range reads off the scale.
     await expect(scales[3].querySelectorAll('[data-part="swatch"]')).toHaveLength(7);
     await expect(scales[3].querySelectorAll('text')).toHaveLength(5);
+    // The scales' names list each swatch's range (screen readers; the svg labels are boundaries).
+    await expect(scales[5]).toHaveAccessibleName('사망 증감 색 눈금: −1 · 0 · +1');
+    await expect(scales[0].getAttribute('aria-label')).toMatch(/^이동 기록 색 눈금: 0 · 1~\d/);
     await expect(canvas.getByText('색이 진할수록 차이가 큼')).toBeVisible();
   },
 };

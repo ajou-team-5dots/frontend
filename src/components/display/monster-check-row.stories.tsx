@@ -141,8 +141,11 @@ export const WithChanges: Story = {
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}1441-8533` } },
   play: async ({ canvas, canvasElement }) => {
-    const up = canvas.getByText('+24.6');
-    const down = canvas.getByText('\u22120.22');
+    const [up, down] = [...canvasElement.querySelectorAll('[data-slot="table-cell-change"]')];
+    await expect(up.firstChild?.textContent).toBe('+24.6');
+    await expect(down.firstChild?.textContent).toBe('\u22120.22');
+    // Screen readers hear what the change is against.
+    await expect(up).toHaveTextContent('+24.6 비교 B 대비');
     // AK/Caption in a 46 box, 8 after the value; increase-3 #af2b25, decrease-3 #2457a6.
     await expect(up.getBoundingClientRect().width).toBe(46);
     await expect(getComputedStyle(up).fontSize).toBe('13px');

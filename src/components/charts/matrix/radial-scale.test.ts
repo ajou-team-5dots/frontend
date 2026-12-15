@@ -20,6 +20,24 @@ describe('countScale', () => {
     ]);
   });
 
+  it('gives each swatch its whole range for the accessible name', () => {
+    expect(countScale(100).ranges).toEqual([
+      [0, 0],
+      [1, 16],
+      [17, 33],
+      [34, 50],
+      [51, 66],
+      [67, 83],
+      [84, 100],
+    ]);
+    expect(countScale(3).ranges).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ]);
+  });
+
   it('keeps every boundary between its two steps for any maximum', () => {
     for (let max = 7; max <= 500; max += 1) {
       countScale(max)
@@ -41,7 +59,11 @@ describe('countScale', () => {
   });
 
   it('is the empty step alone without records', () => {
-    expect(countScale(0)).toEqual({ levels: [0], labels: [{ index: 0, edge: false, value: 0 }] });
+    expect(countScale(0)).toEqual({
+      levels: [0],
+      labels: [{ index: 0, edge: false, value: 0 }],
+      ranges: [[0, 0]],
+    });
   });
 });
 
@@ -53,6 +75,23 @@ describe('diffScale', () => {
     expect(scale.labels.map((label) => label.index)).toEqual([1, 2, 3, 5, 6]);
     // 3 is step 3 (the darkest), so the boundary before it says 2, not 3.
     expect([diffLevel(2, 4), diffLevel(3, 4), diffLevel(-3, 4)]).toEqual([2, 3, -3]);
+  });
+
+  it('gives each swatch its signed range (max 4)', () => {
+    expect(diffScale(4).ranges).toEqual([
+      [-4, -3],
+      [-2, -2],
+      [-1, -1],
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 4],
+    ]);
+    expect(diffScale(1).ranges).toEqual([
+      [-1, -1],
+      [0, 0],
+      [1, 1],
+    ]);
   });
 
   it('keeps every boundary between its two steps for any largest change', () => {

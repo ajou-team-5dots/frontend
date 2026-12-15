@@ -135,6 +135,7 @@ export function TableCellChange({
       {...props}
     >
       {text}
+      <span className="sr-only"> 비교 B 대비</span>
       {lowSample ? <span className="sr-only"> (비교 B 표본 부족)</span> : null}
     </span>
   );

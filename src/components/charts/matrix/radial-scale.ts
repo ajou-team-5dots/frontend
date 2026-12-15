@@ -31,6 +31,11 @@ export interface ScaleSpec {
   /** Level of each swatch, left to right (0 = the empty step: track / no change). */
   levels: number[];
   labels: ScaleLabelSpec[];
+  /**
+   * Whole values each swatch covers, [low, high] (signed for A − B; equal ends for one value),
+   * for the scale's accessible name.
+   */
+  ranges: [number, number][];
 }
 
 /** The levels a map can reach; with whole counts up to the step count, only those it hits. */
@@ -46,6 +51,12 @@ function reachable(max: number, steps: number, levelAt: (value: number) => numbe
  */
 const upperBound = (max: number, level: number, steps: number) => Math.floor((max * level) / steps);
 
+/** Whole values of step `level` (1-based) of `steps` up to `max`: [previous bound + 1, bound]. */
+const rangeOf = (max: number, level: number, steps: number): [number, number] => [
+  level === 1 ? 1 : upperBound(max, level - 1, steps) + 1,
+  level === steps ? max : upperBound(max, level, steps),
+];
+
 /**
  * The view's scale: the empty step, then seq-teal. A few whole counts (사망 0–3: max ≤ 6) put each
  * count under its own swatch; otherwise "0" under the empty step and each boundary carries the
@@ -55,10 +66,15 @@ export function countScale(max: number): ScaleSpec {
   const reached = reachable(max, COUNT_LEVELS, (value) => countLevel(value, max));
   const levels = [0, ...reached];
   if (max <= COUNT_LEVELS) {
-    return { levels, labels: levels.map((_, i) => ({ index: i, edge: false, value: i })) };
+    return {
+      levels,
+      labels: levels.map((_, i) => ({ index: i, edge: false, value: i })),
+      ranges: levels.map((_, i): [number, number] => [i, i]),
+    };
   }
   return {
     levels,
+    ranges: [[0, 0], ...reached.map((level) => rangeOf(max, level, COUNT_LEVELS))],
     labels: [
       { index: 0, edge: false, value: 0 },
       ...reached.slice(0, -1).map((level) => ({
@@ -83,11 +99,17 @@ export function diffScale(max: number): ScaleSpec {
     return {
       levels,
       labels: levels.map((_, i) => ({ index: i, edge: false, value: i - middle })),
+      ranges: levels.map((_, i): [number, number] => [i - middle, i - middle]),
     };
   }
   const inner = reached.slice(0, -1);
   return {
     levels,
+    ranges: levels.map((level): [number, number] => {
+      if (level === 0) return [0, 0];
+      const [low, high] = rangeOf(max, Math.abs(level), DIFF_LEVELS);
+      return level > 0 ? [low, high] : [-high, -low];
+    }),
     labels: [
       ...[...inner].reverse().map((level) => ({
         index: middle - level,

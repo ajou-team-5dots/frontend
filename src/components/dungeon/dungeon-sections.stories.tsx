@@ -510,7 +510,7 @@ export const MonstersTwoPeriods: Story = {
     // First row: 110.4 vs 85.8 → +24.6 (increase-3); 0.00 vs 0.22 → −0.22 (decrease-3).
     const first = canvasElement.querySelector('tbody tr');
     const changes = [...(first?.querySelectorAll('[data-slot="table-cell-change"]') ?? [])];
-    await expect(changes.map((item) => item.textContent)).toEqual([
+    await expect(changes.map((item) => item.firstChild?.textContent)).toEqual([
       '+24.6',
       '\u22120.22',
       '\u22120.2',
