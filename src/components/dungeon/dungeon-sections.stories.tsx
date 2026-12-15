@@ -1089,6 +1089,21 @@ export const MonstersUnknownFilter: Story = {
 };
 
 /**
+ * The bars were drawn again for the svg's current width (#116): B's outline is that width less its
+ * 1px line, and A's last segment ends at it (half a pixel in for an outlined "다음 없음").
+ */
+const drawnFor = (svg: Element, width: number) => {
+  const outline = svg.querySelector('[data-part="compare-outline"]');
+  if (outline) expect(Number(outline.getAttribute('width'))).toBeCloseTo(width - 1, 3);
+  const aSegments = [...svg.querySelectorAll('[data-period="A"] [data-part="segment"]')];
+  const last = aSegments.at(-1);
+  if (last) {
+    const end = Number(last.getAttribute('x')) + Number(last.getAttribute('width'));
+    expect(Math.abs(end - width)).toBeLessThanOrEqual(0.5);
+  }
+};
+
+/**
  * 입장한 플레이어 and 활동과 전투 흐름 (two-period 100% bars, Figma 1451:11206) on the 1280 · 1512 ·
  * 1536 · 1920 · 2560 screens (sections 1004 · 1236 · 1260 · 1644 · 2284, #115): in every chart the
  * bars start 64 in, the 89 runs-per-day column ends at the chart's right edge and the bars fill the
@@ -1128,6 +1143,7 @@ export const ShareBarsWidths: Story = {
           const bar = svg.getBoundingClientRect();
           expect(bar.left - box.left).toBe(64);
           expect(bar.width).toBe(box.width - 64 - 89);
+          drawnFor(svg, bar.width);
           svg.querySelectorAll('[data-part="boundary"]').forEach((line) => {
             expect(Number(line.getAttribute('x2'))).toBeLessThanOrEqual(bar.width);
           });

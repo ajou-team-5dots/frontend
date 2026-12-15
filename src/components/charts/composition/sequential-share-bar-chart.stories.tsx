@@ -412,6 +412,21 @@ export const TwoPeriodsSegmentHover: Story = {
   },
 };
 
+/**
+ * The bars were drawn again for the svg's current width (#116): B's outline is that width less its
+ * 1px line, and A's last segment ends at it (half a pixel in for an outlined "다음 없음").
+ */
+const drawnFor = (svg: Element, width: number) => {
+  const outline = svg.querySelector('[data-part="compare-outline"]');
+  if (outline) expect(Number(outline.getAttribute('width'))).toBeCloseTo(width - 1, 3);
+  const aSegments = [...svg.querySelectorAll('[data-period="A"] [data-part="segment"]')];
+  const last = aSegments.at(-1);
+  if (last) {
+    const end = Number(last.getAttribute('x')) + Number(last.getAttribute('width'));
+    expect(Math.abs(end - width)).toBeLessThanOrEqual(0.5);
+  }
+};
+
 // The chart narrowing and widening in place (a window resize, #115): the bars follow the cell,
 // 64 in from the left with the 89 runs-per-day column on the right, and the lines between A and B
 // are drawn again for the new width. Before, the bars kept the px width they were first drawn
@@ -441,6 +456,7 @@ export const TwoPeriodsResize: Story = {
           const r = svg.getBoundingClientRect();
           expect(r.left - (box?.left ?? 0)).toBe(64);
           expect(r.width).toBe(width - 64 - 89);
+          drawnFor(svg, r.width);
           // Every line between A and B ends inside the bars.
           svg.querySelectorAll('[data-part="boundary"]').forEach((line) => {
             [line.getAttribute('x1'), line.getAttribute('x2')].forEach((x) => {
