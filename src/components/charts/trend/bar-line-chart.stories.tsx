@@ -2,10 +2,13 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { probeTooltip, probeYTicks } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { BarLineChart, type BarLineDatum } from './bar-line-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Figma 326:1049 example (read off the bars and points): 11/27 has 25 encounters (hollow point).
 const WEEK: BarLineDatum[] = [
@@ -317,22 +320,63 @@ export const Tooltip: Story = {
     await expect(await canvas.findByText('190회')).toBeInTheDocument();
     await expect(await canvas.findByText('0.53')).toBeInTheDocument();
     await expect(canvasElement.querySelector('.recharts-tooltip-cursor')).toBeNull();
+    // Opened without a pointer (keyboard, defaultIndex): by the active date, 12 right of its
+    // middle and 12 under the plot top (no room above it), never clipped.
     await waitFor(() => {
       const probe = probeTooltip(canvasElement);
       if (!probe) throw new Error('tooltip not found');
       expect(probe.clippedBy).toBeNull();
       expect(probe.tooltip.left).toBeGreaterThanOrEqual(probe.chart.left);
       expect(probe.tooltip.right).toBeLessThanOrEqual(probe.chart.right);
-      const bar = canvasElement.querySelectorAll('path.recharts-rectangle')[2];
-      const box = bar.getBoundingClientRect();
-      expect(probe.tooltip.left).toBeGreaterThan(box.right);
-      const gridTop = Math.min(
-        ...[...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(
-          (line) => line.getBoundingClientRect().top,
-        ),
-      );
-      expect(Math.abs(probe.tooltip.top - (gridTop - 0.5))).toBeLessThanOrEqual(0.5);
+      const bar = canvasElement
+        .querySelectorAll('path.recharts-rectangle')[2]
+        .getBoundingClientRect();
+      expect(probe.tooltip.left - (bar.left + bar.width / 2)).toBeCloseTo(12, 0);
     });
+  },
+};
+
+// Hover follows the pointer (issue #91): 12 right of and above it on the hovered date, not a
+// band further right; pointer-events none; each metric A then B.
+export const TooltipFollowsPointer: Story = {
+  args: { data: COMPARE_WEEK },
+  decorators: wide,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11475` } },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, svg, {
+      fx: 0.4,
+      fy: 0.75,
+      rows: [
+        '교전 수 · 조회 A',
+        '교전 수 · 비교 B',
+        '100교전당 사망 · 조회 A',
+        '100교전당 사망 · 비교 B',
+      ],
+    });
+  },
+};
+
+// The monster card at the 1512-wide presentation screen (1512 − sidebar 244 − page gutters 32 −
+// section 42 = 1194; Tailwind w-298.5): on the last date the box flips left of the pointer.
+export const TooltipFlipsAt1512: Story = {
+  args: { data: COMPARE_WEEK },
+  decorators: [
+    (Story) => (
+      <div className="w-298.5">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11475` } },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expect(svg.getBoundingClientRect().width).toBe(1194);
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.96, fy: 0.75, side: 'left' });
+    // Near the top the box flips under the pointer.
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.3, fy: 0.15 });
   },
 };
 

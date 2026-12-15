@@ -2,10 +2,13 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { probeXLabelRows } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { SmallMultiplesChart, type SmallMultiplePanel } from './small-multiples-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // 11/23–11/29, the 7 query days of Figma 326:984 (values read off its markers).
 const DATES = ['11/23', '11/24', '11/25', '11/26', '11/27', '11/28', '11/29'];
@@ -360,5 +363,23 @@ export const TwoPeriodsSameDayPatches: Story = {
     await expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBeCloseTo(18, 5);
     await expect(Number(b.getAttribute('x'))).toBe(Number(a.getAttribute('x')));
     await expect(canvasElement.querySelectorAll('[data-part="patch-label"]')).toHaveLength(2);
+  },
+};
+
+// Hover follows the pointer (issue #91) inside its panel: 12 right of it, flipped left at the
+// panel's right edge, never taking the pointer; A then B.
+export const TwoPeriodsTooltip: Story = {
+  args: TwoPeriods.args,
+  decorators: TwoPeriods.decorators,
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.querySelector('[data-slot="chart"]');
+    const svg = panel?.querySelector('svg.recharts-surface');
+    if (!panel || !svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(panel as HTMLElement, svg, {
+      fx: 0.2,
+      fy: 0.6,
+      rows: ['조회 A', '비교 B'],
+    });
+    await expectPointerTooltip(panel as HTMLElement, svg, { fx: 0.95, fy: 0.6, side: 'left' });
   },
 };

@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { pointerTooltipCheck } from '@/components/charts/parts/tooltip-play';
 
 import { RadialHeatmap, type RadialHeatmapMap } from './radial-heatmap';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 /**
  * Example counts in the shape of Figma 326:1924 (12 sectors × 4 rings). Each table is the
@@ -122,6 +126,18 @@ export const TooltipInsideChart: Story = {
     };
     await opensInside(maps[0], 3, '동 · 256–384블록');
     await opensInside(maps[2], 9, '서 · 256–384블록');
+    // The cell tooltip follows the pointer (issue #91): 12 right of and above it, flipped left
+    // on the last map's east side, inside the chart, never taking the pointer.
+    await expectPointerTooltip(canvasElement, maps[0].querySelectorAll('path')[3 * 12 + 9], {
+      fx: 0.5,
+      fy: 0.5,
+      rows: ['횟수', '비율'],
+    });
+    await expectPointerTooltip(canvasElement, maps[2].querySelectorAll('path')[3 * 12 + 3], {
+      fx: 0.5,
+      fy: 0.5,
+      side: 'left',
+    });
   },
 };
 
@@ -332,5 +348,9 @@ export const TwoPeriods: Story = {
     const note = canvasElement.querySelector('[data-part="scale-note"]')?.getBoundingClientRect();
     await expect(note?.height).toBe(20);
     await expect((frame?.top ?? 0) - (note?.bottom ?? 0)).toBe(12);
+    // Hover (issue #91): the B row's cell lists A, B, then A − B; 12 from the pointer.
+    const bCell = rowB.querySelector('[data-part="cell"]');
+    if (!bCell) throw new Error('cell not found');
+    await expectPointerTooltip(canvasElement, bCell, { rows: ['조회 A', '비교 B', 'A − B'] });
   },
 };

@@ -2,10 +2,13 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, waitFor, within } from 'storybook/test';
 
 import { DUNGEON_SERIES } from '../parts/chart-config';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { CategoricalShareBarChart, type CategoricalShareRow } from './categorical-share-bar-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 const dungeon = (key: keyof typeof DUNGEON_SERIES) => ({
   key,
@@ -239,6 +242,10 @@ export const SegmentHover: Story = {
     await userEvent.hover(targets[2]);
     await expect(await within(canvasElement).findByText('전투 위주 5%')).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="hover-outline"]')).not.toBeNull();
+    // The Value tooltip follows the pointer (issue #91): 12 right of and above it (the values
+    // column leaves room on the right of the last segment), never taking the pointer.
+    await expectPointerTooltip(canvasElement, targets[2], { fx: 0.9, fy: 0.5 });
+    await expectPointerTooltip(canvasElement, targets[0], { fx: 0.5, fy: 0.5 });
   },
 };
 

@@ -1,15 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { BarChart, XAxis, YAxis } from 'recharts';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { DATAVIZ } from '@/styles/tokens';
 
 import { ACTIVITY_SERIES } from './chart-config';
 import { ChartContainer } from './chart-container';
 import { ChartStackSegment } from './stack-segment';
+import { pointerTooltipCheck } from './tooltip-play';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // share: the single segment of the variant stories. mixed/combat: the extra segments of
 // ZeroLastSegment (63 + 37 + 0 = 100).
@@ -128,22 +131,20 @@ export const Hover: Story = {
       </div>
     ),
   ],
-  play: async ({ canvasElement, userEvent }) => {
+  play: async ({ canvasElement }) => {
     await document.fonts.ready;
     const target = canvasElement.querySelector('[data-slot="hover-target"] rect');
     if (!target) throw new Error('hover target not found');
-    await userEvent.hover(target);
+    // The Value tooltip follows the pointer (issue #91), never taking it. This 160-wide frame
+    // fits it on neither side of the pointer, so it is held inside at the frame's edge (the 100%
+    // bar stories check the 12 gap and the flip).
+    await expectPointerTooltip(canvasElement, target, { fx: 0.3, fy: 0.5, side: 'clamped' });
     const outline = canvasElement.querySelector<SVGRectElement>('[data-slot="hover-outline"]');
     if (!outline) throw new Error('outline not found');
     await expect(getComputedStyle(outline).stroke).toBe('rgb(19, 47, 47)');
     await expect(outline.getAttribute('stroke-width')).toBe('2');
     const tooltip = await within(canvasElement).findByText('수집 위주 63%');
-    const box = tooltip.getBoundingClientRect();
-    const segment = target.getBoundingClientRect();
-    await expect(Math.abs(segment.top - box.bottom - 8)).toBeLessThanOrEqual(0.5);
-    const center = box.left + box.width / 2;
-    await expect(Math.abs(center - (segment.left + segment.width / 2))).toBeLessThanOrEqual(0.5);
-    await expect(box.height).toBe(34);
+    await expect(tooltip.getBoundingClientRect().height).toBe(34);
   },
 };
 

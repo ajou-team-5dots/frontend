@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { SequentialShareBarChart, type SequentialShareRow } from './sequential-share-bar-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 const LEVEL_BINS = [
   { key: 'b1', label: '1–49' },
@@ -389,5 +392,22 @@ export const TwoPeriodsEmptyBar: Story = {
     await expect(svgs[3].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
     // The other stages keep theirs (전체: four).
     await expect(svgs[0].querySelectorAll('[data-part="boundary"]')).toHaveLength(4);
+  },
+};
+
+// Hover a segment of the two-period bars (issue #91): the Value tooltip follows the pointer, 12
+// right of and above it, flipped left on the last segment; never taking the pointer.
+export const TwoPeriodsSegmentHover: Story = {
+  args: TwoPeriods.args,
+  decorators: TwoPeriods.decorators,
+  play: async ({ canvasElement }) => {
+    const targets = canvasElement.querySelectorAll('[data-slot="hover-target"] rect');
+    if (targets.length === 0) throw new Error('hover targets not found');
+    await expectPointerTooltip(canvasElement, targets[0], { fx: 0.5, fy: 0.5 });
+    await expectPointerTooltip(canvasElement, targets[targets.length - 1], {
+      fx: 0.9,
+      fy: 0.5,
+      side: 'left',
+    });
   },
 };
