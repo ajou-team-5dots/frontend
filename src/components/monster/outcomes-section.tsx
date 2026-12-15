@@ -102,10 +102,12 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
               bins={data.durationBins}
               groups={[
                 { key: 'killed', label: '처치', color: DATAVIZ.period.current, ...data.killed },
+                // Unkilled stays outcome/unresolved so the two groups read apart; F4 turns this
+                // into A/B rows per group (12-15 colors).
                 {
                   key: 'unkilled',
                   label: '미처치',
-                  color: DATAVIZ.period.current,
+                  color: DATAVIZ.outcome.unresolved,
                   ...data.unkilled,
                 },
               ]}
