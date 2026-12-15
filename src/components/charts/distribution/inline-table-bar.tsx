@@ -585,7 +585,8 @@ function PeriodInlineTableBar({
         </thead>
         <TableBody>
           {rows.flatMap((row, i) => {
-            const compare = compareRows[i];
+            // B pairs with A by ability: a B row of another ability is dropped (A line only).
+            const compare = compareRows[i]?.key === row.key ? compareRows[i] : undefined;
             return [
               <PeriodLine
                 key={`${row.key}-A`}

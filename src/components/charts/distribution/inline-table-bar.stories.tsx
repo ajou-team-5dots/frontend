@@ -292,3 +292,15 @@ export const CompareUnused: Story = {
     await expect(unused.querySelector('svg[data-column="share"] [data-part="bar"]')).toBeNull();
   },
 };
+
+// Defensive: B pairs with A by ability key. B rows in the other order are dropped: A lines only,
+// no chips.
+export const CompareMismatch: Story = {
+  args: { rows: PERIOD_A, compareRows: [...PERIOD_B].reverse(), hitRateMax: undefined },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-12595` } },
+  decorators: Compare.decorators,
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('tbody tr[data-period="B"]')).toHaveLength(0);
+    await expect(canvasElement.querySelector('[data-slot="period-chip"]')).toBeNull();
+  },
+};

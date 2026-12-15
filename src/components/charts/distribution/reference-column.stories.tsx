@@ -271,3 +271,27 @@ export const CompareReference: Story = {
     await expect(await canvas.findByText('0.51')).toBeInTheDocument();
   },
 };
+
+// Defensive: B pairs with A by group. A B datum in another group's slot is dropped, so 철 and 금
+// (swapped here) show no B count or bar.
+export const CompareMismatch: Story = {
+  args: {
+    ...Compare.args,
+    compare: COMPARE_ENC_B.map((datum, i, all) => {
+      if (i === 3) return all[4];
+      if (i === 4) return all[3];
+      return datum;
+    }),
+  },
+  decorators: compareFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11856` } },
+  play: async ({ canvasElement }) => {
+    const tickOf = (name: string) =>
+      [...canvasElement.querySelectorAll('[data-part="group-tick"]')].find(
+        (tick) => tick.querySelector('text')?.textContent === name,
+      );
+    await expect(tickOf('철')?.querySelector('[data-period="B"]')).toBeNull();
+    await expect(tickOf('금')?.querySelector('[data-period="B"]')).toBeNull();
+    await expect(tickOf('다이아')?.querySelector('[data-period="B"]')?.textContent).toBe('5명');
+  },
+};

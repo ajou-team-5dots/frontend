@@ -217,7 +217,8 @@ const playersText = (players: number | null) =>
   players === null ? `<${PLAYERS_HIDDEN_BELOW}명` : `${formatCount(players)}명`;
 
 interface PeriodGroupTickProps {
-  players: ReadonlyMap<string, readonly [number | null, number | null]>;
+  /** A's players and B's datum (undefined: no B for the group, so no B count). */
+  players: ReadonlyMap<string, readonly [number | null, ReferenceColumnDatum | undefined]>;
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
@@ -228,7 +229,7 @@ interface PeriodGroupTickProps {
 function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
   if (x == null || y == null) return null;
   const group = String(payload?.value ?? '');
-  const [a, b] = players.get(group) ?? [null, null];
+  const [a, b] = players.get(group) ?? [null, undefined];
   const nameY = Number(y) + CHART_GEOMETRY.captionHalfLine;
   const cx = Number(x);
   return (
@@ -252,16 +253,18 @@ function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
       >
         {playersText(a)}
       </text>
-      <text
-        x={cx + PLAYERS_HALF_GAP}
-        y={nameY + PLAYERS_OFFSET}
-        textAnchor="start"
-        dominantBaseline="central"
-        className="fill-ak-viz-period-compare-text text-ak-caption"
-        data-period="B"
-      >
-        {playersText(b)}
-      </text>
+      {b && (
+        <text
+          x={cx + PLAYERS_HALF_GAP}
+          y={nameY + PLAYERS_OFFSET}
+          textAnchor="start"
+          dominantBaseline="central"
+          className="fill-ak-viz-period-compare-text text-ak-caption"
+          data-period="B"
+        >
+          {playersText(b.players)}
+        </text>
+      )}
     </g>
   );
 }
@@ -395,17 +398,21 @@ export function ReferenceColumn({
   const formatValue = (value: number | null) =>
     value == null ? '–' : `${formatFixed(value, decimals)}${valueSuffix}`;
   if (compare) {
-    const compareValues = data.map((_, i) => compare[i]?.value ?? null);
+    // B pairs with A by group: a B datum in a different slot is dropped (no B bar or count there).
+    const paired = data.map((datum, i) =>
+      compare[i]?.group === datum.group ? compare[i] : undefined,
+    );
+    const compareValues = paired.map((datum) => datum?.value ?? null);
     const pairTop = max ?? niceMax(Math.max(largest, ...compareValues.map((value) => value ?? 0)));
     const pairs = data.map((datum, i) => ({
       group: datum.group,
       value: datum.value ?? 0,
       encounters: datum.encounters,
-      compareValue: compare[i]?.value ?? 0,
-      compareEncounters: compare[i]?.encounters ?? 0,
+      compareValue: paired[i]?.value ?? 0,
+      compareEncounters: paired[i]?.encounters ?? 0,
     }));
     const players = new Map(
-      data.map((datum, i) => [datum.group, [datum.players, compare[i]?.players ?? null]] as const),
+      data.map((datum, i) => [datum.group, [datum.players, paired[i]] as const] as const),
     );
     const pairConfig: ChartConfig = {
       value: { label: `${seriesLabel} · 조회 A`, color: DATAVIZ.period.current, marker: 'bar' },
