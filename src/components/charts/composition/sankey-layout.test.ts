@@ -181,3 +181,39 @@ describe('band order', () => {
     expect([...y0].sort((p, q) => p - q)).toEqual(y0);
   });
 });
+
+describe('flows in one period only', () => {
+  // A 100 and B 100 entries: 무교전 퇴장 only in A (10), 사망 only in B (5).
+  const ONE_SIDED: FlowLayoutLink[] = [
+    { source: 'entry', target: 'noMining', value: 50, compareValue: 50 },
+    { source: 'entry', target: 'mined', value: 40, compareValue: 50 },
+    { source: 'entry', target: 'leftEarly', value: 10, compareValue: 0 },
+    { source: 'noMining', target: 'first', value: 50, compareValue: 50 },
+    { source: 'mined', target: 'first', value: 40, compareValue: 50 },
+    { source: 'first', target: 'mining', value: 60, compareValue: 55 },
+    { source: 'first', target: 'next', value: 30, compareValue: 40 },
+    { source: 'first', target: 'death', value: 0, compareValue: 5 },
+  ];
+  const layout = layoutFlow(NODES, ONE_SIDED, 1602);
+  const link = (source: string, target: string) =>
+    layout.links.find((l) => l.source === source && l.target === target);
+  const node = (key: string) => layout.nodes.find((n) => n.key === key);
+
+  it('draws a flow only A has as all rise, no teal', () => {
+    const onlyA = link('entry', 'leftEarly');
+    expect(onlyA?.base).toBe(0);
+    expect(onlyA?.extra).toEqual({ kind: 'rise', thickness: 25 });
+    expect(changePoints(onlyA?.aShare ?? 0, onlyA?.bShare)).toBe(10);
+    expect(node('leftEarly')).toMatchObject({ aShare: 10, bShare: 0, height: 25 });
+  });
+
+  it('draws a flow only B has as all fall, its node A 0%', () => {
+    const onlyB = link('first', 'death');
+    expect(onlyB?.a).toBe(0);
+    expect(onlyB?.base).toBe(0);
+    expect(onlyB?.extra).toEqual({ kind: 'fall', thickness: 12.5 });
+    expect(node('death')).toMatchObject({ aShare: 0, bShare: 5, height: 12.5 });
+    // 퇴장 has no runs in either: not drawn.
+    expect(node('left')).toBeUndefined();
+  });
+});
