@@ -93,8 +93,12 @@ function SolidShape({ shape, className }: { shape: MarkerShape; className?: stri
 }
 
 // Fill=Hollow: a bg/surface hole on the series shape leaves a 1.5px ring (Figma hole nodes).
-function Hole({ shape }: { shape: MarkerShape }) {
-  const className = 'fill-ak-bg-surface';
+/**
+ * bg/surface hole of Hollow (opaque, a 1.5 ring) and of Faded (60%: a light fill inside a ring of
+ * the shape's color; Figma 1015:4382–4388 "hole" opacity 60).
+ */
+function Hole({ shape, faded = false }: { shape: MarkerShape; faded?: boolean }) {
+  const className = cn('fill-ak-bg-surface', faded && 'opacity-60');
   switch (shape) {
     case 'square':
       return <rect x={3.5} y={3.5} width={5} height={5} className={className} />;
@@ -168,11 +172,16 @@ export function Marker({
       )}
       {...props}
     >
+      {/* Faded: the bar swatch is the shape at opacity/low-sample with a dashed border; the
+          point swatches keep the shape and lay a 60% bg/surface hole on it (Figma). */}
       <SolidShape
         shape={shape}
-        className={variant === 'faded' ? 'opacity-(--ak-opacity-low-sample)' : undefined}
+        className={
+          variant === 'faded' && shape === 'bar' ? 'opacity-(--ak-opacity-low-sample)' : undefined
+        }
       />
       {variant === 'hollow' && <Hole shape={shape} />}
+      {variant === 'faded' && shape !== 'bar' && <Hole shape={shape} faded />}
       {variant === 'hatch' && <HatchVeil shape={shape} />}
       {variant === 'faded' && shape === 'bar' && (
         // Figma: 1px inside dashed border in viz/low-sample (2 on, 2 off), so the path sits 0.5 in.

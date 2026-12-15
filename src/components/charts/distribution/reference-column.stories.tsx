@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { ReferenceColumn, type ReferenceColumnDatum } from './reference-column';
 
@@ -27,6 +27,21 @@ function byWeapon(
 
 // One story per Figma node: the component (326:1692) and the four small-multiple frames on the
 // monster detail screen that use it, plus an empty-state boundary.
+/** Plot left (grid start) and the y labels' right end, relative to the chart's left (Figma 44 / 38). */
+function axisEdges(root: Element) {
+  const svg = root.querySelector('svg.recharts-surface');
+  const grid = root.querySelector('[data-chart-line="grid"]');
+  const label = root.querySelector(
+    '.recharts-yAxis-tick-labels text, .recharts-cartesian-axis-tick text',
+  );
+  if (!svg || !grid || !label) throw new Error('axis parts not found');
+  const { left } = svg.getBoundingClientRect();
+  return {
+    gridLeft: grid.getBoundingClientRect().left - left,
+    labelRight: label.getBoundingClientRect().right - left,
+  };
+}
+
 const meta = {
   title: 'Charts/분포와 비교/기준선 세로 막대',
   component: ReferenceColumn,
@@ -166,5 +181,140 @@ export const HiddenPlayers: Story = {
     await expect(await canvas.findAllByText('5명 미만')).toHaveLength(3);
     await expect(await canvas.findByText('6명')).toBeInTheDocument();
     await expect(await canvas.findAllByText('0명')).toHaveLength(3);
+  },
+};
+
+// Figma 1451:11856 / 315:587 (Chart / 기간 비교 / 묶은 세로 막대, 교전 수): A 11/23–11/29 and B
+// 11/16–11/22 per weapon tier. B 돌 has 14 encounters (hatched).
+const COMPARE_ENC = byWeapon([0, 0, 0, 63.6, 27.4, 68.1, 21.1]);
+const COMPARE_ENC_B = byWeapon(
+  [0, 0, 2, 56, 18, 62, 10],
+  [0, 0, 1, 3, 3, 5, 2],
+  [0, 0, 14, 392, 126, 434, 70],
+);
+
+/** Figma frame 789 wide; w-197 (788) is the nearest width. */
+const compareFrame: Story['decorators'] = [
+  (Story) => (
+    <div className="w-197">
+      <Story />
+    </div>
+  ),
+];
+
+export const Compare: Story = {
+  args: {
+    label: '교전 수',
+    seriesLabel: '교전 수',
+    data: COMPARE_ENC,
+    compare: COMPARE_ENC_B,
+    reference: undefined,
+    referenceGutter: true,
+    max: 80,
+    valueSuffix: '',
+    decimals: 1,
+    showLegend: false,
+  },
+  decorators: compareFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11856` } },
+  play: async ({ canvas, canvasElement }) => {
+    // A and B bars 32 wide, B 4 right of A; B compare-fill with a compare-ink border.
+    const a = canvasElement.querySelectorAll<SVGRectElement>('[data-period="A"] [data-part="bar"]');
+    const b = canvasElement.querySelectorAll<SVGRectElement>(
+      '[data-period="B"][data-part="bar"], [data-period="B"] [data-part="bar"]',
+    );
+    await expect(a.length).toBeGreaterThan(0);
+    const aIron = a[0].getBBox();
+    const bIron = [...b].find((bar) => Math.abs(bar.getBBox().x - 0.5 - aIron.x - 36) < 0.01);
+    if (!bIron) throw new Error('B bar beside A 철 not found');
+    await expect(aIron.width).toBe(32);
+    await expect(getComputedStyle(bIron).fill).toBe('rgb(235, 231, 225)');
+    // Values: A bold teal, B regular compare-text.
+    // Figma 315:587: plot from 44, y labels ending at 38.
+    await waitFor(() => {
+      const edges = axisEdges(canvasElement);
+      expect(edges.gridLeft).toBeCloseTo(44, 0);
+      expect(edges.labelRight).toBeCloseTo(38, 0);
+    });
+    const a63 = await canvas.findByText('63.6');
+    // Figma: the value's 18 box ends 1 above the bar (middle 10 above it).
+    await expect(Number(a63.getAttribute('y'))).toBeCloseTo(aIron.y - 10, 5);
+    await expect(a63).toHaveClass('fill-ak-viz-period-current', 'text-ak-label-s-strong');
+    await expect(await canvas.findByText('56.0')).toHaveClass('fill-ak-viz-period-compare-text');
+    // "A명" ends 3 left of the group middle, "B명" starts 3 right of it.
+    const ticks = [...canvasElement.querySelectorAll('[data-part="group-tick"]')];
+    const iron = ticks.find((tick) => tick.textContent?.startsWith('철'));
+    if (!iron) throw new Error('철 tick not found');
+    const [name, aPlayers, bPlayers] = [...iron.querySelectorAll('text')];
+    const middle = Number(name.getAttribute('x'));
+    await expect(Number(aPlayers.getAttribute('x'))).toBe(middle - 3);
+    await expect(aPlayers).toHaveAttribute('text-anchor', 'end');
+    await expect(aPlayers.textContent).toBe('2명');
+    await expect(Number(bPlayers.getAttribute('x'))).toBe(middle + 3);
+    await expect(bPlayers.textContent).toBe('3명');
+    // B 돌 (14 encounters): seq-gray-4 under the hatch.
+    const low = canvasElement.querySelector(
+      '[data-period="B"][data-sample="low"] [data-part="bar"]',
+    );
+    if (!low) throw new Error('low-sample B bar not found');
+    await expect(getComputedStyle(low).fill).toBe('rgb(188, 182, 175)');
+  },
+};
+
+// Figma 315:626 (100교전당 사망): no A deaths, "A 전체 0.00" as the solid teal line behind the bars;
+// groups without encounters read "–".
+export const CompareReference: Story = {
+  args: {
+    label: '100교전당 사망',
+    seriesLabel: '100교전당 사망',
+    data: byWeapon([null, null, null, 0, 0, 0, 0]),
+    compare: byWeapon(
+      [null, null, 0, 0.51, 0, 0.23, 0],
+      [0, 0, 1, 3, 3, 5, 2],
+      [0, 0, 14, 392, 126, 434, 70],
+    ),
+    reference: { value: 0, label: 'A 전체 0.00' },
+    max: 1,
+    valueSuffix: '',
+    decimals: 2,
+    showLegend: false,
+  },
+  decorators: compareFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}315-626` } },
+  play: async ({ canvas, canvasElement }) => {
+    const label = await canvas.findByText('A 전체 0.00');
+    await expect(label).toHaveClass('fill-ak-viz-period-current', 'text-ak-label-s-strong');
+    const line = canvasElement.querySelector('.recharts-reference-line-line');
+    await expect(line).toHaveAttribute('stroke', 'var(--ak-viz-period-current)');
+    await expect(line).toHaveAttribute('stroke-width', '1.5');
+    await expect(line).not.toHaveAttribute('stroke-dasharray');
+    // 맨손: "–" for both, A in text/secondary.
+    const dashes = await canvas.findAllByText('–');
+    await expect(dashes.length).toBeGreaterThanOrEqual(5);
+    await expect(await canvas.findByText('0.51')).toBeInTheDocument();
+  },
+};
+
+// Defensive: B pairs with A by group. A B datum in another group's slot is dropped, so 철 and 금
+// (swapped here) show no B count or bar.
+export const CompareMismatch: Story = {
+  args: {
+    ...Compare.args,
+    compare: COMPARE_ENC_B.map((datum, i, all) => {
+      if (i === 3) return all[4];
+      if (i === 4) return all[3];
+      return datum;
+    }),
+  },
+  decorators: compareFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11856` } },
+  play: async ({ canvasElement }) => {
+    const tickOf = (name: string) =>
+      [...canvasElement.querySelectorAll('[data-part="group-tick"]')].find(
+        (tick) => tick.querySelector('text')?.textContent === name,
+      );
+    await expect(tickOf('철')?.querySelector('[data-period="B"]')).toBeNull();
+    await expect(tickOf('금')?.querySelector('[data-period="B"]')).toBeNull();
+    await expect(tickOf('다이아')?.querySelector('[data-period="B"]')?.textContent).toBe('5명');
   },
 };

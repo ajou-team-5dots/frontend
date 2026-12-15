@@ -129,3 +129,84 @@ export const Empty: Story = {
     await expect(await canvas.findByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };
+
+// Figma 1451:11737 (Chart / 기간 비교 / 묶은 가로 막대(설명 포함)): A 52 and B 65 unkilled
+// encounters, every A bar in viz/period/current (12-15 colors).
+const B_VALUES: [number, number][] = [
+  [4.6, 3],
+  [6.2, 4],
+  [55.4, 36],
+  [20, 13],
+  [12.3, 8],
+  [1.5, 1],
+];
+const COMPARE_ROWS: AnnotatedBarRow[] = ROWS.map((row, i) => ({
+  ...row,
+  color: DATAVIZ.period.current,
+  compare: { share: B_VALUES[i][0], count: B_VALUES[i][1] },
+}));
+
+export const Compare: Story = {
+  args: { rows: COMPARE_ROWS },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11737` } },
+  decorators: [
+    (Story) => (
+      // Figma frame 789 wide; w-197 (788) is the nearest width.
+      <div className="w-197">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    // A on the name line (Label/S-Strong text/primary), B under it (Caption compare-text).
+    const a = (await canvas.findByText('67.3% · 35회')) as unknown as SVGTextElement;
+    const b = await canvas.findByText('55.4% · 36회');
+    await expect(a).toHaveClass('fill-ak-text-primary', 'text-ak-label-s-strong');
+    await expect(getComputedStyle(b).fill).toBe('rgb(109, 105, 100)');
+    // Bars 16 high, B 21 under A (5 apart); values 8 right of each bar end.
+    const row = canvasElement.querySelector('[data-row="escaped"]');
+    if (!row) throw new Error('row not found');
+    const [aBar, bBar] = [...row.querySelectorAll<SVGRectElement>('[data-part="bar"]')];
+    const aBox = aBar.getBBox();
+    const bBox = bBar.getBBox();
+    await expect(aBox.height).toBe(16);
+    await expect(bBox.y - 0.5 - aBox.y).toBe(21);
+    await expect(a.getBBox().x - (aBox.x + aBox.width)).toBe(8);
+    await expect(getComputedStyle(bBar).stroke).toBe('rgb(151, 145, 139)');
+    // 67.3 of the 0–80 scale; the 0 line in viz/axis/baseline.
+    await expect(await canvas.findByText('80%')).toBeInTheDocument();
+    const plot = aBar.ownerSVGElement;
+    if (!plot) throw new Error('plot not found');
+    await expect(aBox.width).toBeCloseTo((plot.getBoundingClientRect().width * 67.3) / 80, 1);
+    // Figma: the scale starts at 209 and 80% sits at 680 (117.75 per 20%) in the 789 frame; the
+    // story is 788 wide, so the plot is 470.
+    const frame = canvasElement.querySelector('[role="figure"]')?.getBoundingClientRect();
+    const box = plot.getBoundingClientRect();
+    await expect(box.left - (frame?.left ?? 0)).toBe(209);
+    await expect(box.width).toBe(470);
+    await expect(plot.querySelector('line')).toHaveAttribute(
+      'stroke',
+      'var(--ak-viz-axis-baseline)',
+    );
+    // The plot is aria-hidden: each row says its values to screen readers.
+    const srOnly = canvas.getByText('조회 A 67.3% · 35회, 비교 B 55.4% · 36회');
+    await expect(srOnly).toHaveClass('sr-only');
+    await expect(srOnly.closest('li')).not.toBeNull();
+    // Two 0.0% · 0회 for A (사망, 위치 기록 없음) next to the 0 line.
+    await expect(await canvas.findAllByText('0.0% · 0회')).toHaveLength(2);
+  },
+};
+
+// A period without unkilled encounters (API pct null): its values read "– · 0회", no bar.
+export const CompareEmptyPeriod: Story = {
+  args: {
+    rows: COMPARE_ROWS.map((row) => ({ ...row, share: null, count: 0 })),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11737` } },
+  decorators: Compare.decorators,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findAllByText('– · 0회')).toHaveLength(6);
+    await expect(canvasElement.querySelector('[data-period="A"] > [data-part="bar"]')).toBeNull();
+    await expect(await canvas.findByText('55.4% · 36회')).toBeInTheDocument();
+  },
+};

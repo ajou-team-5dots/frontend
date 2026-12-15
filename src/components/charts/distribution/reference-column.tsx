@@ -1,21 +1,26 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BarChart, LabelList, XAxis } from 'recharts';
+import { Bar, BarChart, DefaultZIndexes, LabelList, ReferenceLine, XAxis } from 'recharts';
 
 import { ChartBar } from '@/components/charts/parts/bar';
 import {
   CHART_GEOMETRY,
   LOW_SAMPLE_MIN,
+  NO_ANIMATION,
   formatCount,
   type ChartConfig,
 } from '@/components/charts/parts/chart-config';
 import { ChartContainer } from '@/components/charts/parts/chart-container';
-import { ChartReferenceLine } from '@/components/charts/parts/reference-line';
+import { periodBarShape } from '@/components/charts/parts/period-bar';
+import {
+  ChartReferenceLine,
+  type ChartLineViewBox,
+} from '@/components/charts/parts/reference-line';
 import { ChartYAxis } from '@/components/charts/parts/y-axis';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { COLOR, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { COLOR, DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
@@ -38,6 +43,12 @@ interface ReferenceColumnProps {
   /** Accessible name of the chart (role="figure"), e.g. "처치 비율". */
   label: string;
   data: readonly ReferenceColumnDatum[];
+  /**
+   * The same groups over the compare period B, in the same order. With it the chart draws the
+   * period comparison (Figma 1451:11856): A · B bars per group, "A명 B명" under the name, and the
+   * reference as the A color's solid line ("A 전체 0.00").
+   */
+  compare?: readonly ReferenceColumnDatum[] | null;
   /** Legend name of the bars, e.g. "처치 비율". */
   seriesLabel: string;
   /** The monster's overall value as a dashed line, e.g. { value: 95.9, label: '전체 95.9%' }. */
@@ -190,6 +201,172 @@ function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
   );
 }
 
+// ---------- 기간 비교 (Figma 1451:11856) ----------
+
+// Bars 32 wide, A and B 4 apart (Figma "A 철" 338.1, "B 철" 374.1). "A명" ends 3 left of the
+// group's middle and "B명" starts 3 right of it (Figma 41-wide boxes at 88 and 94 around 91).
+// The reference ("A 전체 0.00", AK/Label/S-Strong viz/period/current) needs 6 + about 83 on the
+// right: 6 + 64 + 20 (no token that large). Hard values in Figma (no token).
+const PAIR_BAR_SIZE = SPACE['32'];
+const PAIR_GAP = SPACE['4'];
+const PLAYERS_HALF_GAP = 3;
+/**
+ * Figma 789 frames (315:587): the plot starts at 44 and the y labels end at 38, not the Y Axis
+ * part's 48 / 40. Only the period comparison; the single-period chart keeps 48 / 40.
+ */
+const PAIR_Y_AXIS_WIDTH = SPACE['40'] + SPACE['4'];
+const PAIR_Y_TICK_MARGIN = SPACE['6'];
+/** The value's 18 line box ends 1 above the bar (Figma 315:587 "A 63.6" 37.13 + 18, bar 56.13). */
+const PAIR_LABEL_GAP = 1;
+const PERIOD_REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'] + SPACE['20'];
+
+/** Two counts share a group here, so a hidden count reads "<5명" (not "5명 미만", which overlaps). */
+const playersText = (players: number | null) =>
+  players === null ? `<${PLAYERS_HIDDEN_BELOW}명` : `${formatCount(players)}명`;
+
+interface PeriodGroupTickProps {
+  /** A's players and B's datum (undefined: no B for the group, so no B count). */
+  players: ReadonlyMap<string, readonly [number | null, ReferenceColumnDatum | undefined]>;
+  // Filled in by recharts when it clones the tick element.
+  x?: number | string;
+  y?: number | string;
+  payload?: { value?: unknown };
+}
+
+/** Group name over "A명 B명": A AK/Label/S-Strong viz/period/current, B AK/Caption compare-text. */
+function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
+  if (x == null || y == null) return null;
+  const group = String(payload?.value ?? '');
+  const [a, b] = players.get(group) ?? [null, undefined];
+  const nameY = Number(y) + CHART_GEOMETRY.captionHalfLine;
+  const cx = Number(x);
+  return (
+    <g data-part="group-tick">
+      <text
+        x={cx}
+        y={nameY}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-viz-axis-label text-ak-caption"
+      >
+        {group}
+      </text>
+      <text
+        x={cx - PLAYERS_HALF_GAP}
+        y={nameY + PLAYERS_OFFSET}
+        textAnchor="end"
+        dominantBaseline="central"
+        className="fill-ak-viz-period-current text-ak-label-s-strong"
+        data-period="A"
+      >
+        {playersText(a)}
+      </text>
+      {b && (
+        <text
+          x={cx + PLAYERS_HALF_GAP}
+          y={nameY + PLAYERS_OFFSET}
+          textAnchor="start"
+          dominantBaseline="central"
+          className="fill-ak-viz-period-compare-text text-ak-caption"
+          data-period="B"
+        >
+          {playersText(b.players)}
+        </text>
+      )}
+    </g>
+  );
+}
+
+interface PeriodValueLabelProps {
+  period: 'A' | 'B';
+  formatValue: (value: number | null) => string;
+  values: readonly (number | null)[];
+  // Filled in by recharts when it clones the label element.
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  index?: number;
+}
+
+/**
+ * Bar value 4 above the bar: A AK/Label/S-Strong viz/period/current, B AK/Caption compare-text;
+ * a group without a value reads "–" (A in text/secondary). A bg/surface box breaks the reference
+ * line under the text.
+ */
+function PeriodValueLabel({
+  period,
+  formatValue,
+  values,
+  x,
+  y,
+  width,
+  index,
+}: PeriodValueLabelProps) {
+  const textRef = useRef<SVGTextElement>(null);
+  const [textWidth, setTextWidth] = useState(0);
+  const value = index == null ? null : (values[index] ?? null);
+  const text = index == null ? '' : formatValue(value);
+  useLayoutEffect(() => {
+    let mounted = true;
+    const measure = () => {
+      if (mounted) setTextWidth(textRef.current?.getBBox().width ?? 0);
+    };
+    measure();
+    document.fonts.ready.then(measure).catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [text]);
+  if (x == null || y == null || index == null) return null;
+  const cx = Number(x) + Number(width ?? 0) / 2;
+  const middle = Number(y) - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine;
+  let className = 'fill-ak-viz-period-compare-text text-ak-caption';
+  if (period === 'A') {
+    className =
+      value == null
+        ? 'fill-ak-text-secondary text-ak-caption'
+        : 'fill-ak-viz-period-current text-ak-label-s-strong';
+  }
+  return (
+    <g data-part="value-label" data-period={period}>
+      {textWidth > 0 && (
+        <rect
+          x={cx - textWidth / 2 - CHART_GEOMETRY.barLabelGap / 2}
+          y={middle - LABEL_BG_HEIGHT / 2}
+          width={textWidth + CHART_GEOMETRY.barLabelGap}
+          height={LABEL_BG_HEIGHT}
+          fill={COLOR.bg.surface}
+        />
+      )}
+      <text
+        ref={textRef}
+        x={cx}
+        y={middle}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className={className}
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/** "A 전체 0.00": 6 right of the line's end, AK/Label/S-Strong viz/period/current. */
+function PeriodReferenceLabel({ text, viewBox }: { text: string; viewBox?: ChartLineViewBox }) {
+  if (viewBox?.x == null || viewBox.y == null) return null;
+  return (
+    <text
+      x={viewBox.x + (viewBox.width ?? 0) + CHART_GEOMETRY.referenceLabelGap}
+      y={viewBox.y}
+      dominantBaseline="central"
+      className="fill-ak-viz-period-current text-ak-label-s-strong"
+    >
+      {text}
+    </text>
+  );
+}
+
 /**
  * Figma Chart / 분포와 비교 / 기준선 세로 막대 (326:1692): a value per ordered group on a 0-based
  * axis, the monster's overall value as a dashed reference line, and the players behind each group
@@ -199,6 +376,7 @@ function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
 export function ReferenceColumn({
   label,
   data,
+  compare,
   seriesLabel,
   reference,
   referenceGutter = false,
@@ -227,6 +405,127 @@ export function ReferenceColumn({
   const bars = data.map((datum) => ({ ...datum, value: datum.value ?? 0 }));
   const formatValue = (value: number | null) =>
     value == null ? '–' : `${formatFixed(value, decimals)}${valueSuffix}`;
+  if (compare) {
+    // B pairs with A by group: a B datum in a different slot is dropped (no B bar or count there).
+    const paired = data.map((datum, i) =>
+      compare[i]?.group === datum.group ? compare[i] : undefined,
+    );
+    const compareValues = paired.map((datum) => datum?.value ?? null);
+    const pairTop = max ?? niceMax(Math.max(largest, ...compareValues.map((value) => value ?? 0)));
+    const pairs = data.map((datum, i) => ({
+      group: datum.group,
+      value: datum.value ?? 0,
+      encounters: datum.encounters,
+      compareValue: paired[i]?.value ?? 0,
+      compareEncounters: paired[i]?.encounters ?? 0,
+    }));
+    const players = new Map(
+      data.map((datum, i) => [datum.group, [datum.players, paired[i]] as const] as const),
+    );
+    const pairConfig: ChartConfig = {
+      value: { label: `${seriesLabel} · 조회 A`, color: DATAVIZ.period.current, marker: 'bar' },
+      compareValue: {
+        label: `${seriesLabel} · 비교 B`,
+        color: DATAVIZ.period.compareInk,
+        marker: 'bar',
+      },
+    };
+    return (
+      <ChartContainer
+        config={pairConfig}
+        label={label}
+        className={cn('flex flex-col gap-ak-16', className)}
+      >
+        {showLegend && (
+          <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
+            {reference && (
+              <LegendItem
+                label="조회 A 전체"
+                shape="line"
+                markerClassName="text-ak-viz-period-current"
+              />
+            )}
+            <LegendItem
+              label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
+              fill="hatch"
+              // Figma 315:578: the swatch in viz/axis/label (#456565), not the A color.
+              markerClassName="text-ak-viz-axis-label"
+            />
+          </div>
+        )}
+        <BarChart
+          responsive
+          width="100%"
+          height={height}
+          data={pairs}
+          barSize={PAIR_BAR_SIZE}
+          barGap={PAIR_GAP}
+          margin={{
+            top: PLOT_TOP,
+            right: reference || referenceGutter ? PERIOD_REFERENCE_MARGIN : 0,
+            bottom: 0,
+            left: 0,
+          }}
+        >
+          <ChartYAxis
+            max={pairTop}
+            ticks={ticksTo(pairTop)}
+            formatValue={valueSuffix === '%' ? formatPercent : formatCount}
+            width={PAIR_Y_AXIS_WIDTH}
+            tickMargin={PAIR_Y_TICK_MARGIN}
+          />
+          <XAxis
+            dataKey="group"
+            height={X_AXIS_HEIGHT}
+            axisLine={false}
+            tickLine={false}
+            tickSize={0}
+            tickMargin={NAME_GAP}
+            interval={0}
+            tick={<PeriodGroupTick players={players} />}
+          />
+          {/* Behind the bars (Figma: 조회 A 전체 값, 막대 뒤). */}
+          {reference && (
+            <ReferenceLine
+              y={reference.value}
+              stroke={DATAVIZ.period.current}
+              strokeWidth={STROKE.chartReference}
+              zIndex={DefaultZIndexes.bar - 1}
+              label={<PeriodReferenceLabel text={reference.label} />}
+            />
+          )}
+          <Bar
+            dataKey="value"
+            name={pairConfig.value.label}
+            fill={DATAVIZ.period.current}
+            shape={periodBarShape('A', { sampleKey: 'encounters' })}
+            {...NO_ANIMATION}
+          >
+            <LabelList
+              dataKey="value"
+              zIndex={LABEL_Z_INDEX}
+              content={<PeriodValueLabel period="A" formatValue={formatValue} values={values} />}
+            />
+          </Bar>
+          <Bar
+            dataKey="compareValue"
+            name={pairConfig.compareValue.label}
+            fill={DATAVIZ.period.compareFill}
+            shape={periodBarShape('B', { sampleKey: 'compareEncounters' })}
+            {...NO_ANIMATION}
+          >
+            <LabelList
+              dataKey="compareValue"
+              zIndex={LABEL_Z_INDEX}
+              content={
+                <PeriodValueLabel period="B" formatValue={formatValue} values={compareValues} />
+              }
+            />
+          </Bar>
+        </BarChart>
+      </ChartContainer>
+    );
+  }
   return (
     <ChartContainer
       config={config}

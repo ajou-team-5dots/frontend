@@ -189,6 +189,7 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
     to: '2026-11-29',
     days: 7,
   },
+  comparePeriod: null,
   scopeNote: '조회 기간 7일',
   daily: [
     {
@@ -229,67 +230,44 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
   ],
   dailyDays: 7,
   patches: [],
+  comparePatches: [],
   highlight: null,
-  patchStatus: '조회 기간(11.23 – 11.29) 중 패치 없음',
+  patchStatus: '조회 기간 중 패치 없음',
   dailyEmpty: false,
-  durationBins: [
+  durationEmpty: false,
+  durationRows: [
     {
-      bin: '1초 미만',
-      killed: 19.9174,
-      unkilled: 80.7692,
+      key: 'killed',
+      label: '처치',
+      current: {
+        count: 1210,
+        median: 1.4,
+        pct: [19.9174, 46.4463, 14.0496, 9.4215, 7.1074, 2.314, 0.7438, 0, 0],
+      },
+      compare: null,
     },
     {
-      bin: '1–2초',
-      killed: 46.4463,
-      unkilled: 13.4615,
-    },
-    {
-      bin: '2–3초',
-      killed: 14.0496,
-      unkilled: 0,
-    },
-    {
-      bin: '3–5초',
-      killed: 9.4215,
-      unkilled: 1.9231,
-    },
-    {
-      bin: '5–10초',
-      killed: 7.1074,
-      unkilled: 1.9231,
-    },
-    {
-      bin: '10–20초',
-      killed: 2.314,
-      unkilled: 0,
-    },
-    {
-      bin: '20–30초',
-      killed: 0.7438,
-      unkilled: 1.9231,
-    },
-    {
-      bin: '30–60초',
-      killed: 0,
-      unkilled: 0,
-    },
-    {
-      bin: '60초 넘게',
-      killed: 0,
-      unkilled: 0,
+      key: 'unkilled',
+      label: '미처치',
+      current: {
+        count: 52,
+        median: 0.3,
+        pct: [80.7692, 13.4615, 0, 1.9231, 1.9231, 0, 1.9231, 0, 0],
+      },
+      compare: null,
     },
   ],
-  killed: {
-    count: 1210,
-    share: 95.8796,
-    median: 1.4,
-  },
-  unkilled: {
-    count: 52,
-    share: 4.1204,
-    median: 0.3,
-  },
-  durationEmpty: false,
+  durationBinLabels: [
+    '1초 미만',
+    '1–2초',
+    '2–3초',
+    '3–5초',
+    '5–10초',
+    '10–20초',
+    '20–30초',
+    '30–60초',
+    '60초 초과',
+  ],
   unkilledEnd: [
     {
       key: 'death',
@@ -335,6 +313,7 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
     },
   ],
   unkilledCount: 52,
+  compareUnkilledCount: null,
 };
 
 export const STORY_COMPARISON: MonsterComparisonData = {
@@ -609,6 +588,7 @@ export const STORY_READINESS: MonsterReadinessData = {
     dur: 1.4,
   },
   empty: false,
+  compareCharts: null,
 };
 
 export const STORY_ABILITIES: MonsterAbilitiesData = {
@@ -644,6 +624,116 @@ export const STORY_ABILITIES: MonsterAbilitiesData = {
       damagePerHit: 4.8773,
       damagePerHitNormal: 7.3667,
       normalFromAllKinds: true,
+    },
+  ],
+  compareRows: null,
+};
+
+// ---------- 비교 기간 B (Figma 309:209, 12-15) ----------
+// No backend answer with B for this monster and these days is saved, so B is the Figma example
+// (A 11/23–11/29, B 11/16–11/22) laid over the A story data above. Not a transform output.
+
+const COMPARE_PERIOD = { from: '2026-11-16', to: '2026-11-22', days: 7 };
+
+/** Figma 1451:11475 B bars and points, 1451:11623 B histograms, 1451:11737 B ends. */
+const B_DAILY: readonly [number, number][] = [
+  [120, 0],
+  [260, 0.38],
+  [210, 0.48],
+  [150, 0.67],
+  [96, 0],
+  [74, 0],
+  [126, 0],
+];
+const B_ENDS: readonly [number, number][] = [
+  [4.6, 3],
+  [6.2, 4],
+  [55.4, 36],
+  [20, 13],
+  [12.3, 8],
+  [1.5, 1],
+];
+
+export const STORY_OUTCOMES_COMPARE: MonsterOutcomesData = {
+  ...STORY_OUTCOMES,
+  comparePeriod: COMPARE_PERIOD,
+  daily: STORY_OUTCOMES.daily.map((datum, i) => ({
+    ...datum,
+    compareDate: `11/${16 + i}`,
+    compareCount: B_DAILY[i][0],
+    compareRate: B_DAILY[i][1],
+  })),
+  comparePatches: [{ date: '11/24', label: '비교 B · 11/17 패치' }],
+  patchStatus: '조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500',
+  durationRows: [
+    {
+      ...STORY_OUTCOMES.durationRows[0],
+      compare: { count: 971, median: 1.7, pct: [15, 41, 19, 12, 8.9, 3.2, 0.9, 0, 0] },
+    },
+    {
+      ...STORY_OUTCOMES.durationRows[1],
+      compare: { count: 65, median: 0.6, pct: [62, 20, 7.7, 4.6, 3.1, 1.5, 1.5, 0, 0] },
+    },
+  ],
+  unkilledEnd: STORY_OUTCOMES.unkilledEnd.map((row, i) => ({
+    ...row,
+    compare: { share: B_ENDS[i][0], count: B_ENDS[i][1] },
+  })),
+  compareUnkilledCount: 65,
+};
+
+/** Figma 315:587–315:708 B values per weapon tier (B 돌 14 encounters: hatched). */
+const B_ENCOUNTERS = [0, 0, 14, 392, 126, 434, 70];
+const B_PLAYERS = [0, 0, 1, 3, 3, 5, 2];
+const B_VALUES: Record<keyof MonsterReadinessData['charts'], (number | null)[]> = {
+  encPerDay: [0, 0, 2, 56, 18, 62, 10],
+  death100: [null, null, 0, 0.51, 0, 0.23, 0],
+  killRate: [null, null, 71.4, 93.4, 93.7, 94.5, 95.7],
+  dur: [null, null, 3.4, 1.9, 2.3, 1.4, 1.3],
+};
+const compareColumn = (metric: keyof MonsterReadinessData['charts']) =>
+  STORY_READINESS.charts[metric].map((datum, i) => ({
+    group: datum.group,
+    value: B_VALUES[metric][i],
+    players: B_PLAYERS[i],
+    encounters: B_ENCOUNTERS[i],
+  }));
+
+export const STORY_READINESS_COMPARE: MonsterReadinessData = {
+  ...STORY_READINESS,
+  compareCharts: {
+    encPerDay: compareColumn('encPerDay'),
+    death100: compareColumn('death100'),
+    killRate: compareColumn('killRate'),
+    dur: compareColumn('dur'),
+  },
+};
+
+/** Figma 1451:12595 B lines (B's own same-grade medians 30.4% and 7.8%). */
+export const STORY_ABILITIES_COMPARE: MonsterAbilitiesData = {
+  ...STORY_ABILITIES,
+  compareRows: [
+    {
+      ...STORY_ABILITIES.rows[0],
+      casts: 1204,
+      hits: 376,
+      useShare: 46.8,
+      damageShare: 88.4,
+      hitRate: 31.2,
+      hitRateNormal: 30.4,
+      damagePerHit: 7.1,
+      damagePerHitNormal: 7.8,
+    },
+    {
+      ...STORY_ABILITIES.rows[1],
+      casts: 1368,
+      hits: 56,
+      useShare: 53.2,
+      damageShare: 11.6,
+      hitRate: 4.1,
+      hitRateNormal: 30.4,
+      damagePerHit: 5.3,
+      damagePerHitNormal: 7.8,
     },
   ],
 };

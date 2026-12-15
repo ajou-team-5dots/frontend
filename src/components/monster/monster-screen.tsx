@@ -288,7 +288,7 @@ async function MonsterBody({
   const places: readonly MonsterPlace[] = entry?.places ?? firstInfo?.places ?? [];
 
   const period = periodParams(query);
-  const { view, compareShown } = resolveOverviewPeriod(query, catalog.dates);
+  const { view, compare, compareShown } = resolveOverviewPeriod(query, catalog.dates);
   // From a dungeon, `stage` is the dungeon page's stage (where the breadcrumb goes back to, none =
   // 전체) and `placeStage` the 집계 범위 picked here; without it the place follows `stage`
   // (5장 9번 on 전체).
@@ -312,7 +312,15 @@ async function MonsterBody({
   const placeError = infoFirst && !infoFirst.ok ? infoFirst.error : null;
   const defaultPeers = route.kind === 'dungeon' ? 'area' : 'grade';
   const controls = parseMonsterControls(query, defaultPeers);
-  const args: MonsterCardArgs = { monsterId, to: view.to, days: view.days, v, place };
+  // B from the URL when it was picked; otherwise the backend's default (the days right before).
+  const args: MonsterCardArgs = {
+    monsterId,
+    to: view.to,
+    days: view.days,
+    v,
+    place,
+    ...(compare ? { compareTo: compare.to, compareDays: compare.days } : {}),
+  };
   const label = placeLabel(place, catalog.dungeonNames);
   const name = entry?.name ?? firstInfo?.name ?? monsterId;
   const role = entry ? entry.role : (firstInfo?.role ?? null);

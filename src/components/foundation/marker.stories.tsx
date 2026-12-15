@@ -162,11 +162,15 @@ export const SquareHatch: Story = {
   play: hatchPlay,
 };
 
-// Fill=Faded: shape opacity = opacity/low-sample (0.4).
+// Fill=Faded (Figma 1015:4382–4388): the shape at full strength with a bg/surface hole at 60%
+// (circle r 2.5, square 5, as the Hollow hole).
 const fadedPlay: Story['play'] = async ({ canvasElement }) => {
   const shape = canvasElement.querySelector('svg > :first-child');
-  await expect(shape ? getComputedStyle(shape).opacity : '').toBe('0.4');
+  await expect(shape ? getComputedStyle(shape).opacity : '').toBe('1');
   await expect(fillOf(shape)).toBe(VALUE);
+  const hole = canvasElement.querySelector('svg > :nth-child(2)');
+  await expect(hole ? getComputedStyle(hole).opacity : '').toBe('0.6');
+  await expect(hole ? getComputedStyle(hole).fill : '').toBe('rgb(255, 255, 255)');
 };
 
 export const CircleFaded: Story = {
