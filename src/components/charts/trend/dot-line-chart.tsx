@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { LabelList, Line, LineChart, ReferenceArea, XAxis, type DotItemDotProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import { COLOR, DATAVIZ, OPACITY, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { DATAVIZ, OPACITY, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -16,7 +16,7 @@ import {
   COMPARE_LINE,
 } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
-import { ChartDot } from '../parts/chart-dot';
+import { ChartDot, periodDot } from '../parts/chart-dot';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
@@ -250,57 +250,6 @@ const COMPARE_X_AXIS_HEIGHT = 560 - 470;
 const COMPARE_BAND_BELOW = COMPARE_X_AXIS_HEIGHT - SPACE['12'];
 const COMPARE_BAND_WIDTH = SPACE['64'] + SPACE['8'];
 
-interface PeriodPointProps {
-  cx?: number;
-  cy?: number;
-  color: string;
-  hollow: boolean;
-  faded: boolean;
-}
-
-/** Marker Fill=Solid (A) · Hollow (B), Faded under 30 runs (a 60% bg/surface hole). */
-function PeriodPoint({ cx, cy, color, hollow, faded }: PeriodPointProps) {
-  if (cx == null || cy == null) return null;
-  let fill = 'solid';
-  if (faded) fill = 'faded';
-  else if (hollow) fill = 'hollow';
-  return (
-    <g data-part="dot" data-fill={fill}>
-      <circle cx={cx} cy={cy} r={4} fill={color} />
-      {fill === 'solid' ? null : (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={2.5}
-          fill={COLOR.bg.surface}
-          fillOpacity={faded ? 1 - OPACITY.lowSample : 1}
-        />
-      )}
-    </g>
-  );
-}
-
-/** recharts `dot` for one period's points (rate and sample size from the row). */
-function periodDot(period: 'A' | 'B') {
-  function renderDot({ cx, cy, payload, index }: DotItemDotProps) {
-    const rate = readNumber(payload, period === 'A' ? 'rate' : 'compareRate');
-    const total = readNumber(payload, period === 'A' ? 'total' : 'compareTotal');
-    return rate == null ? (
-      <g key={index} />
-    ) : (
-      <PeriodPoint
-        key={index}
-        cx={cx}
-        cy={cy}
-        color={period === 'A' ? DATAVIZ.period.current : DATAVIZ.period.compareInk}
-        hollow={period === 'B'}
-        faded={isLowSample(total)}
-      />
-    );
-  }
-  return renderDot;
-}
-
 interface DotLineChartProps {
   /** Accessible name of the chart, e.g. "단계별 사망 경험 비율". */
   label: string;
@@ -497,7 +446,10 @@ export function DotLineChart({
               strokeWidth={COMPARE_LINE.width}
               strokeDasharray={COMPARE_LINE.dash}
               strokeLinejoin="round"
-              dot={periodDot('B')}
+              dot={periodDot('B', DATAVIZ.period.compareInk, {
+                valueKey: 'compareRate',
+                sampleKey: 'compareTotal',
+              })}
               activeDot={false}
               {...NO_ANIMATION}
             >
@@ -521,7 +473,7 @@ export function DotLineChart({
               strokeWidth={STROKE.chartLine}
               strokeLinecap="round"
               strokeLinejoin="round"
-              dot={periodDot('A')}
+              dot={periodDot('A', DATAVIZ.period.current, { valueKey: 'rate', sampleKey: 'total' })}
               activeDot={false}
               {...NO_ANIMATION}
             >

@@ -368,7 +368,7 @@ const DECREASE = [DATAVIZ.change.decrease1, DATAVIZ.change.decrease2, DATAVIZ.ch
 const INCREASE = [DATAVIZ.change.increase1, DATAVIZ.change.increase2, DATAVIZ.change.increase3];
 
 /** −1,270 with a real minus, +40 with a plus, 0 bare. */
-export function formatSigned(value: number): string {
+function formatSigned(value: number): string {
   if (value === 0) return '0';
   return `${value > 0 ? '+' : '\u2212'}${formatCount(Math.abs(value))}`;
 }

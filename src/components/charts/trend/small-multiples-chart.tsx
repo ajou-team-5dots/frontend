@@ -1,18 +1,11 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import {
-  Line,
-  LineChart,
-  ReferenceArea,
-  ReferenceLine,
-  XAxis,
-  type DotItemDotProps,
-} from 'recharts';
+import { Line, LineChart, ReferenceArea, ReferenceLine, XAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -20,13 +13,12 @@ import {
   DASH_PATTERN,
   NO_ANIMATION,
   formatCount,
-  isLowSample,
   readNumber,
   COMPARE_LINE,
 } from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
-import { chartActiveDot, chartDot } from '../parts/chart-dot';
+import { chartActiveDot, chartDot, periodDot } from '../parts/chart-dot';
 import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
@@ -112,61 +104,6 @@ const COMPARE = {
   patchOverTop: SPACE['12'] + SPACE['2'],
   patchLabelX: SPACE['6'],
 } as const;
-
-/** Marker hole: radius 2.5 in the 4 dot (Marker Fill=Hollow 1.5 ring). */
-const HOLE_RADIUS = 2.5;
-
-interface PeriodDotProps {
-  cx?: number;
-  cy?: number;
-  color: string;
-  /** A filled, B hollow (Marker Fill=Solid · Hollow). */
-  hollow: boolean;
-  /** Under 30 encounters: Marker Fill=Faded (a 60% bg/surface hole on the color). */
-  faded: boolean;
-}
-
-const fillOf = (faded: boolean, hollow: boolean) => {
-  if (faded) return 'faded';
-  return hollow ? 'hollow' : 'solid';
-};
-
-/** A point as Figma's Marker: solid (A) or hollow (B), faded when low-sample. */
-function PeriodDot({ cx, cy, color, hollow, faded }: PeriodDotProps) {
-  if (cx == null || cy == null) return null;
-  return (
-    <g data-part="dot" data-fill={fillOf(faded, hollow)}>
-      <circle cx={cx} cy={cy} r={4} fill={color} />
-      {faded || hollow ? (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={HOLE_RADIUS}
-          fill={COLOR.bg.surface}
-          fillOpacity={faded ? 1 - OPACITY.lowSample : 1}
-        />
-      ) : null}
-    </g>
-  );
-}
-
-function periodDot(color: string, hollow: boolean, sampleKey: string) {
-  function renderDot({ cx, cy, payload, index, value }: DotItemDotProps) {
-    return value == null ? (
-      <g key={index} />
-    ) : (
-      <PeriodDot
-        key={index}
-        cx={cx}
-        cy={cy}
-        color={color}
-        hollow={hollow}
-        faded={isLowSample(readNumber(payload, sampleKey))}
-      />
-    );
-  }
-  return renderDot;
-}
 
 interface TwoLineTickProps {
   compareDates: readonly string[];
@@ -334,7 +271,7 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
           strokeWidth={COMPARE_LINE.width}
           strokeDasharray={COMPARE_LINE.dash}
           strokeLinejoin="round"
-          dot={periodDot(DATAVIZ.period.compareInk, true, 'bn')}
+          dot={periodDot('B', DATAVIZ.period.compareInk, { sampleKey: 'bn' })}
           activeDot={chartActiveDot()}
           {...NO_ANIMATION}
         />
@@ -344,7 +281,7 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
           strokeWidth={STROKE.chartLine}
           strokeLinecap="round"
           strokeLinejoin="round"
-          dot={periodDot(DATAVIZ.period.current, false, 'n')}
+          dot={periodDot('A', DATAVIZ.period.current, { sampleKey: 'n' })}
           activeDot={chartActiveDot()}
           {...NO_ANIMATION}
         />

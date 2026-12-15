@@ -13,9 +13,9 @@ import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
 import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
+import { dotSpan } from '@/lib/period-dates';
 import { cn } from '@/lib/utils';
 import type { DungeonDeathsCardData } from '@/server/data/dungeon-transform';
-import type { Period } from '@/types/screen-api';
 
 import { stageLabel } from './dungeon-bins';
 import { DUNGEON_SECTIONS, NO_COMPARE_MESSAGE, SECTION_CHROME } from './dungeon-layout';
@@ -28,9 +28,6 @@ const MAP_CHIPS = [1, 2, 3, 4, 5] as const;
 /** Info hint 위치 기준 (dungeon.js footnote: where an event is placed). */
 const POSITION_HINT =
   '사건 위치 = 사건 직전 10초 안의 마지막 이동 기록입니다.\n이동 기록은 1초 간격으로 남습니다.';
-
-const dots = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
-const span = ({ from, to }: Period) => (from === to ? dots(from) : `${dots(from)} – ${dots(to)}`);
 
 /**
  * Footnote: the rings, then the records beyond the last ring (Figma 968:12096 "384블록 이상은 두
@@ -170,9 +167,12 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
               periodHeads={
                 data.comparePeriod
                   ? {
-                      view: { dates: span(data.period), note: `${data.period.days}일 · 칸별 건수` },
+                      view: {
+                        dates: dotSpan(data.period),
+                        note: `${data.period.days}일 · 칸별 건수`,
+                      },
                       compare: {
-                        dates: span(data.comparePeriod),
+                        dates: dotSpan(data.comparePeriod),
                         note: `${data.comparePeriod.days}일 · 증감 A − B`,
                       },
                     }

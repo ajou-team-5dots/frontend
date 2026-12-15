@@ -14,13 +14,14 @@ import { EmptyState } from '@/components/feedback/state-panel';
 import { SearchField } from '@/components/filters/search-field';
 import { Select } from '@/components/filters/select';
 import { usePeriodParams } from '@/hooks/use-period-params';
+import { dotSpan } from '@/lib/period-dates';
 import { dungeonMonsterHref } from '@/lib/screen-links';
 import { hasRequests } from '@/lib/url-requests';
 import type {
   DungeonMonsterRowData,
   DungeonMonstersCardData,
 } from '@/server/data/dungeon-transform';
-import type { DungeonId, Period } from '@/types/screen-api';
+import type { DungeonId } from '@/types/screen-api';
 
 import { GRADE_LABELS, ROLE_LABELS, stageLabel } from './dungeon-bins';
 import { DUNGEON_PAGE_PARAMS, DUNGEON_SECTIONS, NO_COMPARE_MESSAGE } from './dungeon-layout';
@@ -47,9 +48,6 @@ const GRADE_OPTIONS = [
 ];
 
 type SortKey = 'encPerDay' | 'death100' | 'ttk' | 'hp' | 'level';
-
-const dots = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
-const span = ({ from, to }: Period) => (from === to ? dots(from) : `${dots(from)} – ${dots(to)}`);
 
 /**
  * Number columns (Figma 313:619, 200 wide each since the Number change cells): label, sub line;
@@ -300,7 +298,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
         <div className="flex items-center gap-ak-16">
           {data.comparePeriod ? (
             <p className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
-              {`+ / − = 조회 A(${span(data.period)}) − 비교 B(${span(data.comparePeriod)})`}
+              {`+ / − = 조회 A(${dotSpan(data.period)}) − 비교 B(${dotSpan(data.comparePeriod)})`}
             </p>
           ) : null}
           <LegendItem

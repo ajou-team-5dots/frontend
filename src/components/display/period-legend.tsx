@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+import { dotSpan } from '@/lib/period-dates';
 import { cn } from '@/lib/utils';
 
 /**
@@ -20,11 +21,9 @@ export interface LegendPeriod {
   days: number;
 }
 
-const monthDay = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
-
 /** "11.23 – 11.29 · 7일" (one day: "11.23 · 1일"), as the pickers write a range. */
 export const periodText = ({ from, to, days }: LegendPeriod) =>
-  `${from === to ? monthDay(from) : `${monthDay(from)} – ${monthDay(to)}`} · ${days}일`;
+  `${dotSpan({ from, to })} · ${days}일`;
 
 interface PeriodLegendItemProps {
   name: string;
