@@ -36,9 +36,9 @@ interface ComparisonSectionProps {
 }
 
 /**
- * Figma Section · 다른 몬스터와의 차이 (309:284): the comparison group (same grade | same place),
- * then each metric's group range, mean and this monster. The group is this section's own control
- * (URL `comparisonPeers`).
+ * Figma Section · 다른 몬스터와의 차이 (309:284): the comparison group (same grade | same place)
+ * at the header's right end, then each metric's group range, mean and this monster. The group is
+ * this section's own control (URL `comparisonPeers`).
  */
 export function ComparisonSection({ data, defaultPeers }: ComparisonSectionProps) {
   const [pending, update] = useSearchParamUpdate();
@@ -54,22 +54,22 @@ export function ComparisonSection({ data, defaultPeers }: ComparisonSectionProps
       subtitle={subtitle}
       status={pending ? <StatusUpdating /> : undefined}
       busy={pending}
-      field={{
-        label: '비교 집단',
-        control: (
-          <SegmentedControl
-            label="비교 집단"
-            items={[
-              { value: 'grade', label: '동등급(모든 던전·단계)' },
-              { value: 'area', label: data.areaPeersLabel, disabled: data.mePlace == null },
-            ]}
-            value={data.peers}
-            onValueChange={(peers) =>
-              update({ comparisonPeers: peers === defaultPeers ? undefined : peers })
-            }
-          />
-        ),
-      }}
+      // Figma Card Header Action=Segmented + Show action label (309:286): 비교 집단 at the header's
+      // right end, not a field row in the body (#112, as 플레이어 조건 in #110).
+      actionLabel="비교 집단"
+      action={
+        <SegmentedControl
+          label="비교 집단"
+          items={[
+            { value: 'grade', label: '동등급(모든 던전·단계)' },
+            { value: 'area', label: data.areaPeersLabel, disabled: data.mePlace == null },
+          ]}
+          value={data.peers}
+          onValueChange={(peers) =>
+            update({ comparisonPeers: peers === defaultPeers ? undefined : peers })
+          }
+        />
+      }
       footnote="교전 수 = 일평균 · 처치 시간 = 혼자 처치한 교전의 중앙값 · 레벨 = 교전한 플레이어 레벨 중앙값 · 평균 대비 = (이 몬스터 − 평균) ÷ 평균 × 100"
     >
       <p className="text-ak-caption text-ak-text-secondary">{data.caption}</p>
