@@ -31,6 +31,7 @@ import { toCatalogData } from './catalog';
 import {
   placeLabel,
   placeOptions,
+  READINESS_AXES,
   roleGradeLabel,
   toAbilitiesCard,
   toComparisonCard,
@@ -391,6 +392,14 @@ describe('toReadinessCard', () => {
       players: 6,
       encounters: 477,
     });
+  });
+
+  it('defines each axis as "기준 = …" for the caption (#109: 레벨 too)', () => {
+    expect(READINESS_AXES.level.definition).toBe(
+      '레벨 = 교전한 플레이어의 레벨 · 101 이상은 11/17 패치 뒤에만 나옴',
+    );
+    expect(READINESS_AXES.armor.definition).toMatch(/^방어구 = /);
+    expect(READINESS_AXES.weapon.definition).toMatch(/^무기 = /);
   });
 
   it('draws a band without encounters as 0 per day and "–" for rates, 0 players', () => {

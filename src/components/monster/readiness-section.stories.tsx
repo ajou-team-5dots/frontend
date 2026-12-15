@@ -69,7 +69,12 @@ export const Default: Story = {
     await expect(await canvas.findByText('3.4초')).toBeInTheDocument();
     await expect(canvas.getByText(/'<5명'/)).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
-    await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
+    // Figma 968:12115, then the backend's fewer-than-5 rule (#109).
+    await expect(
+      canvas.getByText(
+        /^가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수\(기간 전체, 왼쪽 A · 오른쪽 B\) · – = 그 기간에 교전 없음 · 5명 미만은 숫자 대신/,
+      ),
+    ).toBeInTheDocument();
     // The loading and error boxes keep this height (MONSTER_SECTIONS, A and B measured).
     await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
       MONSTER_SECTIONS.readiness.height,

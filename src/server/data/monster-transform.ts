@@ -513,7 +513,9 @@ export const READINESS_AXES: Record<
   level: {
     label: '레벨',
     bands: ['1–49', '50–79', '80–99', '100', '101 이상'],
-    definition: '레벨 101 이상은 11/17 패치 뒤에만 나옴',
+    // "레벨 = …" as 방어구 · 무기 (#109): the level of the player in the encounter (facts.py
+    // e.level), with the analysis' note on 101+.
+    definition: '레벨 = 교전한 플레이어의 레벨 · 101 이상은 11/17 패치 뒤에만 나옴',
   },
   armor: {
     label: '방어구',

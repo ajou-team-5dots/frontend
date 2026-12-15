@@ -129,10 +129,12 @@ export function ReadinessSection({ data, placeLabel, defaultBy = 'level' }: Read
           onValueChange={(by) => update({ readinessBy: by === defaultBy ? undefined : by })}
         />
       }
+      // Figma Card Footnote 968:12115, then the data rule Figma leaves out (fewer than 5 players
+      // are not sent by the backend; a designer check item, #109).
       footnote={
         compare
-          ? "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(왼쪽 조회 A · 오른쪽 비교 B, 기간 전체) · 5명 미만은 숫자 대신 '<5명'(백엔드가 적은 인원 수를 내보내지 않음)"
-          : "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
+          ? "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체, 왼쪽 A · 오른쪽 B) · – = 그 기간에 교전 없음 · 5명 미만은 숫자 대신 '<5명'(백엔드가 적은 인원 수를 내보내지 않음)"
+          : "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · – = 그 기간에 교전 없음 · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
       }
     >
       {/* Figma 980:13054: with B the periods are in the page header, so no "조회 기간 7일". */}
