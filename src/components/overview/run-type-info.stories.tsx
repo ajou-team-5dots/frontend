@@ -46,6 +46,6 @@ export const Open: Story = {
       Math.abs(tick33.left + tick33.width / 2 - (bar.left + bar.width / 3)),
     ).toBeLessThan(1);
     await expect(d.getByText('섞임 · 전투 비중 1/3 이상 2/3 이하')).toBeVisible();
-    await expect(d.getByText(/짧은 런\(1분 미만\)/)).toBeVisible();
+    await expect(d.getByText(/전투 \+ 채굴 시간이 1분 미만인 짧은 런/)).toBeVisible();
   },
 };
