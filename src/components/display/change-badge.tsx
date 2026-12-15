@@ -61,7 +61,8 @@ const DIRECTION_LABEL: Record<ChangeDirection, string> = {
  * direction, no fill (the table has no background). Height 28, radius/md, 12 sides, icon–value
  * gap 4, AK/Label/M-Strong. Empty shows "–". Sample=Low (fewer than 30 encounters) adds only a 1px
  * dashed (3/2) viz/low-sample border; the value and arrow keep their ink. Hover (every variant) =
- * bg/surface-subtle and a 1px border/control border (dashed for Low). Strokes are inside in Figma,
+ * bg/surface-subtle and a 1px border/control border (dashed for Low), also while a parent named
+ * group/cell is hovered (the change table's cell button). Strokes are inside in Figma,
  * so they are drawn without changing the size (outline or SVG).
  */
 export function ChangeBadge(props: ChangeBadgeProps) {
@@ -74,13 +75,13 @@ export function ChangeBadge(props: ChangeBadgeProps) {
       data-sample={sample}
       data-density={density}
       className={cn(
-        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out hover:bg-ak-bg-surface-subtle motion-reduce:transition-none',
+        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out group-hover/cell:bg-ak-bg-surface-subtle hover:bg-ak-bg-surface-subtle motion-reduce:transition-none',
         density === 'compact' && 'w-22 px-ak-4',
         density === 'default' && 'px-ak-12',
         density === 'end' && 'pl-ak-12',
         DIRECTION_INK[direction],
         !low &&
-          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid hover:outline-ak-border-control',
+          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid group-hover/cell:outline-ak-border-control hover:outline-ak-border-control',
         className,
       )}
     >
@@ -100,7 +101,7 @@ export function ChangeBadge(props: ChangeBadgeProps) {
               fill="none"
               strokeWidth={BORDER_WIDTH.thin}
               strokeDasharray="3 2"
-              className="stroke-ak-viz-low-sample transition-colors duration-150 ease-out group-hover/change-badge:stroke-ak-border-control motion-reduce:transition-none"
+              className="stroke-ak-viz-low-sample transition-colors duration-150 ease-out group-hover/cell:stroke-ak-border-control group-hover/change-badge:stroke-ak-border-control motion-reduce:transition-none"
             />
           </svg>
         </span>

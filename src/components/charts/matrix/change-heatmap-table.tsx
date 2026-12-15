@@ -279,7 +279,8 @@ export function ChangeHeatmapTable({
                         type="button"
                         onClick={() => onCellClick(row.key, column.key)}
                         className={cn(
-                          'flex w-full cursor-pointer items-center justify-center rounded-md outline-hidden focus-visible:shadow-ak-focus-ring',
+                          // group/cell: hovering anywhere in the cell shows the badge's hover.
+                          'group/cell flex w-full cursor-pointer items-center justify-center rounded-md outline-hidden focus-visible:shadow-ak-focus-ring',
                           ROW_HEIGHT[density],
                         )}
                       >
