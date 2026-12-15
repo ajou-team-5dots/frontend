@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/controls/button';
 import { DetailSection } from '@/components/detail/detail-section';
 import { LegendItem } from '@/components/display/legend-item';
-import { type MonsterCheckChange, MonsterCheckRow } from '@/components/display/monster-check-row';
+import { MonsterCheckRow } from '@/components/display/monster-check-row';
 import { Table, TableBody, TableHeader } from '@/components/display/table';
 import { TableHeaderCell } from '@/components/display/table-header-cell';
 import { NoRecordNotice } from '@/components/feedback/no-record-notice';
@@ -24,6 +24,7 @@ import type { DungeonId, Period } from '@/types/screen-api';
 
 import { GRADE_LABELS, ROLE_LABELS, stageLabel } from './dungeon-bins';
 import { DUNGEON_PAGE_PARAMS, DUNGEON_SECTIONS, NO_COMPARE_MESSAGE } from './dungeon-layout';
+import { change, fixed } from './monster-change';
 
 const { id, title, subtitle } = DUNGEON_SECTIONS.monsters;
 
@@ -46,30 +47,6 @@ const GRADE_OPTIONS = [
 ];
 
 type SortKey = 'encPerDay' | 'death100' | 'ttk' | 'hp' | 'level';
-
-const fixed = (digits: number) => (value: number | null) =>
-  value == null
-    ? null
-    : value.toLocaleString('ko-KR', {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      });
-
-/**
- * A − B in the column's own digits (Figma 1441:8533: "+24.6", "−0.22", "+31"): increase-3 above
- * 0, decrease-3 below, text/secondary for 0 (as it rounds) or when either side is missing ("–");
- * faint when B has under 30 encounters.
- */
-const change =
-  (digits: number) =>
-  (a: number | null, b: number | null, lowSample = false): MonsterCheckChange => {
-    if (a == null || b == null) return { text: '–', tone: 'none', lowSample };
-    const diff = Number((a - b).toFixed(digits));
-    const text = fixed(digits)(Math.abs(diff)) ?? '';
-    if (diff > 0) return { text: `+${text}`, tone: 'increase', lowSample };
-    if (diff < 0) return { text: `\u2212${text}`, tone: 'decrease', lowSample };
-    return { text, tone: 'none', lowSample };
-  };
 
 const dots = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 const span = ({ from, to }: Period) => (from === to ? dots(from) : `${dots(from)} – ${dots(to)}`);

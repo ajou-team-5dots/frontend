@@ -389,3 +389,110 @@ describe('toDungeonMonstersCard with a compare period', () => {
     expect(card.rows.every((row) => row.compare === null)).toBe(true);
   });
 });
+
+describe('compare rows matched by key, not by position', () => {
+  it('matches B stages in any order and leaves a stage B lacks without a B bar', () => {
+    const compare = {
+      // Reversed, and without 5단계.
+      level: [...players.level].reverse().filter((row) => row.stage !== 5),
+      armor: players.armor,
+    };
+    const card = toDungeonPlayersCard({ ...players, comparePeriod: B_PERIOD, compare });
+    card.level
+      .filter((row) => row.stage !== 5)
+      .forEach((row) => expect(row.compare?.values).toEqual(row.values));
+    expect(card.level.find((row) => row.stage === 5)?.compare).toBeUndefined();
+  });
+
+  it('matches B monsters in any order and reads a missing one as not met in B', () => {
+    const [first, second, ...rest] = monsters.rows;
+    const card = toDungeonMonstersCard({
+      ...monsters,
+      comparePeriod: B_PERIOD,
+      compare: {
+        // B in another order and without the second monster.
+        rows: [...rest, first].reverse().map((row) => ({
+          monster: row.monster,
+          encPerDay: row.encPerDay,
+          death100: row.death100,
+          ttk: row.ttk,
+          hp: row.hp,
+          level: row.level,
+          low: row.low,
+        })),
+      },
+    });
+    expect(card.rows[0].compare?.encPerDay).toBe(first.encPerDay);
+    expect(card.rows[1].monster).toBe(second.monster);
+    expect(card.rows[1].compare).toEqual({
+      encPerDay: 0,
+      death100: null,
+      ttk: null,
+      hp: null,
+      level: null,
+      lowSample: true,
+    });
+    expect(card.rows[2].compare?.ttk).toBe(rest[0].ttk);
+  });
+});
+
+describe('toDungeonTrendCard over several days', () => {
+  // A 3 days (11/27–11/29) on a 7-day axis, B 3 days (11/20–11/22); a patch on Day 2 of each.
+  const days = ['11-23', '11-24', '11-25', '11-26', '11-27', '11-28', '11-29'].map(
+    (day) => `2026-${day}`,
+  );
+  const response: DungeonTrendResponse = {
+    dataVersion: 'test',
+    period: { from: '2026-11-27', to: '2026-11-29', days: 3 },
+    days,
+    viewFrom: '2026-11-27',
+    enc: [1, 2, 3, 4, 50, 60, 70],
+    runs: [1, 1, 1, 1, 5, 6, 7],
+    death: [0, 0, 0, 0, 2, null, 1],
+    deathN: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [1, 50],
+      [0, 0],
+      [1, 70],
+    ],
+    events: [{ date: '2026-11-28', label: '보스 체력 조정' }],
+    comparePeriod: { from: '2026-11-20', to: '2026-11-22', days: 3 },
+    compare: {
+      days: ['2026-11-20', '2026-11-21', '2026-11-22'],
+      enc: [40, 45, 55],
+      runs: [4, 5, 6],
+      death: [2.5, 0, null],
+      deathN: [
+        [1, 40],
+        [0, 45],
+        [0, 0],
+      ],
+      events: [{ date: '2026-11-21', label: '레벨 상한 500' }],
+    },
+  };
+
+  it('puts Day N of both periods at the same index', () => {
+    const card = toDungeonTrendCard(response);
+    expect(card.dates).toEqual(['11/27', '11/28', '11/29']);
+    expect(card.compare?.dates).toEqual(['11/20', '11/21', '11/22']);
+    expect(card.enc).toEqual([50, 60, 70]);
+    expect(card.compare?.enc).toEqual([40, 45, 55]);
+    expect(card.death).toEqual([2, null, 1]);
+    expect(card.compare?.death).toEqual([2.5, 0, null]);
+    expect(card.encounters).toEqual([50, 0, 70]);
+  });
+
+  it('keeps both patches when they fall on the same Day N', () => {
+    const card = toDungeonTrendCard(response);
+    // Day 2: A's 11/28 and B's 11/21; the chart draws both at the view's 11/28.
+    expect(card.patches).toEqual([{ date: '11/28', label: '패치 11/28' }]);
+    expect(card.compare?.patches).toEqual([{ date: '11/21', label: '패치 11/21' }]);
+    expect(card.dates.indexOf('11/28')).toBe(card.compare?.dates.indexOf('11/21'));
+    expect(card.patchNote).toBe(
+      '조회 기간 11/28 패치: 보스 체력 조정 · 비교 기간 11/21 패치: 레벨 상한 500',
+    );
+  });
+});
