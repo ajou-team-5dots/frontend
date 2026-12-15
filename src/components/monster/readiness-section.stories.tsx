@@ -40,6 +40,9 @@ export const Default: Story = {
     ).toBeInTheDocument();
     // Figma 315:573 legend; "A 전체" lines in the A color.
     await expect(canvas.getByText('조회 A 전체')).toBeInTheDocument();
+    // Figma 315:578: the hatched swatch in viz/axis/label.
+    const lowSample = canvas.getByText('표본 부족(교전 30회 미만)').querySelector('svg, span');
+    await expect(getComputedStyle(lowSample ?? document.body).color).toBe('rgb(69, 101, 101)');
     await expect(await canvas.findByText('A 전체 95.9%')).toBeInTheDocument();
     // Paired values: no 회/일 (the subtitle names it), % and 초 kept (Figma 315:587 · 315:667).
     await expect(canvas.getByText('무기별 교전 횟수(회/일)')).toBeInTheDocument();

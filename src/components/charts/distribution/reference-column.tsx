@@ -440,7 +440,8 @@ export function ReferenceColumn({
             <LegendItem
               label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
               fill="hatch"
-              markerClassName="text-ak-viz-period-current"
+              // Figma 315:578: the swatch in viz/axis/label (#456565), not the A color.
+              markerClassName="text-ak-viz-axis-label"
             />
           </div>
         )}
