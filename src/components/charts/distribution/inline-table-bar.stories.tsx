@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { probeLayout } from '../parts/layout-probes';
 
 import { InlineTableBar, type InlineTableBarRow } from './inline-table-bar';
 
@@ -312,5 +315,51 @@ export const CompareMismatch: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('tbody tr[data-period="B"]')).toHaveLength(0);
     await expect(canvasElement.querySelector('[data-slot="period-chip"]')).toBeNull();
+  },
+};
+
+/** The same table instance with B, then without (the period changed): B goes and comes back. */
+function PeriodSwitch() {
+  const [withB, setWithB] = useState(true);
+  return (
+    <div className="flex flex-col gap-ak-12">
+      <button type="button" onClick={() => setWithB((on) => !on)}>
+        기간 바꾸기
+      </button>
+      {/* The 1280 screen's table: section 1004 less 2 × 20 padding and the 1 borders. */}
+      <div data-frame className="w-240.5">
+        <InlineTableBar
+          label="공격 종류별 사용 · 피해 · 명중"
+          rows={PERIOD_A}
+          compareRows={withB ? PERIOD_B : null}
+          layout="wide"
+        />
+      </div>
+    </div>
+  );
+}
+
+// #97 review: the wide table that appears when B goes is measured too (a callback ref), so it
+// fits the 1280 width instead of falling back to Figma's 1602 tracks.
+export const PeriodSwitchAt1280: Story = {
+  name: 'B 있음 → 없음 → 있음(1280)',
+  render: () => <PeriodSwitch />,
+  decorators: [(Story) => <Story />],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const frame = canvasElement.querySelector('[data-frame]');
+    if (!frame) throw new Error('frame not found');
+    const clean = () => waitFor(() => expect(probeLayout(frame)).toEqual([]));
+    await expect(canvas.getAllByText('B')).toHaveLength(2);
+    await clean();
+    await userEvent.click(canvas.getByRole('button', { name: '기간 바꾸기' }));
+    await expect(canvas.queryAllByText('B')).toHaveLength(0);
+    await waitFor(() =>
+      expect(Number(frame.querySelector('tbody svg')?.getAttribute('width'))).toBeLessThan(353),
+    );
+    await clean();
+    await userEvent.click(canvas.getByRole('button', { name: '기간 바꾸기' }));
+    await expect(canvas.getAllByText('B')).toHaveLength(2);
+    await clean();
   },
 };

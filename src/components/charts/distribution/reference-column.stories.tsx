@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { probeLayout } from '../parts/layout-probes';
 
 import { ReferenceColumn, type ReferenceColumnDatum } from './reference-column';
 
@@ -316,5 +319,55 @@ export const CompareMismatch: Story = {
     await expect(tickOf('철')?.querySelector('[data-period="B"]')).toBeNull();
     await expect(tickOf('금')?.querySelector('[data-period="B"]')).toBeNull();
     await expect(tickOf('다이아')?.querySelector('[data-period="B"]')?.textContent).toBe('5명');
+  },
+};
+
+/** The same chart instance with B, then without, then with B again (the period changed). */
+function PeriodSwitch() {
+  const [withB, setWithB] = useState(true);
+  return (
+    <div className="flex flex-col gap-ak-12">
+      <button type="button" onClick={() => setWithB((on) => !on)}>
+        기간 바꾸기
+      </button>
+      {/* A 2×2 cell of the readiness section on the 1280 screen (about 470 wide). */}
+      <div data-frame className="w-117.5">
+        <ReferenceColumn
+          label="교전 수"
+          seriesLabel="교전 수"
+          data={COMPARE_ENC}
+          compare={withB ? COMPARE_ENC_B : null}
+          referenceGutter
+          max={80}
+          decimals={1}
+        />
+      </div>
+    </div>
+  );
+}
+
+// #97 review: when B comes back the two-period chart is measured again (a callback ref), so its
+// bars, counts and value labels fit the 1280 width.
+export const PeriodSwitchAt1280: Story = {
+  name: 'B 있음 → 없음 → 있음(1280)',
+  render: () => <PeriodSwitch />,
+  decorators: [(Story) => <Story />],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const frame = canvasElement.querySelector('[data-frame]');
+    if (!frame) throw new Error('frame not found');
+    const clean = () => waitFor(() => expect(probeLayout(frame)).toEqual([]));
+    const pairs = () => frame.querySelectorAll('[data-part="value-label"][data-period="B"]').length;
+    await waitFor(() => expect(pairs()).toBeGreaterThan(0));
+    await clean();
+    await userEvent.click(canvas.getByRole('button', { name: '기간 바꾸기' }));
+    await waitFor(() => expect(pairs()).toBe(0));
+    await clean();
+    await userEvent.click(canvas.getByRole('button', { name: '기간 바꾸기' }));
+    await waitFor(() => expect(pairs()).toBeGreaterThan(0));
+    await clean();
+    // Measured again: the bars are narrower than Figma's 32 in this narrow cell.
+    const bar = frame.querySelector('.recharts-bar-rectangle path, .recharts-bar-rectangle rect');
+    await expect(bar?.getBoundingClientRect().width ?? 32).toBeLessThan(32);
   },
 };

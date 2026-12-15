@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
+
+import { probeFrames, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
 
 import { STORY_READINESS, STORY_READINESS_COMPARE } from './monster-story-data';
+import { COLLIDING_READINESS } from './monster-collision-story-data';
 import { ReadinessSection } from './readiness-section';
 
 import { MONSTER_SECTIONS } from './monster-layout';
@@ -96,5 +99,43 @@ export const NoEncounters: Story = {
   args: { data: { ...STORY_READINESS, empty: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('이 기간에 교전 기록이 없습니다')).toBeInTheDocument();
+  },
+};
+
+const WIDTH_CASES = [
+  ['A와 B', STORY_READINESS_COMPARE],
+  ['겹치던 값', COLLIDING_READINESS],
+  ['A만', STORY_READINESS],
+] as const;
+
+// The section on the 1280, 1512, 1536 and 1920 screens, with the values whose labels collided
+// on production (처치율 A 98.5 · B 92.9처럼 붙은 값과 「<5명」 「0명」): nothing runs past the section, is cut, overlaps or scrolls
+// (#89).
+export const Widths: Story = {
+  name: '폭별(1280 · 1512 · 1536 · 1920)',
+  parameters: { a11y: WIDTHS_A11Y },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {SECTION_WIDTHS.flatMap(({ screen, className }) =>
+        WIDTH_CASES.map(([caseName, data]) => (
+          <div
+            key={`${screen}-${caseName}`}
+            data-screen={`${screen} ${caseName}`}
+            className={className}
+          >
+            <ReadinessSection data={data} placeLabel="모든 장소 · 전체 단계" />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    // Charts measure their width after the first paint: wait until every frame is clean.
+    await waitFor(() => {
+      const frames = probeFrames(canvasElement);
+      expect(frames).toHaveLength(SECTION_WIDTHS.length * WIDTH_CASES.length);
+      expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
+    });
   },
 };

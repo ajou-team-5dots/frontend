@@ -1,12 +1,16 @@
+'use client';
+
 import { CHART_GEOMETRY, formatCount, isLowSample } from '@/components/charts/parts/chart-config';
 import { PeriodBarRect } from '@/components/charts/parts/period-bar';
 import { PeriodChip } from '@/components/charts/parts/period-chip';
 import { LegendItem } from '@/components/display/legend-item';
 import { Table, TableBody } from '@/components/display/table';
 import { cn } from '@/lib/utils';
-import { COLOR, DATAVIZ } from '@/styles/tokens';
+import { COLOR, DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { useElementWidth } from '@/hooks/use-element-width';
 
+import { estimateLabelWidth } from '../parts/stack-segment';
 import { formatFixed, niceTop } from './scale';
 
 /** One attack type of the monster. Shares and rates are %. */
@@ -138,12 +142,15 @@ function PairBar({
   share,
   fill,
   geometry,
+  width: pairWidth = geometry.pairWidth,
 }: {
   share: number | null;
   fill: string;
   geometry: LayoutGeometry;
+  /** Track width when the column is narrower than Figma's (see wideTracks). */
+  width?: number;
 }) {
-  const { pairWidth, barHeight } = geometry;
+  const { barHeight } = geometry;
   const width = share == null ? 0 : (Math.min(Math.max(share, 0), 100) / 100) * pairWidth;
   return (
     <svg width={pairWidth} height={barHeight} aria-hidden className="shrink-0">
@@ -164,6 +171,8 @@ interface TrackValueProps {
   /** Text read instead of the value (no bar), e.g. "명중 적음(12번)"; null shows the value. */
   note: string | null;
   layout: InlineTableBarLayout;
+  /** Track width when the column is narrower than Figma's (see wideTracks). */
+  trackWidth?: number;
 }
 
 /** Hit-rate note as monster.js m6: no casts "–", no hits, then under 30 casts. */
@@ -180,8 +189,17 @@ function damageNote(row: InlineTableBarRow): string | null {
 }
 
 /** Track + value bar + median tick, the value 8 right, "비교 중앙값 n%" 8 under it. */
-function TrackValue({ column, value, normal, allKinds, max, note, layout }: TrackValueProps) {
-  const { trackWidth, tickHeight, barHeight } = GEOMETRY[layout];
+function TrackValue({
+  column,
+  value,
+  normal,
+  allKinds,
+  max,
+  note,
+  layout,
+  trackWidth = GEOMETRY[layout].trackWidth,
+}: TrackValueProps) {
+  const { tickHeight, barHeight } = GEOMETRY[layout];
   const trackTop = (tickHeight - barHeight) / 2;
   const wide = layout === 'wide';
   const scale = (v: number) => (max > 0 ? (Math.min(Math.max(v, 0), max) / max) * trackWidth : 0);
@@ -232,7 +250,7 @@ function TrackValue({ column, value, normal, allKinds, max, note, layout }: Trac
       <span
         className={cn(
           'flex text-ak-caption text-ak-text-secondary',
-          wide ? 'flex-row gap-ak-4 whitespace-nowrap' : 'flex-col',
+          wide ? 'flex-row flex-wrap gap-x-ak-4' : 'flex-col',
         )}
       >
         {normal == null ? (
@@ -246,6 +264,45 @@ function TrackValue({ column, value, normal, allKinds, max, note, layout }: Trac
       </span>
     </div>
   );
+}
+
+/** The wide columns as shares of the table (Figma 315:768): name 2/9, pair 17/50, hit rate 2/9. */
+const WIDE_PAIR_SHARE = 17 / 50;
+const WIDE_HIT_SHARE = 2 / 9;
+/** The damage column is the rest after name, pair and hit rate (about 0.2156). */
+const WIDE_DAMAGE_SHARE = 1 - WIDE_HIT_SHARE - WIDE_PAIR_SHARE - WIDE_HIT_SHARE;
+
+/**
+ * Wide tracks for the table's width: Figma's 353 pair and 192 rate tracks while the columns have
+ * room beside their text, shorter in a narrower section (at least 40). The rate track is one
+ * width for both rate columns, so it fits the narrower one (damage, the rest). The text beside a
+ * track is estimated from the rows: "사용 · 피해 n%" (AK/Label/S-Strong) after the pair track,
+ * the value or note (AK/Label/M-Strong) after a rate track, each 12 away.
+ */
+export function wideTracks(tableWidth: number, rows: readonly InlineTableBarRow[] = []) {
+  const { pairWidth, trackWidth } = GEOMETRY.wide;
+  if (tableWidth <= 0) return { pair: pairWidth, rate: trackWidth };
+  const fit = (room: number, most: number) =>
+    Math.round(Math.min(most, Math.max(SPACE['40'], room)));
+  const widest = (texts: readonly string[], size: number) =>
+    Math.max(0, ...texts.map((text) => estimateLabelWidth(text, size)));
+  const share = (value: number | null) => (value == null ? '–' : `${formatFixed(value, 1)}%`);
+  const pairText = widest(
+    rows.flatMap((row) => [`사용 ${share(row.useShare)}`, `피해 ${share(row.damageShare)}`]),
+    TYPOGRAPHY.label.sStrong.fontSize,
+  );
+  const rateText = widest(
+    rows.flatMap((row) => [
+      hitRateNote(row) ?? share(row.hitRate),
+      damageNote(row) ?? share(row.damagePerHit),
+    ]),
+    TYPOGRAPHY.label.mStrong.fontSize,
+  );
+  const rateColumn = tableWidth * Math.min(WIDE_HIT_SHARE, WIDE_DAMAGE_SHARE);
+  return {
+    pair: fit(tableWidth * WIDE_PAIR_SHARE - SPACE['12'] - pairText, pairWidth),
+    rate: fit(rateColumn - SPACE['12'] - rateText, trackWidth),
+  };
 }
 
 /** Column head: AK/Label/S-Strong name over an AK/Caption definition, both text/secondary. */
@@ -280,11 +337,17 @@ const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
 // Tracks 170 × 14 (viz/track, square), the median tick 2 × 22 with a 1px bg/surface edge; A's
 // line 30 under the row line, B's 32 under A's, the next row line 30 under B's. Hard values in
-// Figma (no token).
+// Figma (no token). Narrower than Figma's 1602 the tracks give way (periodTracks).
 const P_TRACK_WIDTH = 170;
 const P_BAR_HEIGHT = 14;
 const P_TICK_HEIGHT = 22;
 const P_TICK_EDGE = 1;
+
+/** "중앙값 n%" (with " · 모든 기술" when the median is of every kind), or "비교 대상 없음". */
+const medianText = (median: number | null, allKinds: boolean) =>
+  median == null
+    ? '비교 대상 없음'
+    : `중앙값 ${formatFixed(median, 1)}%${allKinds ? ' · 모든 기술' : ''}`;
 
 /** A 170 track with the period's bar (and the median tick). */
 function PeriodTrack({
@@ -294,6 +357,7 @@ function PeriodTrack({
   color,
   median,
   column,
+  width = P_TRACK_WIDTH,
 }: {
   period: 'A' | 'B';
   value: number | null;
@@ -301,29 +365,23 @@ function PeriodTrack({
   color?: string;
   median?: number | null;
   column: string;
+  width?: number;
 }) {
-  const scale = (v: number) =>
-    max > 0 ? (Math.min(Math.max(v, 0), max) / max) * P_TRACK_WIDTH : 0;
+  const scale = (v: number) => (max > 0 ? (Math.min(Math.max(v, 0), max) / max) * width : 0);
   // The svg is the bar's box; the tick runs 4 past it above and below (overflow visible), so the
   // line's 20 text box sets the row height as in Figma.
   const barTop = 0;
   const tickTop = (P_BAR_HEIGHT - P_TICK_HEIGHT) / 2;
   return (
     <svg
-      width={P_TRACK_WIDTH}
+      width={width}
       height={P_BAR_HEIGHT}
       data-column={column}
       data-period={period}
       aria-hidden
       className="shrink-0 overflow-visible"
     >
-      <rect
-        y={barTop}
-        width={P_TRACK_WIDTH}
-        height={P_BAR_HEIGHT}
-        fill={DATAVIZ.track}
-        data-part="track"
-      />
+      <rect y={barTop} width={width} height={P_BAR_HEIGHT} fill={DATAVIZ.track} data-part="track" />
       {value != null && (
         <PeriodBarRect
           period={period}
@@ -370,28 +428,37 @@ function PeriodValue({
   let tone = 'text-ak-body-s text-ak-viz-period-compare-text';
   if (note) tone = 'text-ak-caption text-ak-text-secondary';
   else if (period === 'A') tone = 'text-ak-label-s-strong text-ak-text-primary';
-  return <span className={cn('shrink-0 whitespace-nowrap', tone, className)}>{text}</span>;
+  // A note ("명중 적음(25번)") may wrap at its space in a narrow column; a value stays one line.
+  return (
+    <span className={cn(note ? 'min-w-0' : 'shrink-0 whitespace-nowrap', tone, className)}>
+      {text}
+    </span>
+  );
 }
 
 function PeriodShare({
   period,
   share,
   color,
+  trackWidth,
 }: {
   period: 'A' | 'B';
   /** null: no share (no bar, "–"). */
   share: number | null;
   color: string;
+  trackWidth: number;
 }) {
   return (
     // Figma: track, 8, the value in a 60 box; the damage track starts 260 after the use track.
-    <div className="flex w-65 items-center gap-ak-8">
+    // Narrower, the two boxes share the column (each at most 260).
+    <div className="flex max-w-65 min-w-0 flex-1 items-center gap-ak-8">
       <PeriodTrack
         period={period}
         value={share}
         max={100}
         color={period === 'A' ? color : undefined}
         column="share"
+        width={trackWidth}
       />
       <PeriodValue period={period} text={share == null ? '–' : `${formatFixed(share, 1)}%`} />
     </div>
@@ -406,6 +473,7 @@ function PeriodRate({
   median,
   allKinds,
   max,
+  trackWidth,
 }: {
   period: 'A' | 'B';
   column: 'hit-rate' | 'damage-per-hit';
@@ -414,13 +482,12 @@ function PeriodRate({
   median: number | null;
   allKinds: boolean;
   max: number;
+  trackWidth: number;
 }) {
   const shown = note == null ? value : null;
-  let medianText = '비교 대상 없음';
-  if (median != null)
-    medianText = `중앙값 ${formatFixed(median, 1)}%${allKinds ? ' · 모든 기술' : ''}`;
   return (
-    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%".
+    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%". The median wraps (" · 모든 기술"
+    // first, then at its space) rather than run past a narrow column.
     <div className="flex items-center gap-ak-8">
       <PeriodTrack
         period={period}
@@ -429,20 +496,120 @@ function PeriodRate({
         median={median}
         color={DATAVIZ.period.current}
         column={column}
+        width={trackWidth}
       />
-      <span className="flex items-center gap-ak-4">
+      <span className="flex min-w-0 items-center gap-ak-4">
         <PeriodValue
           period={period}
           note={note != null}
           text={note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
           className="min-w-12"
         />
-        <span className="text-ak-caption whitespace-nowrap text-ak-text-secondary">
-          {medianText}
+        <span className="flex min-w-0 flex-wrap gap-x-ak-4 text-ak-caption text-ak-text-secondary">
+          {median == null ? (
+            <span>{medianText(median, allKinds)}</span>
+          ) : (
+            <>
+              <span>{medianText(median, false)}</span>
+              {allKinds && <span>· 모든 기술</span>}
+            </>
+          )}
         </span>
       </span>
     </div>
   );
+}
+
+/** Name 190 and casts 163 (Figma at 1602); the three data columns share the rest 547 : 353 : 349. */
+const P_FIXED_COLUMNS = 190 + 163;
+const P_DATA_COLUMNS = [547, 353, 349] as const;
+const P_DATA_TOTAL = P_DATA_COLUMNS[0] + P_DATA_COLUMNS[1] + P_DATA_COLUMNS[2];
+/** The value box beside a share track (Figma 60) and the 8 before it. */
+const P_SHARE_TEXT = 60 + SPACE['8'];
+/** Shortest track: below it the rate text wraps instead. */
+const P_TRACK_MIN = SPACE['40'];
+
+/**
+ * Room a rate column's text needs beside its track: 8, the widest value (at least the 48 box; a
+ * note like "명중 적음(25번)" by its widest word, it wraps at its space), 4 and the widest
+ * "중앙값 n%" (estimated, a little over the real width). " · 모든 기술" is not counted: it goes
+ * under the median when the line is full, so it never takes the track's room (#97).
+ */
+function rateTextRoom(
+  rows: readonly InlineTableBarRow[],
+  read: (row: InlineTableBarRow) => {
+    value: number | null;
+    note: string | null;
+    median: number | null;
+  },
+): number {
+  const widths = rows.map((row) => {
+    const { value, note, median } = read(row);
+    const valueText = note ?? (value == null ? '–' : `${formatFixed(value, 1)}%`);
+    const valueWidth =
+      note == null
+        ? estimateLabelWidth(valueText, TYPOGRAPHY.body.s.fontSize)
+        : Math.max(
+            ...note.split(' ').map((word) => estimateLabelWidth(word, TYPOGRAPHY.caption.fontSize)),
+          );
+    return {
+      value: valueWidth,
+      median: estimateLabelWidth(medianText(median, false), TYPOGRAPHY.caption.fontSize),
+    };
+  });
+  const value = Math.max(SPACE['48'], ...widths.map((w) => w.value));
+  const median = Math.max(0, ...widths.map((w) => w.median));
+  return SPACE['8'] + value + SPACE['4'] + median;
+}
+
+interface PeriodColumns {
+  /** Data column widths (shares, hit rate, damage); undefined before the table is measured. */
+  columns?: readonly [number, number, number];
+  shareTrack: number;
+  hitTrack: number;
+  damageTrack: number;
+}
+
+/**
+ * Column widths and track widths for the table's width. At Figma's 1602 the columns are 547 /
+ * 353 / rest and every track 170; narrower, the data columns keep their ratio of what the name
+ * and casts leave and each track takes what its column leaves beside its text (rateTextRoom;
+ * 170 at most, so Figma's 170 at 1602 also with " · 모든 기술", which wraps; 40 at least: under
+ * that the median wraps too). One width per column (A and B and every ability), so the bars stay
+ * comparable.
+ */
+export function periodTracks(
+  tableWidth: number,
+  rows: readonly InlineTableBarRow[] = [],
+): PeriodColumns {
+  const track = (room: number) => Math.round(Math.min(P_TRACK_WIDTH, Math.max(P_TRACK_MIN, room)));
+  if (tableWidth <= 0) {
+    return { shareTrack: P_TRACK_WIDTH, hitTrack: P_TRACK_WIDTH, damageTrack: P_TRACK_WIDTH };
+  }
+  const rest = Math.max(0, tableWidth - P_FIXED_COLUMNS);
+  const share = (rest * P_DATA_COLUMNS[0]) / P_DATA_TOTAL;
+  const hit = (rest * P_DATA_COLUMNS[1]) / P_DATA_TOTAL;
+  const damage = rest - share - hit;
+  return {
+    columns: [share, hit, damage],
+    shareTrack: track(Math.min(share / 2, 260) - P_SHARE_TEXT),
+    hitTrack: track(
+      hit -
+        rateTextRoom(rows, (row) => ({
+          value: row.hitRate,
+          note: hitRateNote(row),
+          median: row.hitRateNormal,
+        })),
+    ),
+    damageTrack: track(
+      damage -
+        rateTextRoom(rows, (row) => ({
+          value: row.damagePerHit,
+          note: damageNote(row),
+          median: row.damagePerHitNormal,
+        })),
+    ),
+  };
 }
 
 const P_LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
@@ -456,11 +623,13 @@ function PeriodLine({
   name,
   last,
   withChip,
+  tracks,
 }: {
   period: 'A' | 'B';
   row: InlineTableBarRow;
   damageTop: number;
   hitTop: number;
+  tracks: PeriodColumns;
   /** The ability name cell (A's line only), spanning both lines. */
   name?: { label: string; rowSpan: number };
   /** The last line of the ability: the row line goes under it. */
@@ -497,8 +666,18 @@ function PeriodLine({
       </td>
       <td className={cell}>
         <div className="flex items-center">
-          <PeriodShare period={period} share={row.useShare} color={DATAVIZ.attack.usage} />
-          <PeriodShare period={period} share={row.damageShare} color={DATAVIZ.attack.damage} />
+          <PeriodShare
+            period={period}
+            share={row.useShare}
+            color={DATAVIZ.attack.usage}
+            trackWidth={tracks.shareTrack}
+          />
+          <PeriodShare
+            period={period}
+            share={row.damageShare}
+            color={DATAVIZ.attack.damage}
+            trackWidth={tracks.shareTrack}
+          />
         </div>
       </td>
       <td className={cell}>
@@ -510,6 +689,7 @@ function PeriodLine({
           median={row.hitRateNormal}
           allKinds={row.normalFromAllKinds ?? false}
           max={hitTop}
+          trackWidth={tracks.hitTrack}
         />
       </td>
       <td className={cell}>
@@ -521,6 +701,7 @@ function PeriodLine({
           median={row.damagePerHitNormal}
           allKinds={row.normalFromAllKinds ?? false}
           max={damageTop}
+          trackWidth={tracks.damageTrack}
         />
       </td>
     </tr>
@@ -550,8 +731,16 @@ function PeriodInlineTableBar({
   );
   const damageTop =
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
+  const [figureRef, figureWidth] = useElementWidth<HTMLDivElement>();
+  const tracks = periodTracks(figureWidth, [...rows, ...compareRows]);
+  const [shareColumn, hitColumn, damageColumn] = tracks.columns ?? [];
   return (
-    <div role="figure" aria-label={label} className={cn('flex flex-col gap-ak-12', className)}>
+    <div
+      ref={figureRef}
+      role="figure"
+      aria-label={label}
+      className={cn('flex flex-col gap-ak-12', className)}
+    >
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="사용 비중" markerClassName="text-ak-viz-attack-usage" />
         <LegendItem label="피해 비중" markerClassName="text-ak-viz-attack-damage" />
@@ -562,13 +751,15 @@ function PeriodInlineTableBar({
       </div>
       <Table className="table-fixed">
         {/* Figma at 1602: name 190 (chip at 190), casts 163 (to 353), shares 547 (to 900),
-            hit rate 353 (to 1253), damage the rest; the wide columns as exact shares of 1602. */}
+            hit rate 353 (to 1253), damage the rest; the wide columns as exact shares of 1602
+            until the table is measured, then as their share of what name and casts leave (a
+            measured width: no class for it, so the col's width attribute). */}
         <colgroup>
           <col className="w-47.5" />
           <col className="w-40.75" />
-          <col className="w-547/1602" />
-          <col className="w-353/1602" />
-          <col />
+          <col className={shareColumn == null ? 'w-547/1602' : undefined} width={shareColumn} />
+          <col className={hitColumn == null ? 'w-353/1602' : undefined} width={hitColumn} />
+          <col width={damageColumn} />
         </colgroup>
         <thead className={P_LINE}>
           <tr>
@@ -597,6 +788,7 @@ function PeriodInlineTableBar({
                 name={{ label: row.label, rowSpan: compare ? 2 : 1 }}
                 last={!compare}
                 withChip={compare != null}
+                tracks={tracks}
               />,
               ...(compare
                 ? [
@@ -608,6 +800,7 @@ function PeriodInlineTableBar({
                       hitTop={hitTop}
                       last
                       withChip
+                      tracks={tracks}
                     />,
                   ]
                 : []),
@@ -637,6 +830,7 @@ export function InlineTableBar({
   layout = 'compact',
   className,
 }: InlineTableBarProps) {
+  const [figureRef, figureWidth] = useElementWidth<HTMLDivElement>();
   if (compareRows && rows.length > 0) {
     return (
       <PeriodInlineTableBar
@@ -652,6 +846,7 @@ export function InlineTableBar({
   const wide = layout === 'wide';
   const geometry = GEOMETRY[layout];
   const cell = wide ? WIDE_CELL : CELL;
+  const tracks = wide ? wideTracks(figureWidth, rows) : undefined;
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -668,6 +863,7 @@ export function InlineTableBar({
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
   return (
     <div
+      ref={figureRef}
       role="figure"
       aria-label={label}
       className={cn('flex flex-col', wide ? 'gap-ak-12' : 'gap-ak-16', className)}
@@ -727,7 +923,12 @@ export function InlineTableBar({
                 {/* Figma 오타 판단: the two bars are 10 apart; 8. Wide: 8, text 12 right. */}
                 <div className="flex flex-col gap-ak-8">
                   <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
-                    <PairBar share={row.useShare} fill={DATAVIZ.attack.usage} geometry={geometry} />
+                    <PairBar
+                      share={row.useShare}
+                      fill={DATAVIZ.attack.usage}
+                      geometry={geometry}
+                      width={tracks?.pair}
+                    />
                     <span className="text-ak-caption text-ak-text-primary">
                       사용 {row.useShare == null ? '–' : `${formatFixed(row.useShare, 1)}%`}
                     </span>
@@ -737,6 +938,7 @@ export function InlineTableBar({
                       share={row.damageShare}
                       fill={DATAVIZ.attack.damage}
                       geometry={geometry}
+                      width={tracks?.pair}
                     />
                     <span className="text-ak-label-s-strong text-ak-text-primary">
                       피해 {row.damageShare == null ? '–' : `${formatFixed(row.damageShare, 1)}%`}
@@ -753,6 +955,7 @@ export function InlineTableBar({
                   max={hitTop}
                   note={hitRateNote(row)}
                   layout={layout}
+                  trackWidth={tracks?.rate}
                 />
               </td>
               <td className={cell}>
@@ -764,6 +967,7 @@ export function InlineTableBar({
                   max={damageTop}
                   note={damageNote(row)}
                   layout={layout}
+                  trackWidth={tracks?.rate}
                 />
               </td>
             </tr>

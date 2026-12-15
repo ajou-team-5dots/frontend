@@ -18,6 +18,8 @@ import {
 import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartDot, periodDot } from '../parts/chart-dot';
+import { labelBox, shiftRight } from '../parts/label-collision';
+import { estimateLabelWidth } from '../parts/stack-segment';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
@@ -188,6 +190,8 @@ interface PeriodValueLabelProps {
   formatRate: (value: number) => string;
   /** A rate this close to 0 (share of the axis top) puts a lower label right of its point. */
   nearZero: number;
+  /** px per percent of the value axis, to find the other period's label (collisions, #89). */
+  pxPerUnit: number;
   x?: number | string;
   y?: number | string;
   index?: number;
@@ -196,6 +200,8 @@ interface PeriodValueLabelProps {
 /** Label 21 under a point (Figma 9.4%: point 365, label 386) or 18 right of it on the axis. */
 const UNDER_OFFSET = SPACE['20'] + 1;
 const RIGHT_OFFSET = SPACE['16'] + SPACE['2'];
+/** A label right of its point keeps this far from the other period's label above (#89). */
+const RIGHT_LABEL_CLEAR = SPACE['4'];
 
 /**
  * Value of each period at its point (Figma 1451:11967): A in AK/Label/S-Strong
@@ -207,6 +213,7 @@ function PeriodValueLabel({
   period,
   formatRate,
   nearZero,
+  pxPerUnit,
   x,
   y,
   index = 0,
@@ -224,6 +231,29 @@ function PeriodValueLabel({
     labelX += RIGHT_OFFSET;
     // Figma 0.0% on the axis: 19 over the point (as the labels above), 18 right of it.
     labelY = Number(y) - VALUE_LABEL_OFFSET;
+    // The other period's label sits above its own point at the same stage; when both rates are
+    // near 0 the two are at about the same height (0.0% / 0.0%, 3.1% / 0.0%): this one moves
+    // right until RIGHT_LABEL_CLEAR from it. Apart, it keeps Figma's 18.
+    if (other != null) {
+      const size = (p: 'A' | 'B') =>
+        p === 'A' ? TYPOGRAPHY.label.sStrong.fontSize : TYPOGRAPHY.caption.fontSize;
+      const otherPeriod = period === 'A' ? 'B' : 'A';
+      const height = CHART_GEOMETRY.captionHalfLine * 2;
+      const otherBox = labelBox(
+        Number(x),
+        Number(y) - (other - own) * pxPerUnit - VALUE_LABEL_OFFSET,
+        estimateLabelWidth(formatRate(other), size(otherPeriod)),
+        height,
+      );
+      const ownBox = labelBox(
+        labelX,
+        labelY,
+        estimateLabelWidth(formatRate(own), size(period)),
+        height,
+        'start',
+      );
+      labelX += shiftRight(ownBox, otherBox, RIGHT_LABEL_CLEAR);
+    }
   } else if (!above) labelY = Number(y) + UNDER_OFFSET;
   return (
     <text
@@ -363,6 +393,9 @@ export function DotLineChart({
   const margin = twoPeriods
     ? { ...CHART_GEOMETRY.margin, top: SPACE['24'], right: SPACE['4'], bottom: 0 }
     : oneMargin;
+  // px per percent between the top grid and the baseline (the value labels find each other).
+  const xAxisHeight = twoPeriods ? COMPARE_X_AXIS_HEIGHT : X_AXIS_HEIGHT;
+  const pxPerUnit = (plotHeight - margin.top - margin.bottom - xAxisHeight) / top;
   // Segments touching a low-sample stage: one two-point overlay line each.
   const lowSegments = rows.flatMap((row, i) =>
     i > 0 &&
@@ -477,6 +510,7 @@ export function DotLineChart({
                     period="B"
                     formatRate={formatRateDefault}
                     nearZero={top * 0.06}
+                    pxPerUnit={pxPerUnit}
                   />
                 }
               />
@@ -501,6 +535,7 @@ export function DotLineChart({
                     period="A"
                     formatRate={formatRateDefault}
                     nearZero={top * 0.06}
+                    pxPerUnit={pxPerUnit}
                   />
                 }
               />
