@@ -1,7 +1,8 @@
 import type { SkeletonChartKind } from '@/components/feedback/skeleton-chart-layouts';
 
-// Figma 몬스터 상세 (309:209) at 1920: the four sections in page order (MONSTER_SECTION_KEYS), their anchor ids, titles
-// and heights, and what stands in for each while it loads (Loading / 몬스터 상세 1104:7756).
+// Figma 몬스터 상세 (309:209) at 1920: the four sections in page order (MONSTER_SECTION_KEYS),
+// their anchor ids, titles and heights, and what stands in for each while it loads
+// (Loading / 몬스터 상세 1104:7756).
 // Plain module: the page (server) and the sections (client) share it.
 
 export type MonsterSectionKey = 'outcomes' | 'comparison' | 'readiness' | 'abilities';
