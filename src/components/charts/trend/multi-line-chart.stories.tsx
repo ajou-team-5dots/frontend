@@ -3,10 +3,13 @@ import { expect, waitFor } from 'storybook/test';
 
 import { formatCount } from '../parts/chart-config';
 import { probeTooltip, probeXLabelRows } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Figma 326:842 example (read off the markers; 11/25 carries the Data tooltip example values).
 const WEEK: DungeonTrendDatum[] = [
@@ -213,10 +216,12 @@ export const Tooltip: Story = {
         ),
       );
       if (!probe) throw new Error('tooltip not found');
+      // Opened without a pointer (defaultIndex, as the keyboard): 12 right of the guide, and 12
+      // under the plot top (the top grid line, drawn half a pixel into its row) as there is no
+      // room above it.
       const guideX = guide.getBoundingClientRect().left;
-      expect(Math.abs(probe.tooltip.left - guideX - 8)).toBeLessThanOrEqual(0.5);
-      // Plot top = the top grid line (2,000), drawn half a pixel into its row.
-      expect(Math.abs(probe.tooltip.top - (gridTop - 0.5))).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(probe.tooltip.left - guideX - 12)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(probe.tooltip.top - (gridTop - 0.5) - 12)).toBeLessThanOrEqual(0.5);
     });
     // The tooltip stays inside the chart box, unclipped.
     await waitFor(() => {
@@ -236,6 +241,22 @@ export const Tooltip: Story = {
         '11/25 · 교전 수, 숲 612회, 바위산 1,661회, 광산 1,598회, 네더 498회',
       ),
     ).toBeInTheDocument();
+  },
+};
+
+// Hover follows the pointer (issue #91): 12 right of and above it, flipped left at the right
+// edge, never taking the pointer; the dungeons in legend order.
+export const TooltipFollowsPointer: Story = {
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-13815` } },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, svg, {
+      fx: 0.3,
+      fy: 0.8,
+      rows: ['숲', '바위산', '광산', '네더'],
+    });
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.97, fy: 0.8, side: 'left' });
   },
 };
 

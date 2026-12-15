@@ -310,7 +310,7 @@ interface BarLineChartProps {
  * Units over the axis tops ("(회)", "(100교전당)"); one grid (left axis), both axes from 0 with
  * 3 ticks; the baseline under bars, line and points. A day under 30 encounters gets a hollow
  * point, a day without encounters none. Legend names the axis ("지표 · 축 위치"); patch lines
- * and the queried-days band as in the small multiples. Hover: tooltip beside the date (no guide,
+ * and the queried-days band as in the small multiples. Hover: tooltip by the pointer (no guide,
  * a bar chart), a missing rate reads "–".
  */
 export function BarLineChart({
@@ -574,8 +574,9 @@ export function BarLineChart({
               {...NO_ANIMATION}
             />
             <ChartTooltip
+              // Each metric A then B (B's line is drawn first, under A's).
+              rowOrder="config"
               cursor={false}
-              besideBand
               defaultIndex={defaultTooltipIndex}
               formatTitle={(date) => {
                 const compareDate = compareDates.get(String(date));

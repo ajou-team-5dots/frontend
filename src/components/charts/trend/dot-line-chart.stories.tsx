@@ -2,10 +2,13 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { probeTooltip } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { DotLineChart, type StageRateDatum } from './dot-line-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Figma 326:1120 example: value = count / total (43/337 = 12.8%); 5단계 has 26 runs (low-sample).
 const STAGES: StageRateDatum[] = [
@@ -255,5 +258,22 @@ export const TwoPeriods: Story = {
     await expect(band?.getAttribute('width')).toBe('72');
     await expect(band?.getAttribute('rx')).toBe('4');
     await expect(getComputedStyle(canvas.getByText('3단계')).fontWeight).toBe('700');
+  },
+};
+
+// Hover follows the pointer (issue #91): 12 right of it, flipped left at the right edge, never
+// taking the pointer; A then B (one row each).
+export const TwoPeriodsTooltip: Story = {
+  args: TwoPeriods.args,
+  decorators: TwoPeriods.decorators,
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, svg, {
+      fx: 0.15,
+      fy: 0.5,
+      rows: ['사망 경험 비율 · 조회 A', '사망 경험 비율 · 비교 B'],
+    });
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.85, fy: 0.5, side: 'left' });
   },
 };

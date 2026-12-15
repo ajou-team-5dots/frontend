@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { pointerTooltipCheck } from '@/components/charts/parts/tooltip-play';
 
 import { RadialHeatmap, type RadialHeatmapMap } from './radial-heatmap';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 /**
  * Example counts in the shape of Figma 326:1924 (12 sectors × 4 rings). Each table is the
@@ -44,6 +48,39 @@ const MAPS: RadialHeatmapMap[] = [
 ];
 
 // Single Figma component (no variants): one story for it, plus boundary stories.
+/**
+ * The open cell tooltip is painted over the maps (issue #95 review): where it overlaps a map, the
+ * topmost element is the tooltip. Its pointer events are switched on only while hit-testing.
+ */
+async function expectTooltipOverMaps(canvasElement: HTMLElement, hoveredCell: Element) {
+  const box = canvasElement.querySelector<HTMLElement>('[data-slot="chart-pointer-tooltip"]');
+  const hoveredMap = hoveredCell.closest('svg');
+  if (!box || !hoveredMap) throw new Error('tooltip not open');
+  const rect = box.getBoundingClientRect();
+  // The hovered map first: it is the one that used to be raised over the tooltip.
+  const overlaps = [hoveredMap, ...canvasElement.querySelectorAll('svg[viewBox]')]
+    .map((map) => map.getBoundingClientRect())
+    .map((map) => ({
+      left: Math.max(rect.left, map.left),
+      right: Math.min(rect.right, map.right),
+      top: Math.max(rect.top, map.top),
+      bottom: Math.min(rect.bottom, map.bottom),
+    }))
+    .filter((area) => area.right - area.left > 4 && area.bottom - area.top > 4);
+  await expect(overlaps.length).toBeGreaterThan(0);
+  const [area] = overlaps;
+  box.style.pointerEvents = 'auto';
+  try {
+    const hit = document.elementFromPoint(
+      (area.left + area.right) / 2,
+      (area.top + area.bottom) / 2,
+    );
+    await expect(hit != null && box.contains(hit)).toBe(true);
+  } finally {
+    box.style.pointerEvents = '';
+  }
+}
+
 const meta = {
   title: 'Charts/공간과 매트릭스/방사형 히트맵',
   component: RadialHeatmap,
@@ -87,14 +124,17 @@ export const Default: Story = {
     if (cell) await userEvent.hover(cell);
     const title = await within(canvasElement).findByText('남남서 · 128–256블록');
     await expect(title).toBeInTheDocument();
-    // The tooltip box hugs its content and stays inside its foreignObject.
-    const box = canvasElement.querySelector('foreignObject');
-    const tooltip = title.parentElement;
-    if (box && tooltip) {
-      await expect(tooltip.getBoundingClientRect().width).toBeLessThanOrEqual(
-        box.getBoundingClientRect().width,
-      );
-    }
+    // The tooltip renders in the chart's tooltip layer (not inside the svg), hugs its content
+    // and stays inside the chart.
+    const layer = canvasElement.querySelector('[data-slot="chart-tooltip-layer"]');
+    const box = layer?.querySelector('[data-slot="chart-pointer-tooltip"]');
+    if (!layer || !box) throw new Error('tooltip not in the tooltip layer');
+    await expect(box.contains(title)).toBe(true);
+    await expect(moveMap.contains(box)).toBe(false);
+    const chartBox = layer.getBoundingClientRect();
+    const tipBox = box.getBoundingClientRect();
+    await expect(tipBox.left).toBeGreaterThanOrEqual(chartBox.left);
+    await expect(tipBox.right).toBeLessThanOrEqual(chartBox.right);
     // Figma rings: viz/axis/grid 0.5 inside radii 20 · 44 · 68 · 92.
     const rings = [...moveMap.querySelectorAll('circle[data-part="ring"]')];
     await expect(rings.map((ring) => Number(ring.getAttribute('r')))).toEqual([
@@ -122,6 +162,16 @@ export const TooltipInsideChart: Story = {
     };
     await opensInside(maps[0], 3, '동 · 256–384블록');
     await opensInside(maps[2], 9, '서 · 256–384블록');
+    // The cell tooltip follows the pointer (issue #91): 12 right of and above it, flipped left
+    // on the last map's east side, inside the chart, never taking the pointer.
+    await expectPointerTooltip(canvasElement, maps[0].querySelectorAll('path')[3 * 12 + 9], {
+      fx: 0.5,
+      fy: 0.5,
+      rows: ['횟수', '비율'],
+    });
+    const lastEast = maps[2].querySelectorAll('path')[3 * 12 + 3];
+    await expectPointerTooltip(canvasElement, lastEast, { fx: 0.5, fy: 0.5, side: 'left' });
+    await expectTooltipOverMaps(canvasElement, lastEast);
   },
 };
 
@@ -332,5 +382,10 @@ export const TwoPeriods: Story = {
     const note = canvasElement.querySelector('[data-part="scale-note"]')?.getBoundingClientRect();
     await expect(note?.height).toBe(20);
     await expect((frame?.top ?? 0) - (note?.bottom ?? 0)).toBe(12);
+    // Hover (issue #91): the B row's cell lists A, B, then A − B; 12 from the pointer.
+    const bCell = rowB.querySelector('[data-part="cell"]');
+    if (!bCell) throw new Error('cell not found');
+    await expectPointerTooltip(canvasElement, bCell, { rows: ['조회 A', '비교 B', 'A − B'] });
+    await expectTooltipOverMaps(canvasElement, bCell);
   },
 };

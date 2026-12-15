@@ -533,13 +533,15 @@ export function DotLineChart({
               {...NO_ANIMATION}
             />
           ))}
-          {/* Dots and value labels on top of the dimmed segments; carries the tooltip row. */}
+          {/* Dots and value labels on top of the dimmed segments; carries the tooltip row. With two
+              periods it is hidden (the A line above carries the row), so it lists no row. */}
           <Line
             hide={twoPeriods}
             dataKey="rate"
             stroke="none"
             dot={renderDot}
             activeDot={false}
+            tooltipType={twoPeriods ? 'none' : undefined}
             {...NO_ANIMATION}
           >
             <LabelList
@@ -548,6 +550,8 @@ export function DotLineChart({
             />
           </Line>
           <ChartTooltip
+            // A then B (B's line is drawn first, under A's).
+            rowOrder="config"
             cursor={false}
             defaultIndex={defaultTooltipIndex}
             formatTitle={(stage) => String(stage)}

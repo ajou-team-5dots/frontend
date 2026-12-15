@@ -2,10 +2,13 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { probeXLabelRows } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { SmallMultiplesChart, type SmallMultiplePanel } from './small-multiples-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // 11/23–11/29, the 7 query days of Figma 326:984 (values read off its markers).
 const DATES = ['11/23', '11/24', '11/25', '11/26', '11/27', '11/28', '11/29'];
@@ -360,5 +363,47 @@ export const TwoPeriodsSameDayPatches: Story = {
     await expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBeCloseTo(18, 5);
     await expect(Number(b.getAttribute('x'))).toBe(Number(a.getAttribute('x')));
     await expect(canvasElement.querySelectorAll('[data-part="patch-label"]')).toHaveLength(2);
+  },
+};
+
+// Hover follows the pointer (issue #91). The panels share the chart's tooltip box: at a panel's
+// right edge the box stays 12 right of the pointer and runs over the next panel (above it), and
+// only at the chart's right edge (the last panel) does it flip left. A then B.
+export const TwoPeriodsTooltip: Story = {
+  args: {
+    ...TwoPeriods.args,
+    // Three panels as on the dungeon card (교전 수 · 입장 수 · 100교전당 사망).
+    panels: ['enc', 'runs', 'death'].map((key) => ({
+      ...(TwoPeriods.args?.panels?.[0] ?? { key, title: key, values: [] }),
+      key,
+    })),
+  },
+  decorators: [
+    (Story) => (
+      // The dungeon card's chart at the 1512 presentation screen (Tailwind w-298.5, 1194).
+      <div className="w-298.5">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const panels = [...canvasElement.querySelectorAll('[data-slot="chart"]')];
+    const first = panels[0]?.querySelector('svg.recharts-surface');
+    const last = panels.at(-1)?.querySelector('svg.recharts-surface');
+    if (!first || !last) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, first, {
+      fx: 0.95,
+      fy: 0.6,
+      rows: ['조회 A', '비교 B'],
+    });
+    const box = canvasElement
+      .querySelector('[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]')
+      ?.getBoundingClientRect();
+    // Past the first panel's right edge, over the next panel.
+    await expect(box?.right).toBeGreaterThan(panels[0].getBoundingClientRect().right);
+    // The shared layer sits above the panels (their svgs never cover the box).
+    const layer = canvasElement.querySelector('[data-slot="chart-tooltip-layer"]:not(:empty)');
+    await expect(layer ? getComputedStyle(layer).zIndex : '').toBe('10');
+    await expectPointerTooltip(canvasElement, last, { fx: 0.95, fy: 0.6, side: 'left' });
   },
 };

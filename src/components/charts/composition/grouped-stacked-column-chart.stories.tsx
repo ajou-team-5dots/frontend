@@ -2,11 +2,14 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
 
 import { probeTooltip, probeYTicks } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { GroupedStackedColumnChart } from './grouped-stacked-column-chart';
 import type { GroupedStackDatum } from './grouped-stacked-column-stacks';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Figma 326:1165 example (segment heights read back to counts, ±10).
 const WEEK: GroupedStackDatum[] = [
@@ -161,8 +164,19 @@ export const Tooltip: Story = {
   },
 };
 
+// Hover follows the pointer (issue #91): 12 right of it, flipped left at the right edge, never
+// taking the pointer; each stack's bins then its total.
+export const TooltipFollowsPointer: Story = {
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.2, fy: 0.6 });
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.97, fy: 0.6, side: 'left' });
+  },
+};
+
 /**
- * The tooltip stays in the chart box, beside the hovered date's bars (a bar chart: no guide), and
+ * The tooltip stays in the chart box (a bar chart: no guide), and
  * nothing clips it. This one (12 rows, 380 tall) is taller than the whole chart, so it keeps its
  * top at the chart's top and runs past the bottom, unclipped.
  */
@@ -194,16 +208,19 @@ export const TooltipLargeValues: Story = {
       probe?.ticks.forEach((tick) => expect(tick.box.left).toBeGreaterThanOrEqual(probe.svg.left));
     });
     await expectTooltipInChart(canvasElement);
-    // Mouse hover on the first date: the tooltip sits right of its bars and stays in the box.
+    // Mouse hover on the first date: the tooltip follows the pointer (12 right of it, issue #91)
+    // on that date, not beside the next one, and stays in the box.
     const plot = canvasElement.querySelector('.recharts-wrapper');
     const firstBar = canvasElement.querySelector('.recharts-bar-rectangle .recharts-rectangle');
     if (!plot || !firstBar) throw new Error('chart not rendered');
     const bar = firstBar.getBoundingClientRect();
+    fireEvent.pointerMove(plot, { clientX: bar.right, clientY: bar.top - 1 });
     fireEvent.mouseMove(plot, { clientX: bar.right, clientY: bar.top - 1 });
     await expect(await canvas.findByText('11/17', { selector: 'p' })).toBeInTheDocument();
     await expectTooltipInChart(canvasElement);
-    const probe = probeTooltip(canvasElement);
-    // Right of the pair (gold column right edge = kill right + 6 + width).
-    await expect(probe?.tooltip.left).toBeGreaterThan(bar.right + 6 + bar.width);
+    await waitFor(() => {
+      const probe = probeTooltip(canvasElement);
+      expect(Math.abs((probe?.tooltip.left ?? 0) - bar.right - 12)).toBeLessThanOrEqual(0.5);
+    });
   },
 };

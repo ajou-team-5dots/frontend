@@ -269,7 +269,7 @@ export function GroupedHistogram({
                 )}
                 <ChartTooltip
                   cursor={false}
-                  besideBand
+                  rowOrder="config"
                   formatValue={(value) => `${formatFixed(value, 1)}%`}
                 />
                 {rowIndex === 0 && <ChartPlotWidth onChange={setPlotWidth} />}
