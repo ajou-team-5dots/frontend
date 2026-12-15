@@ -15,7 +15,8 @@ export type ChangeSample = 'default' | 'low';
  * and the overview change table gives each cell 91–97px between 1536 and 1920. Figma has no
  * compact variant (its badges fill the cell less 6 each side); the height, gap, type and colors
  * stay the same. End = the Figma cell-detail dialog's instance (1043:13976): 12 left, none on the
- * right, so the value ends on the row's right edge like the values above it.
+ * right, so the value ends on the row's right edge like the values above it; it cannot be pressed
+ * there, so it has no hover look.
  */
 export type ChangeDensity = 'default' | 'compact' | 'end';
 
@@ -68,6 +69,8 @@ const DIRECTION_LABEL: Record<ChangeDirection, string> = {
 export function ChangeBadge(props: ChangeBadgeProps) {
   const { direction, value, sample = 'default', density = 'default', className } = props;
   const low = sample === 'low';
+  // The end badge sits in the cell detail, where it cannot be pressed: no hover look.
+  const hoverable = density !== 'end';
 
   return (
     <span
@@ -75,13 +78,17 @@ export function ChangeBadge(props: ChangeBadgeProps) {
       data-sample={sample}
       data-density={density}
       className={cn(
-        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out group-hover/cell:bg-ak-bg-surface-subtle hover:bg-ak-bg-surface-subtle motion-reduce:transition-none',
+        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
+        hoverable && 'group-hover/cell:bg-ak-bg-surface-subtle hover:bg-ak-bg-surface-subtle',
         density === 'compact' && 'w-22 px-ak-4',
         density === 'default' && 'px-ak-12',
         density === 'end' && 'pl-ak-12',
         DIRECTION_INK[direction],
         !low &&
-          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid group-hover/cell:outline-ak-border-control hover:outline-ak-border-control',
+          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid',
+        !low &&
+          hoverable &&
+          'group-hover/cell:outline-ak-border-control hover:outline-ak-border-control',
         className,
       )}
     >

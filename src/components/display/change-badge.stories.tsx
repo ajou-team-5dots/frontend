@@ -226,10 +226,27 @@ export const End: Story = {
   args: { direction: 'down', value: '2.3%p', density: 'end' },
   parameters: figma('1043-13976'),
   play: async ({ canvasElement }) => {
-    const style = getComputedStyle(badgeOf(canvasElement));
+    const badge = badgeOf(canvasElement);
+    const style = getComputedStyle(badge);
     await expect({ left: style.paddingLeft, right: style.paddingRight }).toEqual({
       left: '12px',
       right: '0px',
+    });
+    // Not pressable in the dialog: no hover fill or border.
+    await expect(badge.className).not.toMatch(/hover:/);
+  },
+};
+
+// The end badge under a forced hover keeps no fill and no border (it is not pressable).
+export const EndHover: Story = {
+  name: 'Down / Default / end / Hover',
+  args: { direction: 'down', value: '2.3%p', density: 'end' },
+  parameters: { ...figma('1043-13976'), pseudo: { hover: true } },
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(badgeOf(canvasElement));
+    await expect({ bg: style.backgroundColor, outline: style.outlineColor }).toEqual({
+      bg: 'rgba(0, 0, 0, 0)',
+      outline: 'rgba(0, 0, 0, 0)',
     });
   },
 };
