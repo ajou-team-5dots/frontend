@@ -154,6 +154,22 @@ describe('toDungeonFlowCard', () => {
     ]);
     expect(toSankey({ ...flow.sankey, entry: 0 })).toBeNull();
   });
+
+  it('rebuilds entry and the fought share the backend sends from pre', () => {
+    // The chart takes the entry runs as the sum of the flows out of 입장 (pre) and the hub's
+    // share as the fought ones over them: both must be the backend's entry and foughtShare.
+    const [noMining = 0, mined = 0] = flow.sankey.pre;
+    const entry = flow.sankey.pre.reduce((total, runs) => total + runs, 0);
+    expect(entry).toBe(flow.sankey.entry);
+    expect(((noMining + mined) / entry) * 100).toBeCloseTo(
+      flow.sankey.foughtShare ?? Number.NaN,
+      1,
+    );
+    const links = toSankey(flow.sankey)?.links ?? [];
+    expect(
+      links.filter((link) => link.source === 'entry').reduce((t, link) => t + link.value, 0),
+    ).toBe(flow.sankey.entry);
+  });
 });
 
 describe('toDungeonDeathsCard', () => {
