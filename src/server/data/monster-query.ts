@@ -8,16 +8,16 @@ import type { SearchParamValue } from './period';
 
 // Queries of the monster screen (SCREEN_API_GUIDE.md 5장 「입력 검증」, 「프론트에서 부르는 법」).
 // The page URL holds the place (`area`·`stage` on /monsters/{id}, `stage` on the dungeon route)
-// and each card's own control under the card's name (`outcomesScope`, `comparisonPeers`,
-// `readinessBy` …). They are read here with the backend's rules before any card is called.
+// and each card's own control under the card's name (`comparisonPeers`, `readinessBy`). They are
+// read here with the backend's rules before any card is called. Every card adds up the view
+// period: the sections' 조회 기간 | 전체 날짜 toggles are gone (Figma 309:209), so an old URL's
+// outcomesScope · comparisonScope · readinessScope · abilitiesScope are ignored.
 
 const DUNGEON_IDS = ['forest', 'mountain', 'mine', 'nether'] as const satisfies DungeonId[];
 
-export const SCOPES = ['period', 'all'] as const;
 export const PEERS = ['grade', 'area'] as const;
 export const READINESS_BYS = ['weapon', 'level', 'armor'] as const;
 
-export type CardScope = (typeof SCOPES)[number];
 export type ComparisonPeers = (typeof PEERS)[number];
 export type ReadinessDimension = (typeof READINESS_BYS)[number];
 
@@ -107,12 +107,8 @@ export function placeAmong(
 
 /** Card controls of the monster screen, from the page URL. */
 export interface MonsterControls {
-  outcomesScope: CardScope;
-  comparisonScope: CardScope;
   comparisonPeers: ComparisonPeers;
-  readinessScope: CardScope;
   readinessBy: ReadinessDimension;
-  abilitiesScope: CardScope;
 }
 
 /**
@@ -125,11 +121,7 @@ export function parseMonsterControls(
   defaultPeers: ComparisonPeers,
 ): MonsterControls {
   return {
-    outcomesScope: pick(SCOPES, params.outcomesScope) ?? 'period',
-    comparisonScope: pick(SCOPES, params.comparisonScope) ?? 'period',
     comparisonPeers: pick(PEERS, params.comparisonPeers) ?? defaultPeers,
-    readinessScope: pick(SCOPES, params.readinessScope) ?? 'period',
     readinessBy: pick(READINESS_BYS, params.readinessBy) ?? 'weapon',
-    abilitiesScope: pick(SCOPES, params.abilitiesScope) ?? 'period',
   };
 }

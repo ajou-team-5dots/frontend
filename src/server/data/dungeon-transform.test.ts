@@ -38,29 +38,19 @@ const emptyStageDeaths = emptyStageDeathsFixture as DungeonDeathsResponse;
 const monsters = monstersFixture as DungeonMonstersResponse;
 
 describe('resolveDungeonState', () => {
-  it('defaults to every stage, the view period in every card and no map stage', () => {
-    expect(resolveDungeonState({})).toEqual({
-      stage: undefined,
-      scopes: { players: 'period', flow: 'period', deaths: 'period', monsters: 'period' },
-      mapStage: undefined,
-    });
+  it('defaults to every stage and no map stage', () => {
+    expect(resolveDungeonState({})).toEqual({ stage: undefined, mapStage: undefined });
   });
 
-  it('reads the stage, the card scopes and the map stage', () => {
+  it('reads the stage and the map stage, and ignores the old section scopes', () => {
     expect(
       resolveDungeonState({ stage: '3', flowScope: 'all', deathsScope: 'all', mapStage: '5' }),
-    ).toEqual({
-      stage: 3,
-      scopes: { players: 'period', flow: 'all', deaths: 'all', monsters: 'period' },
-      mapStage: 5,
-    });
+    ).toEqual({ stage: 3, mapStage: 5 });
   });
 
   it('drops values the backend would reject', () => {
     const state = resolveDungeonState({ stage: '1', mapStage: '6', playersScope: 'view' });
-    expect(state.stage).toBeUndefined();
-    expect(state.mapStage).toBeUndefined();
-    expect(state.scopes.players).toBe('period');
+    expect(state).toEqual({ stage: undefined, mapStage: undefined });
     expect(resolveDungeonState({ stage: ['4', '2'] }).stage).toBe(4);
     expect(resolveDungeonState({ stage: '03' }).stage).toBeUndefined();
   });

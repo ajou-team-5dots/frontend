@@ -6,7 +6,6 @@ import { LOW_SAMPLE_MIN } from '@/components/charts/parts/chart-config';
 import { SegmentedControl } from '@/components/controls/segmented-control';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
 import { LegendItem } from '@/components/display/legend-item';
 import { StatusUpdating } from '@/components/display/status-updating';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -98,15 +97,6 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={
-        <ScopeToggle
-          value={data.scope}
-          onValueChange={(scope) =>
-            update({ readinessScope: scope === 'period' ? undefined : scope })
-          }
-        />
-      }
       status={pending ? <StatusUpdating /> : undefined}
       busy={pending}
       field={{

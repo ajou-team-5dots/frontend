@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 
 import { resetRequests } from '@/lib/url-requests';
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type {
   DungeonDeathsCardData,
@@ -59,7 +59,6 @@ const TREND: DungeonTrendCardData = {
 };
 
 const PLAYERS: DungeonPlayersCardData = {
-  scope: 'period',
   period: PERIOD,
   level: stageRows(LEVEL_BINS, [
     [4, 0, 0, 0, 96],
@@ -79,7 +78,6 @@ const PLAYERS: DungeonPlayersCardData = {
 };
 
 const FLOW: DungeonFlowCardData = {
-  scope: 'period',
   period: PERIOD,
   runType: stageRows(RUN_TYPE_BINS, [
     [21.3, 66, 12.8],
@@ -121,7 +119,6 @@ const FLOW: DungeonFlowCardData = {
 const ring = (values: readonly number[]) => Array.from({ length: 12 }, (_, i) => values[i % 3]);
 
 const DEATHS: DungeonDeathsCardData = {
-  scope: 'period',
   period: PERIOD,
   stages: [
     { stage: '2단계', count: 1, total: 3 },
@@ -157,7 +154,6 @@ const DEATHS: DungeonDeathsCardData = {
 };
 
 const MONSTERS: DungeonMonstersCardData = {
-  scope: 'period',
   period: PERIOD,
   rows: Array.from({ length: 12 }, (_, i) => ({
     monster: `monster_${String(i)}`,
@@ -404,44 +400,44 @@ export const MonstersComposing: Story = {
 };
 
 /**
- * Two section toggles pressed within 100 ms, before the page shows the first URL: both reach the
- * URL (each change builds on the last one asked for, not on the URL the page still shows).
+ * Two controls changed within 100 ms, before the page shows the first URL (던전 단계, then a map
+ * stage chip): both reach the URL (each change builds on the last one asked for, not on the URL
+ * the page still shows).
  */
-export const QuickToggles: Story = {
+export const QuickChanges: Story = {
   render: () => (
     <div className="flex flex-col gap-ak-24">
-      <DungeonPlayersCard data={PLAYERS} />
-      <DungeonFlowCard data={FLOW} />
+      <DungeonPageFilters />
+      <DungeonDeathsCard data={DEATHS} />
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const sections = canvasElement.querySelectorAll('section');
-    const allDays = (section: Element) =>
-      within(section as HTMLElement).getByRole('button', { name: '전체 날짜' });
+    const canvas = within(canvasElement);
     const { replace } = getRouter();
     replace.mockClear();
     // The mock router never shows a URL, so start and end with no requests left over (module
     // state shared by every story in this file).
     resetRequests();
-    await userEvent.click(allDays(sections[0]));
-    await userEvent.click(allDays(sections[1]));
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '3단계' }));
+    await userEvent.click(canvas.getByRole('button', { name: '4단계' }));
     await expect(replace).toHaveBeenCalledTimes(2);
     const last = String(replace.mock.lastCall?.[0] ?? '');
     const params = new URLSearchParams(last.split('?')[1]);
-    await expect([params.get('playersScope'), params.get('flowScope')]).toEqual(['all', 'all']);
+    await expect([params.get('stage'), params.get('mapStage')]).toEqual(['3', '4']);
     resetRequests();
   },
 };
 
 /**
- * Table search, then a section toggle within 300 ms: the table's address-bar write waits until
- * the toggle's URL shows, so it lands on top of it and the toggle is kept. (The mock router never
- * shows a URL; resetRequests stands in for "it showed".)
+ * Table search, then a map stage chip within 300 ms: the table's address-bar write waits until the
+ * chip's URL shows, so it lands on top of it and the chip is kept. (The mock router never shows a
+ * URL; resetRequests stands in for "it showed".)
  */
-export const TableWaitsForToggle: Story = {
+export const TableWaitsForChip: Story = {
   render: () => (
     <div className="flex flex-col gap-ak-24">
-      <DungeonPlayersCard data={PLAYERS} />
+      <DungeonDeathsCard data={DEATHS} />
       <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
     </div>
   ),
@@ -454,8 +450,8 @@ export const TableWaitsForToggle: Story = {
     const sections = canvasElement.querySelectorAll('section');
     const q = () => new URLSearchParams(window.location.search).get('monstersQ');
     await userEvent.type(searchBox(canvasElement), '고대');
-    await userEvent.click(within(sections[0]).getByRole('button', { name: '전체 날짜' }));
-    // Past the 300 ms: the toggle is still on its way, so the table has not written.
+    await userEvent.click(within(sections[0]).getByRole('button', { name: '4단계' }));
+    // Past the 300 ms: the chip is still on its way, so the table has not written.
     await new Promise((resolve) => {
       setTimeout(resolve, 500);
     });
@@ -504,7 +500,7 @@ export const DeathsSectionSkeleton: Story = {
 
 export const PageFilters: Story = {
   render: () => <DungeonPageFilters />,
-  parameters: { design: { type: 'figma', url: `${FIGMA}328-1216` } },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1433-9435` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('combobox', { name: '던전 단계' })).toHaveTextContent(
@@ -515,6 +511,41 @@ export const PageFilters: Story = {
       'aria-disabled',
       'true',
     );
+  },
+};
+
+/**
+ * 조건 초기화 clears the page's values and an old URL's section scopes, and keeps both periods.
+ */
+export const PageFiltersReset: Story = {
+  render: () => <DungeonPageFilters stage={3} />,
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}1433-9478` },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: {
+          to: '2026-11-29',
+          days: '7',
+          compareTo: '2026-11-08',
+          compareDays: '7',
+          stage: '3',
+          playersScope: 'all',
+          monstersScope: 'all',
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { replace } = getRouter();
+    replace.mockClear();
+    resetRequests();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '조건 초기화' }));
+    await expect(replace).toHaveBeenCalledTimes(1);
+    const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
+    await expect(params.toString()).toBe('to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7');
+    resetRequests();
   },
 };
 

@@ -1,5 +1,6 @@
-// Links between screens. The view period (`to`, `days`) follows every link (메인 ↔ 던전 ↔ 몬스터)
-// so a screen opens on the period the user was looking at; a card's own controls (`flowScope`,
+// Links between screens. The view period (`to`, `days`) and the compare period (`compareTo`,
+// `compareDays`) follow every link (메인 ↔ 던전 ↔ 몬스터), so a screen opens on the two periods the
+// user was looking at; a page's own controls (`stage`, `mapStage`, `comparisonPeers`,
 // `readinessBy` …) do not (SCREEN_API_GUIDE.md 5장 「프론트에서 부르는 법」 3: they are dropped when
 // the dungeon or monster changes). Plain module: server pages and client components both use it.
 
@@ -12,20 +13,23 @@ export const DUNGEON_IDS = ['forest', 'mountain', 'mine', 'nether'] as const sat
 export const isDungeonId = (value: string): value is DungeonId =>
   (DUNGEON_IDS as readonly string[]).includes(value);
 
-/** Query names of the view period, kept on every screen URL. */
-export const PERIOD_PARAMS = ['to', 'days'] as const;
+/** Query names of the view and compare periods, kept on every screen URL (in this order). */
+export const PERIOD_PARAMS = ['to', 'days', 'compareTo', 'compareDays'] as const;
 
 /** A page's `searchParams` (server) or `useSearchParams()` (client). */
 export type SearchParamsLike =
   URLSearchParams | Readonly<Record<string, string | string[] | undefined>>;
 
 /**
- * `to` and `days` as written in the URL. Not checked here: each page fits them into the data range
- * when it reads them (period.ts), and a link only carries them on. Missing = the page's default.
+ * The two periods as written in the URL. Not checked here: each page fits them into the data range
+ * when it reads them (period.ts), and a link only carries them on. Missing = the page's default
+ * (the last 7 days; the compare period = the same number of days right before the view).
  */
 export interface PeriodParams {
   to?: string;
   days?: string;
+  compareTo?: string;
+  compareDays?: string;
 }
 
 /** Other query values of a link; undefined values are left out. */
@@ -37,12 +41,20 @@ function readParam(search: SearchParamsLike, name: string): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-/** The period part of a URL's query. */
+/** The period part of a URL's query (view and compare); values not in the URL are left out. */
 export function periodParams(search: SearchParamsLike): PeriodParams {
-  return { to: readParam(search, 'to'), days: readParam(search, 'days') };
+  const period: PeriodParams = {};
+  PERIOD_PARAMS.forEach((name) => {
+    const value = readParam(search, name);
+    if (value !== undefined) period[name] = value;
+  });
+  return period;
 }
 
-/** `pathname` + the period + `query`, e.g. `/dungeons/forest?to=2026-11-29&days=7&stage=3`. */
+/**
+ * `pathname` + the periods + `query`, e.g.
+ * `/dungeons/forest?to=2026-11-29&days=7&compareTo=2026-11-15&compareDays=7&stage=3`.
+ */
 export function screenHref(pathname: string, period: PeriodParams, query: LinkQuery = {}): string {
   const params = new URLSearchParams();
   Object.entries({ ...period, ...query }).forEach(([name, value]) => {

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * 던전 Field · 지도 단계 (1043:15827) and 몬스터 Field · 비교 집단 (1043:13698).
  */
 export interface DetailSectionControl {
-  /** Caption, e.g. "아래 두 그래프 집계 기간", "비교 집단". */
+  /** Caption, e.g. "비교 집단". */
   label: string;
   /** One control, 36 high (a Segmented Control). Give it the same accessible name. */
   control: ReactNode;
@@ -52,10 +52,11 @@ interface DetailSectionProps {
   subtitle?: ReactNode;
   /**
    * Header Action group, right of the title, centered on the 36 title line (Figma Card Header
-   * Action=Segmented): the section toggle "조회 기간 | 전체 날짜" (ScopeToggle).
+   * Action=Segmented), e.g. 비교 집단 · 플레이어 조건. The sections' 조회 기간 | 전체 날짜 toggle is
+   * gone (Figma 309:101 · 309:209): every section adds up the view period.
    */
   action?: ReactNode;
-  /** Figma Show action label: caption 8 left of `action`, e.g. "집계 기간". */
+  /** Figma Show action label: caption 8 left of `action`, e.g. "비교 집단". */
   actionLabel?: string;
   /**
    * Left of the caption, 8 apart: Status / 업데이트 중 while this section reloads after one of its

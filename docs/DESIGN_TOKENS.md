@@ -73,31 +73,29 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 
 ## 4. 대비·색약 검사와 `hold`
 
-**색은 Figma 값 그대로 두고, 대비 기준에 못 미치는 항목은 값을 바꾸지 않고 `hold`로 기록만 남긴다.** (`pnpm tokens:contrast` 결과: 81 통과, 20 보류, 0 색약 경고, 0 실패)
+**색은 Figma 값 그대로 두고, 대비 기준에 못 미치는 항목은 값을 바꾸지 않고 `hold`로 기록만 남긴다.** (`pnpm tokens:contrast` 결과: 85 통과, 18 보류, 0 색약 경고, 0 실패)
 
-- **글자 4.5:1**: `text/*`, `status/*` on `bg/canvas`·`bg/surface`, `text/on-action` on `action/primary*`, `diverging/*-ink` on 짝 fill, `neutral-ink`·`axis/label`·`period/compare-text`·`change/*-3` on `bg/surface`.
+- **글자 4.5:1**: `text/*`, `status/*` on `bg/canvas`·`bg/surface`, `text/on-action` on `action/primary*`, `diverging/increase·decrease-ink` on `bg/surface`·`bg/surface-subtle`(바탕 없는 Change Badge와 hover), `neutral-ink`·`axis/label`·`period/compare-text`·`change/*-3` on `bg/surface`.
 - **아이콘·테두리·차트 3:1**: `icon/*`, `border/control·strong·focus`, `dungeon`·`activity`·`activity-compare`·`role`·`outcome`·`period/current·compare-ink`·`attack/*`·`emphasis/value·reference`·`annotation/patch` on `bg/surface`.
 - **색약 거리(경고만)**: `dungeon`·`activity`·`activity-compare`·`role`·`outcome`에 OKLab 0.1 / 색약 시뮬레이션 0.05 경고(12-15 색에서 경고 없음).
 
-### 보류 (`hold`) 목록 (15개)
+### 보류 (`hold`) 목록 (13개)
 
-| 규칙                                                        | 값        | 대비        | 비고                                                                         |
-| ----------------------------------------------------------- | --------- | ----------- | ---------------------------------------------------------------------------- |
-| `text/tertiary` on `bg/canvas` · `bg/surface` (4.5)         | `#638383` | 3.98 · 4.11 | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `text/disabled` on `bg/canvas` · `bg/surface` (4.5)         | `#7f9b9a` | 2.88 · 2.98 | Figma 값 그대로 유지(대비 미달 기록만) · 비활성 요소는 WCAG 1.4.3 대비 예외  |
-| `text/brand` on `bg/canvas` · `bg/surface` (4.5)            | `#d3b881` | 1.85 · 1.92 | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `text/low-sample` on `bg/canvas` · `bg/surface` (4.5)       | `#9db3b3` | 2.13 · 2.20 | Figma 값 그대로 유지(대비 미달 기록만) · 표본 부족 줄을 일부러 흐리게 씀     |
-| `icon/disabled` on `bg/canvas` · `bg/surface` (3.0)         | `#9db3b3` | 2.13 · 2.20 | Figma 값 그대로 유지(대비 미달 기록만) · 비활성 요소는 WCAG 1.4.11 대비 예외 |
-| `activity/gather` on `bg/surface` (3.0)                     | `#dfad40` | 2.06        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `activity/mixed` on `bg/surface` (3.0)                      | `#eeddb9` | 1.34        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `activity-compare/gather` on `bg/surface` (3.0)             | `#bda36b` | 2.44        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `activity-compare/mixed` on `bg/surface` (3.0)              | `#e6dece` | 1.34        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `diverging/increase-ink` on `diverging/increase-fill` (4.5) | `#af2b25` | 4.48        | Figma 값 그대로 유지(대비 미달 기록만) · 12-15 새 색(배지 바탕 위 글자)      |
-| `diverging/decrease-ink` on `diverging/decrease-fill` (4.5) | `#2457a6` | 4.03        | Figma 값 그대로 유지(대비 미달 기록만) · 12-15 새 색(배지 바탕 위 글자)      |
-| `attack/usage` on `bg/surface` (3.0)                        | `#3aaaa6` | 2.81        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
-| `sankey-legacy/gather` on `bg/surface` (3.0)                | `#91c867` | 1.97        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
-| `sankey-legacy/combat` on `bg/surface` (3.0)                | `#de866b` | 2.72        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
-| `sankey-legacy/text-tertiary` on `bg/surface` (4.5)         | `#6a808f` | 4.12        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
+| 규칙                                                  | 값        | 대비        | 비고                                                                         |
+| ----------------------------------------------------- | --------- | ----------- | ---------------------------------------------------------------------------- |
+| `text/tertiary` on `bg/canvas` · `bg/surface` (4.5)   | `#638383` | 3.98 · 4.11 | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `text/disabled` on `bg/canvas` · `bg/surface` (4.5)   | `#7f9b9a` | 2.88 · 2.98 | Figma 값 그대로 유지(대비 미달 기록만) · 비활성 요소는 WCAG 1.4.3 대비 예외  |
+| `text/brand` on `bg/canvas` · `bg/surface` (4.5)      | `#d3b881` | 1.85 · 1.92 | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `text/low-sample` on `bg/canvas` · `bg/surface` (4.5) | `#9db3b3` | 2.13 · 2.20 | Figma 값 그대로 유지(대비 미달 기록만) · 표본 부족 줄을 일부러 흐리게 씀     |
+| `icon/disabled` on `bg/canvas` · `bg/surface` (3.0)   | `#9db3b3` | 2.13 · 2.20 | Figma 값 그대로 유지(대비 미달 기록만) · 비활성 요소는 WCAG 1.4.11 대비 예외 |
+| `activity/gather` on `bg/surface` (3.0)               | `#dfad40` | 2.06        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `activity/mixed` on `bg/surface` (3.0)                | `#eeddb9` | 1.34        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `activity-compare/gather` on `bg/surface` (3.0)       | `#bda36b` | 2.44        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `activity-compare/mixed` on `bg/surface` (3.0)        | `#e6dece` | 1.34        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `attack/usage` on `bg/surface` (3.0)                  | `#3aaaa6` | 2.81        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `sankey-legacy/gather` on `bg/surface` (3.0)          | `#91c867` | 1.97        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
+| `sankey-legacy/combat` on `bg/surface` (3.0)          | `#de866b` | 2.72        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
+| `sankey-legacy/text-tertiary` on `bg/surface` (4.5)   | `#6a808f` | 4.12        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
 
 ## 5. 전체 토큰 표
 

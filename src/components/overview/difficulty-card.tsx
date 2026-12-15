@@ -1,7 +1,7 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
 import {
@@ -18,22 +18,19 @@ import {
   DialogTrigger,
 } from '@/components/display/dialog';
 import { InfoTrigger } from '@/components/display/info-trigger';
-import { StatusUpdating } from '@/components/display/status-updating';
 import { HeldHeight } from '@/components/feedback/held-height';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
-import { CalendarButton } from '@/components/filters/calendar-button';
-import { compareDay, type DateRange } from '@/components/filters/date-range';
 import { Icon } from '@/components/foundation/icon';
 import { Marker } from '@/components/foundation/marker';
 import { TextLink } from '@/components/layout/text-link';
-import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 import { dungeonHref, periodParams } from '@/lib/screen-links';
 import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
 import { OverviewCard } from './overview-card';
 import { minContentHeight, OVERVIEW_CARDS } from './overview-layout';
-import { fromIsoDate, setPeriod, toDateRange, withPeriod } from './period-url';
+import { fromIsoDate, toIsoDate } from './period-url';
 
 const { title: TITLE } = OVERVIEW_CARDS.difficulty;
 
@@ -71,16 +68,24 @@ const METRICS: Record<
   },
 };
 
-// Every cell is the relative change in % (plan and hub, user decision 12/08), so the unit line
-// reads % for all four (Figma 326:2077 writes %p · %p · 초 · %p for absolute differences).
+// Every cell is view − compare in the metric's unit (Figma 326:2077, 기획서 1211): the unit line
+// reads %p · %p · 초 · %p (overview-transform.ts DIFFICULTY_CHANGE writes the values).
+const UNITS: Record<DifficultyMetric, string> = { death: '%p', kill: '%p', ttk: '초', hp: '%p' };
 const COLUMNS: readonly ChangeHeatmapColumn[] = (['death', 'kill', 'ttk', 'hp'] as const).map(
-  (key) => ({ key, label: METRICS[key].label, unit: '%' }),
+  (key) => ({ key, label: METRICS[key].label, unit: UNITS[key] }),
 );
 
 const dot = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 const span = (period: Period) => `${dot(period.from)} – ${dot(period.to)}`;
 
 const isMetric = (key: string): key is DifficultyMetric => Object.hasOwn(METRICS, key);
+
+/** The compare period is the default one: the view's number of days right before it. */
+function isDefaultCompare(period: Period, compare: Period) {
+  const start = fromIsoDate(period.from);
+  const dayBefore = toIsoDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1));
+  return compare.days === period.days && compare.to === dayBefore;
+}
 
 const changeText = (cell: ChangeCell) => {
   if (cell.direction === 'empty') return '–';
@@ -95,36 +100,19 @@ interface SelectedCell {
 
 interface DifficultyCardProps {
   data: DifficultyCardData;
-  /** The compare period was picked (URL compareTo/compareDays), not the default. */
-  customCompare: boolean;
-  minDate: string;
-  maxDate: string;
   className?: string;
 }
 
 /**
- * 특정 기간과 달라진 난이도 (Figma 968:10520): per dungeon and metric, the change from the compare
- * period, (view − compare) ÷ compare × 100 (plan, home.js). The Calendar Button changes the
- * compare period in the URL (compareTo/compareDays); only this card asks again, with
- * "업데이트 중" at the end of the subtitle meanwhile.
+ * 특정 기간과 달라진 난이도 (Figma 968:10520): per dungeon and metric, the change view − compare
+ * (%p, 초; the backend's diff). Both periods come from the Page Header's Calendar Button (no
+ * period control in the card). Without a compare period (Figma 비교 기록 없음 1073:18033) every
+ * cell is "–", a notice says why and the cells do not open.
  */
-export function DifficultyCard({
-  data,
-  customCompare,
-  minDate,
-  maxDate,
-  className,
-}: DifficultyCardProps) {
-  const pathname = usePathname();
+export function DifficultyCard({ data, className }: DifficultyCardProps) {
   const searchParams = useSearchParams();
   const linkPeriod = periodParams(searchParams);
-  const [pending, update] = useSearchParamUpdate();
   const [selected, setSelected] = useState<SelectedCell | null>(null);
-
-  const compareKeys = { to: 'compareTo', days: 'compareDays' } as const;
-  const setCompare = (range: DateRange | null) =>
-    update((params) => setPeriod(params, compareKeys, range));
-  const defaultSearch = withPeriod(searchParams.toString(), compareKeys, null);
 
   const rows: ChangeHeatmapRow[] = data.rows.map((row) => ({
     key: row.key,
@@ -143,30 +131,14 @@ export function DifficultyCard({
     },
   }));
 
-  const { compare, period } = data;
-  let question = '비교할 이전 기간이 없습니다';
-  let reset: ReactNode = null;
-  if (compare && customCompare) {
-    question = `${span(compare)} 대비 어떤 지표가 달라졌나?`;
-    reset = (
-      <TextLink
-        label={`직전 ${period.days}일로`}
-        href={`${pathname}${defaultSearch}`}
-        replace
-        scroll={false}
-        density="inline"
-        onClick={(event) => {
-          event.preventDefault();
-          setCompare(null);
-        }}
-      />
-    );
-  } else if (compare) {
+  const { comparePeriod: compare, period } = data;
+  // Figma 338:603: "직전 7일(11.16 – 11.22) 대비 …"; a picked compare period names its dates.
+  let question = `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
+  if (compare && isDefaultCompare(period, compare)) {
     question = `직전 ${compare.days}일(${span(compare)}) 대비 어떤 지표가 달라졌나?`;
+  } else if (compare) {
+    question = `${span(compare)} 대비 어떤 지표가 달라졌나?`;
   }
-
-  const viewStart = fromIsoDate(period.from);
-  const viewEnd = fromIsoDate(period.to);
   const selectedRow = selected && data.rows.find((row) => row.key === selected.row);
   const selectedCell = selectedRow && selected ? selectedRow.cells[selected.metric] : null;
   const selectedMetric = selected ? METRICS[selected.metric] : null;
@@ -174,54 +146,37 @@ export function DifficultyCard({
   return (
     <OverviewCard
       title={TITLE}
-      // The subtitle stays one 20 line on the Figma layout (2xl), whatever it holds: the card's
-      // height there is the row's, and the table fills it. The reset link is inline (20 high)
-      // and 업데이트 중 sits at the line's end; where they leave too little room the question is
-      // cut short (…) instead of wrapping. Narrower layouts wrap as before.
-      subtitle={
-        <span className="flex items-center gap-ak-4">
-          <span className="min-w-0 2xl:truncate">{question}</span>
-          {reset}
-          {pending ? <StatusUpdating className="ml-ak-4" /> : null}
-        </span>
-      }
-      busy={pending}
+      // The subtitle stays one 20 line on the Figma layout (2xl): the card's height there is the
+      // row's, and the table fills it. Where it is too long the question is cut short (…) instead
+      // of wrapping. Narrower layouts wrap as before.
+      subtitle={<span className="block min-w-0 2xl:truncate">{question}</span>}
       action={
         <Dialog>
           <DialogTrigger render={<InfoTrigger label="계산 방법" />} />
           <DialogContent title="난이도 계산 방법">
             <DialogDescription>
-              조회 기간과 비교 기준 기간의 사망률 · 처치율 · 처치 시간 · HP 소모를 같은 던전끼리
+              조회 기간과 비교 기간의 사망률 · 처치율 · 처치 시간 · HP 소모를 같은 던전끼리
               비교합니다.
             </DialogDescription>
             <p className="text-ak-body-m text-ak-text-primary">
               두 기간 모두 날마다 계산해 둔 값을 기간만큼 더한 뒤 비율을 냅니다(예: 사망률 = 기간
-              사망 합 ÷ 기간 교전 합 × 100). 처치 시간은 기간 전체 값의 중앙값입니다. 두 값 모두
-              기간 길이와 상관없는 비율이라 두 기간의 길이가 달라도 그대로 비교합니다.
+              사망 합 ÷ 기간 교전 합 × 100). 처치 시간은 기간 전체 값의 중앙값입니다. 비교 기간은
+              조회 기간과 같은 일수입니다.
             </p>
             <p className="text-ak-body-m text-ak-text-primary">
-              칸 = (조회 기간 값 − 비교 기준 기간 값) ÷ 비교 기준 기간 값 × 100. 화살표는 값이
-              움직인 방향만 나타냅니다. 비교 기준 기간은 달력 버튼으로 고릅니다(처음에는 조회 기간
-              바로 앞 같은 길이). 교전(처치 시간은 혼자 처치한 교전)이 30회 미만인 기간이 있으면
-              칸을 흐리게 표시합니다.
+              칸 = 조회 기간 값 − 비교 기간 값. 사망률 · 처치율 · HP 소모는 %p, 처치 시간은 초로
+              적습니다. 화살표는 값이 움직인 방향만 나타냅니다. 두 기간은 화면 위의 달력 버튼으로
+              고릅니다(처음에는 조회 기간 바로 앞 같은 일수). 교전(처치 시간은 혼자 처치한 교전)이
+              30회 미만인 기간이 있으면 칸에 점선 테두리를 그립니다.
             </p>
           </DialogContent>
         </Dialog>
       }
-      aside={
-        <CalendarButton
-          value={compare ? toDateRange(compare.from, compare.to) : undefined}
-          onValueChange={(range) => setCompare(range)}
-          minDate={fromIsoDate(minDate)}
-          maxDate={fromIsoDate(maxDate)}
-          today={fromIsoDate(maxDate)}
-          isDateBlocked={(date) =>
-            compareDay(date, viewStart) >= 0 && compareDay(date, viewEnd) <= 0
-          }
-          helper={`이 표에만 적용 · 기본은 직전 ${period.days}일\n취소선 날짜 = 조회 기간(겹칠 수 없음)`}
-        />
+      footnote={
+        compare
+          ? '칸 = 조회 기간 값 − 비교 기간 값 · – = 값 없음 · 칸을 누르면 두 기간 값'
+          : '칸 = 조회 기간 값 − 비교 기간 값 · – = 값 없음'
       }
-      footnote="칸 = 비교 기준 기간 대비 변화율 · – = 값 없음·비교 값 0 · 칸을 누르면 두 기간 값"
       className={className}
     >
       {data.empty ? (
@@ -230,17 +185,20 @@ export function DifficultyCard({
         </HeldHeight>
       ) : (
         <>
+          {compare ? null : <NoRecordNotice message="비교할 이전 기간의 기록이 없습니다." />}
           <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-6 text-ak-body-s text-ak-text-secondary">
             <span className="inline-flex items-center gap-ak-6">
-              <Icon name="arrow-up" className="text-ak-viz-diverging-increase-ink" />
+              {/* Figma Legend Item arrows are 12 (1043:13731). */}
+              <Icon name="arrow-up" size={12} className="text-ak-viz-diverging-increase-ink" />
               커짐
             </span>
             <span className="inline-flex items-center gap-ak-6">
-              <Icon name="arrow-down" className="text-ak-viz-diverging-decrease-ink" />
+              <Icon name="arrow-down" size={12} className="text-ak-viz-diverging-decrease-ink" />
               작아짐
             </span>
             <span className="inline-flex items-center gap-ak-6">
-              <Marker shape="bar" fill="faded" className="text-ak-viz-diverging-increase-fill" />
+              {/* The Change Badge Sample=Low it explains: no fill, viz/low-sample dash 3 2. */}
+              <Marker shape="bar" fill="faded" dash="3 2" className="text-transparent" />
               표본 부족(교전 30회 미만)
             </span>
           </div>
@@ -249,9 +207,14 @@ export function DifficultyCard({
             columns={COLUMNS}
             rows={rows}
             density="fit"
-            onCellClick={(row, column) => {
-              if (isMetric(column)) setSelected({ row, metric: column });
-            }}
+            // Without a compare period there are no two values to show (Figma 1073:18033).
+            onCellClick={
+              compare
+                ? (row, column) => {
+                    if (isMetric(column)) setSelected({ row, metric: column });
+                  }
+                : undefined
+            }
           />
         </>
       )}
@@ -264,7 +227,7 @@ export function DifficultyCard({
               value={selectedCell.view == null ? '–' : selectedMetric.format(selectedCell.view)}
             />
             <DialogRow
-              label={`비교 기준 기간 값 (${compare ? span(compare) : '없음'})`}
+              label={`비교 기간 값 (${compare ? span(compare) : '없음'})`}
               value={selectedCell.cmp == null ? '–' : selectedMetric.format(selectedCell.cmp)}
             />
             <DialogRow label="차이" value={changeText(selectedCell.change)} />

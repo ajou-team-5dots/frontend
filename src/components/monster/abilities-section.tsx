@@ -3,10 +3,7 @@
 import { InlineTableBar } from '@/components/charts/distribution/inline-table-bar';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
-import { StatusUpdating } from '@/components/display/status-updating';
 import { EmptyState } from '@/components/feedback/state-panel';
-import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 import type { MonsterAbilitiesData } from '@/server/data/monster-transform';
 
 import { MONSTER_SECTIONS } from './monster-layout';
@@ -18,26 +15,14 @@ const PLOT_HEIGHT = 200;
 
 /**
  * Figma Section · 공격 패턴별 부담 (309:313): per ability, its share of casts and damage, its hit
- * rate and the damage of one hit against the same-grade median (URL `abilitiesScope`).
+ * rate and the damage of one hit against the same-grade median, over the view period.
  */
 export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
-  const [pending, update] = useSearchParamUpdate();
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={
-        <ScopeToggle
-          value={data.scope}
-          onValueChange={(scope) =>
-            update({ abilitiesScope: scope === 'period' ? undefined : scope })
-          }
-        />
-      }
-      status={pending ? <StatusUpdating /> : undefined}
-      busy={pending}
       footnote="명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균 · 같은 종류 기술이 3개 미만이면 모든 기술의 중앙값과 비교('모든 기술')"
     >
       <ChartBlock

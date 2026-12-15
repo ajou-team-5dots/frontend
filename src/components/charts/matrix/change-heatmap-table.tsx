@@ -14,19 +14,16 @@ import { EmptyState } from '@/components/feedback/state-panel';
 interface ChangeCellBase {
   /**
    * The smaller encounter count of the two periods (kill time: encounters killed alone). Under 30
-   * the badge is faded (Change Badge Sample=Low).
+   * the badge gets the dashed border (Change Badge Sample=Low). Undefined = no sample to judge
+   * (e.g. no compare period).
    */
   encounters?: number;
 }
 
 interface ValueChangeCell extends ChangeCellBase {
-  /** Change Badge Direction: up = grew (red), down = shrank (teal), zero = no change. */
+  /** Change Badge Direction: up = grew (red), down = shrank (blue), zero = no change. */
   direction: 'up' | 'down' | 'zero';
-  /**
-   * Already formatted |change| with its unit; the arrow comes from the direction. The screens
-   * use the relative change (viewed − comparison) ÷ comparison × 100 with one decimal, as home.js
-   * writes it ("0.3%", zero "0.0%"); computed by the data layer.
-   */
+  /** Already formatted |change| with its unit ("0.3%p", "0.2초"); the arrow comes from the direction. */
   value: string;
 }
 
@@ -39,25 +36,27 @@ interface EmptyChangeCell extends ChangeCellBase {
 export type ChangeCell = ValueChangeCell | EmptyChangeCell;
 
 /**
- * Cell for a metric from its viewed and comparison values, as the analysis hub computes and writes
- * the change (period.js line 75, home.js line 65): d = (view − cmp) ÷ cmp × 100 kept to 4 decimals,
- * written as |d| with one decimal and "%", the direction from the sign of d. No value on either
- * side or a comparison of 0 → empty ("–"); only d exactly 0 → zero ("0.0%", no arrow), so 0.04
- * reads "↑ 0.0%" as in the hub. Pure, so the data layer can call it.
+ * Cell from a change view − compare already worked out (the backend's `diff`), in the metric's own
+ * unit: rates in %p, times in 초 (Figma 326:2077, Change Badge 292:286). Written as |diff| with
+ * `digits` decimals and the unit; the direction comes from the sign of the value as written, so a
+ * change that rounds to 0 is zero ("0.0%p", no arrow). No value (null) → empty ("–"). Pure, so the
+ * data layer can call it.
  */
-export function changeCellOf(
-  view: number | null,
-  cmp: number | null,
+export function diffCellOf(
+  diff: number | null,
+  unit: string,
+  digits: number,
   encounters?: number,
 ): ChangeCell {
-  if (view == null || cmp == null || cmp === 0) return { direction: 'empty', encounters };
-  const change = Math.round(((100 * (view - cmp)) / cmp) * 1e4) / 1e4;
-  if (change === 0) return { direction: 'zero', value: '0.0%', encounters };
-  const text = `${Math.abs(change).toLocaleString('ko-KR', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })}%`;
-  return { direction: change > 0 ? 'up' : 'down', value: text, encounters };
+  if (diff == null || !Number.isFinite(diff)) return { direction: 'empty', encounters };
+  const scale = 10 ** digits;
+  const rounded = Math.round(Math.abs(diff) * scale) / scale;
+  const text = `${rounded.toLocaleString('ko-KR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}${unit}`;
+  if (rounded === 0) return { direction: 'zero', value: text, encounters };
+  return { direction: diff > 0 ? 'up' : 'down', value: text, encounters };
 }
 
 export interface ChangeHeatmapColumn {
@@ -109,13 +108,12 @@ interface ChangeHeatmapTableProps {
   className?: string;
 }
 
-// Cells are the relative change in % for every metric (기획서, user decision 12/08), not Figma
-// 326:2077's %p · 초; the unit line follows the values.
+// Cells are view − compare in each metric's unit (Figma 326:2077, 기획서 1211): %p · %p · 초 · %p.
 export const CHANGE_HEATMAP_COLUMNS: readonly ChangeHeatmapColumn[] = [
-  { key: 'deathRate', label: '사망률', unit: '%' },
-  { key: 'killRate', label: '처치율', unit: '%' },
-  { key: 'killTime', label: '처치 시간', unit: '%' },
-  { key: 'hpLost', label: 'HP 소모', unit: '%' },
+  { key: 'deathRate', label: '사망률', unit: '%p' },
+  { key: 'killRate', label: '처치율', unit: '%p' },
+  { key: 'killTime', label: '처치 시간', unit: '초' },
+  { key: 'hpLost', label: 'HP 소모', unit: '%p' },
 ];
 
 /** Empty state keeps the table height: header 51 + 5 rows of 64 (Figma), or of 48 (compact). */
@@ -150,7 +148,7 @@ const NAME_HEIGHT: Record<ChangeHeatmapDensity, string> = {
   fit: 'h-(--overview-heatmap-name)',
 };
 
-// Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 999.9%" fits with a gap.
+// Compact badges (4 sides): at 2xl the cells are 91–97px, so "↑ 99.9%p" fits with a gap.
 function CellBadge({ cell }: { cell: ChangeCell }) {
   const sample = isLowSample(cell.encounters) ? 'low' : 'default';
   return cell.direction === 'empty' ? (
@@ -194,11 +192,11 @@ function RowName({ row, density }: { row: ChangeHeatmapRow; density: ChangeHeatm
 
 /**
  * Figma Chart / 공간과 매트릭스 / 변화 히트맵 표 (326:2077): rows (total + dungeons) × difficulty
- * metrics, each cell a Change Badge with the change between the viewed and the comparison period
- * (relative %, given as text), colored by direction. Its own frame in Figma: a head row (6
+ * metrics, each cell a Change Badge with the change view − compare (%p, 초; given as text),
+ * colored by direction. Its own frame in Figma: a head row (6
  * top, 8 bottom) with the metric name over its unit, 64 rows, viz/axis/grid lines, a 112
- * row-name column and metric columns sharing the rest. Cells under 30 encounters are faded
- * badges; with onCellClick each cell is a button that opens the detail.
+ * row-name column and metric columns sharing the rest. Cells under 30 encounters get the dashed
+ * border; with onCellClick each cell is a button that opens the detail.
  *
  * Not a client module (no hooks), so it renders in a Server Component and its exports (such as
  * CHANGE_HEATMAP_COLUMNS) stay plain values. onCellClick is a function, so pass it from a Client
@@ -233,7 +231,7 @@ export function ChangeHeatmapTable({
   return (
     <Table className={cn('table-fixed', className)}>
       <caption className="sr-only">
-        {label}. 흐린 칸은 교전 {LOW_SAMPLE_MIN}회 미만.
+        {label}. 점선 테두리 칸은 교전 {LOW_SAMPLE_MIN}회 미만.
       </caption>
       <thead className={LINE}>
         <tr>

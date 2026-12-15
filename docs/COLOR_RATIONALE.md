@@ -89,9 +89,9 @@
 | `--ak-viz-seq-gold-3` | `#be8a2e` | 순차 금색 3단계 (Figma 값 그대로) |
 | `--ak-viz-seq-gold-4` | `#946327` | 순차 금색 4단계 (Figma 값 그대로) |
 | `--ak-viz-diverging-increase-fill` | `#fdc9c1` | 발산: 증가(↑ 커짐) 배지 바탕 (Figma 값 그대로) |
-| `--ak-viz-diverging-increase-ink` | `#af2b25` | 발산: 증가(↑ 커짐) 글자·화살표 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-diverging-increase-ink` | `#af2b25` | 발산: 증가(↑ 커짐) 글자·화살표. 배지는 바탕 없이 표 위(bg/surface 6.57:1) |
 | `--ak-viz-diverging-decrease-fill` | `#9dc7fe` | 발산: 감소(↓ 작아짐) 배지 바탕, 파랑 (Figma 값 그대로) |
-| `--ak-viz-diverging-decrease-ink` | `#2457a6` | 발산: 감소(↓ 작아짐) 글자·화살표, 파랑 (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-diverging-decrease-ink` | `#2457a6` | 발산: 감소(↓ 작아짐) 글자·화살표, 파랑. 배지는 바탕 없이 표 위(bg/surface 7.03:1) |
 | `--ak-viz-diverging-neutral-ink` | `#456565` | 발산: 변화 없음 글자 (Figma 값 그대로) |
 | `--ak-viz-change-increase-1` | `#fdc9c1` | 증감: 조회 − 비교가 늘어난 구간, 작은 차이 (Figma 값 그대로) |
 | `--ak-viz-change-increase-2` | `#e97368` | 증감: 조회 − 비교가 늘어난 구간, 중간 차이 (Figma 값 그대로) |

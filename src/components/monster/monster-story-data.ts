@@ -189,7 +189,6 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
     to: '2026-11-29',
     days: 7,
   },
-  scope: 'period',
   scopeNote: '조회 기간 7일',
   daily: [
     {
@@ -344,7 +343,6 @@ export const STORY_COMPARISON: MonsterComparisonData = {
     to: '2026-11-29',
     days: 7,
   },
-  scope: 'period',
   peers: 'grade',
   mePlace: {
     area: 'forest',
@@ -422,7 +420,6 @@ export const STORY_READINESS: MonsterReadinessData = {
     to: '2026-11-29',
     days: 7,
   },
-  scope: 'period',
   by: 'weapon',
   axisLabel: '무기',
   scopeNote: '조회 기간 7일',
@@ -620,7 +617,6 @@ export const STORY_ABILITIES: MonsterAbilitiesData = {
     to: '2026-11-29',
     days: 7,
   },
-  scope: 'period',
   scopeNote: '조회 기간 7일',
   rows: [
     {

@@ -23,7 +23,8 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'outcomes',
     title: '전투 결과와 최근 변화',
     subtitle: '이 몬스터와의 전투는 어떻게 끝나며, 언제 달라졌나?',
-    height: 1038,
+    // 1038 less the removed toggle row (1px line + 16 + 36, and the 20 gap above it).
+    height: 965,
     skeleton: 'bar-line',
   },
   comparison: {

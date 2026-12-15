@@ -120,6 +120,27 @@ export const ArrowUp16: Story = {
   },
 };
 
+// Not a Figma Size: the Legend Item arrows draw the 16 glyph 12 wide with the same 1.5 stroke
+// (Figma 1043:13731 in the difficulty card legend).
+export const ArrowUp12: Story = {
+  name: 'arrow-up / 12 (legend)',
+  args: { name: 'arrow-up', size: 12 },
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=1043-13731',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg');
+    const box = svg?.getBoundingClientRect();
+    const path = svg?.querySelector('path');
+    await expect({ width: box?.width, height: box?.height }).toEqual({ width: 12, height: 12 });
+    await expect(path?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
+    await expect(svg?.getAttribute('stroke-width')).toBe('1.5');
+  },
+};
+
 export const ArrowUp20: Story = {
   name: 'arrow-up / 20',
   args: { name: 'arrow-up', size: 20 },

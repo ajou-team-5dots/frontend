@@ -63,16 +63,23 @@ export const DUNGEON_SECTION_KEYS = ['trend', 'players', 'flow', 'deaths', 'mons
  */
 export const SECTION_CHROME = 122;
 
-/** Page URL values of the dungeon page besides the period (조건 초기화 clears them all). */
+/** Page URL values of the dungeon page besides the two periods (조건 초기화 clears them all). */
 export const DUNGEON_PAGE_PARAMS = [
   'stage',
-  'playersScope',
-  'flowScope',
-  'deathsScope',
-  'monstersScope',
   'mapStage',
   'monstersQ',
   'monstersRole',
   'monstersGrade',
   'monstersSort',
+] as const;
+
+/**
+ * The sections' old 조회 기간 | 전체 날짜 toggles (gone, Figma 309:101). The page ignores them in an
+ * old URL; 조건 초기화 clears them with the page's own values.
+ */
+export const OLD_SCOPE_PARAMS = [
+  'playersScope',
+  'flowScope',
+  'deathsScope',
+  'monstersScope',
 ] as const;

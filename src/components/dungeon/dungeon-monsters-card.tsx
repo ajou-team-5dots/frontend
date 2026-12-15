@@ -5,10 +5,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/controls/button';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
 import { LegendItem } from '@/components/display/legend-item';
 import { MonsterCheckRow } from '@/components/display/monster-check-row';
-import { StatusUpdating } from '@/components/display/status-updating';
 import { Table, TableBody, TableHeader } from '@/components/display/table';
 import { TableHeaderCell } from '@/components/display/table-header-cell';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -25,7 +23,6 @@ import type { DungeonId } from '@/types/screen-api';
 
 import { GRADE_LABELS, ROLE_LABELS, stageLabel } from './dungeon-bins';
 import { DUNGEON_PAGE_PARAMS, DUNGEON_SECTIONS } from './dungeon-layout';
-import { scopeText, useSectionScope } from './dungeon-scope';
 
 const { id, title, subtitle } = DUNGEON_SECTIONS.monsters;
 
@@ -219,10 +216,9 @@ interface DungeonMonstersCardProps {
  * 몬스터별 점검 (Figma 309:198): every monster fought in the dungeon (the chosen stage, or 2~5),
  * boss summons left out. Search, role and grade filters, sort by any number column (largest
  * first), 10 rows then "더 보기". A row opens the monster from this dungeon (compared with the
- * same place) on the same stage. Its 집계 기간 toggle (monstersScope) calls only this section.
+ * same place) on the same stage. Over the view period.
  */
 export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCardProps) {
-  const { pending, scope, setScope } = useSectionScope('monstersScope', data.scope);
   const period = usePeriodParams();
   const [table, setTable] = useTableParams();
   const query = table.monstersQ;
@@ -256,11 +252,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={<ScopeToggle value={scope} onValueChange={setScope} />}
-      status={pending ? <StatusUpdating /> : null}
-      busy={pending}
-      footnote={`교전 수 = ${scopeText(data.scope, data.period.days)} 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균`}
+      footnote={`교전 수 = 조회 기간 ${data.period.days}일 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균`}
     >
       {/* Under 1440 the summary goes to the next line instead of pushing the page wider. */}
       <div className="flex flex-wrap items-center justify-between gap-x-ak-16 gap-y-ak-8">

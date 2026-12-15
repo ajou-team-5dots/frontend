@@ -6,12 +6,21 @@ import { StatusUpdating } from '@/components/display/status-updating';
 
 import { ChartBlock } from './chart-block';
 import { DetailSection, DetailSectionToggleRow } from './detail-section';
-import { ScopeToggle } from './scope-toggle';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-const noop = () => {};
+/** A Segmented Control as a section control (Figma Card Header Action=Segmented, Field). */
+const segmented = (label: string) => (
+  <SegmentedControl
+    label={label}
+    items={[
+      { value: 'level', label: '레벨' },
+      { value: 'armor', label: '방어구' },
+      { value: 'weapon', label: '무기' },
+    ]}
+  />
+);
 
 const BODY = (
   <div className="flex gap-ak-24">
@@ -38,7 +47,7 @@ const meta = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-157` } },
   decorators: [
     (Story) => (
-      // Figma section width 1644. Room below for the 전체 날짜 hint.
+      // Figma section width 1644. Room below for a Segmented Control hint.
       <div className="w-411 pb-ak-64">
         <Story />
       </div>
@@ -50,16 +59,16 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Header Action group: '집계 기간' + section toggle (Figma 309:157). */
-export const Scope: Story = {
+/** Header Action group: caption + Segmented Control (Figma Card Header Action=Segmented). */
+export const Action: Story = {
   args: {
-    actionLabel: '집계 기간',
-    action: <ScopeToggle value="period" onValueChange={noop} />,
+    actionLabel: '플레이어 조건',
+    action: segmented('플레이어 조건'),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { level: 2, name: '입장한 플레이어' })).toBeVisible();
-    await expect(canvas.getByText('집계 기간')).toBeVisible();
+    await expect(canvas.getByText('플레이어 조건')).toBeVisible();
     const section = canvasElement.querySelector('[data-slot="detail-section"]');
     const header = section?.firstElementChild?.getBoundingClientRect();
     const body = section?.children[1]?.getBoundingClientRect();
@@ -87,15 +96,15 @@ export const Aside: Story = {
 /** Status / 업데이트 중 left of the caption while the section reloads (Figma 1113:9761). */
 export const Updating: Story = {
   args: {
-    actionLabel: '집계 기간',
-    action: <ScopeToggle value="all" onValueChange={noop} />,
+    actionLabel: '플레이어 조건',
+    action: segmented('플레이어 조건'),
     status: <StatusUpdating />,
     busy: true,
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}1113-9601` } },
   play: async ({ canvasElement }) => {
     const status = within(canvasElement).getByRole('status');
-    const caption = within(canvasElement).getByText('집계 기간');
+    const caption = within(canvasElement).getByText('플레이어 조건');
     const gap = caption.getBoundingClientRect().left - status.getBoundingClientRect().right;
     await expect(gap).toBe(8);
   },
@@ -107,23 +116,21 @@ export const ToggleRow: Story = {
     title: '전투 결과와 최근 변화',
     subtitle: '이 몬스터와의 전투는 어떻게 끝났나?',
     toggleRow: {
-      label: '아래 두 그래프 집계 기간',
-      control: <ScopeToggle value="period" onValueChange={noop} label="아래 두 그래프 집계 기간" />,
+      label: '아래 두 그래프 기준',
+      control: segmented('아래 두 그래프 기준'),
     },
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}309-209` } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('아래 두 그래프 집계 기간')).toBeVisible();
+    await expect(within(canvasElement).getByText('아래 두 그래프 기준')).toBeVisible();
   },
 };
 
-/** Header toggle + a Field as the body's first line (몬스터 상세 S2 · S3). */
+/** A Field as the body's first line (몬스터 상세 S2 · S3). */
 export const Field: Story = {
   args: {
     title: '다른 몬스터와의 차이',
     subtitle: '같은 등급의 다른 몬스터보다 어려운가?',
-    actionLabel: '집계 기간',
-    action: <ScopeToggle value="period" onValueChange={noop} />,
     field: {
       label: '비교 집단',
       control: (
@@ -152,11 +159,9 @@ export const ToggleRowBetweenCharts: Story = {
       <>
         <div className="h-24 bg-ak-bg-surface-subtle" />
         <DetailSectionToggleRow
-          label="아래 두 그래프 집계 기간"
+          label="아래 두 그래프 기준"
           status={<StatusUpdating />}
-          control={
-            <ScopeToggle value="all" onValueChange={noop} label="아래 두 그래프 집계 기간" />
-          }
+          control={segmented('아래 두 그래프 기준')}
         />
         {BODY}
       </>
@@ -165,7 +170,7 @@ export const ToggleRowBetweenCharts: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-268` } },
   play: async ({ canvasElement }) => {
     const status = within(canvasElement).getByRole('status');
-    const caption = within(canvasElement).getByText('아래 두 그래프 집계 기간');
+    const caption = within(canvasElement).getByText('아래 두 그래프 기준');
     const gap = caption.getBoundingClientRect().left - status.getBoundingClientRect().right;
     await expect(gap).toBe(8);
   },

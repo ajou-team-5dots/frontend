@@ -134,7 +134,7 @@ describe('toMonsterKpis', () => {
 });
 
 describe('toOutcomesCard', () => {
-  const data = toOutcomesCard(outcomes, 49);
+  const data = toOutcomesCard(outcomes);
 
   it('keeps each day with MM/DD dates and no band on a 7-day view', () => {
     expect(data.daily[0]).toEqual({ date: '11/23', count: 472, rate: 0 });
@@ -144,18 +144,15 @@ describe('toOutcomesCard', () => {
   });
 
   it('bands the queried days when the axis was padded to 7 days', () => {
-    const padded = toOutcomesCard(
-      {
-        ...outcomes,
-        period: { from: '2026-11-28', to: '2026-11-29', days: 2 },
-        daily: {
-          ...outcomes.daily,
-          viewFrom: '2026-11-28',
-          events: [{ date: '2026-11-24', label: '예시' }],
-        },
+    const padded = toOutcomesCard({
+      ...outcomes,
+      period: { from: '2026-11-28', to: '2026-11-29', days: 2 },
+      daily: {
+        ...outcomes.daily,
+        viewFrom: '2026-11-28',
+        events: [{ date: '2026-11-24', label: '예시' }],
       },
-      49,
-    );
+    });
     expect(padded.highlight).toEqual({ from: '11/28', to: '11/29' });
     // A patch on the padded part is drawn but not "in the view".
     expect(padded.patchStatus).toBe('조회 기간(11.28 – 11.29) 중 패치 없음');
@@ -178,34 +175,28 @@ describe('toOutcomesCard', () => {
   });
 
   it('has no unkilled rows when every encounter was killed', () => {
-    const allKilled = toOutcomesCard(
-      {
-        ...outcomes,
-        unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
-      },
-      49,
-    );
+    const allKilled = toOutcomesCard({
+      ...outcomes,
+      unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
+    });
     expect(allKilled.unkilledEnd).toEqual([]);
   });
 
   it('keeps "no value" for a group without encounters (median null → "–", not 0)', () => {
-    const allKilled = toOutcomesCard(
-      {
-        ...outcomes,
-        duration: {
-          killed: { n: 1262, share: 100, median: 1.4, pct: outcomes.duration.killed.pct },
-          unkilled: { n: 0, share: 0, median: null, pct: null },
-        },
-        unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
+    const allKilled = toOutcomesCard({
+      ...outcomes,
+      duration: {
+        killed: { n: 1262, share: 100, median: 1.4, pct: outcomes.duration.killed.pct },
+        unkilled: { n: 0, share: 0, median: null, pct: null },
       },
-      49,
-    );
+      unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
+    });
     expect(allKilled.unkilled).toEqual({ count: 0, share: 0, median: null });
     expect(allKilled.durationBins[0].unkilled).toBe(0);
   });
 
-  it('names all days from the catalog on 전체 날짜 (the period stays the view)', () => {
-    expect(toOutcomesCard({ ...outcomes, scope: 'all' }, 49).scopeNote).toBe('전체 날짜 49일');
+  it('names the view period only (the 전체 날짜 toggle is gone)', () => {
+    expect(toOutcomesCard({ ...outcomes, scope: 'all' }).scopeNote).toBe('조회 기간 7일');
   });
 });
 
@@ -339,7 +330,7 @@ describe('story data (src/components/monster/monster-story-data.ts)', () => {
   it('is the transforms run on the fixtures', () => {
     expect(toMonsterInfo(info, names)).toEqual(STORY_INFO);
     expect(toMonsterKpis(outcomes)).toEqual(STORY_KPIS);
-    expect(toOutcomesCard(outcomes, 49)).toEqual(STORY_OUTCOMES);
+    expect(toOutcomesCard(outcomes)).toEqual(STORY_OUTCOMES);
     expect(toComparisonCard(comparison, { role: info.role, grade: info.grade }, names)).toEqual(
       STORY_COMPARISON,
     );

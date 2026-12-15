@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { AnchorTab } from '@/components/controls/anchor-tab';
 import { SPACE } from '@/styles/tokens';
@@ -15,6 +15,11 @@ interface DetailAnchorBarProps {
   items: readonly DetailAnchorItem[];
   /** Figma Anchor Tab State=Disabled while the page loads (Loading / 던전 상세 1105:6345). */
   disabled?: boolean;
+  /**
+   * Figma Controls at the right end (1433:10909): the page's Detail Controls (conditions and the
+   * Calendar Button), bottom-aligned 10 above the line.
+   */
+  controls?: ReactNode;
 }
 
 /** Room between the bar and the section head it scrolled to (space/12). */
@@ -34,11 +39,19 @@ function findSection(bar: HTMLElement | null, id: string): HTMLElement | undefin
 }
 
 /**
+ * What stays at the top of the window: the pinned top area that holds the bar (DetailTopBar), or
+ * the bar itself. A section scrolls to 12 under it.
+ */
+function pinnedOf(bar: HTMLElement | null): HTMLElement | null {
+  return bar?.closest<HTMLElement>('[data-slot="detail-top"]') ?? bar;
+}
+
+/**
  * The section in view: the last one whose head passed the line under the bar. At the bottom of
  * the page the last sections cannot reach the line, so the last one whose head is on screen wins.
  */
 function sectionInView(items: readonly DetailAnchorItem[], bar: HTMLElement | null) {
-  const line = (bar?.offsetHeight ?? 0) + SECTION_GAP + 1;
+  const line = (pinnedOf(bar)?.offsetHeight ?? 0) + SECTION_GAP + 1;
   const heads = items.flatMap(({ id }) => {
     const element = findSection(bar, id);
     return element ? [{ id, top: element.getBoundingClientRect().top }] : [];
@@ -58,12 +71,13 @@ function sectionInView(items: readonly DetailAnchorItem[], bar: HTMLElement | nu
 
 /**
  * Figma Anchor bar (던전 상세 309:134; Anchor Tab 290:185): the section links of a detail page, 32
- * apart over a 1px border/subtle line (42 + 1). It sticks to the top of the window on
- * bg/canvas (user decision 12/10: the bar follows the scroll), so the cards under it do not show
- * through. A tab scrolls its section's head to 12 under the bar (smooth unless reduced motion)
- * without a #hash history entry, so Back still leaves the page; the active tab follows the scroll.
+ * apart (42 high, bottom-aligned in a 52 row), and the page's Detail Controls at the right end. It
+ * sits under the Page Header in the pinned top area (DetailTopBar, Figma 상단 고정 영역 159), whose
+ * 1px border/subtle line runs under it. A tab scrolls its section's head to 12 under that area
+ * (smooth unless reduced motion) without a #hash history entry, so Back still leaves the page; the
+ * active tab follows the scroll.
  */
-export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProps) {
+export function DetailAnchorBar({ items, disabled = false, controls }: DetailAnchorBarProps) {
   const [active, setActive] = useState(items[0]?.id);
   const barRef = useRef<HTMLElement>(null);
 
@@ -98,7 +112,7 @@ export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProp
   const scrollTo = (id: string) => {
     const section = findSection(barRef.current, id);
     if (!section) return;
-    const barHeight = barRef.current?.offsetHeight ?? 0;
+    const barHeight = pinnedOf(barRef.current)?.offsetHeight ?? 0;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setActive(id);
     window.scrollTo({
@@ -107,14 +121,10 @@ export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProp
     });
   };
 
+  // The tabs are the nav; the controls sit beside it in the same 52 row (Tailwind h-13: no token).
   return (
-    <nav
-      ref={barRef}
-      aria-label="섹션 바로 가기"
-      data-slot="detail-anchor-bar"
-      className="sticky top-0 z-10 flex border-b-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-canvas"
-    >
-      <div className="flex items-start gap-ak-32">
+    <div data-slot="detail-anchor-bar" className="flex h-13 items-end justify-between gap-ak-24">
+      <nav ref={barRef} aria-label="섹션 바로 가기" className="flex items-start gap-ak-32">
         {items.map((item) => (
           <AnchorTab
             key={item.id}
@@ -129,7 +139,9 @@ export function DetailAnchorBar({ items, disabled = false }: DetailAnchorBarProp
             {item.label}
           </AnchorTab>
         ))}
-      </div>
-    </nav>
+      </nav>
+      {/* Figma Controls: pb 10 (no space token: Tailwind scale). */}
+      {controls ? <div className="flex shrink-0 items-end pb-2.5">{controls}</div> : null}
+    </div>
   );
 }

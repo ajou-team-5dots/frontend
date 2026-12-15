@@ -25,9 +25,9 @@ export const sidebarPath = (pathname: string) => DUNGEON_MONSTER.exec(pathname)?
 
 /**
  * The app's Sidebar, filled from /catalog, with the current page selected. Every item keeps the
- * view period of the current URL (`to`, `days`); the current page's href gets the same period, so
- * an item is selected when its path is the current path. A monster opened from a dungeon selects
- * that monster's item.
+ * two periods of the current URL (`to`, `days`, `compareTo`, `compareDays`); the current page's
+ * href gets the same periods, so an item is selected when its path is the current path. A
+ * monster opened from a dungeon selects that monster's item.
  */
 export function SidebarNav({ dungeons, monsterGroups }: SidebarNavProps) {
   const pathname = usePathname();

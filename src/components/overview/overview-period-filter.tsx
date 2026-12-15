@@ -2,59 +2,82 @@
 
 import { useOptimistic } from 'react';
 
-import { type PeriodBoundary, PeriodStepper } from '@/components/filters/period-stepper';
+import { PeriodCalendarButton } from '@/components/filters/calendar-button';
+import { defaultCompareOf, type PeriodPair, sameRange } from '@/components/filters/period-pair';
 import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 
-import { fitRange, fromIsoDate, setPeriod, toDateRange, toIsoDate } from './period-url';
+import { fromIsoDate, setPeriod, toDateRange } from './period-url';
 
-/** Figma header picker helper: the period applies to every screen. */
-const HELPER = '메인 · 던전 · 몬스터 화면 모두 이 기간으로 집계합니다';
-
-interface OverviewPeriodFilterProps {
-  /** The view period the page is showing (already fitted to the data), YYYY-MM-DD. */
+/** A run of days as the page read it from the URL (period.ts), YYYY-MM-DD. */
+interface IsoPeriod {
   from: string;
   to: string;
+}
+
+interface PeriodFilterProps {
+  /** The view period the page is showing (already fitted to the data). */
+  view: IsoPeriod;
+  /** The compare period the page is showing (picked or default); null = none. */
+  compare: IsoPeriod | null;
   /** First and last day with data (/catalog). */
   minDate: string;
   maxDate: string;
 }
 
-/**
- * Page Header 조회 기간: Period Stepper whose previous/next and picker change `to`/`days` in the
- * page URL. The page reads the URL again and every card asks for the new period. The compare
- * period (if any) stays in the URL.
- */
-export function OverviewPeriodFilter({ from, to, minDate, maxDate }: OverviewPeriodFilterProps) {
-  const [pending, update] = useSearchParamUpdate();
-  // The period shows the step at once, so quick clicks move from it (five "이전" = five steps)
-  // and the boundary stops at the first or last day before the page answers.
-  const [shown, setShown] = useOptimistic({ from, to });
+const COMPARE_KEYS = { to: 'compareTo', days: 'compareDays' } as const;
 
-  const atStart = shown.from <= minDate;
-  const atEnd = shown.to >= maxDate;
-  let boundary: PeriodBoundary = 'none';
-  if (atStart && atEnd) boundary = 'both';
-  else if (atEnd) boundary = 'end';
-  else if (atStart) boundary = 'start';
+/**
+ * The page's two periods: the Calendar Button Scope=조회·비교 기간 whose Period Pair Picker writes
+ * `to`/`days` and `compareTo`/`compareDays` in the page URL. A compare period equal to the default
+ * (the same days right before the view) or none is left out of the URL, so the URL keeps only a
+ * picked one; the page reads the URL again (period.ts) and every card asks for the new periods.
+ * Every screen link carries them on (screen-links.ts).
+ */
+export function PeriodFilter({ view, compare, minDate, maxDate }: PeriodFilterProps) {
+  const [pending, update] = useSearchParamUpdate();
+  const min = fromIsoDate(minDate);
+  // The picker reopens on what was applied, before the page answers.
+  const [shown, setShown] = useOptimistic<PeriodPair>({
+    view: toDateRange(view.from, view.to),
+    compare: compare ? toDateRange(compare.from, compare.to) : null,
+  });
+
+  const apply = (pair: PeriodPair) => {
+    const picked = sameRange(pair.compare, defaultCompareOf(pair.view, min)) ? null : pair.compare;
+    update(
+      (params) => {
+        setPeriod(params, { to: 'to', days: 'days' }, pair.view);
+        setPeriod(params, COMPARE_KEYS, picked);
+      },
+      () => setShown(pair),
+    );
+  };
 
   return (
-    <div aria-busy={pending || undefined}>
-      <PeriodStepper
-        label="조회 기간"
-        value={toDateRange(shown.from, shown.to)}
-        boundary={boundary}
-        minDate={fromIsoDate(minDate)}
+    <div aria-busy={pending || undefined} className="flex">
+      <PeriodCalendarButton
+        value={shown}
+        onValueChange={apply}
+        minDate={min}
         maxDate={fromIsoDate(maxDate)}
         today={fromIsoDate(maxDate)}
-        helper={HELPER}
-        onValueChange={(picked) => {
-          const range = fitRange(picked, minDate, maxDate);
-          update(
-            (params) => setPeriod(params, { to: 'to', days: 'days' }, range),
-            () => setShown({ from: toIsoDate(range.start), to: toIsoDate(range.end) }),
-          );
-        }}
       />
+    </div>
+  );
+}
+
+/**
+ * 메인 Page Header Filters (Figma 328:1263): the label "조회 기간/비교 기간" (AK/Label/XS-Strong
+ * text/secondary), 8, the Calendar Button, centered in a 54 high frame (no Figma variable for 54:
+ * Tailwind scale).
+ */
+export function OverviewPeriodFilter(props: PeriodFilterProps) {
+  return (
+    <div className="flex h-13.5 items-center gap-ak-8">
+      <span className="text-ak-label-xs-strong whitespace-nowrap text-ak-text-secondary">
+        조회 기간/비교 기간
+      </span>
+      <PeriodFilter {...props} />
     </div>
   );
 }
