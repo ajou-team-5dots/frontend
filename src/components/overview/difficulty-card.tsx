@@ -188,11 +188,12 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
           {compare ? null : <NoRecordNotice message="비교할 이전 기간의 기록이 없습니다." />}
           <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-6 text-ak-body-s text-ak-text-secondary">
             <span className="inline-flex items-center gap-ak-6">
-              <Icon name="arrow-up" className="text-ak-viz-diverging-increase-ink" />
+              {/* Figma Legend Item arrows are 12 (1043:13731). */}
+              <Icon name="arrow-up" size={12} className="text-ak-viz-diverging-increase-ink" />
               커짐
             </span>
             <span className="inline-flex items-center gap-ak-6">
-              <Icon name="arrow-down" className="text-ak-viz-diverging-decrease-ink" />
+              <Icon name="arrow-down" size={12} className="text-ak-viz-diverging-decrease-ink" />
               작아짐
             </span>
             <span className="inline-flex items-center gap-ak-6">
