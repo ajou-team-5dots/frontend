@@ -170,6 +170,9 @@ export const DetailColumns: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}310-421` } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('표본 부족(30런 미만)')).toBeVisible();
+    // Its swatch in viz/axis/label #456565 (Figma 310:421), not the A color.
+    const swatch = canvas.getByText('표본 부족(30런 미만)').querySelector('svg');
+    await expect(getComputedStyle(swatch ?? document.body).color).toBe('rgb(69, 101, 101)');
     await expect(canvas.getByText('런 수')).toBeVisible();
     await expect(canvas.getByText('101.4')).toBeVisible();
     await expect(canvas.queryByText('101.4런/일')).not.toBeInTheDocument();

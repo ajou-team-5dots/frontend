@@ -680,7 +680,9 @@ export function SequentialShareBarChart({
               label={lowSampleLabel}
               shape="bar"
               fill="hatch"
-              markerClassName="text-ak-viz-period-current"
+              // Figma 1451:11100 · 310:421: the swatch in viz/axis/label (#456565), not a series
+              // color, as on the 몬스터 준비 상태 legend (#85).
+              markerClassName="text-ak-viz-axis-label"
             />
           ) : null}
         </div>
