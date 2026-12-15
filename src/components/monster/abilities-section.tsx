@@ -1,6 +1,9 @@
 'use client';
 
-import { InlineTableBar, medianSources } from '@/components/charts/distribution/inline-table-bar';
+import {
+  InlineTableBar,
+  drawnMedianSources,
+} from '@/components/charts/distribution/inline-table-bar';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
 import { NoRecordNotice } from '@/components/feedback/no-record-notice';
@@ -33,7 +36,8 @@ const ALL_KINDS_NOTE = '같은 종류 기술이 3개 미만이라 모든 기술�
  * (or none shown), no clause.
  */
 function footnoteOf({ rows, compareRows }: MonsterAbilitiesData): string {
-  const sources = medianSources([...rows, ...(compareRows ?? [])]);
+  // The lines the table draws (none without A rows: the empty state).
+  const sources = drawnMedianSources(rows, compareRows);
   if (sources === 'all') return `${FOOTNOTE} · ${ALL_KINDS_NOTE}`;
   if (sources === 'mixed') return `${FOOTNOTE} · * = ${ALL_KINDS_NOTE}`;
   return FOOTNOTE;

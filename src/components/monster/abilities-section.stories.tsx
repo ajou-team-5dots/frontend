@@ -127,6 +127,26 @@ export const MixedMedians: Story = {
   },
 };
 
+// A B row of another ability (its key does not match) is not drawn, so it does not count: its
+// every-kind median once made this same-kind table "mixed" in the footnote (#107 review).
+export const StrayCompareRow: Story = {
+  args: {
+    data: {
+      ...STORY_ABILITIES_COMPARE,
+      rows: SAME_KIND(STORY_ABILITIES_COMPARE.rows),
+      compareRows: SAME_KIND(STORY_ABILITIES_COMPARE.compareRows ?? []).map((row, i) =>
+        i === 0 ? { ...row, key: 'other_ability', normalFromAllKinds: true } : row,
+      ),
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText(FOOTNOTE)).toBeInTheDocument();
+    await expect(starsIn(canvasElement)).toHaveLength(0);
+    // The first ability has no B line; the second has its own.
+    await expect(canvasElement.querySelectorAll('[data-period="B"]').length).toBeGreaterThan(0);
+  },
+};
+
 // B has no record: the notice, then the single-period table (no chips, no B lines).
 export const WithoutCompare: Story = {
   args: { data: STORY_ABILITIES },

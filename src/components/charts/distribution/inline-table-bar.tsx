@@ -179,6 +179,41 @@ export function medianSources(rows: readonly InlineTableBarRow[]): MedianSources
   return all === shown.length ? 'all' : 'mixed';
 }
 
+/** The B row drawn beside A's i-th row: B's i-th when its ability (key) matches, else none. */
+function matchedCompare(
+  rows: readonly InlineTableBarRow[],
+  compareRows: readonly InlineTableBarRow[],
+  i: number,
+): InlineTableBarRow | undefined {
+  return compareRows[i]?.key === rows[i]?.key ? compareRows[i] : undefined;
+}
+
+/**
+ * The lines a table draws: none without A rows (an empty state instead), every A row, and with B
+ * (the period table) each B row matched to its A row. An unmatched B row is not drawn.
+ */
+function drawnLines(
+  rows: readonly InlineTableBarRow[],
+  compareRows?: readonly InlineTableBarRow[] | null,
+): InlineTableBarRow[] {
+  if (!compareRows || rows.length === 0) return [...rows];
+  return rows.flatMap((row, i) => {
+    const compare = matchedCompare(rows, compareRows, i);
+    return compare ? [row, compare] : [row];
+  });
+}
+
+/**
+ * Where the medians of the lines a table draws come from (drawnLines). The table's "*" and the
+ * section's footnote both read this, so they never judge different rows (#107 review).
+ */
+export function drawnMedianSources(
+  rows: readonly InlineTableBarRow[],
+  compareRows?: readonly InlineTableBarRow[] | null,
+): MedianSources {
+  return medianSources(drawnLines(rows, compareRows));
+}
+
 /** The mark of an every-kind median in a mixed table; the footnote explains it. */
 const ALL_KINDS_MARK = '*';
 
@@ -753,8 +788,9 @@ function PeriodInlineTableBar({
   const damageTop =
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
   const [figureRef, figureWidth] = useElementWidth<HTMLDivElement>();
-  const tracks = periodTracks(figureWidth, [...rows, ...compareRows]);
-  const mixed = medianSources([...rows, ...compareRows]) === 'mixed';
+  // Widths and the "*" from the lines drawn (an unmatched B row is not).
+  const tracks = periodTracks(figureWidth, drawnLines(rows, compareRows));
+  const mixed = drawnMedianSources(rows, compareRows) === 'mixed';
   const [shareColumn, hitColumn, damageColumn] = tracks.columns ?? [];
   return (
     <div
@@ -799,7 +835,7 @@ function PeriodInlineTableBar({
         <TableBody>
           {rows.flatMap((row, i) => {
             // B pairs with A by ability: a B row of another ability is dropped (A line only).
-            const compare = compareRows[i]?.key === row.key ? compareRows[i] : undefined;
+            const compare = matchedCompare(rows, compareRows, i);
             return [
               <PeriodLine
                 key={`${row.key}-A`}
@@ -868,7 +904,7 @@ export function InlineTableBar({
     );
   }
   const wide = layout === 'wide';
-  const mixed = medianSources(rows) === 'mixed';
+  const mixed = drawnMedianSources(rows) === 'mixed';
   const geometry = GEOMETRY[layout];
   const cell = wide ? WIDE_CELL : CELL;
   const tracks = wide ? wideTracks(figureWidth, rows) : undefined;
