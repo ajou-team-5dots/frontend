@@ -85,7 +85,8 @@ const SCALE_LABEL_CLEAR = SPACE['8'];
 /**
  * x shifts (px) of the min and max labels: none while they fit under the band (Figma). When the
  * band is too short for both, the min label moves left of the max one; if that would take it
- * past the plot's left edge, it stops there and the max label moves right instead.
+ * past the plot's left edge, it stops there and the max label moves right instead, at most to
+ * the plot's right edge (the value column is next to it). With no room at all they may touch.
  */
 export function scaleLabelShifts(
   plotWidth: number,
@@ -102,7 +103,8 @@ export function scaleLabelShifts(
   if (left === 0 || plotWidth <= 0) return { min: 0, max: 0 };
   const min = Math.max(left, -minBox.left) || 0;
   const moved = { ...minBox, left: minBox.left + min, right: minBox.right + min };
-  return { min, max: shiftRight(maxBox, moved, SCALE_LABEL_CLEAR) };
+  const room = Math.max(0, plotWidth - maxBox.right);
+  return { min, max: Math.min(shiftRight(maxBox, moved, SCALE_LABEL_CLEAR), room) };
 }
 
 /** Steps the row's scale is rounded to (see rowScale). */

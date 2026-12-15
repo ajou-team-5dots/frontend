@@ -83,6 +83,9 @@ describe('scaleLabelShifts (범위 점 최소 · 최대)', () => {
     const { min, max } = scaleLabelShifts(600, 0, 0, '최소 0.00회', '최대 0.00회');
     expect(min).toBe(0);
     expect(max).toBeGreaterThan(0);
+    // A 60 plot: the max label ends at most at the plot's right edge.
+    const narrow = scaleLabelShifts(60, 0, 0, '최소 0.00회', '최대 0.00회');
+    expect(narrow.max).toBe(60);
   });
 });
 
