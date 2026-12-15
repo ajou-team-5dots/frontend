@@ -49,8 +49,8 @@ export function RunTypeInfo() {
             <figcaption className="text-ak-label-s-strong text-ak-text-secondary">
               전투 비중
             </figcaption>
-            {/* Figma Bar: 32 high (h-8: no token), three equal parts at 1/3 and 2/3. */}
-            <div aria-hidden className="flex h-8">
+            {/* Figma Bar: 32 high (space/32), three equal parts at 1/3 and 2/3. */}
+            <div aria-hidden className="flex h-ak-32">
               {TYPES.map((type) => (
                 <span
                   key={type.label}
@@ -85,7 +85,7 @@ export function RunTypeInfo() {
           <ul className="flex flex-col gap-ak-8">
             {TYPES.map((type) => (
               <li key={type.label} className="flex items-center gap-ak-8">
-                <span aria-hidden className={cn('size-2 shrink-0 rounded-xs', type.fill)} />
+                <span aria-hidden className={cn('size-ak-8 shrink-0 rounded-xs', type.fill)} />
                 <span className="text-ak-label-l text-ak-text-primary">{type.rule}</span>
               </li>
             ))}
