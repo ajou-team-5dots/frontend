@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { probeFrames, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
 
@@ -140,12 +140,11 @@ export const Widths: Story = {
   ),
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
-    // Charts measure their width after the first paint.
-    await new Promise((resolve) => {
-      setTimeout(resolve, 300);
+    // Charts measure their width after the first paint: wait until every frame is clean.
+    await waitFor(() => {
+      const frames = probeFrames(canvasElement);
+      expect(frames).toHaveLength(SECTION_WIDTHS.length * WIDTH_CASES.length);
+      expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
     });
-    const frames = probeFrames(canvasElement);
-    await expect(frames).toHaveLength(SECTION_WIDTHS.length * WIDTH_CASES.length);
-    await expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
   },
 };

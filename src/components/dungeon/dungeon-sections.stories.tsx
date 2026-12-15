@@ -1136,11 +1136,11 @@ export const SectionsWidths: Story = {
       }
     });
     await document.fonts.ready;
-    await new Promise((resolve) => {
-      setTimeout(resolve, 300);
+    // Charts measure their width after the first paint: wait until every frame is clean.
+    await waitFor(() => {
+      const frames = probeFrames(canvasElement);
+      expect(frames).toHaveLength(SECTION_WIDTHS.length * 5);
+      expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
     });
-    const frames = probeFrames(canvasElement);
-    await expect(frames).toHaveLength(SECTION_WIDTHS.length * 5);
-    await expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
   },
 };
