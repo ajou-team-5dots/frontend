@@ -14,8 +14,9 @@ import flowFixture from './__fixtures__/dungeon-forest-flow-2026-11-29-7d.json';
 import monstersFixture from './__fixtures__/dungeon-forest-monsters-2026-11-29-7d.json';
 import playersFixture from './__fixtures__/dungeon-forest-players-2026-11-29-7d.json';
 import trendFixture from './__fixtures__/dungeon-forest-trend-2026-11-29-7d.json';
+import compareTrendFixture from './__fixtures__/dungeon-forest-trend-compare-e2e-2026-11-03-1d.json';
 import paddedTrendFixture from './__fixtures__/dungeon-nether-trend-s3-2026-11-18-3d.json';
-import { resolveDungeonState } from './dungeon';
+import { dungeonQuerySchema, resolveDungeonState } from './dungeon';
 import {
   roleGradeLabel,
   toDungeonDeathsCard,
@@ -36,6 +37,10 @@ const deaths = deathsFixture as DungeonDeathsResponse;
 // 바위산 10/20 하루: 2단계와 5단계에 런이 없다(rate null).
 const emptyStageDeaths = emptyStageDeathsFixture as DungeonDeathsResponse;
 const monsters = monstersFixture as DungeonMonstersResponse;
+// The backend e2e answer for 숲 11/03 (1 day) with its default B 11/02 (backend
+// test/dungeons.e2e-spec.ts 「비교 기간 B」): the view's axis is 11/01–11/03, B is its own day only.
+const compareTrend = compareTrendFixture as unknown as DungeonTrendResponse;
+const B_PERIOD = { from: '2026-11-16', to: '2026-11-22', days: 7 };
 
 describe('resolveDungeonState', () => {
   it('defaults to every stage and no map stage', () => {
@@ -205,5 +210,182 @@ describe('toDungeonMonstersCard', () => {
     expect(roleGradeLabel(null, null)).toBe('–');
     expect(roleGradeLabel('boss', 'boss')).toBe('보스');
     expect(roleGradeLabel('midboss', 'strong')).toBe('중간 보스 · 강');
+  });
+});
+
+// The compare block is the card's core values over B, the same shape as the view's (backend
+// 「비교 기간」: compare = the card asked with B's dates). These start from the real answers above
+// as B and change a few values, so A and B differ where the test looks.
+
+describe('dungeonQuerySchema', () => {
+  const base = { dungeon: 'forest', to: '2026-11-29', days: 7 };
+  it('takes compareTo and compareDays together or not at all', () => {
+    expect(dungeonQuerySchema.safeParse(base).success).toBe(true);
+    expect(
+      dungeonQuerySchema.safeParse({ ...base, compareTo: '2026-11-22', compareDays: 7 }).success,
+    ).toBe(true);
+    expect(dungeonQuerySchema.safeParse({ ...base, compareTo: '2026-11-22' }).success).toBe(false);
+    expect(dungeonQuerySchema.safeParse({ ...base, compareDays: 7 }).success).toBe(false);
+    expect(
+      dungeonQuerySchema.safeParse({ ...base, compareTo: '11/22', compareDays: 7 }).success,
+    ).toBe(false);
+  });
+});
+
+describe('toDungeonTrendCard with a compare period', () => {
+  it('lines Day N up: the view from its first day, B its own days', () => {
+    const card = toDungeonTrendCard(compareTrend);
+    expect(card.dates).toEqual(['11/03']);
+    expect(card.enc).toEqual([0]);
+    expect(card.runs).toEqual([0]);
+    expect(card.death).toEqual([null]);
+    expect(card.highlight).toBeNull();
+    expect(card.comparePeriod).toEqual({ from: '2026-11-02', to: '2026-11-02', days: 1 });
+    expect(card.compare).toEqual({
+      dates: ['11/02'],
+      enc: [25],
+      runs: [0],
+      death: [8],
+      encounters: [25],
+      patches: [],
+    });
+    expect(card.patchNote).toBe('조회 기간 중 패치 없음 · 비교 기간 중 패치 없음');
+    // The view has nothing that day, B has: still something to draw.
+    expect(card.empty).toBe(false);
+  });
+
+  it('names the period of each patch', () => {
+    const { comparePeriod, compare } = compareTrend;
+    if (!comparePeriod || !compare) throw new Error('the fixture has a compare period');
+    const card = toDungeonTrendCard({
+      ...compareTrend,
+      comparePeriod,
+      compare: { ...compare, events: [{ date: '2026-11-02', label: '레벨 상한 500' }] },
+    });
+    expect(card.patchNote).toBe('조회 기간 중 패치 없음 · 비교 기간 11/02 패치: 레벨 상한 500');
+    expect(card.compare?.patches).toEqual([{ date: '11/02', label: '패치 11/02' }]);
+  });
+
+  it('keeps the 7-day axis and its band without B', () => {
+    const card = toDungeonTrendCard({ ...compareTrend, comparePeriod: null, compare: null });
+    expect(card.dates).toEqual(['11/01', '11/02', '11/03']);
+    expect(card.highlight).toEqual({ from: '11/03', to: '11/03' });
+    expect(card.compare).toBeNull();
+  });
+});
+
+describe('toDungeonPlayersCard with a compare period', () => {
+  const compare = {
+    level: players.level.map((row) =>
+      row.stage === 3 ? { ...row, pct: [10, 20, 30, 40, 0], nPerDay: 1.5, n: 12, low: true } : row,
+    ),
+    armor: players.armor,
+  };
+  it("puts each stage's B bar on its row", () => {
+    const card = toDungeonPlayersCard({ ...players, comparePeriod: B_PERIOD, compare });
+    expect(card.comparePeriod).toEqual(B_PERIOD);
+    const stage3 = card.level.find((row) => row.stage === 3);
+    expect(stage3?.values).toEqual({ level0: 0, level1: 0, level2: 0, level3: 0, level4: 100 });
+    expect(stage3?.compare).toEqual({
+      values: { level0: 10, level1: 20, level2: 30, level3: 40, level4: 0 },
+      perDay: 1.5,
+      lowSample: true,
+    });
+    expect(card.armor[0].compare?.perDay).toBe(7.1429);
+  });
+
+  it('has no B bars without a compare period', () => {
+    const card = toDungeonPlayersCard({ ...players, comparePeriod: null, compare: null });
+    expect(card.comparePeriod).toBeNull();
+    expect(card.level.every((row) => row.compare === undefined)).toBe(true);
+  });
+});
+
+describe('toDungeonFlowCard with a compare period', () => {
+  it('adds B to the four share charts and leaves the sankey as the view', () => {
+    const card = toDungeonFlowCard({
+      ...flow,
+      comparePeriod: B_PERIOD,
+      compare: {
+        runType: flow.runType.map((row) => ({ ...row, pct: [50, 25, 25], nPerDay: 3 })),
+        encPerRun: flow.encPerRun,
+        sankey: { ...flow.sankey, entry: 0 },
+        toFirst: flow.toFirst,
+        toNext: flow.toNext,
+      },
+    });
+    expect(card.runType[0].compare).toEqual({
+      values: { gather: 50, mixed: 25, combat: 25 },
+      perDay: 3,
+      lowSample: false,
+    });
+    expect(card.toNext[0].compare?.values).toEqual(card.toNext[0].values);
+    expect(card.sankey).toEqual(toSankey(flow.sankey));
+  });
+});
+
+describe('toDungeonDeathsCard with a compare period', () => {
+  it("gives B's stage rates and B's maps of the view's stage", () => {
+    const layers = deaths.map.layers.map((layer) => layer.map((count) => count + 1));
+    const card = toDungeonDeathsCard({
+      ...deaths,
+      comparePeriod: B_PERIOD,
+      compare: {
+        deathRuns: deaths.deathRuns.map((row) =>
+          row.stage === 2 ? { ...row, died: 2, n: 8, rate: 25 } : row,
+        ),
+        map: { ...deaths.map, layers, totals: [100, 50, 4] },
+      },
+    });
+    expect(card.compareStages?.[0]).toEqual({ stage: '2단계', count: 2, total: 8 });
+    expect(card.compareStages).toHaveLength(4);
+    expect(card.mapStage).toBe(3);
+    expect(card.compareMaps?.map((map) => map.total)).toEqual([100, 50, 4]);
+    expect(card.compareMaps?.[0].cells[0][0]).toBe((deaths.map.layers[0][0] ?? 0) + 1);
+  });
+
+  it('has no B without a compare period', () => {
+    const card = toDungeonDeathsCard({ ...deaths, comparePeriod: null, compare: null });
+    expect([card.comparePeriod, card.compareStages, card.compareMaps]).toEqual([null, null, null]);
+  });
+});
+
+describe('toDungeonMonstersCard with a compare period', () => {
+  it('matches B rows by monster and keeps "not met in B" as 0 and nulls', () => {
+    const [first, second] = monsters.rows;
+    const card = toDungeonMonstersCard({
+      ...monsters,
+      comparePeriod: B_PERIOD,
+      compare: {
+        rows: monsters.rows.map((row) =>
+          row.monster === second.monster
+            ? {
+                monster: row.monster,
+                encPerDay: 0,
+                death100: null,
+                ttk: null,
+                hp: null,
+                level: null,
+                low: true,
+              }
+            : { ...row, encPerDay: 85.8 },
+        ),
+      },
+    });
+    expect(card.rows[0].monster).toBe(first.monster);
+    expect(card.rows[0].compare).toMatchObject({ encPerDay: 85.8, ttk: 1.3, lowSample: false });
+    expect(card.rows[1].compare).toEqual({
+      encPerDay: 0,
+      death100: null,
+      ttk: null,
+      hp: null,
+      level: null,
+      lowSample: true,
+    });
+  });
+
+  it('has no B without a compare period', () => {
+    const card = toDungeonMonstersCard({ ...monsters, comparePeriod: null, compare: null });
+    expect(card.rows.every((row) => row.compare === null)).toBe(true);
   });
 });

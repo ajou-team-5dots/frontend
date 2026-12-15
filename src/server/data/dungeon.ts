@@ -37,12 +37,21 @@ import { getScreenApi, INVALID_QUERY, mapResult, type ScreenApiResult } from './
 
 const stage = z.number().int().min(2).max(5);
 
-/** Query of the dungeon card paths (backend zod: stage and mapStage 2~5). */
-export const dungeonQuerySchema = periodQuerySchema.extend({
-  dungeon: z.enum(DUNGEON_IDS),
-  stage: stage.optional(),
-  mapStage: stage.optional(),
-});
+/**
+ * Query of the dungeon card paths (backend zod: stage and mapStage 2~5; compareTo and
+ * compareDays come together or not at all, SCREEN_API_GUIDE.md 5장 「비교 기간」).
+ */
+export const dungeonQuerySchema = periodQuerySchema
+  .extend({
+    dungeon: z.enum(DUNGEON_IDS),
+    stage: stage.optional(),
+    mapStage: stage.optional(),
+    compareTo: periodQuerySchema.shape.to.optional(),
+    compareDays: periodQuerySchema.shape.days.optional(),
+  })
+  .refine((query) => (query.compareTo === undefined) === (query.compareDays === undefined), {
+    path: ['compareTo'],
+  });
 
 // ---------- page URL ----------
 
@@ -79,6 +88,12 @@ export interface DungeonCardArgs {
   dungeon: DungeonId;
   to: string;
   days: number;
+  /**
+   * The compare period B picked in the URL (both or neither). Without them the backend compares
+   * the same number of days right before the view.
+   */
+  compareTo?: string;
+  compareDays?: number;
   /** dataVersion from /catalog. */
   v: string;
 }
@@ -98,10 +113,12 @@ async function getDungeonApi<T>(
 ): Promise<ScreenApiResult<T>> {
   const query = dungeonQuerySchema.safeParse(args);
   if (!query.success) return INVALID_QUERY;
-  const { dungeon, to, days, v, ...rest } = query.data;
+  const { dungeon, to, days, v, compareTo, compareDays, ...rest } = query.data;
   return getScreenApi<T>(`/dungeons/${dungeon}/${card}`, {
     to,
     days,
+    compareTo,
+    compareDays,
     stage: rest.stage,
     mapStage: rest.stage === undefined ? rest.mapStage : undefined,
     v,

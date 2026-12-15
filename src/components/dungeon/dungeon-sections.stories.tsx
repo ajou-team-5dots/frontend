@@ -56,10 +56,13 @@ const TREND: DungeonTrendCardData = {
   patchNote: '조회 기간(11.23 – 11.29) 중 패치 없음',
   highlight: null,
   empty: false,
+  comparePeriod: null,
+  compare: null,
 };
 
 const PLAYERS: DungeonPlayersCardData = {
   period: PERIOD,
+  comparePeriod: null,
   level: stageRows(LEVEL_BINS, [
     [4, 0, 0, 0, 96],
     [66.7, 0, 0, 0, 33.3],
@@ -79,6 +82,7 @@ const PLAYERS: DungeonPlayersCardData = {
 
 const FLOW: DungeonFlowCardData = {
   period: PERIOD,
+  comparePeriod: null,
   runType: stageRows(RUN_TYPE_BINS, [
     [21.3, 66, 12.8],
     [100, 0, 0],
@@ -120,6 +124,9 @@ const ring = (values: readonly number[]) => Array.from({ length: 12 }, (_, i) =>
 
 const DEATHS: DungeonDeathsCardData = {
   period: PERIOD,
+  comparePeriod: null,
+  compareStages: null,
+  compareMaps: null,
   stages: [
     { stage: '2단계', count: 1, total: 3 },
     { stage: '3단계', count: 0, total: 30 },
@@ -155,6 +162,7 @@ const DEATHS: DungeonDeathsCardData = {
 
 const MONSTERS: DungeonMonstersCardData = {
   period: PERIOD,
+  comparePeriod: null,
   rows: Array.from({ length: 12 }, (_, i) => ({
     monster: `monster_${String(i)}`,
     name:
@@ -169,6 +177,7 @@ const MONSTERS: DungeonMonstersCardData = {
     hp: 2.4 - i * 0.1,
     level: 245 - i,
     lowSample: i === 11,
+    compare: null,
   })),
 };
 

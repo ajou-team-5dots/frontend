@@ -29,6 +29,16 @@ export interface ShareColumnHead {
   unit: string;
 }
 
+/** The same row over the compare period B (Figma 1451:11206: the B bar under the A bar). */
+export interface SequentialShareCompare {
+  /** Percent per bin key over B (sums to 100). */
+  values: Readonly<Record<string, number>>;
+  /** Runs per day over B; null reads "–". */
+  perDay: number | null;
+  /** Under 30 runs over B: hatch + value chips. */
+  lowSample: boolean;
+}
+
 /** One stage (row): percent per bin key (sums to 100) and the runs behind it. */
 export interface SequentialShareRow {
   key: string;
@@ -42,6 +52,11 @@ export interface SequentialShareRow {
    * period): hatch + value chips, name in text/tertiary.
    */
   lowSample: boolean;
+  /**
+   * The row over the compare period B. When any row has it the chart draws the two-period layout
+   * (Figma 1451:11206); a row without it then shows its A bar only.
+   */
+  compare?: SequentialShareCompare;
 }
 
 const formatPerDay = (value: number | null) =>
