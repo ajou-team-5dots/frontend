@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText('조회 기간(11.23 – 11.29) 중 패치 없음')).toBeInTheDocument();
+    await expect(canvas.getByText('조회 기간 중 패치 없음')).toBeInTheDocument();
     // The 조회 기간 | 전체 날짜 toggle row is gone (Figma 309:209): the charts are over the view.
     await expect(canvas.queryByRole('group', { name: '아래 두 그래프 집계 기간' })).toBeNull();
     await expect(await canvas.findByText('67.3% · 35회')).toBeInTheDocument();

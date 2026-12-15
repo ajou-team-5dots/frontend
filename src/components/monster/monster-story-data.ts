@@ -189,6 +189,7 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
     to: '2026-11-29',
     days: 7,
   },
+  comparePeriod: null,
   scopeNote: '조회 기간 7일',
   daily: [
     {
@@ -229,8 +230,9 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
   ],
   dailyDays: 7,
   patches: [],
+  comparePatches: [],
   highlight: null,
-  patchStatus: '조회 기간(11.23 – 11.29) 중 패치 없음',
+  patchStatus: '조회 기간 중 패치 없음',
   dailyEmpty: false,
   durationBins: [
     {
@@ -274,7 +276,7 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
       unkilled: 0,
     },
     {
-      bin: '60초 넘게',
+      bin: '60초 초과',
       killed: 0,
       unkilled: 0,
     },
@@ -290,6 +292,39 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
     median: 0.3,
   },
   durationEmpty: false,
+  durationRows: [
+    {
+      key: 'killed',
+      label: '처치',
+      current: {
+        count: 1210,
+        median: 1.4,
+        pct: [19.9174, 46.4463, 14.0496, 9.4215, 7.1074, 2.314, 0.7438, 0, 0],
+      },
+      compare: null,
+    },
+    {
+      key: 'unkilled',
+      label: '미처치',
+      current: {
+        count: 52,
+        median: 0.3,
+        pct: [80.7692, 13.4615, 0, 1.9231, 1.9231, 0, 1.9231, 0, 0],
+      },
+      compare: null,
+    },
+  ],
+  durationBinLabels: [
+    '1초 미만',
+    '1–2초',
+    '2–3초',
+    '3–5초',
+    '5–10초',
+    '10–20초',
+    '20–30초',
+    '30–60초',
+    '60초 초과',
+  ],
   unkilledEnd: [
     {
       key: 'death',
@@ -335,6 +370,7 @@ export const STORY_OUTCOMES: MonsterOutcomesData = {
     },
   ],
   unkilledCount: 52,
+  compareUnkilledCount: null,
 };
 
 export const STORY_COMPARISON: MonsterComparisonData = {
@@ -609,6 +645,8 @@ export const STORY_READINESS: MonsterReadinessData = {
     dur: 1.4,
   },
   empty: false,
+  compareCharts: null,
+  comparePeriod: null,
 };
 
 export const STORY_ABILITIES: MonsterAbilitiesData = {
@@ -646,4 +684,6 @@ export const STORY_ABILITIES: MonsterAbilitiesData = {
       normalFromAllKinds: true,
     },
   ],
+  compareRows: null,
+  comparePeriod: null,
 };

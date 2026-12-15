@@ -23,6 +23,7 @@ import abilitiesFixture from './__fixtures__/monster-abilities-2026-11-29-7d.jso
 import comparisonAreaFixture from './__fixtures__/monster-comparison-area-forest-5.json';
 import comparisonFixture from './__fixtures__/monster-comparison-2026-11-29-7d.json';
 import infoFixture from './__fixtures__/monster-info-rift_stalker_strong.json';
+import outcomesCompareFixture from './__fixtures__/monster-outcomes-compare-small_zombie.json';
 import outcomesFixture from './__fixtures__/monster-outcomes-2026-11-29-7d.json';
 import readinessFixture from './__fixtures__/monster-readiness-2026-11-29-7d.json';
 import { toCatalogData } from './catalog';
@@ -140,7 +141,14 @@ describe('toOutcomesCard', () => {
     expect(data.daily[0]).toEqual({ date: '11/23', count: 472, rate: 0 });
     expect(data.dailyDays).toBe(7);
     expect(data.highlight).toBeNull();
-    expect(data.patchStatus).toBe('조회 기간(11.23 – 11.29) 중 패치 없음');
+    expect(data.patchStatus).toBe('조회 기간 중 패치 없음');
+    // The fixture has no B (comparePeriod null): A only.
+    expect(data.comparePeriod).toBeNull();
+    expect(data.daily.every((day) => day.compareDate === undefined)).toBe(true);
+    expect(data.comparePatches).toEqual([]);
+    expect(data.durationRows.every((row) => row.compare === null)).toBe(true);
+    expect(data.unkilledEnd.every((row) => row.compare === undefined)).toBe(true);
+    expect(data.compareUnkilledCount).toBeNull();
   });
 
   it('bands the queried days when the axis was padded to 7 days', () => {
@@ -155,7 +163,7 @@ describe('toOutcomesCard', () => {
     });
     expect(padded.highlight).toEqual({ from: '11/28', to: '11/29' });
     // A patch on the padded part is drawn but not "in the view".
-    expect(padded.patchStatus).toBe('조회 기간(11.28 – 11.29) 중 패치 없음');
+    expect(padded.patchStatus).toBe('조회 기간 중 패치 없음');
   });
 
   it('splits durations by kill (m910) and unkilled ends in the API order (m11)', () => {
@@ -197,6 +205,90 @@ describe('toOutcomesCard', () => {
 
   it('names the view period only (the 전체 날짜 toggle is gone)', () => {
     expect(toOutcomesCard({ ...outcomes, scope: 'all' }).scopeNote).toBe('조회 기간 7일');
+  });
+});
+
+describe('toOutcomesCard with the compare period B', () => {
+  // Backend e2e (test/monsters.e2e-spec.ts 「비교 기간 B」): small_zombie, A = 11/03 (no
+  // encounters, axis padded back to 11/01), B = 11/01 (all 30). The compare block is the e2e
+  // expected value as is; the A part follows the e2e fixture (encounters on 11/01 only).
+  const compared = outcomesCompareFixture as unknown as MonsterOutcomesResponse;
+  const data = toOutcomesCard(compared);
+
+  it('puts B Day N under A Day N, counting from viewFrom (not from the padded axis)', () => {
+    expect(data.comparePeriod).toEqual({ from: '2026-11-01', to: '2026-11-01', days: 1 });
+    expect(data.daily).toEqual([
+      { date: '11/01', count: 30, rate: 6.6667 },
+      { date: '11/02', count: 0, rate: null },
+      {
+        date: '11/03',
+        count: 0,
+        rate: null,
+        compareDate: '11/01',
+        compareCount: 30,
+        compareRate: 6.6667,
+      },
+    ]);
+    expect(data.highlight).toEqual({ from: '11/03', to: '11/03' });
+    expect(data.patchStatus).toBe('조회 기간 중 패치 없음 · 비교 기간 중 패치 없음');
+    // A has no encounters, B has: the chart still draws.
+    expect(data.dailyEmpty).toBe(false);
+  });
+
+  it('gives each duration row B next to A, and B per unkilled end', () => {
+    expect(data.durationRows[0]).toEqual({
+      key: 'killed',
+      label: '처치',
+      current: { count: 0, median: null, pct: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      compare: { count: 25, median: 2, pct: [0, 0, 20, 40, 40, 0, 0, 0, 0] },
+    });
+    expect(data.durationRows[1].compare).toEqual({
+      count: 5,
+      median: 4,
+      pct: [0, 0, 0, 0, 100, 0, 0, 0, 0],
+    });
+    expect(data.durationEmpty).toBe(false);
+    // A has no unkilled encounters but B has 5: the rows stay, A at 0.
+    expect(data.unkilledEnd.map((row) => [row.label, row.count, row.compare])).toEqual([
+      ['사망', 0, { share: 40, count: 2 }],
+      ['던전을 나감', 0, { share: 20, count: 1 }],
+      ['거리 이탈', 0, { share: 20, count: 1 }],
+      ['다른 몬스터와 싸움', 0, { share: 0, count: 0 }],
+      ['근처에 머묾', 0, { share: 20, count: 1 }],
+      ['위치 기록 없음', 0, { share: 0, count: 0 }],
+    ]);
+    expect(data.unkilledCount).toBe(0);
+    expect(data.compareUnkilledCount).toBe(5);
+  });
+
+  it('moves B patches to the A date of their Day N and names both periods in the status', () => {
+    const week = { ...outcomes.daily, events: [{ date: '2026-11-17', label: '레벨 상한 500' }] };
+    const withPatch = toOutcomesCard({
+      ...outcomes,
+      comparePeriod: { from: '2026-11-16', to: '2026-11-22', days: 7 },
+      compare: {
+        daily: {
+          ...week,
+          days: week.days.map((_, i) => `2026-11-${16 + i}`),
+          viewFrom: '2026-11-16',
+        },
+        duration: outcomes.duration,
+        unkilledEnd: outcomes.unkilledEnd,
+      },
+    });
+    // Figma 1451:11475: "비교 B · 11/17 패치" on 11/24 (Day 2).
+    expect(withPatch.comparePatches).toEqual([{ date: '11/24', label: '비교 B · 11/17 패치' }]);
+    expect(withPatch.patchStatus).toBe(
+      '조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500',
+    );
+    expect(withPatch.daily[1]).toMatchObject({ date: '11/24', compareDate: '11/17' });
+  });
+
+  it('treats a response without compare keys (saved before B) as no B', () => {
+    const old: Partial<MonsterOutcomesResponse> = { ...outcomes };
+    delete old.comparePeriod;
+    delete old.compare;
+    expect(toOutcomesCard(old as MonsterOutcomesResponse).comparePeriod).toBeNull();
   });
 });
 
@@ -304,6 +396,25 @@ describe('toReadinessCard', () => {
   });
 });
 
+describe('toReadinessCard with the compare period B', () => {
+  // The compare block is the card's own core over B's dates, so B's bands go through the same
+  // mapping as A's (here the real A bands stand in as B's).
+  it('maps B bands like A bands and keeps the reference A only', () => {
+    const data = toReadinessCard({
+      ...readiness,
+      comparePeriod: { from: '2026-11-16', to: '2026-11-22', days: 7 },
+      compare: { bands: readiness.bands },
+    });
+    expect(data.compareCharts).toEqual(data.charts);
+    expect(data.comparePeriod).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
+    expect(data.overall).toEqual(readiness.overall);
+  });
+
+  it('has no B charts without B', () => {
+    expect(toReadinessCard(readiness).compareCharts).toBeNull();
+  });
+});
+
 describe('toAbilitiesCard', () => {
   it('maps abilities to table rows with the all-kinds median flag (m6)', () => {
     const data = toAbilitiesCard(abilities);
@@ -321,6 +432,46 @@ describe('toAbilitiesCard', () => {
       normalFromAllKinds: true,
     });
     expect(data.scopeNote).toBe('조회 기간 7일');
+    expect(data.compareRows).toBeNull();
+  });
+
+  it('maps B rows in A order with B medians; a row not used in B reads no hits', () => {
+    const [melee, ...rest] = abilities.rows;
+    // SCREEN_API_GUIDE.md: a row not used in B has use 0, hit 0 and null rates, its shares of
+    // B's totals (0) and B's bench of that kind.
+    const unused = {
+      ...melee,
+      use: 0,
+      hit: 0,
+      useShare: 0,
+      dmgShare: 0,
+      hitRate: null,
+      pct: null,
+      pct1: null,
+      multiShare: null,
+      evPerHit: null,
+      bench: { ...melee.bench, hitRate: 30.4, pct: 7.8 },
+    };
+    const data = toAbilitiesCard({
+      ...abilities,
+      comparePeriod: { from: '2026-11-16', to: '2026-11-22', days: 7 },
+      compare: { rows: [unused, ...rest] },
+    });
+    expect(data.compareRows).toHaveLength(data.rows.length);
+    expect(data.compareRows?.[0]).toEqual({
+      key: 'rift_stalker_strong_melee',
+      label: '근접 공격',
+      casts: 0,
+      hits: 0,
+      useShare: 0,
+      damageShare: 0,
+      hitRate: 0,
+      hitRateNormal: 30.4,
+      damagePerHit: null,
+      damagePerHitNormal: 7.8,
+      normalFromAllKinds: true,
+    });
+    expect(data.compareRows?.slice(1)).toEqual(data.rows.slice(1));
   });
 });
 
