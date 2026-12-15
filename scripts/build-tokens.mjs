@@ -143,8 +143,8 @@ const resolved = (t) => {
 
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 
-/** Nested object for TS below a group prefix. Only dataviz sequential scales (seq-blue, seq-gold)
- * keyed 1..n become arrays; other numbered groups (shadow.elevation 1, 2) stay objects, so
+/** Nested object for TS below a group prefix. Only dataviz sequential scales (seq-teal, seq-gray,
+ * seq-gold) keyed 1..n become arrays; other numbered groups (shadow.elevation 1, 2) stay objects, so
  * SHADOW.elevation[1] is Elevation/1 rather than the second entry. */
 const nest = (list, depth, leaf) => {
   const root = {};

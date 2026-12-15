@@ -59,7 +59,7 @@ export const SelectMenuStory: Story = {
       background: selected.backgroundColor,
       weight: selected.fontWeight,
       color: selected.color,
-    }).toEqual({ background: 'rgb(231, 239, 252)', weight: '700', color: 'rgb(36, 87, 166)' });
+    }).toEqual({ background: 'rgb(224, 243, 242)', weight: '700', color: 'rgb(0, 104, 106)' });
     // Figma: items 190×36 inside a 200-wide menu (200 − padding 4 × 2 − border 1 × 2).
     const { width, height } = options[0].getBoundingClientRect();
     await expect({ width, height }).toEqual({ width: 190, height: 36 });

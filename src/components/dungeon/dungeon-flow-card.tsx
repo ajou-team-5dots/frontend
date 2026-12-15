@@ -1,14 +1,12 @@
 'use client';
 
-import { SankeyChart, type FlowNode } from '@/components/charts/composition/sankey-chart';
+import { SankeyChart } from '@/components/charts/composition/sankey-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
-import { StatusUpdating } from '@/components/display/status-updating';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { RunTypeInfo } from '@/components/overview/run-type-info';
 import type { DungeonFlowCardData } from '@/server/data/dungeon-transform';
-import { DATAVIZ } from '@/styles/tokens';
 
 import {
   ENC_PER_RUN_BINS,
@@ -17,32 +15,18 @@ import {
   TO_NEXT_BINS,
   TO_NEXT_NONE,
 } from './dungeon-bins';
-import { DUNGEON_SECTIONS, SECTION_CHROME } from './dungeon-layout';
-import { scopeText, useSectionScope } from './dungeon-scope';
+import { DUNGEON_SECTIONS, NO_COMPARE_MESSAGE, SECTION_CHROME } from './dungeon-layout';
 import { StageShare } from './stage-share';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
 
-/** Flow colors (Figma 326:1505 생키): mining green, no mining muted, next fight, death, leave. */
-const NODE_COLORS: Readonly<Record<string, string>> = {
-  noMining: DATAVIZ.emphasis.muted,
-  mined: DATAVIZ.activity.gather,
-  leftEarly: DATAVIZ.outcome.unresolved,
-  mining: DATAVIZ.activity.gather,
-  next: DATAVIZ.activity.combat,
-  death: DATAVIZ.outcome.death,
-  left: DATAVIZ.outcome.unresolved,
-};
-
-const SANKEY_LEGEND = [
-  { label: '채굴 있음', color: DATAVIZ.activity.gather, marker: 'bar' },
-  { label: '채굴 없이 교전', color: DATAVIZ.emphasis.muted, marker: 'bar' },
-  { label: '다음 전투', color: DATAVIZ.activity.combat, marker: 'bar' },
-  { label: '사망', color: DATAVIZ.outcome.death, marker: 'bar' },
-  { label: '퇴장', color: DATAVIZ.outcome.unresolved, marker: 'bar' },
-] as const;
-
 const SANKEY_COLUMNS = ['입장', '첫 교전 전 행동', '첫 교전', '첫 교전 후 첫 행동'];
+
+/**
+ * A compare period whose sankey has no entered run (B had no run in the chosen stage): the
+ * sankey draws A alone and says so in its block (the section's own notice is for no B at all).
+ */
+const NO_STAGE_COMPARE_MESSAGE = '비교 기간(B)에 이 단계 기록이 없어 조회 기간(A)만 보여 줍니다.';
 
 interface DungeonFlowCardProps {
   data: DungeonFlowCardData;
@@ -52,23 +36,25 @@ interface DungeonFlowCardProps {
 /**
  * 활동과 전투 흐름 (Figma 309:167): run types and encounters per run by stage, the flow around
  * the first fight (the chosen stage, or every stage), then the time to the first fight and to the
- * next one. Its 집계 기간 toggle (flowScope) calls only this section again.
+ * next one, over the view period. With a compare period the four share charts add each stage's B
+ * bar (03.8 100% 누적 가로 막대) and the sankey draws A's flow with the A − B change on it (03.8
+ * 생키(흐름) 증감, Figma 1451:11350). Without B the section's notice says only A is shown.
  */
 export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
-  const { pending, scope, setScope } = useSectionScope('flowScope', data.scope);
-  const scopeDays = scopeText(data.scope, data.period.days);
-  const nodes: FlowNode[] =
-    data.sankey?.nodes.map((node) => ({ ...node, color: NODE_COLORS[node.key] })) ?? [];
+  const scopeDays = `조회 기간 ${data.period.days}일`;
+  // The sankey compares only when B's flows came (B's sankey had entered runs).
+  const sankeyCompare = data.sankey?.links.some((link) => link.compareValue != null) ?? false;
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={<ScopeToggle value={scope} onValueChange={setScope} />}
-      status={pending ? <StatusUpdating /> : null}
-      busy={pending}
-      footnote={`런 수 = ${scopeDays} 일평균`}
+      notice={data.comparePeriod ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
+      footnote={
+        data.comparePeriod
+          ? `막대 = 차트마다 집계한 런을 100%로 표시 · 분류 런 = 1분 미만 짧은 런 제외 · 교전 횟수와 전투 간격은 교전이 있었던 런만 · A와 B 사이 선 = 같은 구간의 경계 · 런 수 = 각 기간 ${data.period.days}일 일평균 · 반올림해 합이 100%와 다를 수 있음`
+          : `런 수 = ${scopeDays} 일평균`
+      }
     >
       {data.empty ? (
         <EmptyState height={height - SECTION_CHROME - 20 - 31} />
@@ -82,6 +68,7 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
               bins={RUN_TYPE_BINS}
               rows={data.runType}
               stage={stage}
+              columnTitle={data.comparePeriod ? '분류 런' : undefined}
               className="flex-1"
             />
             <StageShare
@@ -95,21 +82,27 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
           </div>
           <ChartBlock
             title="첫 교전 전후의 플레이 흐름"
-            subtitle={`띠 굵기 = ${scopeDays} 합계 런 수 · 띠에 마우스를 올리면 일평균`}
+            subtitle={
+              sankeyCompare
+                ? '입장 런 = 100% · 변화 = 조회 − 비교(%p) · 띠에 마우스를 올리면 런 수와 일평균'
+                : '입장 런 = 100% · 띠에 마우스를 올리면 런 수와 일평균'
+            }
           >
+            {data.comparePeriod && data.sankey && !sankeyCompare && (
+              <NoRecordNotice message={NO_STAGE_COMPARE_MESSAGE} />
+            )}
             {data.sankey ? (
               <SankeyChart
                 label="첫 교전 전후의 플레이 흐름"
-                nodes={nodes}
+                nodes={data.sankey.nodes}
                 links={data.sankey.links}
-                legend={SANKEY_LEGEND}
                 columns={SANKEY_COLUMNS}
-                summaryLabel="교전 경험"
                 days={data.period.days}
-                layout="detail"
+                compareDays={sankeyCompare ? data.comparePeriod?.days : undefined}
               />
             ) : (
-              <EmptyState height={428} />
+              // The sankey's height: legend 20 + gap 12 + chart 408 (FLOW_GEOMETRY).
+              <EmptyState height={440} />
             )}
           </ChartBlock>
           <div className="flex gap-ak-24">

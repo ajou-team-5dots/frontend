@@ -5,16 +5,16 @@ import { usePathname, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/controls/button';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
 import { LegendItem } from '@/components/display/legend-item';
 import { MonsterCheckRow } from '@/components/display/monster-check-row';
-import { StatusUpdating } from '@/components/display/status-updating';
 import { Table, TableBody, TableHeader } from '@/components/display/table';
 import { TableHeaderCell } from '@/components/display/table-header-cell';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { SearchField } from '@/components/filters/search-field';
 import { Select } from '@/components/filters/select';
 import { usePeriodParams } from '@/hooks/use-period-params';
+import { dotSpan } from '@/lib/period-dates';
 import { dungeonMonsterHref } from '@/lib/screen-links';
 import { hasRequests } from '@/lib/url-requests';
 import type {
@@ -24,8 +24,8 @@ import type {
 import type { DungeonId } from '@/types/screen-api';
 
 import { GRADE_LABELS, ROLE_LABELS, stageLabel } from './dungeon-bins';
-import { DUNGEON_PAGE_PARAMS, DUNGEON_SECTIONS } from './dungeon-layout';
-import { scopeText, useSectionScope } from './dungeon-scope';
+import { DUNGEON_PAGE_PARAMS, DUNGEON_SECTIONS, NO_COMPARE_MESSAGE } from './dungeon-layout';
+import { change, fixed } from './monster-change';
 
 const { id, title, subtitle } = DUNGEON_SECTIONS.monsters;
 
@@ -49,65 +49,59 @@ const GRADE_OPTIONS = [
 
 type SortKey = 'encPerDay' | 'death100' | 'ttk' | 'hp' | 'level';
 
-const fixed = (digits: number) => (value: number | null) =>
-  value == null
-    ? null
-    : value.toLocaleString('ko-KR', {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      });
-
 /**
- * Number columns (Figma 313:619): label, sub line, width; formats as dungeon.js COLS (교전 수 one
- * decimal, 사망 and HP two, 처치 시간 one, 레벨 whole).
+ * Number columns (Figma 313:619, 200 wide each since the Number change cells): label, sub line;
+ * digits as dungeon.js COLS (교전 수 one decimal, 사망 and HP two, 처치 시간 one, 레벨 whole), the
+ * change in the same digits.
  */
 const COLUMNS: readonly {
   key: SortKey;
+  /** MonsterCheckRow's prop of the column. */
+  cell: 'engagements' | 'deathsPer100' | 'killTime' | 'hpUsed' | 'level';
   label: string;
   sub?: string;
-  width: string;
   /** How the table reads sorted by it (largest first), e.g. "처치 시간 긴 순". */
   sortLabel: string;
-  format: (value: number | null) => string | null;
+  digits: number;
 }[] = [
   {
     key: 'encPerDay',
+    cell: 'engagements',
     label: '교전 수',
     sub: '일평균',
-    width: 'w-42.5',
     sortLabel: '교전 수 많은 순',
-    format: fixed(1),
+    digits: 1,
   },
   {
     key: 'death100',
+    cell: 'deathsPer100',
     label: '100교전당 사망',
-    width: 'w-47.5',
     sortLabel: '100교전당 사망 많은 순',
-    format: fixed(2),
+    digits: 2,
   },
   {
     key: 'ttk',
+    cell: 'killTime',
     label: '처치 시간(초)',
     sub: '혼자 처치 · 중앙값',
-    width: 'w-45',
     sortLabel: '처치 시간 긴 순',
-    format: fixed(1),
+    digits: 1,
   },
   {
     key: 'hp',
+    cell: 'hpUsed',
     label: 'HP 소모(%)',
     sub: '잃은 HP ÷ 최대 HP',
-    width: 'w-42.5',
     sortLabel: 'HP 소모 큰 순',
-    format: fixed(2),
+    digits: 2,
   },
   {
     key: 'level',
+    cell: 'level',
     label: '레벨',
     sub: '교전 플레이어 · 중앙값',
-    width: 'w-42.5',
     sortLabel: '레벨 높은 순',
-    format: fixed(0),
+    digits: 0,
   },
 ];
 
@@ -219,10 +213,9 @@ interface DungeonMonstersCardProps {
  * 몬스터별 점검 (Figma 309:198): every monster fought in the dungeon (the chosen stage, or 2~5),
  * boss summons left out. Search, role and grade filters, sort by any number column (largest
  * first), 10 rows then "더 보기". A row opens the monster from this dungeon (compared with the
- * same place) on the same stage. Its 집계 기간 toggle (monstersScope) calls only this section.
+ * same place) on the same stage. Over the view period.
  */
 export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCardProps) {
-  const { pending, scope, setScope } = useSectionScope('monstersScope', data.scope);
   const period = usePeriodParams();
   const [table, setTable] = useTableParams();
   const query = table.monstersQ;
@@ -249,29 +242,31 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
   const rest = rows.length - FIRST_ROWS;
 
   const cell = (row: DungeonMonsterRowData, key: SortKey) =>
-    COLUMNS.find((column) => column.key === key)?.format(row[key]) ?? null;
+    fixed(COLUMNS.find((column) => column.key === key)?.digits ?? 0)(row[key]);
+  // A − B per number cell when there is a compare period (Figma Number change).
+  const changesOf = (row: DungeonMonsterRowData) => {
+    const { compare } = row;
+    if (!data.comparePeriod || !compare) return undefined;
+    return Object.fromEntries(
+      COLUMNS.map((column) => [
+        column.cell,
+        // B under 30 encounters makes the change low-sample (period.js: nCmp < MIN_N).
+        change(column.digits)(row[column.key], compare[column.key], compare.lowSample),
+      ]),
+    );
+  };
+  const summary = `${rows.length}종 · ${stage === undefined ? '전체 단계' : stageLabel(stage)} · ${sortColumn.sortLabel}`;
 
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={<ScopeToggle value={scope} onValueChange={setScope} />}
-      status={pending ? <StatusUpdating /> : null}
-      busy={pending}
-      footnote={`교전 수 = ${scopeText(data.scope, data.period.days)} 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균`}
-    >
-      {/* Under 1440 the summary goes to the next line instead of pushing the page wider. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-ak-16 gap-y-ak-8">
+      notice={data.comparePeriod ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
+      footnote={`교전 수 = 조회 기간 ${data.period.days}일 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균${data.comparePeriod ? '(증감은 %p) · 증감은 반올림 전 값의 차라 보이는 두 값의 차와 끝자리가 1 다를 수 있음' : ''}`}
+      // Figma 309:201 Table filters in the header: 역할 · 등급 Selects and the search (rightmost).
+      action={
         <div className="flex items-center gap-ak-12">
-          <SearchField
-            label="이 던전의 몬스터 검색"
-            placeholder="이 던전의 몬스터 검색"
-            value={query ?? ''}
-            onValueChange={(value) => setTable('monstersQ', value)}
-            holdWhileComposing
-          />
           <Select
             label="역할"
             options={ROLE_OPTIONS}
@@ -284,17 +279,34 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
             value={grade ?? ALL}
             onValueChange={(value) => setTable('monstersGrade', value === ALL ? null : value)}
           />
+          <SearchField
+            label="이 던전의 몬스터 검색"
+            placeholder="이 던전의 몬스터 검색"
+            value={query ?? ''}
+            onValueChange={(value) => setTable('monstersQ', value)}
+            holdWhileComposing
+          />
         </div>
+      }
+    >
+      {/* Figma 1045:16613 Table toolbar: the result on the left; on the right how the changes read
+          and the low-sample item. Under 1440 the right part goes to the next line. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-ak-16 gap-y-ak-8">
+        <p aria-live="polite" className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
+          {summary}
+        </p>
         <div className="flex items-center gap-ak-16">
+          {data.comparePeriod ? (
+            <p className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
+              {`+ / − = 조회 A(${dotSpan(data.period)}) − 비교 B(${dotSpan(data.comparePeriod)})`}
+            </p>
+          ) : null}
           <LegendItem
             label="흐린 줄 = 표본 부족(교전 30회 미만)"
             shape="square"
             fill="faded"
-            markerClassName="text-ak-viz-emphasis-value"
+            markerClassName="text-ak-text-low-sample"
           />
-          <p aria-live="polite" className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
-            {`${rows.length}종 · ${stage === undefined ? '전체 단계' : stageLabel(stage)} · ${sortColumn.sortLabel}`}
-          </p>
         </div>
       </div>
       {data.rows.length === 0 ? (
@@ -303,12 +315,14 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
         // The table keeps its Figma height (597) however many rows the filters leave, so the
         // card does not jump while searching.
         <div data-slot="monster-table" className="flex min-h-149.25 flex-col">
-          <Table>
+          {/* Separate borders: each line belongs to its row, so rows are 49 apart and the table
+              is 55 + 49 × 10 = 545 (Figma 313:618), not half a pixel more. */}
+          <Table className="border-separate border-spacing-0">
             <caption className="sr-only">{`${title} · ${sortColumn.sortLabel}`}</caption>
             <TableHeader>
               <tr>
                 <TableHeaderCell label="몬스터" />
-                <TableHeaderCell label="역할 · 등급" className="w-45" />
+                <TableHeaderCell label="역할 · 등급" className="w-47.5" />
                 {COLUMNS.map((column) => (
                   <TableHeaderCell
                     key={column.key}
@@ -319,7 +333,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
                     onSort={() =>
                       setTable('monstersSort', column.key === 'encPerDay' ? null : column.key)
                     }
-                    className={column.width}
+                    className="w-50"
                   />
                 ))}
                 <TableHeaderCell label="상세 보기" hideLabel className="w-10" />
@@ -348,6 +362,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
                   level={cell(row, 'level')}
                   lowSample={row.lowSample}
                   href={dungeonMonsterHref(dungeon, row.monster, period, stage)}
+                  changes={changesOf(row)}
                 />
               ))}
             </TableBody>

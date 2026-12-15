@@ -75,5 +75,7 @@
       "low": true
     }
   ],
-  "overall": { "encPerDay": 180.2857, "death100": 0, "killRate": 95.8796, "dur": 1.4 }
+  "overall": { "encPerDay": 180.2857, "death100": 0, "killRate": 95.8796, "dur": 1.4 },
+  "comparePeriod": null,
+  "compare": null
 }

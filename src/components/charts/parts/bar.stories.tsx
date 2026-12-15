@@ -67,7 +67,7 @@ function expectBar(fill: string, labelClass: string): Story['play'] {
 export const Value: Story = {
   args: { barType: 'value' },
   parameters: { design: { type: 'figma', url: `${FIGMA}327-973` } },
-  play: expectBar('var(--ak-viz-emphasis-value)', 'fill-ak-text-primary'),
+  play: expectBar('var(--ak-viz-period-current)', 'fill-ak-text-primary'),
 };
 
 export const Muted: Story = {

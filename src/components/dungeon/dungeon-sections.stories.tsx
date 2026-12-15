@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 
 import { resetRequests } from '@/lib/url-requests';
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type {
   DungeonDeathsCardData,
@@ -13,7 +13,15 @@ import type {
   StageShareRow,
 } from '@/server/data/dungeon-transform';
 
-import { ARMOR_BINS, ENC_PER_RUN_BINS, LEVEL_BINS, RUN_TYPE_BINS } from './dungeon-bins';
+import {
+  ARMOR_BINS,
+  ENC_PER_RUN_BINS,
+  LEVEL_BINS,
+  RUN_TYPE_BINS,
+  TO_FIRST_BINS,
+  TO_NEXT_BINS,
+  TO_NEXT_NONE,
+} from './dungeon-bins';
 import { DungeonDeathsCard } from './dungeon-deaths-card';
 import { DungeonFlowCard } from './dungeon-flow-card';
 import { DungeonMonstersCard } from './dungeon-monsters-card';
@@ -56,11 +64,13 @@ const TREND: DungeonTrendCardData = {
   patchNote: '조회 기간(11.23 – 11.29) 중 패치 없음',
   highlight: null,
   empty: false,
+  comparePeriod: null,
+  compare: null,
 };
 
 const PLAYERS: DungeonPlayersCardData = {
-  scope: 'period',
   period: PERIOD,
+  comparePeriod: null,
   level: stageRows(LEVEL_BINS, [
     [4, 0, 0, 0, 96],
     [66.7, 0, 0, 0, 33.3],
@@ -79,8 +89,8 @@ const PLAYERS: DungeonPlayersCardData = {
 };
 
 const FLOW: DungeonFlowCardData = {
-  scope: 'period',
   period: PERIOD,
+  comparePeriod: null,
   runType: stageRows(RUN_TYPE_BINS, [
     [21.3, 66, 12.8],
     [100, 0, 0],
@@ -99,10 +109,10 @@ const FLOW: DungeonFlowCardData = {
   toNext: [],
   sankey: {
     nodes: [
-      { key: 'entry', label: '입장', strong: true },
-      { key: 'noMining', label: '채굴 없이' },
-      { key: 'mined', label: '채굴 후' },
-      { key: 'first', label: '첫 교전', strong: true },
+      { key: 'entry', label: '입장' },
+      { key: 'noMining', label: '채굴 없이 교전' },
+      { key: 'mined', label: '채굴 후 교전' },
+      { key: 'first', label: '첫 교전' },
       { key: 'mining', label: '채굴' },
       { key: 'next', label: '다음 전투' },
     ],
@@ -121,8 +131,10 @@ const FLOW: DungeonFlowCardData = {
 const ring = (values: readonly number[]) => Array.from({ length: 12 }, (_, i) => values[i % 3]);
 
 const DEATHS: DungeonDeathsCardData = {
-  scope: 'period',
   period: PERIOD,
+  comparePeriod: null,
+  compareStages: null,
+  compareMaps: null,
   stages: [
     { stage: '2단계', count: 1, total: 3 },
     { stage: '3단계', count: 0, total: 30 },
@@ -157,8 +169,8 @@ const DEATHS: DungeonDeathsCardData = {
 };
 
 const MONSTERS: DungeonMonstersCardData = {
-  scope: 'period',
   period: PERIOD,
+  comparePeriod: null,
   rows: Array.from({ length: 12 }, (_, i) => ({
     monster: `monster_${String(i)}`,
     name:
@@ -173,6 +185,165 @@ const MONSTERS: DungeonMonstersCardData = {
     hp: 2.4 - i * 0.1,
     level: 245 - i,
     lowSample: i === 11,
+    compare: null,
+  })),
+};
+
+// ---------- with the compare period B (Figma 309:101, 03.8 기간 비교 차트) ----------
+
+// B = 11/16 – 11/22, the Figma sample (values read off its charts where Figma has them).
+const B_PERIOD = { from: '2026-11-16', to: '2026-11-22', days: 7 };
+const B_PER_DAY = [8.9, 1.1, 4.6, 1.7, 1.4];
+const B_LOW = [false, true, false, true, true];
+
+const withCompare = (
+  rows: readonly StageShareRow[],
+  bins: readonly { key: string }[],
+  shares: readonly (readonly number[])[],
+): StageShareRow[] =>
+  rows.map((row, i) => ({
+    ...row,
+    compare: {
+      values: Object.fromEntries(bins.map((bin, b) => [bin.key, shares[i][b]])),
+      perDay: B_PER_DAY[i],
+      lowSample: B_LOW[i],
+    },
+  }));
+
+const TREND_B: DungeonTrendCardData = {
+  ...TREND,
+  patchNote: '조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500',
+  comparePeriod: B_PERIOD,
+  compare: {
+    dates: ['11/16', '11/17', '11/18', '11/19', '11/20', '11/21', '11/22'],
+    enc: [980, 1620, 1240, 860, 540, 420, 690],
+    runs: [9, 14, 11, 8, 6, 5, 7],
+    death: [0.1, 0.43, 0.24, 0, 0.56, 0.24, 0.14],
+    encounters: [980, 1620, 1240, 860, 540, 420, 690],
+    patches: [{ date: '11/17', label: '패치 11/17' }],
+  },
+};
+
+const PLAYERS_B: DungeonPlayersCardData = {
+  ...PLAYERS,
+  comparePeriod: B_PERIOD,
+  level: withCompare(PLAYERS.level, LEVEL_BINS, [
+    [6, 5, 2, 11, 76],
+    [50, 12.5, 0, 12.5, 25],
+    [0, 6, 3, 9, 82],
+    [0, 0, 0, 17, 83],
+    [0, 0, 0, 10, 90],
+  ]),
+  armor: withCompare(PLAYERS.armor, ARMOR_BINS, [
+    [2, 10, 88],
+    [12.5, 25, 62.5],
+    [0, 9, 91],
+    [0, 17, 83],
+    [0, 10, 90],
+  ]),
+};
+
+const FLOW_B: DungeonFlowCardData = {
+  ...FLOW,
+  comparePeriod: B_PERIOD,
+  // B: 58 runs entered; each flow carries B's runs (compareValue).
+  sankey: FLOW.sankey && {
+    nodes: FLOW.sankey.nodes,
+    links: FLOW.sankey.links.map((link, i) => ({
+      ...link,
+      compareValue: [31, 27, 31, 27, 40, 18][i],
+    })),
+  },
+  runType: withCompare(FLOW.runType, RUN_TYPE_BINS, [
+    [24, 55, 21],
+    [57, 29, 14],
+    [10, 72, 18],
+    [17, 50, 33],
+    [10, 60, 30],
+  ]),
+  toFirst: withCompare(
+    stageRows(TO_FIRST_BINS, [
+      [40, 30, 20, 10],
+      [67, 33, 0, 0],
+      [37, 33, 20, 10],
+      [44, 33, 22, 0],
+      [50, 25, 25, 0],
+    ]),
+    TO_FIRST_BINS,
+    [
+      [35, 30, 25, 10],
+      [50, 25, 25, 0],
+      [31, 34, 22, 13],
+      [42, 33, 17, 8],
+      [40, 30, 20, 10],
+    ],
+  ),
+  toNext: withCompare(
+    stageRows(
+      [...TO_NEXT_BINS, TO_NEXT_NONE],
+      [
+        [68, 16, 14, 0, 2],
+        [67, 0, 0, 0, 33],
+        [70, 13, 13, 0, 4],
+        [56, 22, 11, 0, 11],
+        [63, 25, 12, 0, 0],
+      ],
+    ),
+    [...TO_NEXT_BINS, TO_NEXT_NONE],
+    [
+      [48, 24, 16, 3, 9],
+      [50, 25, 0, 0, 25],
+      [47, 28, 16, 3, 6],
+      [50, 17, 17, 8, 8],
+      [40, 30, 20, 0, 10],
+    ],
+  ),
+  encPerRun: withCompare(FLOW.encPerRun, ENC_PER_RUN_BINS, [
+    [14, 21, 34, 31],
+    [25, 25, 25, 25],
+    [6, 13, 41, 40],
+    [8, 17, 25, 50],
+    [0, 10, 30, 60],
+  ]),
+};
+
+const DEATHS_B: DungeonDeathsCardData = {
+  ...DEATHS,
+  comparePeriod: B_PERIOD,
+  compareStages: [
+    { stage: '2단계', count: 2, total: 8 },
+    { stage: '3단계', count: 3, total: 32 },
+    { stage: '4단계', count: 1, total: 12 },
+    { stage: '5단계', count: 1, total: 10 },
+  ],
+  compareMaps: DEATHS.maps.map((map, i) => ({
+    ...map,
+    total: [15930, 2410, 4][i],
+    cells: map.cells.map((cells, r) =>
+      cells.map((count, s) => {
+        if (i === 2) return r === 2 && [2, 3, 9, 10].includes(s) ? 1 : 0;
+        return Math.max(0, count + ((s % 3) - 1) * (i === 0 ? 60 : 6) + r * 2);
+      }),
+    ),
+  })),
+};
+
+const MONSTERS_B: DungeonMonstersCardData = {
+  ...MONSTERS,
+  comparePeriod: B_PERIOD,
+  rows: MONSTERS.rows.map((row, i) => ({
+    ...row,
+    compare:
+      i === 4
+        ? { encPerDay: 0, death100: null, ttk: null, hp: null, level: null, lowSample: true }
+        : {
+            encPerDay: (row.encPerDay ?? 0) - 24.6 + i * 3,
+            death100: 0.22,
+            ttk: (row.ttk ?? 0) + 0.2,
+            hp: (row.hp ?? 0) + 0.35,
+            level: (row.level ?? 0) - 31,
+            lowSample: row.lowSample,
+          },
   })),
 };
 
@@ -187,8 +358,8 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      // Figma section width 1644.
-      <div className="w-411 bg-ak-bg-canvas p-ak-16">
+      // Figma Content 1676 with 16 each side: the section 1644, its body 1602.
+      <div className="w-419 bg-ak-bg-canvas p-ak-16">
         <Story />
       </div>
     ),
@@ -227,7 +398,11 @@ export const Flow: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('교전 경험 100%')).toBeVisible();
+    // The sankey writes the share that fought on the hub (Figma 1451:11350 "첫 교전 94%").
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    // Without B: one notice for the section (not a second one in the sankey), A only.
+    await expect(canvasElement.querySelectorAll('[data-slot="no-record-notice"]')).toHaveLength(1);
+    await expect(canvasElement.querySelector('[data-flow-part="rise"]')).toBeNull();
     await expect(canvas.getByRole('button', { name: /런 분류 기준/ })).toBeVisible();
   },
 };
@@ -243,6 +418,198 @@ export const Deaths: Story = {
     );
     await expect(canvas.getByRole('button', { name: '1단계' })).toBeDisabled();
     await expect(canvas.getByText('이동 기록이 가장 많은 3단계부터 보여 줍니다')).toBeVisible();
+  },
+};
+
+const NOTICE = '비교 기간(B)의 기록이 없어 조회 기간(A)만 보여 줍니다.';
+
+export const TrendTwoPeriods: Story = {
+  render: () => <DungeonTrendCard data={TREND_B} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-140` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Three panels side by side, 24 apart (Figma 518 · 542 · 1084).
+    const panels = await waitFor(() => {
+      const found = canvasElement.querySelectorAll('svg.recharts-surface');
+      if (found.length !== 3) throw new Error('charts not drawn yet');
+      return found;
+    });
+    await expect(panels[0].getBoundingClientRect().height).toBe(224);
+    // Only the death rate fades a low day (dungeon.js): 11/29 has no encounter, yet its 교전 수
+    // and 입장 수 points stay solid.
+    await expect(panels[0].querySelectorAll('[data-fill="faded"]')).toHaveLength(0);
+    await expect(panels[1].querySelectorAll('[data-fill="faded"]')).toHaveLength(0);
+    await expect(panels[0].querySelectorAll('[data-fill="solid"]')).toHaveLength(7);
+    await expect(canvas.getByText('100교전당 사망 · 회')).toBeVisible();
+    // The patch note of both periods on the legend row, not in the header.
+    await expect(
+      canvas.getByText('조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500'),
+    ).toBeVisible();
+    await expect(canvas.getAllByText('비교 B · 11/17 패치')).toHaveLength(3);
+    await expect(canvas.queryByText(NOTICE)).not.toBeInTheDocument();
+  },
+};
+
+export const PlayersTwoPeriods: Story = {
+  render: () => <DungeonPlayersCard data={PLAYERS_B} stage={3} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-157` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(2);
+    // Each chart 789 wide at the Figma 1644 (two side by side, 24 apart): bars 636.
+    const bars = await waitFor(() => {
+      const found = canvasElement.querySelector('table[data-layout="compare"] tbody svg');
+      if (!found) throw new Error('bars not drawn yet');
+      return found;
+    });
+    await expect(bars.getBoundingClientRect().width).toBe(636);
+    await expect(canvas.getAllByText('8.9')).toHaveLength(2);
+    await expect(canvas.getByText(/A와 B 사이 선 = 같은 구간의 경계/)).toBeVisible();
+  },
+};
+
+export const FlowTwoPeriods: Story = {
+  render: () => <DungeonFlowCard data={FLOW_B} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The four share charts get B bars (activity-compare, seq-gray) and the sankey its A − B
+    // change: 채굴 없이 교전 A 22% · B 53% → −31%p as a fall, 채굴 후 교전 +31%p as a rise.
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(4);
+    await expect(canvas.getByText('분류 런')).toBeVisible();
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    await expect(canvas.getByText('A 50런 · B 58런')).toBeVisible();
+    await expect(
+      canvasElement.querySelector('[data-flow-band="noMining-first"] [data-flow-part="fall"]'),
+    ).not.toBeNull();
+    await expect(
+      canvasElement.querySelector('[data-flow-band="mined-first"] [data-flow-part="rise"]'),
+    ).not.toBeNull();
+    await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
+    await expect(canvas.getByText(/변화 = 조회 − 비교\(%p\)/)).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('rect[fill="var(--ak-viz-activity-compare-mixed)"]'),
+      ).not.toBeNull(),
+    );
+  },
+};
+
+// B exists but had no run in the stage: the four share charts compare, the sankey is A's alone
+// and its block says so (the section has no notice: B exists).
+export const FlowTwoPeriodsNoStageB: Story = {
+  render: () => <DungeonFlowCard data={{ ...FLOW_B, sankey: FLOW.sankey }} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(4);
+    const notices = canvasElement.querySelectorAll('[data-slot="no-record-notice"]');
+    await expect(notices).toHaveLength(1);
+    await expect(notices[0].textContent).toBe(
+      '비교 기간(B)에 이 단계 기록이 없어 조회 기간(A)만 보여 줍니다.',
+    );
+    await expect(
+      canvas.getByText('입장 런 = 100% · 띠에 마우스를 올리면 런 수와 일평균'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/변화 = 조회 − 비교/)).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-part="rise"]')).toBeNull();
+    await expect(canvas.getByText('50런')).toBeVisible();
+  },
+};
+
+export const DeathsTwoPeriods: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS_B} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // From 2xl the dot-line 520 and the 3×2 maps 1058 side by side, 24 apart (Figma 313:437 ·
+    // 313:475); under it the maps take the whole width under the rate chart.
+    const maps = canvasElement
+      .querySelector('table[data-layout="compare"]')
+      ?.closest('[role="figure"]');
+    const wide = window.matchMedia('(min-width: 96rem)').matches;
+    await expect(maps?.getBoundingClientRect().width).toBe(wide ? 1058 : 1602);
+    await expect(canvas.getByText('A 1/3런')).toBeVisible();
+    await expect(canvas.getByText('B 2/8런')).toBeVisible();
+    await expect(canvas.getByText('전체 −1,270건', { exact: false })).toBeVisible();
+    await expect(canvas.getByText(/384블록 이상은 두 기간 모두 0건/)).toBeVisible();
+  },
+};
+
+export const MonstersTwoPeriods: Story = {
+  render: () => <DungeonMonstersCard data={MONSTERS_B} dungeon="forest" />,
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}309-198` },
+    // A change over a low-sample B is text/low-sample (about 2.2:1), the recorded hold of the
+    // low-sample rows (Table Row / 몬스터 점검 Sample=Low); only those skip color-contrast.
+    a11y: {
+      config: { rules: [{ id: 'color-contrast', selector: '*:not([data-sample="low"])' }] },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('+ / − = 조회 A(11.23 – 11.29) − 비교 B(11.16 – 11.22)'),
+    ).toBeVisible();
+    await expect(canvas.getByText(/끝자리가 1 다를 수 있음/)).toBeVisible();
+    // First row: 110.4 vs 85.8 → +24.6 (increase-3); 0.00 vs 0.22 → −0.22 (decrease-3).
+    const first = canvasElement.querySelector('tbody tr');
+    const changes = [...(first?.querySelectorAll('[data-slot="table-cell-change"]') ?? [])];
+    await expect(changes.map((item) => item.firstChild?.textContent)).toEqual([
+      '+24.6',
+      '\u22120.22',
+      '\u22120.2',
+      '\u22120.35',
+      '+31',
+    ]);
+    await expect(getComputedStyle(changes[0]).color).toBe('rgb(175, 43, 37)');
+    // A monster not met in B (B low-sample): its changes read "–" except 교전 수, all faint
+    // (text/low-sample) and named so for screen readers.
+    const fifth = canvasElement.querySelectorAll('tbody tr')[4];
+    const fifthChanges = [...fifth.querySelectorAll('[data-slot="table-cell-change"]')];
+    fifthChanges.forEach((item) => expect(item).toHaveAttribute('data-sample', 'low'));
+    await expect(getComputedStyle(fifthChanges[0]).color).toBe('rgb(157, 179, 179)');
+    await expect(fifthChanges[0]).toHaveTextContent('(비교 B 표본 부족)');
+    await expect(changes[0]).not.toHaveAttribute('data-sample');
+    await expect(fifthChanges.slice(1).map((c) => c.firstChild?.textContent)).toEqual([
+      '–',
+      '–',
+      '–',
+      '–',
+    ]);
+    // Rows 49 apart (48 cells + the 1px line), the table 55 + 49 × 10 = 545 (Figma 313:618).
+    const table = canvasElement.querySelector('[data-slot="monster-table"] table');
+    const rowTops = [...(table?.querySelectorAll('tbody tr') ?? [])].map(
+      (tr) => tr.getBoundingClientRect().top,
+    );
+    await expect(rowTops[1] - rowTops[0]).toBe(49);
+    await expect(table?.getBoundingClientRect().height).toBe(545);
+    // Columns 372 · 190 · 200 × 5 · 40 at the Figma 1602.
+    const cells = [...(first?.querySelectorAll('td') ?? [])].map(
+      (td) => td.getBoundingClientRect().width,
+    );
+    await expect(cells).toEqual([372, 190, 200, 200, 200, 200, 200, 40]);
+  },
+};
+
+/** B empty: each section says so under its header and draws the view alone. */
+export const WithoutComparePeriod: Story = {
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      <DungeonTrendCard data={TREND} />
+      <DungeonPlayersCard data={PLAYERS} />
+      <DungeonDeathsCard data={DEATHS} />
+      <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText(NOTICE)).toHaveLength(4);
+    await expect(canvasElement.querySelectorAll('[data-slot="period-chip"]')).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll('[data-slot="table-cell-change"]')).toHaveLength(0);
+    await expect(canvas.queryByText(/^\+ \/ −/)).not.toBeInTheDocument();
+    await expect(canvasElement.querySelector('table[data-layout="compare"]')).toBeNull();
   },
 };
 
@@ -306,6 +673,38 @@ export const MonstersAt1280: Story = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
     await expect(section?.getBoundingClientRect().width).toBe(1004);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+/**
+ * With B at 1280 (section 1004) and 1536 (1260, the first 2xl width): nothing sticks out of the
+ * page; under 2xl the rate chart sits above the 3×2 maps.
+ */
+export const DeathsTwoPeriodsAt1280: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS_B} />,
+  decorators: DeathsAt1280.decorators,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1004);
+    await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+export const DeathsTwoPeriodsAt1536: Story = {
+  render: () => <DungeonDeathsCard data={DEATHS_B} />,
+  decorators: [
+    (Story) => (
+      <div className="w-315">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().width).toBe(1260);
     await expect(overflowsRight(section)).toBe(false);
   },
 };
@@ -404,44 +803,44 @@ export const MonstersComposing: Story = {
 };
 
 /**
- * Two section toggles pressed within 100 ms, before the page shows the first URL: both reach the
- * URL (each change builds on the last one asked for, not on the URL the page still shows).
+ * Two controls changed within 100 ms, before the page shows the first URL (던전 단계, then a map
+ * stage chip): both reach the URL (each change builds on the last one asked for, not on the URL
+ * the page still shows).
  */
-export const QuickToggles: Story = {
+export const QuickChanges: Story = {
   render: () => (
     <div className="flex flex-col gap-ak-24">
-      <DungeonPlayersCard data={PLAYERS} />
-      <DungeonFlowCard data={FLOW} />
+      <DungeonPageFilters />
+      <DungeonDeathsCard data={DEATHS} />
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const sections = canvasElement.querySelectorAll('section');
-    const allDays = (section: Element) =>
-      within(section as HTMLElement).getByRole('button', { name: '전체 날짜' });
+    const canvas = within(canvasElement);
     const { replace } = getRouter();
     replace.mockClear();
     // The mock router never shows a URL, so start and end with no requests left over (module
     // state shared by every story in this file).
     resetRequests();
-    await userEvent.click(allDays(sections[0]));
-    await userEvent.click(allDays(sections[1]));
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '3단계' }));
+    await userEvent.click(canvas.getByRole('button', { name: '4단계' }));
     await expect(replace).toHaveBeenCalledTimes(2);
     const last = String(replace.mock.lastCall?.[0] ?? '');
     const params = new URLSearchParams(last.split('?')[1]);
-    await expect([params.get('playersScope'), params.get('flowScope')]).toEqual(['all', 'all']);
+    await expect([params.get('stage'), params.get('mapStage')]).toEqual(['3', '4']);
     resetRequests();
   },
 };
 
 /**
- * Table search, then a section toggle within 300 ms: the table's address-bar write waits until
- * the toggle's URL shows, so it lands on top of it and the toggle is kept. (The mock router never
- * shows a URL; resetRequests stands in for "it showed".)
+ * Table search, then a map stage chip within 300 ms: the table's address-bar write waits until the
+ * chip's URL shows, so it lands on top of it and the chip is kept. (The mock router never shows a
+ * URL; resetRequests stands in for "it showed".)
  */
-export const TableWaitsForToggle: Story = {
+export const TableWaitsForChip: Story = {
   render: () => (
     <div className="flex flex-col gap-ak-24">
-      <DungeonPlayersCard data={PLAYERS} />
+      <DungeonDeathsCard data={DEATHS} />
       <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
     </div>
   ),
@@ -454,8 +853,8 @@ export const TableWaitsForToggle: Story = {
     const sections = canvasElement.querySelectorAll('section');
     const q = () => new URLSearchParams(window.location.search).get('monstersQ');
     await userEvent.type(searchBox(canvasElement), '고대');
-    await userEvent.click(within(sections[0]).getByRole('button', { name: '전체 날짜' }));
-    // Past the 300 ms: the toggle is still on its way, so the table has not written.
+    await userEvent.click(within(sections[0]).getByRole('button', { name: '4단계' }));
+    // Past the 300 ms: the chip is still on its way, so the table has not written.
     await new Promise((resolve) => {
       setTimeout(resolve, 500);
     });
@@ -475,8 +874,8 @@ export const SectionError: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}306-1043` } },
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
-    // The error keeps the section's Figma height (475).
-    await expect(section?.getBoundingClientRect().height).toBe(475);
+    // The error keeps the section's Figma height (605, with B).
+    await expect(section?.getBoundingClientRect().height).toBe(605);
     await expect(within(canvasElement).getByRole('button', { name: '다시 시도' })).toBeVisible();
   },
 };
@@ -485,26 +884,27 @@ export const SectionSkeleton: Story = {
   render: () => <DungeonSectionSkeleton section="trend" />,
   parameters: { design: { type: 'figma', url: `${FIGMA}1105-6345` } },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(441);
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(495);
   },
 };
 
 /**
- * 사망 섹션 자리: under 2xl (1536) it holds 685 (the note under the map chips adds a line), from
- * 2xl the Figma 643, the same as the loaded section at that width (CSS, so before hydration too).
+ * 사망 섹션 자리: under 2xl (1536) it holds 1601 (the rate chart above the 3×2 maps), from 2xl
+ * the Figma 901, the same as the loaded two-period section at that width (CSS, so before
+ * hydration too).
  */
 export const DeathsSectionSkeleton: Story = {
   render: () => <DungeonSectionSkeleton section="deaths" />,
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
     const wide = window.matchMedia('(min-width: 96rem)').matches;
-    await expect(section?.getBoundingClientRect().height).toBe(wide ? 643 : 685);
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 901 : 1601);
   },
 };
 
 export const PageFilters: Story = {
   render: () => <DungeonPageFilters />,
-  parameters: { design: { type: 'figma', url: `${FIGMA}328-1216` } },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1433-9435` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('combobox', { name: '던전 단계' })).toHaveTextContent(
@@ -515,6 +915,41 @@ export const PageFilters: Story = {
       'aria-disabled',
       'true',
     );
+  },
+};
+
+/**
+ * 조건 초기화 clears the page's values and an old URL's section scopes, and keeps both periods.
+ */
+export const PageFiltersReset: Story = {
+  render: () => <DungeonPageFilters stage={3} />,
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}1433-9478` },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: {
+          to: '2026-11-29',
+          days: '7',
+          compareTo: '2026-11-08',
+          compareDays: '7',
+          stage: '3',
+          playersScope: 'all',
+          monstersScope: 'all',
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { replace } = getRouter();
+    replace.mockClear();
+    resetRequests();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '조건 초기화' }));
+    await expect(replace).toHaveBeenCalledTimes(1);
+    const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
+    await expect(params.toString()).toBe('to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7');
+    resetRequests();
   },
 };
 

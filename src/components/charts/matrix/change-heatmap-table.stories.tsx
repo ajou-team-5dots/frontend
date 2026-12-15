@@ -5,8 +5,8 @@ import { DUNGEON_SERIES } from '@/components/charts/parts/chart-config';
 
 import {
   ChangeHeatmapTable,
-  changeCellOf,
   type ChangeCell,
+  diffCellOf,
   type ChangeHeatmapRow,
 } from './change-heatmap-table';
 
@@ -35,22 +35,21 @@ function cells(
   return { deathRate, killRate, killTime, hpLost } satisfies Record<Metric, ChangeCell>;
 }
 
-// Figma 326:2077's numbers, written as the relative change in % (기획서, user decision 12/08;
-// Figma writes %p · 초). 네더 has under 30 encounters (faded cells, the name in text/tertiary);
-// its kill-time cell has no value.
+// Figma 326:2077's numbers (view − compare in %p · %p · 초 · %p). 네더 has under 30 encounters
+// (dashed cells, the name in text/tertiary); its kill-time cell has no value.
 const ROWS: ChangeHeatmapRow[] = [
   {
     key: 'all',
     label: '던전 전체',
     total: true,
-    cells: cells(down('0.3%', 4000), up('0.9%', 4000), up('0.6%', 4000), down('0.3%', 4000)),
+    cells: cells(down('0.1%p', 4000), up('0.8%p', 4000), up('0.2초', 4000), down('0.1%p', 4000)),
   },
   {
     key: 'forest',
     label: '숲',
     marker: DUNGEON_SERIES.forest,
     href: '#forest',
-    cells: cells(down('0.2%'), up('2.2%'), up('0.1%'), down('0.2%')),
+    cells: cells(down('0.2%p'), up('2.2%p'), up('0.1초'), down('0.2%p')),
   },
   {
     key: 'rock',
@@ -58,10 +57,10 @@ const ROWS: ChangeHeatmapRow[] = [
     marker: DUNGEON_SERIES.rock,
     href: '#rock',
     cells: cells(
-      up('0.3%'),
-      down('2.3%'),
-      { direction: 'zero', value: '0.0%', encounters: 400 },
-      up('0.2%'),
+      up('0.3%p'),
+      down('2.3%p'),
+      { direction: 'zero', value: '0.0초', encounters: 400 },
+      up('0.2%p'),
     ),
   },
   {
@@ -69,7 +68,7 @@ const ROWS: ChangeHeatmapRow[] = [
     label: '광산',
     marker: DUNGEON_SERIES.mine,
     href: '#mine',
-    cells: cells(down('0.6%'), up('2.1%'), up('0.7%'), down('0.3%')),
+    cells: cells(down('0.6%p'), up('2.1%p'), up('0.7초'), down('0.3%p')),
   },
   {
     key: 'nether',
@@ -78,10 +77,10 @@ const ROWS: ChangeHeatmapRow[] = [
     href: '#nether',
     lowSample: true,
     cells: cells(
-      up('2.3%', 12),
-      up('2.7%', 12),
+      up('4.5%p', 12),
+      up('3.1%p', 12),
       { direction: 'empty', encounters: 12 },
-      up('0.9%', 12),
+      up('0.9%p', 12),
     ),
   },
 ];
@@ -94,7 +93,8 @@ const meta = {
   parameters: {
     design: { type: 'figma', url: `${FIGMA}326-2077` },
     // The low-sample row name is Figma text/tertiary (3.98:1), kept as Figma (보류). Row Link marks
-    // a low-sample name with data-low-sample.
+    // a low-sample name with data-low-sample. The ↑/↓ badges have no fill now (Figma 292:286), so
+    // their ink passes on the white table (increase 6.57:1, decrease 7.03:1).
     a11y: {
       config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
     },
@@ -116,7 +116,7 @@ export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
     // Heads: name over its unit.
     await expect(
-      await canvas.findByRole('columnheader', { name: '처치 시간 %' }),
+      await canvas.findByRole('columnheader', { name: '처치 시간 초' }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText('HP 소모')).toHaveClass('text-ak-text-primary');
     // Rows 64 high; the total row on bg/surface-subtle without a link.
@@ -135,13 +135,15 @@ export const Default: Story = {
     // The collapsed row box starts in the middle of the 1px line above: 6 below the line.
     await expect(link.y - mineRow.y - 0.5).toBe(6);
     await expect(canvas.queryByRole('link', { name: /던전 전체/ })).toBeNull();
-    // Badges by direction; 네더 is faded, with "–" for its missing value.
+    // Badges by direction; 네더 is dashed (low sample), with "–" for its missing value.
     const badge = (direction: string, sample = 'default') =>
       canvasElement.querySelectorAll(`[data-direction="${direction}"][data-sample="${sample}"]`);
     await expect(badge('zero')).toHaveLength(1);
     await expect(badge('up', 'low')).toHaveLength(3);
     await expect(badge('empty', 'low')).toHaveLength(1);
-    await expect(badge('up')[0]).toHaveClass('bg-ak-viz-diverging-increase-fill');
+    // No fill (Figma 292:286): the ink alone, red up and blue down.
+    await expect(getComputedStyle(badge('up')[0]).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await expect(badge('up')[0]).toHaveClass('text-ak-viz-diverging-increase-ink');
     await expect(await canvas.findByText('네더')).toHaveClass('text-ak-text-tertiary');
     // Change Badge height 28.
     await expect(badge('down')[0].getBoundingClientRect().height).toBe(28);
@@ -157,35 +159,31 @@ export const CellClick: Story = {
   },
 };
 
-// Cell formatting (changeCellOf, home.js "차이"): relative change, |d| with one decimal + "%".
+// Cell formatting (diffCellOf): the backend's view − compare, |diff| with the metric's decimals
+// and unit; a change that rounds to 0 is Zero, no value is Empty.
 export const ChangeFormat: Story = {
   play: async () => {
-    // 0.3% up: 100.3 against 100.
-    await expect(changeCellOf(100.3, 100)).toEqual({ direction: 'up', value: '0.3%' });
-    await expect(changeCellOf(9.97, 10, 12)).toEqual({
+    await expect(diffCellOf(0.3, '%p', 1)).toEqual({ direction: 'up', value: '0.3%p' });
+    await expect(diffCellOf(-0.0409, '%p', 2, 12)).toEqual({
       direction: 'down',
-      value: '0.3%',
+      value: '0.04%p',
       encounters: 12,
     });
-    // Under 0.05 but not 0: the arrow stays and the text rounds ("↑ 0.0%", as the hub).
-    await expect(changeCellOf(100.04, 100)).toEqual({ direction: 'up', value: '0.0%' });
-    // Exactly no change → Zero "0.0%".
-    await expect(changeCellOf(5, 5)).toEqual({ direction: 'zero', value: '0.0%' });
-    // A missing value or a comparison of 0 → Empty "–".
-    await expect(changeCellOf(null, 5)).toEqual({ direction: 'empty' });
-    await expect(changeCellOf(5, null)).toEqual({ direction: 'empty' });
-    await expect(changeCellOf(5, 0)).toEqual({ direction: 'empty' });
+    await expect(diffCellOf(0.04, '초', 1)).toEqual({ direction: 'zero', value: '0.0초' });
+    await expect(diffCellOf(0, '%p', 1)).toEqual({ direction: 'zero', value: '0.0%p' });
+    await expect(diffCellOf(null, '%p', 1)).toEqual({ direction: 'empty' });
   },
 };
 
-// Long values (4 digits: "523.2%", "999.9%") in every cell, faded or not.
+// Long values in every cell, dashed or not: 3 digits, the most the overview writes (death rate and
+// HP loss with two decimals stay under 10%p, kill rate and kill time have one: "99.9%p", "99.9초").
 const LONG_ROWS: ChangeHeatmapRow[] = ROWS.map((row, i) => ({
   ...row,
   cells: cells(
-    up('999.9%', i === 4 ? 12 : 400),
-    down('523.2%', i === 4 ? 12 : 400),
-    up('523.2%', i === 4 ? 12 : 400),
-    down('999.9%', i === 4 ? 12 : 400),
+    up('9.99%p', i === 4 ? 12 : 400),
+    down('99.9%p', i === 4 ? 12 : 400),
+    up('99.9초', i === 4 ? 12 : 400),
+    down('9.99%p', i === 4 ? 12 : 400),
   ),
 }));
 

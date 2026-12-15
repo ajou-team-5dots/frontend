@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * 던전 Field · 지도 단계 (1043:15827) and 몬스터 Field · 비교 집단 (1043:13698).
  */
 export interface DetailSectionControl {
-  /** Caption, e.g. "아래 두 그래프 집계 기간", "비교 집단". */
+  /** Caption, e.g. "비교 집단". */
   label: string;
   /** One control, 36 high (a Segmented Control). Give it the same accessible name. */
   control: ReactNode;
@@ -52,10 +52,11 @@ interface DetailSectionProps {
   subtitle?: ReactNode;
   /**
    * Header Action group, right of the title, centered on the 36 title line (Figma Card Header
-   * Action=Segmented): the section toggle "조회 기간 | 전체 날짜" (ScopeToggle).
+   * Action=Segmented), e.g. 비교 집단 · 플레이어 조건. The sections' 조회 기간 | 전체 날짜 toggle is
+   * gone (Figma 309:101 · 309:209): every section adds up the view period.
    */
   action?: ReactNode;
-  /** Figma Show action label: caption 8 left of `action`, e.g. "집계 기간". */
+  /** Figma Show action label: caption 8 left of `action`, e.g. "비교 집단". */
   actionLabel?: string;
   /**
    * Left of the caption, 8 apart: Status / 업데이트 중 while this section reloads after one of its
@@ -74,6 +75,11 @@ interface DetailSectionProps {
   toggleRow?: DetailSectionToggleRowProps;
   /** Figma Field as the body's first line: caption, 6, control (e.g. 비교 집단 Segmented). */
   field?: DetailSectionControl;
+  /**
+   * A strip right under the header, before the toggle row and field: the No-record notice when
+   * the compare period B has no record (Figma 비교 기록 없음 1073:18033).
+   */
+  notice?: ReactNode;
   /** Figma Card Footnote text at the bottom. */
   footnote?: ReactNode;
   /** The body is loading again (a control of this section changed). */
@@ -102,6 +108,7 @@ export function DetailSection({
   aside,
   toggleRow,
   field,
+  notice,
   footnote,
   busy,
   contentRef,
@@ -149,6 +156,7 @@ export function DetailSection({
         aria-busy={busy || undefined}
         className="flex min-w-0 flex-1 flex-col gap-ak-20 outline-hidden"
       >
+        {notice}
         {toggleRow ? <DetailSectionToggleRow {...toggleRow} /> : null}
         {field ? (
           <div data-slot="detail-section-field" className="flex flex-col items-start gap-ak-6">

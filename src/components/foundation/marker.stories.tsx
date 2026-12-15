@@ -33,12 +33,12 @@ const partBox = (root: HTMLElement, selector = 'svg > :first-child'): number[] =
 
 const fillOf = (el: Element | null) => (el ? getComputedStyle(el).fill : '');
 
-// viz/emphasis/value #2c6baf, viz/emphasis/reference #475c77, bg/surface #ffffff,
-// viz/low-sample #becad5.
-const VALUE = 'rgb(44, 107, 175)';
-const REFERENCE = 'rgb(71, 92, 119)';
+// viz/period/current #03797a, viz/emphasis/reference #39363a, bg/surface #ffffff,
+// viz/low-sample ash/300 #d2cdc7.
+const VALUE = 'rgb(3, 121, 122)';
+const REFERENCE = 'rgb(57, 54, 58)';
 const SURFACE = 'rgb(255, 255, 255)';
-const LOW_SAMPLE = 'rgb(190, 202, 213)';
+const LOW_SAMPLE = 'rgb(210, 205, 199)';
 
 export const Circle: Story = {
   args: { shape: 'circle' },
@@ -162,11 +162,15 @@ export const SquareHatch: Story = {
   play: hatchPlay,
 };
 
-// Fill=Faded: shape opacity = opacity/low-sample (0.4).
+// Fill=Faded (Figma 1015:4382–4388): the shape at full strength with a bg/surface hole at 60%
+// (circle r 2.5, square 5, as the Hollow hole).
 const fadedPlay: Story['play'] = async ({ canvasElement }) => {
   const shape = canvasElement.querySelector('svg > :first-child');
-  await expect(shape ? getComputedStyle(shape).opacity : '').toBe('0.4');
+  await expect(shape ? getComputedStyle(shape).opacity : '').toBe('1');
   await expect(fillOf(shape)).toBe(VALUE);
+  const hole = canvasElement.querySelector('svg > :nth-child(2)');
+  await expect(hole ? getComputedStyle(hole).opacity : '').toBe('0.6');
+  await expect(hole ? getComputedStyle(hole).fill : '').toBe('rgb(255, 255, 255)');
 };
 
 export const CircleFaded: Story = {
@@ -205,6 +209,19 @@ export const BarFaded: Story = {
     await expect(border?.getAttribute('stroke-width')).toBe('1');
     await expect(border?.getAttribute('stroke-dasharray')).toBe('2 2');
     await expect(partBox(canvasElement, '[data-part="border"]')).toEqual([1.5, 1.5, 9, 9]);
+  },
+};
+
+// Not a Figma variant: the swatch of the Change Badge Sample=Low (difficulty card legend) takes the
+// badge's dash, 3 2, in the same viz/low-sample.
+export const BarFadedBadgeDash: Story = {
+  name: 'Bar · Faded · badge dash',
+  args: { shape: 'bar', fill: 'faded', dash: '3 2' },
+  parameters: { design: { type: 'figma', url: `${FIGMA}292-279` } },
+  play: async ({ canvasElement }) => {
+    const border = canvasElement.querySelector('[data-part="border"]');
+    await expect(border ? getComputedStyle(border).stroke : '').toBe(LOW_SAMPLE);
+    await expect(border?.getAttribute('stroke-dasharray')).toBe('3 2');
   },
 };
 

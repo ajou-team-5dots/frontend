@@ -8,7 +8,7 @@ const FIGMA =
 
 /**
  * Example counts in the shape of Figma 326:1924 (12 sectors × 4 rings). Each table is the
- * seq-blue step per cell (0 = none), rings inside out, sectors 북 → 북북서 clockwise; a step n
+ * seq-teal step per cell (0 = none), rings inside out, sectors 북 → 북북서 clockwise; a step n
  * becomes a count just under n sixths of the map's maximum.
  */
 function countsFromSteps(steps: readonly (readonly number[])[], max: number): number[][] {
@@ -70,7 +70,7 @@ export const Default: Story = {
       await canvas.findByText('이동 기록 · 14,660건', { selector: 'p' }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText('많음 · 3단계 · 7일 합계')).toBeInTheDocument();
-    // Scale legend: track + seq-blue 1–6, each 24×12.
+    // Scale legend: track + seq-teal 1–6, each 24×12.
     const swatches = canvasElement.querySelectorAll('[data-part="swatch"]');
     await expect(swatches).toHaveLength(7);
     await expect(swatches[0].getBoundingClientRect().width).toBe(24);
@@ -185,5 +185,148 @@ export const NoOverflow: Story = {
       (el) => !el.closest('.sr-only') && el.getBoundingClientRect().right > right + 0.5,
     );
     await expect(outside).toHaveLength(0);
+  },
+};
+
+// Figma Chart / 기간 비교 / 방사형 히트맵 3×2 (1451:12441). Top row: the view's counts (the
+// MAPS above, totals 14,660 · 1,714 · 0 as in Figma); bottom row: A − B per cell over a B made to
+// give Figma's totals −1,270 · −696 · −4 (B has deaths in 4 cells, A none).
+const shift = (
+  cells: readonly (readonly number[])[],
+  by: (ring: number, sector: number) => number,
+) => cells.map((ring, r) => ring.map((count, s) => Math.max(0, Math.round(count + by(r, s)))));
+
+const B_DEATHS = NONE.map((ring, r) =>
+  ring.map((_, s) => (r === 2 && [2, 3, 9, 10].includes(s) ? 1 : 0)),
+);
+
+const COMPARE_MAPS: RadialHeatmapMap[] = [
+  {
+    key: 'move',
+    label: '이동 기록',
+    total: 15930,
+    cells: shift(MOVES, (r, s) => ((s % 3) - 1) * 120 + r * 10),
+    outsideText: '0건',
+  },
+  {
+    key: 'fight',
+    label: '교전 시작',
+    total: 2410,
+    cells: shift(FIGHTS, (r, s) => 8 + ((s + r) % 3) * 9),
+    outsideText: '0건',
+  },
+  { key: 'death', label: '사망', total: 4, cells: B_DEATHS, outsideText: '0건' },
+];
+
+export const TwoPeriods: Story = {
+  args: {
+    layout: 'detail',
+    compareMaps: COMPARE_MAPS,
+    periodHeads: {
+      view: { dates: '11.23 – 11.29', note: '7일 · 칸별 건수' },
+      compare: { dates: '11.16 – 11.22', note: '7일 · 증감 A − B' },
+    },
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 1058.
+      <div className="w-264.5">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-12441` } },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvasElement.querySelector('table[data-layout="compare"]');
+    const [rowA, rowB] = [...(table?.querySelectorAll('tbody > tr') ?? [])];
+    // Rows 291 and 273 with its line: the Figma box of 566 with its 1px border inside.
+    await expect(rowA.getBoundingClientRect().height).toBe(291);
+    await expect(rowB.getBoundingClientRect().height).toBe(273);
+    await expect(table?.parentElement?.getBoundingClientRect().height).toBe(566);
+    await expect(rowA.querySelector('th')?.getBoundingClientRect().width).toBe(140);
+    // Fixed columns 305 each (Figma dividers at 140 · 446 · 752), whatever the scales measure:
+    // the maps centered in them (Figma map centers 293 · 599 · 905 from the box's left).
+    const frame = table?.parentElement?.getBoundingClientRect();
+    const cells = [...rowA.querySelectorAll('td')].map((td) => td.getBoundingClientRect());
+    cells.forEach((cell) => expect(Math.abs(cell.width - 305)).toBeLessThanOrEqual(1));
+    const centers = [...canvasElement.querySelectorAll('[data-part="map"]')]
+      .slice(0, 3)
+      .map((map) => {
+        const r = map.getBoundingClientRect();
+        return Math.round(r.left + r.width / 2 - (frame?.left ?? 0));
+      });
+    centers.forEach((center, i) =>
+      expect(Math.abs(center - [293, 599, 905][i])).toBeLessThanOrEqual(1),
+    );
+    // Maps 168 across; the view's teal, A − B's red and blue.
+    const maps = canvasElement.querySelectorAll('[data-part="map"]');
+    await expect(maps).toHaveLength(6);
+    await expect(maps[0].getBoundingClientRect().width).toBe(168);
+    const fills = (map: Element) =>
+      new Set(
+        [...map.querySelectorAll('[data-part="cell"]')].map((cell) => cell.getAttribute('fill')),
+      );
+    await expect([...fills(maps[0])].every((fill) => /seq-teal|track/.test(fill ?? ''))).toBe(true);
+    await expect([...fills(maps[3])].some((fill) => /change-decrease/.test(fill ?? ''))).toBe(true);
+    // Total change per map, signed with a real minus, in decrease-3 #2457a6.
+    const total = canvas.getByText('전체 −1,270건', { exact: false });
+    await expect(getComputedStyle(total).color).toBe('rgb(36, 87, 166)');
+    await expect(canvas.getByText('전체 −696건', { exact: false })).toBeInTheDocument();
+    // Letters 24 square; B outlined in compare-ink.
+    const letters = canvasElement.querySelectorAll('[data-slot="period-letter"]');
+    await expect(letters[0].getBoundingClientRect().width).toBe(24);
+    await expect(getComputedStyle(letters[1]).borderTopColor).toBe('rgb(151, 145, 139)');
+    // Scales: swatches 35 × 10; the death map's B scale shows only −1 · 0 · +1.
+    const scales = canvasElement.querySelectorAll('[data-part="scale"]');
+    await expect(scales).toHaveLength(6);
+    // Swatches 35 × 10; only the end ones round, and only their outer corners (radius/xs 2).
+    const swatches = [...scales[0].querySelectorAll('[data-part="swatch"]')];
+    await expect(swatches[1].getBoundingClientRect().width).toBe(35);
+    await expect(swatches[1].getBoundingClientRect().height).toBe(10);
+    const arcs = (el: Element) => (el.getAttribute('d')?.match(/A/g) ?? []).length;
+    await expect(swatches.map(arcs)).toEqual([2, 0, 0, 0, 0, 0, 2]);
+    await expect(swatches[0].getAttribute('d')).toMatch(/^M2 0\.5|^M2\.?\d* /);
+    // Cells: 2 between them (each Figma cell a 1px bg/surface line inside), no ring outlines;
+    // the entrance 8 across in text/primary with a 1.5 bg/surface ring.
+    const firstMap = canvasElement.querySelector('[data-part="map"]');
+    await expect(firstMap?.querySelector('[data-part="cell"]')).toHaveAttribute(
+      'stroke-width',
+      '2',
+    );
+    await expect(firstMap?.querySelectorAll('circle[fill="none"]')).toHaveLength(0);
+    const entrance = firstMap?.querySelector('[data-part="entrance"]');
+    await expect(entrance).toHaveAttribute('r', '4');
+    await expect(entrance).toHaveAttribute('fill', 'var(--ak-text-primary)');
+    await expect(firstMap?.querySelector('[data-part="entrance-ring"]')).toHaveAttribute(
+      'r',
+      '5.5',
+    );
+    await expect([...scales[5].querySelectorAll('text')].map((text) => text.textContent)).toEqual([
+      '−1',
+      '0',
+      '+1',
+    ]);
+    // Largest change 1: each swatch is one value, labeled right under its middle (the darkest
+    // step reads exactly ±1, not "a big change"); its fill is the step that value gets.
+    const deathSwatches = [...scales[5].querySelectorAll('[data-part="swatch"]')];
+    const deathLabels = [...scales[5].querySelectorAll('text')];
+    deathSwatches.forEach((swatch, i) => {
+      const box = swatch.getBoundingClientRect();
+      const text = deathLabels[i].getBoundingClientRect();
+      expect(Math.abs(text.left + text.width / 2 - (box.left + box.width / 2))).toBeLessThan(1);
+    });
+    await expect(deathSwatches.map((swatch) => swatch.getAttribute('fill'))).toEqual([
+      'var(--ak-viz-change-decrease-3)',
+      'var(--ak-viz-change-none)',
+      'var(--ak-viz-change-increase-3)',
+    ]);
+    // A larger change (이동 기록): the inner boundaries carry the thirds of the largest change and
+    // 0 sits under the middle swatch, so every step's range reads off the scale.
+    await expect(scales[3].querySelectorAll('[data-part="swatch"]')).toHaveLength(7);
+    await expect(scales[3].querySelectorAll('text')).toHaveLength(5);
+    // The scales' names list each swatch's range (screen readers; the svg labels are boundaries).
+    await expect(scales[5]).toHaveAccessibleName('사망 증감 색 눈금: −1 · 0 · +1');
+    await expect(scales[0].getAttribute('aria-label')).toMatch(/^이동 기록 색 눈금: 0 · 1~\d/);
+    await expect(canvas.getByText('색이 진할수록 차이가 큼')).toBeVisible();
   },
 };

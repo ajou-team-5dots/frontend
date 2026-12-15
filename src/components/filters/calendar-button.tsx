@@ -8,7 +8,8 @@ import { IconButton } from '@/components/controls/icon-button';
 import { cn } from '@/lib/utils';
 
 import type { DateRange } from './date-range';
-import { DateRangePopup } from './date-range-popup';
+import { DateRangePopup, PickerPopup } from './date-range-popup';
+import { type PeriodPair, PeriodPairPicker } from './period-pair-picker';
 
 interface CalendarButtonProps {
   /** Accessible name (aria-label). Figma: "비교 기준 기간 바꾸기". */
@@ -36,8 +37,8 @@ interface CalendarButtonProps {
 }
 
 /**
- * Figma Calendar Button (1162:6872): a calendar icon button on the main "특정 기간과 달라진 난이도"
- * card that changes the comparison period. Looks like Icon Button Outline (36, radius 12,
+ * Figma Calendar Button (1162:6872) Scope=비교 기간: a calendar icon button that changes the
+ * comparison period only (Figma: kept in reserve, no screen uses it since 12/15). Looks like Icon Button Outline (36, radius 12,
  * calendar 16); Open keeps the Pressed fill (action/secondary-pressed). A click opens the Date
  * Range Picker 8px below, right edges aligned. Cancel, Apply, a second click or Esc closes.
  */
@@ -86,6 +87,61 @@ export function CalendarButton({
         onCancel={() => setOpen(false)}
         {...picker}
       />
+    </Popover.Root>
+  );
+}
+
+interface PeriodCalendarButtonProps {
+  /** Accessible name (aria-label). */
+  label?: string;
+  /** The two periods the page shows; the picker opens on them. */
+  value: PeriodPair;
+  /** Called with both periods when the picker's 적용 is pressed. */
+  onValueChange?: (pair: PeriodPair) => void;
+  /** Initially open (Figma 열린 상태 1446:9106). */
+  defaultOpen?: boolean;
+  minDate?: Date;
+  maxDate?: Date;
+  today?: Date;
+}
+
+/**
+ * Figma Calendar Button Scope=조회·비교 기간 (1433:9010): one button that picks the view and the
+ * compare period together, at the right end of 메인's Page Header and of the detail pages' Detail
+ * Controls. Icon Button Outline (36, radius 12, calendar 16); open keeps the Pressed fill. A click
+ * opens the Period Pair Picker 8 below, right edges aligned; 취소, 적용, a second click or Esc
+ * closes it. The picker starts again from `value` each time it opens.
+ */
+export function PeriodCalendarButton({
+  label = '조회 기간과 비교 기간 바꾸기',
+  value,
+  onValueChange,
+  defaultOpen = false,
+  ...picker
+}: PeriodCalendarButtonProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <Popover.Root open={open} onOpenChange={(next) => setOpen(next)}>
+      <Popover.Trigger
+        render={
+          <IconButton
+            icon="calendar"
+            label={label}
+            className="data-popup-open:bg-ak-action-secondary-pressed"
+          />
+        }
+      />
+      <PickerPopup label="조회 기간과 비교 기간 선택">
+        <PeriodPairPicker
+          defaultValue={value}
+          onApply={(pair) => {
+            onValueChange?.(pair);
+            setOpen(false);
+          }}
+          onCancel={() => setOpen(false)}
+          {...picker}
+        />
+      </PickerPopup>
     </Popover.Root>
   );
 }

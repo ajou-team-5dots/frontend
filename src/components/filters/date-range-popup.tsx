@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 import { Popover } from '@base-ui/react/popover';
 
@@ -16,35 +16,19 @@ interface FocusVisibleOptions extends FocusOptions {
   focusVisible?: boolean;
 }
 
-export interface DateRangePopupProps {
+interface PickerPopupProps {
   /** Accessible name of the popup, e.g. "조회 기간 선택". */
   label: string;
-  /** Range shown when the picker opens. */
-  value?: DateRange;
-  onApply: (range: DateRange) => void;
-  onCancel: () => void;
-  unit?: PeriodUnit;
-  minDate?: Date;
-  maxDate?: Date;
-  isDateDisabled?: (date: Date) => boolean;
-  isDateBlocked?: (date: Date) => boolean;
-  helper?: string;
-  warning?: string;
-  today?: Date;
+  /** The picker panel. */
+  children: ReactNode;
 }
 
 /**
- * The Date Range Picker popup of a Date Range Field or Calendar Button: 8px under the trigger,
- * right edges aligned (Figma, so a picker in the right of the header is not cut off). Must be
- * inside a Popover.Root.
+ * A picker popup 8px under its trigger, right edges aligned (Figma, so a picker in the right of
+ * the header is not cut off): the Date Range Picker of a Date Range Field or Calendar Button, or
+ * the Period Pair Picker. Must be inside a Popover.Root.
  */
-export function DateRangePopup({
-  label,
-  value,
-  onApply,
-  onCancel,
-  ...picker
-}: DateRangePopupProps) {
+export function PickerPopup({ label, children }: PickerPopupProps) {
   const popupRef = useRef<HTMLDivElement>(null);
   return (
     <Popover.Portal>
@@ -69,9 +53,41 @@ export function DateRangePopup({
           }}
           className={POPUP_CLASS}
         >
-          <DateRangePicker defaultValue={value} onApply={onApply} onCancel={onCancel} {...picker} />
+          {children}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
+  );
+}
+
+export interface DateRangePopupProps {
+  /** Accessible name of the popup, e.g. "조회 기간 선택". */
+  label: string;
+  /** Range shown when the picker opens. */
+  value?: DateRange;
+  onApply: (range: DateRange) => void;
+  onCancel: () => void;
+  unit?: PeriodUnit;
+  minDate?: Date;
+  maxDate?: Date;
+  isDateDisabled?: (date: Date) => boolean;
+  isDateBlocked?: (date: Date) => boolean;
+  helper?: string;
+  warning?: string;
+  today?: Date;
+}
+
+/** The Date Range Picker popup of a Date Range Field or Calendar Button (PickerPopup). */
+export function DateRangePopup({
+  label,
+  value,
+  onApply,
+  onCancel,
+  ...picker
+}: DateRangePopupProps) {
+  return (
+    <PickerPopup label={label}>
+      <DateRangePicker defaultValue={value} onApply={onApply} onCancel={onCancel} {...picker} />
+    </PickerPopup>
   );
 }

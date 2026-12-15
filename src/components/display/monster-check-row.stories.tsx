@@ -7,8 +7,8 @@ import { Table, TableBody } from './table';
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma Sample=Low text is text/tertiary (about 4.1:1, under 4.5:1). Kept as in Figma and
-// recorded as a hold; only the low-sample row skips the color-contrast rule.
+// Figma Sample=Low text and › are text/low-sample (12-15 colors, about 2.2:1, under 4.5:1). Kept as
+// in Figma and recorded as a hold; only the low-sample row skips the color-contrast rule.
 const LOW_A11Y = {
   config: { rules: [{ id: 'color-contrast', selector: '*:not([data-low-sample] *)' }] },
 };
@@ -50,7 +50,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Figma 1043:15097: cells 502 · 180 · 170 · 190 · 180 · 170 · 170 · 40, height 48 + 1 line,
+// Figma 1043:15097: cells 372 · 190 · 200 × 5 · 40, height 48 + 1 line,
 // AK/Body/M 15/20, numbers end-aligned, 12 sides.
 const check =
   (ink: string, bg: string, icon: string) =>
@@ -60,16 +60,17 @@ const check =
     const link = row?.querySelector('a');
     if (!row || cells.length !== 8 || !link) throw new Error('Row not found');
     const style = getComputedStyle(row);
-    // Cells are 48 high; the 1px line under them makes Figma's 49.
+    const cellStyle = getComputedStyle(cells[0]);
+    // Cells are 48 high with the 1px line under them on the cell: Figma's 49.
     await expect({
       widths: cells.map((c) => c.getBoundingClientRect().width),
       heights: cells.map((c) => c.getBoundingClientRect().height),
-      line: [style.borderBottomWidth, style.borderBottomColor],
+      line: [cellStyle.borderBottomWidth, cellStyle.borderBottomColor],
       bg: style.backgroundColor,
     }).toEqual({
-      widths: [502, 180, 170, 190, 180, 170, 170, 40],
-      heights: Array(8).fill(48),
-      line: ['1px', 'rgb(220, 228, 237)'],
+      widths: [372, 190, 200, 200, 200, 200, 200, 40],
+      heights: Array(8).fill(49),
+      line: ['1px', 'rgb(216, 230, 230)'],
       bg,
     });
     // Table Cell puts the text style and color on the cell's inner box.
@@ -90,10 +91,10 @@ const check =
     });
   };
 
-const PRIMARY = 'rgb(25, 45, 58)';
-const TERTIARY = 'rgb(106, 128, 143)';
+const PRIMARY = 'rgb(19, 47, 47)';
+const LOW_SAMPLE = 'rgb(157, 179, 179)';
 const NONE = 'rgba(0, 0, 0, 0)';
-const SECONDARY = 'rgb(76, 98, 113)';
+const SECONDARY = 'rgb(69, 101, 101)';
 
 export const DefaultDefault: Story = {
   name: 'State=Default, Sample=Default',
@@ -113,7 +114,7 @@ export const DefaultLow: Story = {
   name: 'State=Default, Sample=Low',
   args: { lowSample: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}1043-15133` }, a11y: LOW_A11Y },
-  play: check(TERTIARY, NONE, SECONDARY),
+  play: check(LOW_SAMPLE, NONE, LOW_SAMPLE),
 };
 
 export const HoverLow: Story = {
@@ -123,5 +124,36 @@ export const HoverLow: Story = {
     design: { type: 'figma', url: `${FIGMA}1043-15151` },
     pseudo: { hover: true },
     a11y: LOW_A11Y,
+  },
+};
+
+// Figma Table Cell Type=Number change (1441:8533) in the row: each number with its A − B
+// (Figma 1043:15097 sample: +24.6 · −0.22 · −0.2 · −0.35 · +31).
+export const WithChanges: Story = {
+  name: 'Number change',
+  args: {
+    changes: {
+      engagements: { text: '+24.6', tone: 'increase' },
+      deathsPer100: { text: '\u22120.22', tone: 'decrease' },
+      killTime: { text: '\u22120.2', tone: 'decrease' },
+      hpUsed: { text: '\u22120.35', tone: 'decrease' },
+      level: { text: '+31', tone: 'increase' },
+    },
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1441-8533` } },
+  play: async ({ canvas, canvasElement }) => {
+    const [up, down] = [...canvasElement.querySelectorAll('[data-slot="table-cell-change"]')];
+    await expect(up.firstChild?.textContent).toBe('+24.6');
+    await expect(down.firstChild?.textContent).toBe('\u22120.22');
+    // Screen readers hear what the change is against.
+    await expect(up).toHaveTextContent('+24.6 비교 B 대비');
+    // AK/Caption in a 46 box, 8 after the value; increase-3 #af2b25, decrease-3 #2457a6.
+    await expect(up.getBoundingClientRect().width).toBe(46);
+    await expect(getComputedStyle(up).fontSize).toBe('13px');
+    await expect(getComputedStyle(up).color).toBe('rgb(175, 43, 37)');
+    await expect(getComputedStyle(down).color).toBe('rgb(36, 87, 166)');
+    const value = canvas.getByText('110.4');
+    await expect(up.getBoundingClientRect().left - value.getBoundingClientRect().right).toBe(8);
+    await expect(canvasElement.querySelectorAll('[data-slot="table-cell-change"]')).toHaveLength(5);
   },
 };

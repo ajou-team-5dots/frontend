@@ -61,12 +61,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    // Figma 326:1049: bars 24 wide in viz/seq-blue/2, one per date.
+    // Figma 326:1049: bars 24 wide, one per date, in the query period color (12-15 colors).
     await waitFor(() => {
       const bars = [...canvasElement.querySelectorAll<SVGPathElement>('path.recharts-rectangle')];
       expect(bars).toHaveLength(7);
       expect(bars[0].getBBox().width).toBe(24);
-      expect(bars[0]).toHaveAttribute('fill', 'var(--ak-viz-seq-blue-2)');
+      expect(bars[0]).toHaveAttribute('fill', 'var(--ak-viz-period-current)');
     });
     await expect(canvas.getByText('교전 수 · 왼쪽 축')).toBeInTheDocument();
     await expect(canvas.getByText('100교전당 사망 · 오른쪽 축')).toBeInTheDocument();
@@ -76,15 +76,20 @@ export const Default: Story = {
     // Units over the axis tops, AK/Caption; the right one in the line color.
     const rateUnit = canvas.getByText('(100교전당)');
     await expect(getComputedStyle(rateUnit).fontSize).toBe('13px');
-    await expect(getComputedStyle(rateUnit).color).toBe('rgb(190, 64, 40)');
-    await expect(getComputedStyle(canvas.getByText('(회)')).color).toBe('rgb(76, 98, 113)');
-    // All 7 dates labeled; a point every day, hollow on 11/27 (25 encounters).
+    await expect(getComputedStyle(rateUnit).color).toBe('rgb(124, 39, 103)');
+    await expect(getComputedStyle(canvas.getByText('(회)')).color).toBe('rgb(69, 101, 101)');
+    // All 7 dates labeled; a point every day, Faded on 11/27 (25 encounters; Figma 1451:11475
+    // "Marker A 11/27": a 2.5 bg/surface hole at 60% on the r 4 point).
     await expect(canvas.getByText('11/24')).toBeInTheDocument();
-    const dots = [...canvasElement.querySelectorAll('.recharts-line-dots circle')];
+    const dots = [...canvasElement.querySelectorAll('[data-period="A"]')];
     await expect(dots).toHaveLength(7);
-    await expect(
-      dots.filter((dot) => dot.getAttribute('fill') === 'var(--ak-bg-surface)'),
-    ).toHaveLength(1);
+    const faded = canvasElement.querySelectorAll('[data-period="A"][data-sample="low"] circle');
+    await expect(faded).toHaveLength(2);
+    await expect(faded[1]).toHaveAttribute('r', '2.5');
+    await expect(faded[1]).toHaveAttribute('fill-opacity', '0.6');
+    // No B: no second date line, no B legend words.
+    await expect(canvas.queryByText('100교전당 사망 · 오른쪽 축(A 실선 · B 점선)')).toBeNull();
+    await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
     // The baseline is under the bars and the line (it paints first).
     const painted = [
       ...canvasElement.querySelectorAll('[data-chart-line="baseline"], .recharts-line-curve'),
@@ -118,7 +123,7 @@ export const MissingRate: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText('–')).toBeInTheDocument();
     await expect(canvas.getByText('표본 부족(그날 교전 30회 미만)')).toBeInTheDocument();
-    await expect(canvasElement.querySelectorAll('.recharts-line-dots circle')).toHaveLength(6);
+    await expect(canvasElement.querySelectorAll('[data-period="A"]')).toHaveLength(6);
   },
 };
 
@@ -141,6 +146,158 @@ export const LongPeriod: Story = {
     });
     await expect(canvas.getByText('11/29')).toBeInTheDocument();
     await expect(await canvas.findByText('4.00')).toBeInTheDocument();
+  },
+};
+
+// Figma 1451:11475 (Chart / 기간 비교 / 막대 + 선 복합), values read off its bars and points
+// (0 · 300 · 600 over 244 px): A 11/23–11/29 with no deaths, B 11/16–11/22.
+const COMPARE_WEEK: BarLineDatum[] = [
+  ['11/23', 472, '11/16', 120, 0],
+  ['11/24', 231, '11/17', 260, 0.38],
+  ['11/25', 190, '11/18', 210, 0.48],
+  ['11/26', 164, '11/19', 150, 0.67],
+  ['11/27', 28, '11/20', 96, 0],
+  ['11/28', 98, '11/21', 74, 0],
+  ['11/29', 79, '11/22', 126, 0],
+].map(([date, count, compareDate, compareCount, compareRate]) => ({
+  date: String(date),
+  count: Number(count),
+  rate: 0,
+  compareDate: String(compareDate),
+  compareCount: Number(compareCount),
+  compareRate: Number(compareRate),
+}));
+
+/** Figma frame 1602 wide; w-400 (1600) is the nearest width. */
+const wide: Story['decorators'] = [
+  (Story) => (
+    <div className="w-400">
+      <Story />
+    </div>
+  ),
+];
+
+export const Compare: Story = {
+  args: {
+    data: COMPARE_WEEK,
+    lowSampleLabel: '표본 부족(그날 교전 30회 미만)',
+    countUnit: '교전 수(회)',
+    rateUnit: '100교전당 사망(회)',
+    comparePatches: [{ date: '11/24', label: '비교 B · 11/17 패치' }],
+  },
+  decorators: wide,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11475` } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getByText('100교전당 사망 · 오른쪽 축(A 실선 · B 점선)'),
+    ).toBeInTheDocument();
+    // Bars 32 wide, B 4 right of A; B compare-fill with a 1px compare-ink border.
+    await waitFor(() => {
+      const a = [...canvasElement.querySelectorAll<SVGRectElement>('[data-period="A"] rect')];
+      const b = [
+        ...canvasElement.querySelectorAll<SVGRectElement>(
+          'rect[data-period="B"], [data-period="B"] rect',
+        ),
+      ];
+      expect(a.filter((bar) => bar.dataset.part === 'bar')).toHaveLength(7);
+      const a0 = a[0].getBBox();
+      const b0 = b[0].getBBox();
+      expect(a0.width).toBe(32);
+      expect(b0.x - 0.5 - (a0.x + a0.width)).toBeCloseTo(4, 5);
+      expect(getComputedStyle(b[0]).fill).toBe('rgb(235, 231, 225)');
+      expect(getComputedStyle(b[0]).stroke).toBe('rgb(151, 145, 139)');
+    });
+    // A line: 2.5 viz/outcome/death solid. B line: 2 compare-ink dashed 6/4 over a 5 halo.
+    const curves = [...canvasElement.querySelectorAll<SVGPathElement>('.recharts-line-curve')];
+    await expect(curves).toHaveLength(3);
+    await expect(curves[0]).toHaveAttribute('stroke-width', '5');
+    await expect(curves[0]).toHaveAttribute('stroke', 'var(--ak-bg-surface)');
+    await expect(curves[1]).toHaveAttribute('stroke-width', '2');
+    await expect(curves[1]).toHaveAttribute('stroke-dasharray', '6 4');
+    await expect(curves[1]).toHaveAttribute('stroke', 'var(--ak-viz-period-compare-ink)');
+    await expect(curves[2]).toHaveAttribute('stroke-width', '2.5');
+    await expect(curves[2]).not.toHaveAttribute('stroke-dasharray');
+    // B points: a 1.5 compare-ink ring (outer 4, hole 2.5); on A's point (both 0) a wider ring.
+    const bDots = [...canvasElement.querySelectorAll('circle[data-period="B"]')];
+    await expect(bDots).toHaveLength(7);
+    await expect(bDots.filter((dot) => dot.getAttribute('r') === '3.25')).toHaveLength(3);
+    const rings = canvasElement.querySelectorAll('circle[data-on-view]');
+    await expect(rings).toHaveLength(4);
+    // The ring is filled bg/surface: a white gap between it and A's point (Figma hole r 5).
+    await expect(rings[0]).toHaveAttribute('fill', 'var(--ak-bg-surface)');
+    await expect(bDots[0]).toHaveAttribute('stroke-width', '1.5');
+    // Dates in two lines: A in viz/axis/label, B's Day N in compare-text.
+    const bDate = canvas.getByText('11/17');
+    await expect(getComputedStyle(bDate).fill).toBe('rgb(109, 105, 100)');
+    await expect(getComputedStyle(canvas.getByText('11/24')).fill).toBe('rgb(69, 101, 101)');
+    // Left ticks and unit in the A color, the right ones in the line color.
+    await expect(getComputedStyle(await canvas.findByText('600')).fill).toBe('rgb(3, 121, 122)');
+    await expect(getComputedStyle(canvas.getByText('교전 수(회)')).color).toBe('rgb(3, 121, 122)');
+    // B patch: 1px compare-ink dashed 2/3, its label in compare-text.
+    const patchLabel = canvas.getByText('비교 B · 11/17 패치');
+    await expect(getComputedStyle(patchLabel).fill).toBe('rgb(109, 105, 100)');
+    const patchLine = canvasElement.querySelector<SVGLineElement>('[data-part="compare-patch"]');
+    await expect(patchLine).toHaveAttribute('stroke-dasharray', '2 3');
+    // It starts 8 above the top grid line (Figma y 24, grid 32).
+    const gridTop = Math.min(
+      ...[...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(
+        (line) => line.getBoundingClientRect().top,
+      ),
+    );
+    const overhang = gridTop - (patchLine?.getBoundingClientRect().top ?? 0);
+    await expect(overhang).toBeGreaterThanOrEqual(8);
+    await expect(overhang).toBeLessThanOrEqual(8.5);
+  },
+};
+
+// A B day under 30 encounters (not in Figma): its point Faded like A's, its bar hatched.
+export const CompareLowSample: Story = {
+  args: {
+    data: COMPARE_WEEK.map((datum, i) =>
+      i === 2 ? { ...datum, compareCount: 12, compareRate: 0.4 } : datum,
+    ),
+  },
+  decorators: wide,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11475` } },
+  play: async ({ canvasElement }) => {
+    const faded = canvasElement.querySelectorAll('g[data-period="B"][data-sample="low"] circle');
+    await expect(faded).toHaveLength(2);
+    await expect(faded[1]).toHaveAttribute('fill-opacity', '0.6');
+    await waitFor(() => {
+      expect(
+        canvasElement.querySelectorAll(
+          '[data-period="B"][data-sample="low"] [data-slot="chart-hatch"]',
+        ),
+      ).toHaveLength(1);
+    });
+  },
+};
+
+// B shorter than A (B cut at the first day with data): days past B's end have no B bar, point or
+// second date line.
+export const CompareShorter: Story = {
+  args: {
+    data: COMPARE_WEEK.map((datum, i) =>
+      i < 4
+        ? datum
+        : { ...datum, compareDate: undefined, compareCount: undefined, compareRate: undefined },
+    ),
+  },
+  decorators: wide,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11475` } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText('11/19')).toBeInTheDocument();
+    await expect(canvas.queryByText('11/20')).toBeNull();
+    await expect(canvasElement.querySelectorAll('circle[data-period="B"]')).toHaveLength(4);
+    // A day without B: A's bar centered on its date (not left of an empty B slot).
+    const tick = canvas.getByText('11/27');
+    const bars = [...canvasElement.querySelectorAll<SVGRectElement>('[data-period="A"] > rect')];
+    const lastBar = bars[bars.length - 1].getBoundingClientRect();
+    const lastTick = canvas.getByText('11/29').getBoundingClientRect();
+    await expect(
+      Math.abs(lastBar.left + lastBar.width / 2 - (lastTick.left + lastTick.width / 2)),
+    ).toBeLessThan(0.5);
+    await expect(tick).toBeInTheDocument();
   },
 };
 

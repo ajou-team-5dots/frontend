@@ -15,7 +15,8 @@ export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
   return (
     <thead
       className={cn(
-        '*:border-b-(length:--ak-border-width-thin) *:border-ak-border-subtle',
+        // On the header cells, so it also shows in a separate-borders table.
+        '*:*:border-b-(length:--ak-border-width-thin) *:*:border-ak-border-subtle',
         className,
       )}
       {...props}

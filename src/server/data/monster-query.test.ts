@@ -81,25 +81,19 @@ describe('resolveDungeonPlace (SCREEN_API_GUIDE.md 5장 9번)', () => {
 describe('parseMonsterControls', () => {
   it('defaults every control, the group by route', () => {
     expect(parseMonsterControls({}, 'grade')).toEqual({
-      outcomesScope: 'period',
-      comparisonScope: 'period',
       comparisonPeers: 'grade',
-      readinessScope: 'period',
       readinessBy: 'weapon',
-      abilitiesScope: 'period',
     });
     expect(parseMonsterControls({}, 'area').comparisonPeers).toBe('area');
   });
 
-  it('reads known values and drops unknown ones', () => {
+  it('reads known values, drops unknown ones and ignores the old section scopes', () => {
     const controls = parseMonsterControls(
       { outcomesScope: 'all', comparisonPeers: 'grade', readinessBy: 'level', abilitiesScope: 'x' },
       'area',
     );
-    expect(controls.outcomesScope).toBe('all');
-    expect(controls.comparisonPeers).toBe('grade');
-    expect(controls.readinessBy).toBe('level');
-    expect(controls.abilitiesScope).toBe('period');
+    expect(controls).toEqual({ comparisonPeers: 'grade', readinessBy: 'level' });
+    expect(parseMonsterControls({ readinessBy: 'x' }, 'area').readinessBy).toBe('weapon');
   });
 });
 

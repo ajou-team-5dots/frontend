@@ -53,11 +53,11 @@ export const Default: Story = {
       (curve) => curve.getAttribute('stroke-opacity') === '0.4',
     );
     await expect(faded).toHaveLength(1);
-    await expect(faded[0]).toHaveAttribute('stroke', 'var(--ak-viz-emphasis-value)');
+    await expect(faded[0]).toHaveAttribute('stroke', 'var(--ak-viz-period-current)');
     // The full-strength line stops at 4단계 (it never runs under the faded segment).
     const solid = [...canvasElement.querySelectorAll('.recharts-line-curve')].find(
       (curve) =>
-        curve.getAttribute('stroke') === 'var(--ak-viz-emphasis-value)' &&
+        curve.getAttribute('stroke') === 'var(--ak-viz-period-current)' &&
         !curve.hasAttribute('stroke-opacity'),
     );
     if (!solid) throw new Error('line not found');
@@ -96,7 +96,7 @@ export const HighlightStage: Story = {
   args: { highlightStage: STAGES[1].stage },
   parameters: { design: { type: 'figma', url: `${FIGMA}1043-15862` } },
   play: async ({ canvasElement }) => {
-    const band = canvasElement.querySelector('rect[fill="var(--ak-viz-emphasis-band)"]');
+    const band = canvasElement.querySelector('rect[fill="var(--ak-viz-emphasis-selection)"]');
     await expect(band?.getAttribute('width')).toBe('64');
   },
 };
@@ -154,5 +154,106 @@ export const FullRate: Story = {
     await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       surface.getBoundingClientRect().top,
     );
+  },
+};
+
+// Figma Chart / 기간 비교 / 단계별 점 선 그래프 (1451:11967), 숲 11/23–11/29 against 11/16–11/22:
+// A solid with filled points, B dashed with hollow points, each value at its point, "A 1/3런 ·
+// B 2/8런" under each stage, the map's 3단계 banded. Points under 30 runs are faded.
+const A_STAGES: StageRateDatum[] = [
+  { stage: '2단계', count: 1, total: 3 },
+  { stage: '3단계', count: 0, total: 30 },
+  { stage: '4단계', count: 2, total: 9 },
+  { stage: '5단계', count: 0, total: 8 },
+];
+const B_STAGES: StageRateDatum[] = [
+  { stage: '2단계', count: 2, total: 8 },
+  { stage: '3단계', count: 3, total: 32 },
+  { stage: '4단계', count: 1, total: 12 },
+  { stage: '5단계', count: 1, total: 10 },
+];
+
+export const TwoPeriods: Story = {
+  args: {
+    data: A_STAGES,
+    compareData: B_STAGES,
+    highlightStage: '3단계',
+    plotHeight: 560,
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 520.
+      <div className="w-130">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11967` } },
+  play: async ({ canvas, canvasElement }) => {
+    const svg = await waitFor(() => {
+      const found = canvasElement.querySelector('svg.recharts-surface');
+      if (!found) throw new Error('no chart yet');
+      return found;
+    });
+    await expect(svg.getBoundingClientRect().height).toBe(560);
+    // Figma Plot 560: the top grid at 24, the baseline at 470.
+    const lineY = (part: string) =>
+      [...svg.querySelectorAll(`[data-chart-line="${part}"]`)].map((line) =>
+        Math.floor(Number(line.getAttribute('y1'))),
+      );
+    await expect(Math.min(...lineY('grid'))).toBe(24);
+    await expect(lineY('baseline')).toEqual([470]);
+    // The stage, A and B lines centered at 488 · 509 · 529.
+    const { top } = svg.getBoundingClientRect();
+    const centerOf = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return Math.round(r.top + r.height / 2 - top);
+    };
+    const tick = svg.querySelector('[data-part="stage-tick"]');
+    await expect([...(tick?.querySelectorAll('text') ?? [])].map(centerOf)).toEqual([
+      488, 509, 529,
+    ]);
+    // The y labels in AK/Body/S (14/20).
+    await expect(getComputedStyle(canvas.getByText('40%')).fontSize).toBe('14px');
+    // The band from the top grid to 4 under B: 72 × 524 from 24.
+    const bandBox = svg.querySelector('[data-part="stage-band"]');
+    await expect(Number(bandBox?.getAttribute('y'))).toBe(24);
+    // y label column 44, the grid 4 short of the 520 edge: the 3단계 band at x 185 (Figma).
+    await expect(Number(bandBox?.getAttribute('x'))).toBe(185);
+    const base = svg.querySelector('[data-chart-line="baseline"]');
+    await expect([base?.getAttribute('x1'), base?.getAttribute('x2')].map(Number)).toEqual([
+      44, 516,
+    ]);
+    await expect(Number(bandBox?.getAttribute('height'))).toBe(524);
+    // 0.0% on the axis: 19 over its point (Figma 451 for the point at 470), 18 right of it.
+    const zero = canvas.getAllByText('0.0%')[0];
+    await expect(Number(zero.getAttribute('y'))).toBe(470 - 19);
+    // Axis 0–40% by 10 (Figma).
+    await expect(canvas.getByText('40%')).toBeInTheDocument();
+    const curves = [...svg.querySelectorAll('path.recharts-line-curve')];
+    const b = curves.find(
+      (path) => path.getAttribute('stroke') === 'var(--ak-viz-period-compare-ink)',
+    );
+    const a = curves.find((path) => path.getAttribute('stroke') === 'var(--ak-viz-period-current)');
+    await expect(a?.getAttribute('stroke-width')).toBe('2.5');
+    await expect(b?.getAttribute('stroke-width')).toBe('2');
+    await expect(b?.getAttribute('stroke-dasharray')).toBe('6 4');
+    // A: 3단계 (30 runs) solid, the others faded; B: 3단계 (32) hollow, the others faded.
+    await expect(svg.querySelectorAll('[data-fill="solid"]')).toHaveLength(1);
+    await expect(svg.querySelectorAll('[data-fill="hollow"]')).toHaveLength(1);
+    await expect(svg.querySelectorAll('[data-fill="faded"]')).toHaveLength(6);
+    // Values: A bold period/current, B caption compare-text.
+    const a2 = canvas.getByText('33.3%');
+    await expect(getComputedStyle(a2).fill).toBe('rgb(3, 121, 122)');
+    await expect(getComputedStyle(a2).fontWeight).toBe('700');
+    await expect(getComputedStyle(canvas.getByText('25.0%')).fill).toBe('rgb(109, 105, 100)');
+    // Denominators under each stage.
+    await expect(canvas.getByText('A 1/3런')).toBeInTheDocument();
+    await expect(canvas.getByText('B 3/32런')).toBeInTheDocument();
+    // The map's stage: 72 wide band, radius/sm 4.
+    const band = svg.querySelector('[data-part="stage-band"]');
+    await expect(band?.getAttribute('width')).toBe('72');
+    await expect(band?.getAttribute('rx')).toBe('4');
+    await expect(getComputedStyle(canvas.getByText('3단계')).fontWeight).toBe('700');
   },
 };

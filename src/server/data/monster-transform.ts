@@ -1,7 +1,10 @@
 import 'server-only';
 
 import type { AnnotatedBarRow } from '@/components/charts/distribution/annotated-bar';
-import type { HistogramBin } from '@/components/charts/distribution/grouped-histogram';
+import type {
+  HistogramRow,
+  HistogramSeries,
+} from '@/components/charts/distribution/grouped-histogram';
 import type { InlineTableBarRow } from '@/components/charts/distribution/inline-table-bar';
 import type { ReferenceColumnDatum } from '@/components/charts/distribution/reference-column';
 import { formatFixed } from '@/components/charts/distribution/scale';
@@ -17,16 +20,19 @@ import type {
   MonsterAbilityRow,
   MonsterComparisonResponse,
   MonsterInfoResponse,
+  MonsterDaily,
+  MonsterDuration,
   MonsterOutcomesResponse,
   MonsterPlace,
   MonsterReadinessResponse,
+  PatchEvent,
   Period,
+  ReadinessBand,
   ReadinessBy,
-  Scope,
 } from '@/types/screen-api';
 
 import type { DungeonNames } from './overview-transform';
-import { toAxisDate, toChartPatches, toDotDate } from './overview-transform';
+import { toAxisDate, toChartPatches } from './overview-transform';
 
 // Backend monster responses → the props the monster cards need. Pure functions (unit tested on
 // real responses). Value rules and words follow the analysis dashboard
@@ -88,9 +94,8 @@ export function placeShortLabel(place: MonsterPlace, names: DungeonNames): strin
   return `${names[place.area]} ${place.stage}단계`;
 }
 
-/** "조회 기간 7일" / "전체 날짜 49일" (monster.js scopeNote). */
-export const scopeNote = (scope: Scope, period: Period) =>
-  `${scope === 'all' ? '전체 날짜' : '조회 기간'} ${period.days}일`;
+/** "조회 기간 7일": the days a card adds up (every card is over the view period). */
+export const scopeNote = (period: Period) => `조회 기간 ${period.days}일`;
 
 // ---------- 기본 정보 ----------
 
@@ -238,7 +243,7 @@ export const DURATION_BINS = [
   '10–20초',
   '20–30초',
   '30–60초',
-  '60초 넘게',
+  '60초 초과',
 ] as const;
 
 /** `unkilledEnd` slots (API order), with the definitions monster.js writes under each name. */
@@ -251,103 +256,161 @@ export const UNKILLED_END = [
   ['none', '위치 기록 없음', '10초 뒤 위치 기록 없음'],
 ] as const;
 
-export interface DurationGroupData {
-  count: number;
-  /** null without encounters ("–", not 0.0%). */
-  share: number | null;
-  /** null when the group has no encounters ("–", not 0.0초; monster.js fmt(null)). */
-  median: number | null;
-}
-
 export interface MonsterOutcomesData {
   period: Period;
-  scope: Scope;
+  /** The compare period B; null when B is empty. */
+  comparePeriod: Period | null;
   /** "조회 기간 7일" of the two lower charts. */
   scopeNote: string;
   daily: BarLineDatum[];
   /** "7일 추이" (the padded axis). */
   dailyDays: number;
   patches: ChartPatch[];
+  /** B's patches on the A date of their Day N, "비교 B · 11/17 패치" (Figma 1451:11475). */
+  comparePatches: ChartPatch[];
   /** Queried days inside a padded 7-day axis; null when the axis is the view. */
   highlight: ChartDateRange | null;
-  /** "조회 기간(11.23 – 11.29) 중 패치 없음" (Figma 968:10503). */
+  /**
+   * "조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500" (Figma 1451:11475); without B
+   * the A part only.
+   */
   patchStatus: string;
   /** No encounter on any day of the axis. */
   dailyEmpty: boolean;
-  durationBins: HistogramBin[];
-  killed: DurationGroupData;
-  unkilled: DurationGroupData;
   /** No encounter in the card's days. */
   durationEmpty: boolean;
+  /** 처치 · 미처치 rows of the two-row histogram (Figma 1451:11623), each with B when there is one. */
+  durationRows: HistogramRow[];
+  /** Bin names of durationRows. */
+  durationBinLabels: readonly string[];
+  /** Rows carry `compare` (B's share and count) when there is B. */
   unkilledEnd: AnnotatedBarRow[];
   /** Unkilled encounters (= 100%). */
   unkilledCount: number;
+  /** B's unkilled encounters; null without B. */
+  compareUnkilledCount: number | null;
 }
 
+/** "11/17 패치: 레벨 상한 500 · …", or "중 패치 없음" (the words after "조회 기간"/"비교 기간"). */
+function patchList(events: readonly PatchEvent[]): string {
+  if (events.length === 0) return '중 패치 없음';
+  return events.map((event) => `${toAxisDate(event.date)} 패치: ${event.label}`).join(' · ');
+}
+
+/** Index on the A axis of the view's first day (the axis may be padded before it). */
+const viewOffset = (daily: MonsterDaily) => Math.max(0, daily.days.indexOf(daily.viewFrom));
+
 /**
- * `allDays`: days with data (/catalog). The outcomes `period` is always the view (its summary and
- * daily ignore `scope`), so on 전체 날짜 the lower charts' day count comes from the catalog.
+ * The A axis with B's Day N alongside (SCREEN_API_GUIDE.md 5장: Day N of the view is the N-th day
+ * from viewFrom, Day N of B is `compare.daily.days[N - 1]`). Padded days before the view and days
+ * past B's end have no B.
  */
-export function toOutcomesCard(
-  outcomes: MonsterOutcomesResponse,
-  allDays: number,
-): MonsterOutcomesData {
-  const { daily, duration, unkilledEnd, period, scope } = outcomes;
+function dailyData(daily: MonsterDaily, compare: MonsterDaily | null): BarLineDatum[] {
+  const offset = viewOffset(daily);
+  return daily.days.map((day, i) => {
+    const datum: BarLineDatum = {
+      date: toAxisDate(day),
+      count: daily.day[i].enc,
+      rate: daily.day[i].death,
+    };
+    const n = i - offset;
+    const compareDay = compare && n >= 0 ? compare.days[n] : undefined;
+    if (!compare || compareDay === undefined) return datum;
+    return {
+      ...datum,
+      compareDate: toAxisDate(compareDay),
+      compareCount: compare.day[n].enc,
+      compareRate: compare.day[n].death,
+    };
+  });
+}
+
+/** B's patches moved to the A date of their Day N; patches outside the aligned days are dropped. */
+function comparePatchesOf(daily: MonsterDaily, compare: MonsterDaily): ChartPatch[] {
+  const offset = viewOffset(daily);
+  return compare.events.flatMap((event) => {
+    const n = compare.days.indexOf(event.date);
+    const day = n >= 0 ? daily.days[offset + n] : undefined;
+    return day === undefined
+      ? []
+      : [{ date: toAxisDate(day), label: `비교 B · ${toAxisDate(event.date)} 패치` }];
+  });
+}
+
+function durationSeries(group: MonsterDuration['killed']): HistogramSeries {
+  return {
+    count: group.n,
+    median: group.median,
+    pct: DURATION_BINS.map((_, i) => group.pct?.[i] ?? 0),
+  };
+}
+
+function durationRowsOf(
+  duration: MonsterDuration,
+  compare: MonsterDuration | null,
+): HistogramRow[] {
+  return (['killed', 'unkilled'] as const).map((key) => ({
+    key,
+    label: key === 'killed' ? '처치' : '미처치',
+    current: durationSeries(duration[key]),
+    compare: compare ? durationSeries(compare[key]) : null,
+  }));
+}
+
+export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcomesData {
+  const { daily, duration, unkilledEnd, period } = outcomes;
+  // Fixtures saved before the compare period have no compare keys: treat as no B.
+  const compare = outcomes.compare ?? null;
   const first = daily.days[0];
   const last = daily.days[daily.days.length - 1];
   const inView = daily.events.filter(
     (event) => event.date >= daily.viewFrom && event.date <= period.to,
   );
-  const killedPct = duration.killed.pct ?? [];
-  const unkilledPct = duration.unkilled.pct ?? [];
+  const compareEnd = compare?.unkilledEnd ?? null;
   return {
     period,
-    scope,
-    scopeNote: scope === 'all' ? `전체 날짜 ${allDays}일` : scopeNote(scope, period),
-    daily: daily.days.map((day, i) => ({
-      date: toAxisDate(day),
-      count: daily.day[i].enc,
-      rate: daily.day[i].death,
-    })),
+    comparePeriod: outcomes.comparePeriod ?? null,
+    scopeNote: scopeNote(period),
+    daily: dailyData(daily, compare?.daily ?? null),
     dailyDays: daily.days.length,
     patches: toChartPatches(daily.events),
+    comparePatches: compare ? comparePatchesOf(daily, compare.daily) : [],
     highlight:
       first !== undefined && daily.viewFrom > first
         ? { from: toAxisDate(daily.viewFrom), to: toAxisDate(last) }
         : null,
-    patchStatus: `조회 기간(${toDotDate(period.from)} – ${toDotDate(period.to)}) 중 ${
-      inView.length === 0
-        ? '패치 없음'
-        : `패치 ${inView.map((event) => toDotDate(event.date)).join(' · ')}`
-    }`,
-    dailyEmpty: daily.day.every((day) => day.enc === 0),
-    durationBins: DURATION_BINS.map((bin, i) => ({
-      bin,
-      killed: killedPct[i] ?? 0,
-      unkilled: unkilledPct[i] ?? 0,
-    })),
-    killed: {
-      count: duration.killed.n,
-      share: duration.killed.share,
-      median: duration.killed.median,
-    },
-    unkilled: {
-      count: duration.unkilled.n,
-      share: duration.unkilled.share,
-      median: duration.unkilled.median,
-    },
-    durationEmpty: duration.killed.n + duration.unkilled.n === 0,
+    patchStatus: [
+      `조회 기간 ${patchList(inView)}`,
+      ...(compare ? [`비교 기간 ${patchList(compare.daily.events)}`] : []),
+    ].join(' · '),
+    dailyEmpty:
+      daily.day.every((day) => day.enc === 0) && !compare?.daily.day.some((d) => d.enc > 0),
+    durationEmpty:
+      duration.killed.n + duration.unkilled.n === 0 &&
+      (compare == null || compare.duration.killed.n + compare.duration.unkilled.n === 0),
+    durationRows: durationRowsOf(duration, compare?.duration ?? null),
+    durationBinLabels: DURATION_BINS,
     unkilledEnd:
-      unkilledEnd.pct == null
+      unkilledEnd.pct == null && compareEnd?.pct == null
         ? []
         : UNKILLED_END.map(([key, label, description], i) => ({
             key,
             label,
             description,
-            share: unkilledEnd.pct?.[i] ?? 0,
+            // pct is null for a period without unkilled encounters: "– · 0회", not "0.0%".
+            share: unkilledEnd.pct ? (unkilledEnd.pct[i] ?? 0) : null,
             count: unkilledEnd.n[i] ?? 0,
+            ...(compareEnd
+              ? {
+                  compare: {
+                    share: compareEnd.pct ? (compareEnd.pct[i] ?? 0) : null,
+                    count: compareEnd.n[i] ?? 0,
+                  },
+                }
+              : {}),
           })),
     unkilledCount: unkilledEnd.n.reduce((sum, n) => sum + n, 0),
+    compareUnkilledCount: compareEnd ? compareEnd.n.reduce((sum, n) => sum + n, 0) : null,
   };
 }
 
@@ -364,7 +427,6 @@ export interface ComparisonRowData {
 
 export interface MonsterComparisonData {
   period: Period;
-  scope: Scope;
   peers: MonsterComparisonResponse['peers'];
   /** Where this monster's values come from; null when it has no dungeon stage. */
   mePlace: MonsterPlace | null;
@@ -424,7 +486,6 @@ export function toComparisonCard(
   });
   return {
     period: comparison.period,
-    scope: comparison.scope,
     peers: comparison.peers,
     mePlace,
     selfLabel: mePlace ? `이 몬스터 · ${placeShortLabel(mePlace, names)}` : '이 몬스터',
@@ -434,7 +495,7 @@ export function toComparisonCard(
     areaPeersLabel: mePlace
       ? `같은 장소(${placeLabel(mePlace, names)})의 모든 몬스터`
       : '같은 장소의 모든 몬스터',
-    caption: `${group} ${formatCount(comparison.units)}건과 비교 · 교전 ${LOW_SAMPLE_MIN}회 미만 제외 · ${scopeNote(comparison.scope, comparison.period)}`,
+    caption: `${group} ${formatCount(comparison.units)}건과 비교 · 교전 ${LOW_SAMPLE_MIN}회 미만 제외 · ${scopeNote(comparison.period)}`,
     rows,
     empty:
       comparison.units === 0 ||
@@ -470,7 +531,6 @@ export type ReadinessMetric = 'encPerDay' | 'death100' | 'killRate' | 'dur';
 
 export interface MonsterReadinessData {
   period: Period;
-  scope: Scope;
   by: ReadinessBy;
   /** "무기". */
   axisLabel: string;
@@ -478,15 +538,17 @@ export interface MonsterReadinessData {
   scopeNote: string;
   definition: string;
   charts: Record<ReadinessMetric, ReferenceColumnDatum[]>;
+  /** The same bands over B (null without B); the reference line stays A's `overall`. */
+  compareCharts: Record<ReadinessMetric, ReferenceColumnDatum[]> | null;
   overall: MonsterReadinessResponse['overall'];
-  /** No encounter in any band. */
+  /** No encounter in any band of A, nor of B when there is one. */
   empty: boolean;
 }
 
 export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterReadinessData {
   const axis = READINESS_AXES[readiness.by];
-  const column = (metric: ReadinessMetric): ReferenceColumnDatum[] =>
-    readiness.bands.map((band) => ({
+  const columnOf = (bands: readonly ReadinessBand[], metric: ReadinessMetric) =>
+    bands.map((band) => ({
       group: axis.bands[band.band] ?? String(band.band),
       // A band without encounters has no value ("–"); its encounters per day is 0, as monster.js
       // draws it ("0.0회/일").
@@ -495,21 +557,26 @@ export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterRea
       players: band.enc === 0 ? 0 : band.players,
       encounters: band.enc,
     }));
+  const chartsOf = (bands: readonly ReadinessBand[]) => ({
+    encPerDay: columnOf(bands, 'encPerDay'),
+    death100: columnOf(bands, 'death100'),
+    killRate: columnOf(bands, 'killRate'),
+    dur: columnOf(bands, 'dur'),
+  });
+  const compare = readiness.compare ?? null;
   return {
     period: readiness.period,
-    scope: readiness.scope,
     by: readiness.by,
     axisLabel: axis.label,
-    scopeNote: scopeNote(readiness.scope, readiness.period),
+    scopeNote: scopeNote(readiness.period),
     definition: axis.definition,
-    charts: {
-      encPerDay: column('encPerDay'),
-      death100: column('death100'),
-      killRate: column('killRate'),
-      dur: column('dur'),
-    },
+    charts: chartsOf(readiness.bands),
+    compareCharts: compare ? chartsOf(compare.bands) : null,
     overall: readiness.overall,
-    empty: readiness.bands.every((band) => band.enc === 0),
+    // Empty only when neither period has an encounter (as outcomes): B alone still draws.
+    empty:
+      readiness.bands.every((band) => band.enc === 0) &&
+      (compare == null || compare.bands.every((band) => band.enc === 0)),
   };
 }
 
@@ -517,9 +584,10 @@ export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterRea
 
 export interface MonsterAbilitiesData {
   period: Period;
-  scope: Scope;
   scopeNote: string;
   rows: InlineTableBarRow[];
+  /** B's values for each row, same order, with B's own medians; null without B. */
+  compareRows: InlineTableBarRow[] | null;
 }
 
 const toAbilityRow = (row: MonsterAbilityRow): InlineTableBarRow => ({
@@ -527,9 +595,10 @@ const toAbilityRow = (row: MonsterAbilityRow): InlineTableBarRow => ({
   label: row.name,
   casts: row.use,
   hits: row.hit,
-  useShare: row.useShare ?? 0,
-  damageShare: row.dmgShare ?? 0,
-  hitRate: row.hitRate ?? 0,
+  // null stays null (SCREEN_API_GUIDE.md: an ability not used in B has null rates): "–", no bar.
+  useShare: row.useShare,
+  damageShare: row.dmgShare,
+  hitRate: row.hitRate,
   hitRateNormal: row.bench.hitRate,
   damagePerHit: row.pct,
   damagePerHitNormal: row.bench.pct,
@@ -539,8 +608,8 @@ const toAbilityRow = (row: MonsterAbilityRow): InlineTableBarRow => ({
 export function toAbilitiesCard(abilities: MonsterAbilitiesResponse): MonsterAbilitiesData {
   return {
     period: abilities.period,
-    scope: abilities.scope,
-    scopeNote: scopeNote(abilities.scope, abilities.period),
+    scopeNote: scopeNote(abilities.period),
     rows: abilities.rows.map(toAbilityRow),
+    compareRows: abilities.compare ? abilities.compare.rows.map(toAbilityRow) : null,
   };
 }

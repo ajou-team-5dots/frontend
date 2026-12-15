@@ -88,7 +88,7 @@ interface GroupedStackedColumnChartProps {
   /** Accessible name of the chart, e.g. "처치 · 채집 진행 현황". */
   label: string;
   data: readonly GroupedStackDatum[];
-  /** Columns left to right within a date. Default kill (seq-blue) then gather (seq-gold). */
+  /** Columns left to right within a date. Default kill (seq-teal) then gather (seq-gold). */
   stacks?: readonly ColumnStack[];
   /** Value-axis title above the plot. */
   axisTitle?: string;
@@ -110,7 +110,7 @@ interface GroupedStackedColumnChartProps {
 
 /**
  * Figma Chart / 구성 / 묶은 누적 세로 막대 (326:1165): per date, two stacked columns side by side
- * (6 apart): kill stages in seq-blue 1–6 and gathering rarity in seq-gold 1–4, lightest at the
+ * (6 apart): kill stages in seq-teal 1–6 and gathering rarity in seq-gold 1–4, lightest at the
  * bottom, no gaps between segments, radius/xs on top. Grouped legend (32 between groups), axis
  * title above the plot, 0-based axis with 3 ticks, dates centered under each pair. Hover shows
  * every bin and each column's total (invisible carrier lines, so the parts tooltip lists them

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import { SequentialShareBarChart, type SequentialShareRow } from './sequential-share-bar-chart';
 
@@ -51,7 +51,7 @@ const GAP_ROWS: SequentialShareRow[] = [
   { ...row('s5', '5단계', [], 164), values: { b1: 25, b2: 17, b3: 17, b4: 13, none: 28 } },
 ];
 
-// Dungeon detail "방어구 착용 상태" (310:493): 3 bins → seq-blue 2·3·6.
+// Dungeon detail "방어구 착용 상태" (310:493): 3 bins → seq-teal 2·4·6.
 const ARMOR_BINS = [
   { key: 'b1', label: '없음' },
   { key: 'b2', label: '일부 착용' },
@@ -99,17 +99,17 @@ export const Default: Story = {
     // row's screen-reader sentence still reads it.
     await expect(canvas.queryByText('4%')).not.toBeInTheDocument();
     await expect(canvas.getByText(/80–99 4%/)).toHaveClass('sr-only');
-    // 5 bins: seq-blue/2–6 (Figma 326:1417), step 4 included.
+    // 5 bins: seq-teal/2–6 (Figma 326:1417), step 4 included.
     const fills = new Set(
-      [...canvasElement.querySelectorAll('rect[fill^="var(--ak-viz-seq-blue"]')].map((rect) =>
+      [...canvasElement.querySelectorAll('rect[fill^="var(--ak-viz-seq-teal"]')].map((rect) =>
         rect.getAttribute('fill'),
       ),
     );
     await expect([...fills].sort()).toEqual(
-      [2, 3, 4, 5, 6].map((step) => `var(--ak-viz-seq-blue-${String(step)})`),
+      [2, 3, 4, 5, 6].map((step) => `var(--ak-viz-seq-teal-${String(step)})`),
     );
     // 5단계 (24 runs): hatch + chips, name in text/tertiary.
-    await expect(getComputedStyle(canvas.getByText('5단계')).color).toBe('rgb(106, 128, 143)');
+    await expect(getComputedStyle(canvas.getByText('5단계')).color).toBe('rgb(99, 131, 131)');
     await expect(canvasElement.querySelectorAll('[data-slot="chart-hatch"]')).toHaveLength(5);
     // Stage rows 34 apart (Figma 326:1417: bars 24, 10 between).
     const bars = [...canvasElement.querySelectorAll('tbody .recharts-surface')].map(
@@ -148,7 +148,7 @@ export const SelectedStage: Story = {
     // 2px border/selected (#2457a6) ring around the bar, drawn as a box-shadow so
     // ChartContainer's **:outline-hidden does not hide it.
     const style = getComputedStyle(selected[0]);
-    await expect(style.boxShadow).toContain('rgb(36, 87, 166) 0px 0px 0px 2px');
+    await expect(style.boxShadow).toContain('rgb(0, 104, 106) 0px 0px 0px 2px');
   },
 };
 
@@ -170,6 +170,9 @@ export const DetailColumns: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}310-421` } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('표본 부족(30런 미만)')).toBeVisible();
+    // Its swatch in viz/axis/label #456565 (Figma 310:421), not the A color.
+    const swatch = canvas.getByText('표본 부족(30런 미만)').querySelector('svg');
+    await expect(getComputedStyle(swatch ?? document.body).color).toBe('rgb(69, 101, 101)');
     await expect(canvas.getByText('런 수')).toBeVisible();
     await expect(canvas.getByText('101.4')).toBeVisible();
     await expect(canvas.queryByText('101.4런/일')).not.toBeInTheDocument();
@@ -232,5 +235,159 @@ export const DetailLayout: Story = {
     // The widest segment names its bin.
     const named = await canvas.findAllByText(/^(1–49|50–79|80–99|100|101 이상) \d+%$/);
     await expect(named.length).toBeGreaterThan(0);
+  },
+};
+
+// Figma Chart / 기간 비교 / 100% 누적 가로 막대 (1451:11206), 입장 시 레벨 with its sample values:
+// per stage the A bar (24, seq-teal) and 8 under it the B bar (18, the same steps in seq-gray, a
+// 1px compare-ink outline), A · B Period Chips, a compare-ink line between the same boundaries,
+// runs per day of each period on the right.
+const twoPeriodRow = (
+  key: string,
+  label: string,
+  a: number[],
+  b: number[],
+  perDay: [number, number],
+  low: [boolean, boolean],
+): SequentialShareRow => ({
+  key,
+  label,
+  values: Object.fromEntries(a.map((share, i) => [`b${String(i + 1)}`, share])),
+  perDay: perDay[0],
+  lowSample: low[0],
+  compare: {
+    values: Object.fromEntries(b.map((share, i) => [`b${String(i + 1)}`, share])),
+    perDay: perDay[1],
+    lowSample: low[1],
+  },
+});
+
+const TWO_PERIOD_ROWS = [
+  twoPeriodRow('0', '전체', [4, 0, 0, 0, 96], [6, 5, 2, 11, 76], [7.1, 8.9], [false, false]),
+  twoPeriodRow('2', '2단계', [67, 0, 0, 0, 33], [50, 12.5, 0, 12.5, 25], [0.4, 1.1], [true, true]),
+  twoPeriodRow('3', '3단계', [0, 0, 0, 0, 100], [0, 6, 3, 9, 82], [4.3, 4.6], [false, false]),
+  twoPeriodRow('4', '4단계', [0, 0, 0, 0, 100], [0, 0, 0, 17, 83], [1.3, 1.7], [true, true]),
+  twoPeriodRow('5', '5단계', [0, 0, 0, 0, 100], [0, 0, 0, 10, 90], [1.1, 1.4], [true, true]),
+];
+
+export const TwoPeriods: Story = {
+  args: {
+    title: undefined,
+    layout: 'detail',
+    rows: TWO_PERIOD_ROWS,
+    formatShare: (value: number) => `${String(Math.round(value))}%`,
+    lowSampleLabel: '표본 부족(30런 미만)',
+    columnHead: { title: '런 수', unit: '런/일' },
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 789.
+      <div className="w-197.25">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11206` } },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvasElement.querySelector('table[data-layout="compare"]');
+    const left = table?.getBoundingClientRect().left ?? 0;
+    const svgs = [...canvasElement.querySelectorAll('tbody svg')];
+    // Bars from 64 to 700 of 789.
+    const first = svgs[0].getBoundingClientRect();
+    await expect(first.left - left).toBe(64);
+    await expect(first.width).toBe(636);
+    // A 24, 8, B 18 (Figma 0–24, 32–50).
+    await expect(first.height).toBe(50);
+    const aBar = svgs[0].querySelector('[data-period="A"] [data-part="segment"]');
+    await expect(aBar?.getAttribute('height')).toBe('24');
+    const outline = svgs[0].querySelector('[data-part="compare-outline"]');
+    await expect(outline?.getAttribute('stroke')).toBe('var(--ak-viz-period-compare-ink)');
+    await expect(outline?.getAttribute('stroke-width')).toBe('1');
+    await expect(outline?.getAttribute('height')).toBe('17');
+    // B in the same steps of seq-gray (2–6); 전체's first segment 6% − the 1px gap = 37.16.
+    const bFirst = svgs[0].querySelector('[data-period="B"] [data-part="segment"]');
+    await expect(bFirst?.getAttribute('fill')).toBe('var(--ak-viz-seq-gray-2)');
+    await expect(Number(bFirst?.getAttribute('width'))).toBeCloseTo(37.16, 2);
+    // 전체: four boundaries from A 4% (25.44) to B 6 · 11 · 13 · 24% (Figma 1451:11122–11125).
+    const lines = [...svgs[0].querySelectorAll('[data-part="boundary"]')];
+    await expect(lines.map((line) => Number(line.getAttribute('x2')).toFixed(2))).toEqual([
+      '38.16',
+      '69.96',
+      '82.68',
+      '152.64',
+    ]);
+    lines.forEach((line) => expect(Number(line.getAttribute('x1')).toFixed(2)).toBe('25.44'));
+    await expect(lines[0].getAttribute('stroke')).toBe('var(--ak-viz-period-compare-ink)');
+    // Chips: five A and five B, 16 square.
+    const chips = canvasElement.querySelectorAll('[data-slot="period-chip"]');
+    await expect(chips).toHaveLength(10);
+    await expect(chips[0].getBoundingClientRect().width).toBe(16);
+    // Runs per day: A 7.1 (bold), B 8.9 in compare-text #6d6964.
+    await expect(getComputedStyle(canvas.getByText('8.9')).color).toBe('rgb(109, 105, 100)');
+    await expect(getComputedStyle(canvas.getByText('7.1')).fontWeight).toBe('700');
+    // Stage rows 18 apart; five rows and 2 under the last: Figma Plot 324.
+    await expect(table?.getBoundingClientRect().height).toBe(324);
+    // B's value chips 14 high, 2 under the bar's top (Figma "Label chip" 1451:11143 at 102 on
+    // the bar at 100); A's are the 18 line box on its 24 bar.
+    const stage2 = svgs[1].getBoundingClientRect().top;
+    const bChip = svgs[1].querySelector('[data-period="B"] [data-slot="value-chip"]');
+    await expect(bChip?.getAttribute('height')).toBe('14');
+    await expect(Math.round((bChip?.getBoundingClientRect().top ?? 0) - stage2)).toBe(34);
+    await expect(
+      svgs[1].querySelector('[data-period="A"] [data-slot="value-chip"]'),
+    ).toHaveAttribute('height', '18');
+    // Runs per day centered on their bars: A at 12, B at 41 (the boxes themselves).
+    const valueCenters = [
+      ...(svgs[0].closest('tr')?.querySelectorAll('td:last-child span[data-period]') ?? []),
+    ].map((span) => {
+      const r = span.getBoundingClientRect();
+      return r.top + r.height / 2 - first.top;
+    });
+    await expect(valueCenters).toEqual([12, 41]);
+    // Low-sample bars hatch with chips; 4단계 B 83% sits in a chip.
+    await expect(canvas.getAllByText('83%')).toHaveLength(1);
+  },
+};
+
+// B empty (no whole compare period before the view): the one-period chart, no chips.
+export const TwoPeriodsWithoutB: Story = {
+  ...TwoPeriods,
+  args: {
+    ...TwoPeriods.args,
+    rows: TWO_PERIOD_ROWS.map(({ compare: _compare, ...rest }) => rest),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('table[data-layout="compare"]')).toBeNull();
+    await expect(canvasElement.querySelectorAll('[data-slot="period-chip"]')).toHaveLength(0);
+  },
+};
+
+// A stage without runs in one period (B's 2단계 all 0, A's 4단계 all 0): an empty bar and no
+// boundary lines for that stage (they would all start at 0 and fan out).
+export const TwoPeriodsEmptyBar: Story = {
+  ...TwoPeriods,
+  args: {
+    ...TwoPeriods.args,
+    rows: TWO_PERIOD_ROWS.map((item) => {
+      if (item.key === '2' && item.compare) {
+        return {
+          ...item,
+          compare: { values: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 }, perDay: 0, lowSample: true },
+        };
+      }
+      if (item.key === '4') return { ...item, values: { b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 } };
+      return item;
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const svgs = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll('table[data-layout="compare"] tbody svg')];
+      if (found.length !== 5) throw new Error('bars not drawn yet');
+      return found;
+    });
+    await expect(svgs[1].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
+    await expect(svgs[3].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
+    // The other stages keep theirs (전체: four).
+    await expect(svgs[0].querySelectorAll('[data-part="boundary"]')).toHaveLength(4);
   },
 };

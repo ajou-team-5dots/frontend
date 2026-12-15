@@ -33,5 +33,7 @@
       "evPerHit": 1.3396,
       "bench": { "n": 4, "same": false, "hitRate": 28.8798, "pct": 7.3667 }
     }
-  ]
+  ],
+  "comparePeriod": null,
+  "compare": null
 }

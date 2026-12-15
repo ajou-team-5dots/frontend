@@ -40,6 +40,11 @@ interface MarkerProps extends Omit<SVGProps<SVGSVGElement>, 'children' | 'fill'>
   shape?: MarkerShape;
   /** Figma Fill property (see MarkerFill). */
   fill?: MarkerFill;
+  /**
+   * Dash of the Bar · Faded border: 2 2 (Figma Marker), or 3 2 where the swatch stands for the
+   * Change Badge Sample=Low border (its dash, so the legend matches the badges it explains).
+   */
+  dash?: '2 2' | '3 2';
 }
 
 // Figma Marker shapes inside the 12×12 frame: circle 8, square 8, diamond 10 at (1, 1), triangle
@@ -88,8 +93,12 @@ function SolidShape({ shape, className }: { shape: MarkerShape; className?: stri
 }
 
 // Fill=Hollow: a bg/surface hole on the series shape leaves a 1.5px ring (Figma hole nodes).
-function Hole({ shape }: { shape: MarkerShape }) {
-  const className = 'fill-ak-bg-surface';
+/**
+ * bg/surface hole of Hollow (opaque, a 1.5 ring) and of Faded (60%: a light fill inside a ring of
+ * the shape's color; Figma 1015:4382–4388 "hole" opacity 60).
+ */
+function Hole({ shape, faded = false }: { shape: MarkerShape; faded?: boolean }) {
+  const className = cn('fill-ak-bg-surface', faded && 'opacity-60');
   switch (shape) {
     case 'square':
       return <rect x={3.5} y={3.5} width={5} height={5} className={className} />;
@@ -134,10 +143,17 @@ function HatchVeil({ shape }: { shape: MarkerShape }) {
 
 /**
  * Figma Marker (12×12): series mark for legends, tables and navigation. Draws in currentColor;
- * the default is viz/emphasis/value (viz/emphasis/reference for dash and tick) as in Figma. Pass
- * a viz text color to recolor it, e.g. className="text-ak-viz-dungeon-forest".
+ * the default is viz/period/current, the query period A (viz/emphasis/reference for dash and
+ * tick; 12-15 colors, same hex as viz/emphasis/value). Pass a viz text color to recolor it, e.g.
+ * className="text-ak-viz-dungeon-forest".
  */
-export function Marker({ shape = 'circle', fill = 'solid', className, ...props }: MarkerProps) {
+export function Marker({
+  shape = 'circle',
+  fill = 'solid',
+  dash = '2 2',
+  className,
+  ...props
+}: MarkerProps) {
   const variant = FILL_SHAPES[fill].includes(shape) ? fill : 'solid';
   return (
     <svg
@@ -151,16 +167,21 @@ export function Marker({ shape = 'circle', fill = 'solid', className, ...props }
         'shrink-0',
         shape === 'dash' || shape === 'tick'
           ? 'text-ak-viz-emphasis-reference'
-          : 'text-ak-viz-emphasis-value',
+          : 'text-ak-viz-period-current',
         className,
       )}
       {...props}
     >
+      {/* Faded: the bar swatch is the shape at opacity/low-sample with a dashed border; the
+          point swatches keep the shape and lay a 60% bg/surface hole on it (Figma). */}
       <SolidShape
         shape={shape}
-        className={variant === 'faded' ? 'opacity-(--ak-opacity-low-sample)' : undefined}
+        className={
+          variant === 'faded' && shape === 'bar' ? 'opacity-(--ak-opacity-low-sample)' : undefined
+        }
       />
       {variant === 'hollow' && <Hole shape={shape} />}
+      {variant === 'faded' && shape !== 'bar' && <Hole shape={shape} faded />}
       {variant === 'hatch' && <HatchVeil shape={shape} />}
       {variant === 'faded' && shape === 'bar' && (
         // Figma: 1px inside dashed border in viz/low-sample (2 on, 2 off), so the path sits 0.5 in.
@@ -172,7 +193,7 @@ export function Marker({ shape = 'circle', fill = 'solid', className, ...props }
           rx={RADIUS.xs - BORDER_WIDTH.thin / 2}
           fill="none"
           strokeWidth={BORDER_WIDTH.thin}
-          strokeDasharray="2 2"
+          strokeDasharray={dash}
           data-part="border"
           className="stroke-ak-viz-low-sample"
         />

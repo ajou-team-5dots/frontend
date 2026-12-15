@@ -1,18 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { STORY_READINESS } from './monster-story-data';
+import { STORY_READINESS, STORY_READINESS_COMPARE } from './monster-story-data';
 import { ReadinessSection } from './readiness-section';
+
+import { MONSTER_SECTIONS } from './monster-layout';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma Section · 플레이어의 준비 상태와 전투 결과 (309:294): one story for the frame, plus a
-// boundary.
+// Figma Section · 플레이어의 준비 상태와 전투 결과 (309:294): the frame (A and B), A only when B
+// has no record (비교 기록 없음 1073:18033), plus a boundary.
 const meta = {
   title: 'Monster/Section · 플레이어의 준비 상태와 전투 결과',
   component: ReadinessSection,
-  args: { data: STORY_READINESS, placeLabel: '모든 장소 · 전체 단계' },
+  args: { data: STORY_READINESS_COMPARE, placeLabel: '모든 장소 · 전체 단계' },
   parameters: {
     nextjs: { appDirectory: true },
     design: { type: 'figma', url: `${FIGMA}309-294` },
@@ -31,15 +33,61 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    // Figma 980:13054 (no "조회 기간 7일": the periods are in the page header).
+    await expect(
+      canvas.getByText(
+        '무기별 전투 결과 · 모든 장소 · 전체 단계 · 무기 = 교전 때 든 무기 등급(11/16 아이템 정의)',
+      ),
+    ).toBeInTheDocument();
+    // Figma 315:573 legend; "A 전체" lines in the A color.
+    await expect(canvas.getByText('조회 A 전체')).toBeInTheDocument();
+    // Figma 315:578: the hatched swatch in viz/axis/label.
+    const lowSample = canvas.getByText('표본 부족(교전 30회 미만)').querySelector('svg, span');
+    await expect(getComputedStyle(lowSample ?? document.body).color).toBe('rgb(69, 101, 101)');
+    await expect(await canvas.findByText('A 전체 95.9%')).toBeInTheDocument();
+    // Paired values: no 회/일 (the subtitle names it), % and 초 kept (Figma 315:587 · 315:667).
+    await expect(canvas.getByText('무기별 교전 횟수(회/일)')).toBeInTheDocument();
+    await expect(await canvas.findByText('63.6')).toBeInTheDocument();
+    // Figma 315:591 Plot 250: the top grid 18 under the plot top (Figma rect 18–19).
+    const chart = canvasElement.querySelector('[aria-label="무기별 교전 수"]');
+    const plot = chart?.parentElement;
+    const grid = [...(chart?.querySelectorAll('[data-chart-line="grid"]') ?? [])].map(
+      (line) => line.getBoundingClientRect().top,
+    );
+    if (!plot || grid.length === 0) throw new Error('plot not found');
+    // (The 1px line is drawn on the half pixel under its value, 18.5–19.5.)
+    await expect(Math.min(...grid) - plot.getBoundingClientRect().top).toBe(18.5);
+    await expect(plot.getBoundingClientRect().height).toBe(250);
+    await expect(await canvas.findByText('93.4%')).toBeInTheDocument();
+    await expect(await canvas.findByText('3.4초')).toBeInTheDocument();
+    await expect(canvas.getByText(/'<5명'/)).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
+    await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
+    // The loading and error boxes keep this height (MONSTER_SECTIONS, A and B measured).
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
+      MONSTER_SECTIONS.readiness.height,
+    );
+  },
+};
+
+// B has no record: the notice right under the header (before 플레이어 조건), A only with the
+// dashed overall line; no B bars, values or players.
+export const WithoutCompare: Story = {
+  args: { data: STORY_READINESS },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1073-18033` } },
+  play: async ({ canvas, canvasElement }) => {
+    const notice = canvasElement.querySelector('[data-slot="no-record-notice"]');
+    await expect(notice?.parentElement?.firstElementChild).toBe(notice);
     await expect(
       canvas.getByText(
         '무기별 전투 결과 · 모든 장소 · 전체 단계 · 조회 기간 7일 · 무기 = 교전 때 든 무기 등급(11/16 아이템 정의)',
       ),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
     await expect(await canvas.findByText('전체 95.9%')).toBeInTheDocument();
-    await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
+    await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
+    await expect(canvas.queryByText('조회 A 전체')).toBeNull();
+    await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
   },
 };
 

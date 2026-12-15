@@ -1,0 +1,42 @@
+{
+  "dataVersion": "000000000000",
+  "period": { "from": "2026-11-03", "to": "2026-11-03", "days": 1 },
+  "scope": "period",
+  "summary": {
+    "encPerDay": 0,
+    "enc": 0,
+    "deaths": 0,
+    "kills": 0,
+    "death100": null,
+    "killRate": null
+  },
+  "daily": {
+    "days": ["2026-11-01", "2026-11-02", "2026-11-03"],
+    "viewFrom": "2026-11-03",
+    "day": [
+      { "enc": 30, "deaths": 2, "kills": 25, "death": 6.6667 },
+      { "enc": 0, "deaths": 0, "kills": 0, "death": null },
+      { "enc": 0, "deaths": 0, "kills": 0, "death": null }
+    ],
+    "events": []
+  },
+  "duration": {
+    "killed": { "n": 0, "share": null, "median": null, "pct": null },
+    "unkilled": { "n": 0, "share": null, "median": null, "pct": null }
+  },
+  "unkilledEnd": { "n": [0, 0, 0, 0, 0, 0], "pct": null },
+  "comparePeriod": { "from": "2026-11-01", "to": "2026-11-01", "days": 1 },
+  "compare": {
+    "daily": {
+      "days": ["2026-11-01"],
+      "viewFrom": "2026-11-01",
+      "day": [{ "enc": 30, "deaths": 2, "kills": 25, "death": 6.6667 }],
+      "events": []
+    },
+    "duration": {
+      "killed": { "n": 25, "share": 83.3333, "median": 2, "pct": [0, 0, 20, 40, 40, 0, 0, 0, 0] },
+      "unkilled": { "n": 5, "share": 16.6667, "median": 4, "pct": [0, 0, 0, 0, 100, 0, 0, 0, 0] }
+    },
+    "unkilledEnd": { "n": [2, 1, 1, 0, 1, 0], "pct": [40, 20, 20, 0, 20, 0] }
+  }
+}
