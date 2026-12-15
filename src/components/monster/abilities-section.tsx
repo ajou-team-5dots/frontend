@@ -1,6 +1,6 @@
 'use client';
 
-import { InlineTableBar } from '@/components/charts/distribution/inline-table-bar';
+import { InlineTableBar, medianSources } from '@/components/charts/distribution/inline-table-bar';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
 import { NoRecordNotice } from '@/components/feedback/no-record-notice';
@@ -20,16 +20,19 @@ const PLOT_HEIGHT = 200;
  */
 const FOOTNOTE =
   '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
-/** Figma's last clause, only when some median shown comes from every kind. */
+/** Figma's last clause: some median shown comes from every kind. */
 const ALL_KINDS_NOTE = '같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀';
 
-/** Some row (A or B) shows a median taken from every kind. */
-function usesAllKinds({ rows, compareRows }: MonsterAbilitiesData): boolean {
-  return [...rows, ...(compareRows ?? [])].some(
-    (row) =>
-      row.normalFromAllKinds === true &&
-      (row.hitRateNormal != null || row.damagePerHitNormal != null),
-  );
+/**
+ * The footnote for where the table's medians come from (#106): every kind only, Figma's sentence;
+ * mixed with same-kind ones, the clause explains the "*" on the every-kind cells; same kind only
+ * (or none shown), no clause.
+ */
+function footnoteOf({ rows, compareRows }: MonsterAbilitiesData): string {
+  const sources = medianSources([...rows, ...(compareRows ?? [])]);
+  if (sources === 'all') return `${FOOTNOTE} · ${ALL_KINDS_NOTE}`;
+  if (sources === 'mixed') return `${FOOTNOTE} · * = ${ALL_KINDS_NOTE}`;
+  return FOOTNOTE;
 }
 
 /**
@@ -44,7 +47,7 @@ export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
       title={title}
       subtitle={subtitle}
       notice={data.compareRows ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
-      footnote={usesAllKinds(data) ? `${FOOTNOTE} · ${ALL_KINDS_NOTE}` : FOOTNOTE}
+      footnote={footnoteOf(data)}
     >
       <ChartBlock
         title="공격 종류별 사용 · 피해 · 명중"

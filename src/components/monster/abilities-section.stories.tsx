@@ -14,6 +14,12 @@ import { MONSTER_SECTIONS } from './monster-layout';
 const FOOTNOTE =
   '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
 const FOOTNOTE_ALL_KINDS = `${FOOTNOTE} · 같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀`;
+/** A table mixing same-kind and every-kind medians: the clause explains the cells' "*" (#106). */
+const FOOTNOTE_MIXED = `${FOOTNOTE} · * = 같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀`;
+
+/** The "*" marks drawn in the cells (each hidden from screen readers). */
+const starsIn = (root: Element) =>
+  [...root.querySelectorAll('span')].filter((span) => span.textContent === '*');
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -58,6 +64,8 @@ export const Default: Story = {
     await expect(canvas.queryByText(/모든 기술$/)).toBeNull();
     await expect(canvas.getAllByText(/^중앙값 \d+\.\d%$/).length).toBeGreaterThan(0);
     await expect(canvas.getByText(FOOTNOTE_ALL_KINDS)).toBeInTheDocument();
+    // Every median is of every kind: no "*" (the footnote says it for all of them).
+    await expect(starsIn(canvasElement)).toHaveLength(0);
     await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
       MONSTER_SECTIONS.abilities.height,
     );
@@ -79,9 +87,43 @@ export const FigmaExample: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText(FOOTNOTE)).toBeInTheDocument();
+    await expect(starsIn(canvasElement)).toHaveLength(0);
     await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
       MONSTER_SECTIONS.abilities.height,
     );
+  },
+};
+
+// Mixed like cindermaw_stage_1–4 (A and B 12 days): the first ability's median is of every kind,
+// the second's of its own kind. Only the first ability's cells (A and B lines) get "*", read as
+// "(모든 기술 중앙값)", and the footnote explains the mark.
+const MIXED = (rows: MonsterAbilitiesData['rows']) =>
+  rows.map((row, i) => ({ ...row, normalFromAllKinds: i === 0 }));
+
+export const MixedMedians: Story = {
+  args: {
+    data: {
+      ...STORY_ABILITIES_COMPARE,
+      rows: MIXED(STORY_ABILITIES_COMPARE.rows),
+      compareRows: MIXED(STORY_ABILITIES_COMPARE.compareRows ?? []),
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText(FOOTNOTE_MIXED)).toBeInTheDocument();
+    const lines = [...canvasElement.querySelectorAll('tbody tr')];
+    const stars = starsIn(canvasElement);
+    // Hit rate and damage, on the A and B lines of the first ability only.
+    await expect(stars).toHaveLength(4);
+    stars.forEach((star) => {
+      const line = lines.indexOf(star.closest('tr') as HTMLTableRowElement);
+      expect(line === 0 || line === 1).toBe(true);
+      expect(star).toHaveAttribute('aria-hidden', 'true');
+      expect(star.parentElement?.textContent).toMatch(/^중앙값 \d+\.\d%\* \(모든 기술 중앙값\)$/);
+      expect(star.nextElementSibling).toHaveClass('sr-only');
+    });
+    // The second ability's medians are plain.
+    await expect(starsIn(lines[2])).toHaveLength(0);
+    await expect(starsIn(lines[3])).toHaveLength(0);
   },
 };
 

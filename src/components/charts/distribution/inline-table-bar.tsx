@@ -39,8 +39,8 @@ export interface InlineTableBarRow {
   damagePerHitNormal: number | null;
   /**
    * The medians come from every attack kind, since fewer than 3 of the same kind were left to
-   * compare. The one-period table adds "· 모든 기술" to its median line (Figma 326:1832); the
-   * period table (Figma 309:313) writes "중앙값 n%" only and the section's footnote says it.
+   * compare. The cells write "중앙값 n%" only (Figma 309:313) and the section's footnote says it;
+   * in a table that mixes same-kind and every-kind medians these cells add "*" (#106).
    */
   normalFromAllKinds?: boolean;
 }
@@ -348,6 +348,41 @@ const P_TICK_EDGE = 1;
 const medianText = (median: number | null) =>
   median == null ? '비교 대상 없음' : `중앙값 ${formatFixed(median, 1)}%`;
 
+/**
+ * Where the medians a table shows come from: none shown, the same kind only, every kind only, or
+ * both mixed (A and B lines together). Only a mixed table marks its every-kind cells (#106).
+ */
+export type MedianSources = 'none' | 'same' | 'all' | 'mixed';
+
+export function medianSources(rows: readonly InlineTableBarRow[]): MedianSources {
+  const shown = rows.filter((row) => row.hitRateNormal != null || row.damagePerHitNormal != null);
+  const all = shown.filter((row) => row.normalFromAllKinds === true).length;
+  if (shown.length === 0) return 'none';
+  if (all === 0) return 'same';
+  return all === shown.length ? 'all' : 'mixed';
+}
+
+/** The mark of an every-kind median in a mixed table; the footnote explains it. */
+const ALL_KINDS_MARK = '*';
+
+/**
+ * "중앙값 n%", with "*" when it is an every-kind median in a mixed table (`starred`). The star is
+ * hidden from screen readers, which read "(모든 기술 중앙값)" instead.
+ */
+function MedianText({ median, starred }: { median: number | null; starred: boolean }) {
+  return (
+    <>
+      {medianText(median)}
+      {median != null && starred && (
+        <>
+          <span aria-hidden>{ALL_KINDS_MARK}</span>
+          <span className="sr-only"> (모든 기술 중앙값)</span>
+        </>
+      )}
+    </>
+  );
+}
+
 /** A 170 track with the period's bar (and the median tick). */
 function PeriodTrack({
   period,
@@ -470,6 +505,7 @@ function PeriodRate({
   value,
   note,
   median,
+  starred,
   max,
   trackWidth,
 }: {
@@ -478,6 +514,8 @@ function PeriodRate({
   value: number | null;
   note: string | null;
   median: number | null;
+  /** An every-kind median in a mixed table: "*" (see MedianText). */
+  starred: boolean;
   max: number;
   trackWidth: number;
 }) {
@@ -502,7 +540,9 @@ function PeriodRate({
           text={note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
           className="min-w-12"
         />
-        <span className="min-w-0 text-ak-caption text-ak-text-secondary">{medianText(median)}</span>
+        <span className="min-w-0 text-ak-caption text-ak-text-secondary">
+          <MedianText median={median} starred={starred} />
+        </span>
       </span>
     </div>
   );
@@ -530,6 +570,8 @@ function rateTextRoom(
     median: number | null;
   },
 ): number {
+  // A mixed table's every-kind medians carry "*" (MedianText).
+  const mixed = medianSources(rows) === 'mixed';
   const widths = rows.map((row) => {
     const { value, note, median } = read(row);
     const valueText = note ?? (value == null ? '–' : `${formatFixed(value, 1)}%`);
@@ -539,9 +581,10 @@ function rateTextRoom(
         : Math.max(
             ...note.split(' ').map((word) => estimateLabelWidth(word, TYPOGRAPHY.caption.fontSize)),
           );
+    const mark = mixed && row.normalFromAllKinds === true ? ALL_KINDS_MARK : '';
     return {
       value: valueWidth,
-      median: estimateLabelWidth(medianText(median), TYPOGRAPHY.caption.fontSize),
+      median: estimateLabelWidth(`${medianText(median)}${mark}`, TYPOGRAPHY.caption.fontSize),
     };
   });
   const value = Math.max(SPACE['48'], ...widths.map((w) => w.value));
@@ -610,6 +653,7 @@ function PeriodLine({
   last,
   withChip,
   tracks,
+  mixed,
 }: {
   period: 'A' | 'B';
   row: InlineTableBarRow;
@@ -621,6 +665,8 @@ function PeriodLine({
   /** The last line of the ability: the row line goes under it. */
   last: boolean;
   withChip: boolean;
+  /** The table mixes same-kind and every-kind medians: every-kind cells get "*". */
+  mixed: boolean;
 }) {
   // A's 20 line box 19 under the row line (bars centered 29 under it), B's 12 under A's, the next
   // row line 20 under the last (Figma 92 between row lines). 19 has no token: Tailwind 4.75.
@@ -673,6 +719,7 @@ function PeriodLine({
           value={row.hitRate}
           note={hitRateNote(row)}
           median={row.hitRateNormal}
+          starred={mixed && row.normalFromAllKinds === true}
           max={hitTop}
           trackWidth={tracks.hitTrack}
         />
@@ -684,6 +731,7 @@ function PeriodLine({
           value={row.damagePerHit}
           note={damageNote(row)}
           median={row.damagePerHitNormal}
+          starred={mixed && row.normalFromAllKinds === true}
           max={damageTop}
           trackWidth={tracks.damageTrack}
         />
@@ -717,6 +765,7 @@ function PeriodInlineTableBar({
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
   const [figureRef, figureWidth] = useElementWidth<HTMLDivElement>();
   const tracks = periodTracks(figureWidth, [...rows, ...compareRows]);
+  const mixed = medianSources([...rows, ...compareRows]) === 'mixed';
   const [shareColumn, hitColumn, damageColumn] = tracks.columns ?? [];
   return (
     <div
@@ -773,6 +822,7 @@ function PeriodInlineTableBar({
                 last={!compare}
                 withChip={compare != null}
                 tracks={tracks}
+                mixed={mixed}
               />,
               ...(compare
                 ? [
@@ -785,6 +835,7 @@ function PeriodInlineTableBar({
                       last
                       withChip
                       tracks={tracks}
+                      mixed={mixed}
                     />,
                   ]
                 : []),
