@@ -33,7 +33,7 @@ const partBox = (root: HTMLElement, selector = 'svg > :first-child'): number[] =
 
 const fillOf = (el: Element | null) => (el ? getComputedStyle(el).fill : '');
 
-// viz/emphasis/value #03797a, viz/emphasis/reference #39363a, bg/surface #ffffff,
+// viz/period/current #03797a, viz/emphasis/reference #39363a, bg/surface #ffffff,
 // viz/low-sample ash/300 #d2cdc7.
 const VALUE = 'rgb(3, 121, 122)';
 const REFERENCE = 'rgb(57, 54, 58)';

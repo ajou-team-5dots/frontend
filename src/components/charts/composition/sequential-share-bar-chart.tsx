@@ -207,7 +207,7 @@ export function SequentialShareBarChart({
               label={lowSampleLabel}
               shape="bar"
               fill="hatch"
-              markerClassName="text-ak-viz-emphasis-value"
+              markerClassName="text-ak-viz-period-current"
             />
           ) : null}
         </div>
