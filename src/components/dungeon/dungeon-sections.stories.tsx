@@ -407,17 +407,22 @@ export const Flow: Story = {
   },
 };
 
+/**
+ * Every stage: the maps show the stage the backend picked (most movement, 3단계 here) and the rate
+ * chart bands it. No 지도 단계 of the section's own (Figma 309:101 313:475), no note.
+ */
 export const Deaths: Story = {
   render: () => <DungeonDeathsCard data={DEATHS} />,
   parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: '3단계' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(canvas.getByRole('button', { name: '1단계' })).toBeDisabled();
-    await expect(canvas.getByText('이동 기록이 가장 많은 3단계부터 보여 줍니다')).toBeVisible();
+    await expect(canvas.queryByRole('group', { name: '지도 단계' })).toBeNull();
+    await expect(canvas.queryByText('지도 단계')).toBeNull();
+    await expect(canvas.queryByRole('button', { name: /단계$/ })).toBeNull();
+    await expect(canvas.queryByText(/부터 보여 줍니다/)).toBeNull();
+    await expect(canvasElement.querySelector('[data-part="map-stage-note"]')).toBeNull();
+    // The rate chart bands the maps' stage.
+    await expect(canvasElement.querySelector('[data-part="stage-band"]')).not.toBeNull();
   },
 };
 
@@ -710,12 +715,13 @@ export const DeathsTwoPeriodsAt1536: Story = {
 };
 
 /** A stage chosen in the header: the other map chips are disabled and the note goes away. */
+/** A stage chosen in the pinned 던전 단계: the maps are that stage's; still no control of their own. */
 export const DeathsStageChosen: Story = {
   render: () => <DungeonDeathsCard data={DEATHS} stage={3} />,
   parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: '4단계' })).toBeDisabled();
+    await expect(canvas.queryByRole('button', { name: /단계$/ })).toBeNull();
     await expect(canvas.queryByText(/부터 보여 줍니다/)).not.toBeInTheDocument();
   },
 };
@@ -803,17 +809,12 @@ export const MonstersComposing: Story = {
 };
 
 /**
- * Two controls changed within 100 ms, before the page shows the first URL (던전 단계, then a map
- * stage chip): both reach the URL (each change builds on the last one asked for, not on the URL
+ * Two changes within 100 ms, before the page shows the first URL (던전 단계 3, then 4): both reach
+ * the router and the last one wins (each change builds on the last one asked for, not on the URL
  * the page still shows).
  */
 export const QuickChanges: Story = {
-  render: () => (
-    <div className="flex flex-col gap-ak-24">
-      <DungeonPageFilters />
-      <DungeonDeathsCard data={DEATHS} />
-    </div>
-  ),
+  render: () => <DungeonPageFilters />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const { replace } = getRouter();
@@ -823,24 +824,26 @@ export const QuickChanges: Story = {
     resetRequests();
     await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
     await userEvent.click(await screen.findByRole('option', { name: '3단계' }));
-    await userEvent.click(canvas.getByRole('button', { name: '4단계' }));
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '4단계' }));
     await expect(replace).toHaveBeenCalledTimes(2);
     const last = String(replace.mock.lastCall?.[0] ?? '');
     const params = new URLSearchParams(last.split('?')[1]);
-    await expect([params.get('stage'), params.get('mapStage')]).toEqual(['3', '4']);
+    await expect(params.get('stage')).toBe('4');
+    await expect(params.has('mapStage')).toBe(false);
     resetRequests();
   },
 };
 
 /**
- * Table search, then a map stage chip within 300 ms: the table's address-bar write waits until the
- * chip's URL shows, so it lands on top of it and the chip is kept. (The mock router never shows a
- * URL; resetRequests stands in for "it showed".)
+ * Table search, then the 던전 단계 within 300 ms: the table's address-bar write waits until the
+ * stage's URL shows, so it lands on top of it and the stage is kept. (The mock router never shows
+ * a URL; resetRequests stands in for "it showed".)
  */
-export const TableWaitsForChip: Story = {
+export const TableWaitsForStage: Story = {
   render: () => (
     <div className="flex flex-col gap-ak-24">
-      <DungeonDeathsCard data={DEATHS} />
+      <DungeonPageFilters />
       <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
     </div>
   ),
@@ -850,11 +853,12 @@ export const TableWaitsForChip: Story = {
     const start = new URLSearchParams(window.location.search);
     start.delete('monstersQ');
     window.history.replaceState(null, '', `${window.location.pathname}?${start.toString()}`);
-    const sections = canvasElement.querySelectorAll('section');
+    const canvas = within(canvasElement);
     const q = () => new URLSearchParams(window.location.search).get('monstersQ');
     await userEvent.type(searchBox(canvasElement), '고대');
-    await userEvent.click(within(sections[0]).getByRole('button', { name: '4단계' }));
-    // Past the 300 ms: the chip is still on its way, so the table has not written.
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '4단계' }));
+    // Past the 300 ms: the stage is still on its way, so the table has not written.
     await new Promise((resolve) => {
       setTimeout(resolve, 500);
     });
@@ -919,7 +923,8 @@ export const PageFilters: Story = {
 };
 
 /**
- * 조건 초기화 clears the page's values and an old URL's section scopes, and keeps both periods.
+ * 조건 초기화 clears the page's values and an old URL's section scopes and map stage, and keeps
+ * both periods.
  */
 export const PageFiltersReset: Story = {
   render: () => <DungeonPageFilters stage={3} />,
@@ -937,6 +942,7 @@ export const PageFiltersReset: Story = {
           stage: '3',
           playersScope: 'all',
           monstersScope: 'all',
+          mapStage: '4',
         },
       },
     },
@@ -950,6 +956,33 @@ export const PageFiltersReset: Story = {
     const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
     await expect(params.toString()).toBe('to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7');
     resetRequests();
+  },
+};
+
+/**
+ * An old URL with only a map stage (the 지도 단계 chips Figma dropped): ignored, so 조건 초기화
+ * stays off.
+ */
+export const PageFiltersOldMapStage: Story = {
+  render: () => <DungeonPageFilters />,
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: { to: '2026-11-29', days: '7', mapStage: '4' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('combobox', { name: '던전 단계' })).toHaveTextContent(
+      '전체 단계',
+    );
+    await expect(canvas.getByRole('button', { name: '조건 초기화' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   },
 };
 
