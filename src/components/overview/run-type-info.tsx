@@ -105,7 +105,7 @@ export function RunTypeInfo() {
           <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
           <p className="text-ak-body-m whitespace-pre-line text-ak-text-secondary">
             {`전투 + 채굴 시간이 1분 미만인 짧은 런은 어느 유형에도 넣지 않고 분류에서 뺍니다.
-비율은 조회 기간의 런 수 합으로 계산합니다.
+비율은 기간마다 런 수 합으로 계산합니다.
 런 수는 일평균(런/일)으로 표시합니다.`}
           </p>
         </div>
