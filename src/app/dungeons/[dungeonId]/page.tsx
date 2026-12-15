@@ -24,7 +24,6 @@ import { DUNGEON_IDS, isDungeonId, periodParams } from '@/lib/screen-links';
 import { getCatalog } from '@/server/data/catalog';
 import {
   type DungeonCardArgs,
-  type DungeonDeathsArgs,
   type DungeonStageArgs,
   getDungeonDeathsCard,
   getDungeonFlowCard,
@@ -41,7 +40,7 @@ import type { DungeonId } from '@/types/screen-api';
 // Button), then five sections. Each section is its own Suspense boundary (fallback = its
 // Skeleton / Chart, Loading / 던전 상세 1105:6345) and shows its own error. The page reads the URL
 // once and passes each section only the values it uses (SCREEN_API_GUIDE.md 5장 「프론트에서
-// 부르는 법」 4): the stage reaches trend · flow · deaths · monsters, the map stage only deaths.
+// 부르는 법」 4): the stage reaches trend · flow · deaths · monsters (deaths shows its maps for it).
 
 /** Sections 24 apart (Figma 712 → 736). */
 function Sections({ children }: { children: ReactNode }) {
@@ -75,7 +74,7 @@ async function FlowSlot({ args }: { args: DungeonStageArgs }) {
   );
 }
 
-async function DeathsSlot({ args }: { args: DungeonDeathsArgs }) {
+async function DeathsSlot({ args }: { args: DungeonStageArgs }) {
   const result = await getDungeonDeathsCard(args);
   return result.ok ? (
     <DungeonDeathsCard data={result.data} stage={args.stage} />
@@ -163,7 +162,7 @@ async function Dungeon({
 
   const name = catalog.data.dungeonNames[dungeonId];
   const { view, compare, compareShown } = resolveOverviewPeriod(query, catalog.data.dates);
-  const { stage, mapStage } = resolveDungeonState(query);
+  const { stage } = resolveDungeonState(query);
   // Each section gets only the values it uses, so its cache key holds nothing else. The compare
   // period goes only when one is picked in the URL; otherwise the backend compares the same
   // number of days right before the view (or answers no B when those are not all in the data).
@@ -212,13 +211,7 @@ async function Dungeon({
           <FlowSlot args={{ ...base, stage }} />
         </Suspense>
         <Suspense fallback={<DungeonSectionSkeleton section="deaths" />}>
-          <DeathsSlot
-            args={{
-              ...base,
-              stage,
-              mapStage: stage === undefined ? mapStage : undefined,
-            }}
-          />
+          <DeathsSlot args={{ ...base, stage }} />
         </Suspense>
         <Suspense fallback={<DungeonSectionSkeleton section="monsters" />}>
           <MonstersSlot args={{ ...base, stage }} />

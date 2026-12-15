@@ -75,7 +75,6 @@ export const SECTION_CHROME = 122;
 /** Page URL values of the dungeon page besides the two periods (조건 초기화 clears them all). */
 export const DUNGEON_PAGE_PARAMS = [
   'stage',
-  'mapStage',
   'monstersQ',
   'monstersRole',
   'monstersGrade',
@@ -83,12 +82,15 @@ export const DUNGEON_PAGE_PARAMS = [
 ] as const;
 
 /**
- * The sections' old 조회 기간 | 전체 날짜 toggles (gone, Figma 309:101). The page ignores them in an
- * old URL; 조건 초기화 clears them with the page's own values.
+ * Values an old URL may still hold, for controls Figma 309:101 dropped: the sections' 조회 기간 |
+ * 전체 날짜 toggles and the maps' own 지도 단계 (mapStage; the 던전 단계 now sets the maps' stage).
+ * The page ignores them, they do not turn 조건 초기화 on, and 조건 초기화 clears them with the
+ * page's own values.
  */
-export const OLD_SCOPE_PARAMS = [
+export const OLD_PAGE_PARAMS = [
   'playersScope',
   'flowScope',
   'deathsScope',
   'monstersScope',
+  'mapStage',
 ] as const;

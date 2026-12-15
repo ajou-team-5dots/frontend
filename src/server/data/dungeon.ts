@@ -29,23 +29,23 @@ import { periodQuerySchema, type SearchParamValue } from './period';
 import { getScreenApi, INVALID_QUERY, mapResult, type ScreenApiResult } from './screen-api';
 
 // One function per dungeon card (SCREEN_API_GUIDE.md 5장: 카드 하나 = 호출 하나). The page reads
-// the URL once and passes each card only the values it uses, so a control inside one card (the
-// map stage) changes only that card's cache key: the others are not asked again. The stage
-// changes trend · flow · deaths · monsters, not players. Every card adds up the view period: the
+// the URL once and passes each card only the values it uses, so a card's cache key holds nothing
+// else. The stage (the pinned 던전 단계) changes trend · flow · deaths · monsters, not players; it
+// is also the maps' stage (Figma 309:101 has no 지도 단계 of its own; without a stage the backend
+// shows the one with the most movement). Every card adds up the view period: the
 // sections' 조회 기간 | 전체 날짜 toggles are gone (Figma 309:101), so `scope` is never sent and
 // the backend uses its default (`period`).
 
 const stage = z.number().int().min(2).max(5);
 
 /**
- * Query of the dungeon card paths (backend zod: stage and mapStage 2~5; compareTo and
+ * Query of the dungeon card paths (backend zod: stage 2~5; compareTo and
  * compareDays come together or not at all, SCREEN_API_GUIDE.md 5장 「비교 기간」).
  */
 export const dungeonQuerySchema = periodQuerySchema
   .extend({
     dungeon: z.enum(DUNGEON_IDS),
     stage: stage.optional(),
-    mapStage: stage.optional(),
     compareTo: periodQuerySchema.shape.to.optional(),
     compareDays: periodQuerySchema.shape.days.optional(),
   })
@@ -58,8 +58,6 @@ export const dungeonQuerySchema = periodQuerySchema
 export interface DungeonPageState {
   /** 2~5, undefined = every stage. */
   stage?: number;
-  /** The map's stage when every stage is shown; undefined = the one with the most movement. */
-  mapStage?: number;
 }
 
 const first = (value: SearchParamValue) => (Array.isArray(value) ? value[0] : value);
@@ -74,12 +72,13 @@ const readStage = (value: SearchParamValue) => {
 };
 /**
  * The dungeon page's own values in the URL; anything else falls back to the default. An old URL's
- * section scopes (playersScope …) are ignored.
+ * section scopes (playersScope …) and map stage (mapStage, the 지도 단계 chips Figma dropped) are
+ * ignored.
  */
 export function resolveDungeonState(
   params: Readonly<Record<string, SearchParamValue>>,
 ): DungeonPageState {
-  return { stage: readStage(params.stage), mapStage: readStage(params.mapStage) };
+  return { stage: readStage(params.stage) };
 }
 
 // ---------- cards ----------
@@ -102,14 +101,9 @@ export interface DungeonStageArgs extends DungeonCardArgs {
   stage?: number;
 }
 
-export interface DungeonDeathsArgs extends DungeonStageArgs {
-  /** Only when `stage` is undefined (the backend ignores it otherwise). */
-  mapStage?: number;
-}
-
 async function getDungeonApi<T>(
   card: 'trend' | 'players' | 'flow' | 'deaths' | 'monsters',
-  args: DungeonCardArgs & { stage?: number; mapStage?: number },
+  args: DungeonStageArgs,
 ): Promise<ScreenApiResult<T>> {
   const query = dungeonQuerySchema.safeParse(args);
   if (!query.success) return INVALID_QUERY;
@@ -120,7 +114,6 @@ async function getDungeonApi<T>(
     compareTo,
     compareDays,
     stage: rest.stage,
-    mapStage: rest.stage === undefined ? rest.mapStage : undefined,
     v,
   });
 }
@@ -151,7 +144,7 @@ export async function getDungeonFlowCard(
 
 /** 사망이 집중된 조건과 공간. */
 export async function getDungeonDeathsCard(
-  args: DungeonDeathsArgs,
+  args: DungeonStageArgs,
 ): Promise<ScreenApiResult<DungeonDeathsCardData>> {
   return mapResult(await getDungeonApi<DungeonDeathsResponse>('deaths', args), toDungeonDeathsCard);
 }
