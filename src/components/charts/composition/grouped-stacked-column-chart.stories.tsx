@@ -5,7 +5,6 @@ import { probeTooltip, probeYTicks } from '../parts/chart-probes';
 import {
   columnHiddenCheck,
   columnKeyboardCheck,
-  columnMiddle,
   columnTooltipCheck,
   pointerTooltipCheck,
   scrollChart,
@@ -253,29 +252,50 @@ const totalOf = (datum: GroupedStackDatum, key: string) =>
   `${(datum.values[key] ?? []).reduce((sum, value) => sum + value, 0).toLocaleString('ko-KR')}회`;
 
 /**
- * The card tooltip on a date: "MM/DD 처치 · 채집" with the two totals, pinned to the column
- * (8 right of its middle, or left at the card's right edge), top on the top grid line.
+ * Middle of the i-th date's column pair on screen, read off the bars: from the kill column's left
+ * (its seq-teal-1 bottom segment) to the gather column's right (seq-gold-1).
+ */
+function pairMiddle(canvasElement: HTMLElement, index: number) {
+  const bar = (fill: string) =>
+    canvasElement.querySelectorAll(`path[fill="var(--ak-viz-${fill})"]`)[index];
+  const kill = bar('seq-teal-1')?.getBoundingClientRect();
+  const gather = bar('seq-gold-1')?.getBoundingClientRect();
+  if (!kill || !gather) throw new Error(`bars ${index} not found`);
+  return (kill.left + gather.right) / 2;
+}
+
+/**
+ * The card tooltip on the i-th date: "MM/DD 처치 · 채집" with the two totals, pinned to the column
+ * pair (8 right of its middle, or left at the card's right edge), top on the top grid line.
  */
 const expectCardTooltip = (
   canvasElement: HTMLElement,
-  datum: GroupedStackDatum,
+  data: readonly GroupedStackDatum[],
+  index: number,
   side: 'right' | 'left' = 'right',
-) =>
-  expectColumnTooltip(canvasElement, {
+) => {
+  const datum = data[index];
+  return expectColumnTooltip(canvasElement, {
     date: datum.date,
     side,
     title: `${datum.date} 처치 · 채집`,
     rows: ['몬스터 처치', '재료 채집'],
     values: [totalOf(datum, 'kill'), totalOf(datum, 'gather')],
+    middle: () => pairMiddle(canvasElement, index),
   });
+};
 
 /** Checks a date, scrolls 120 and checks it moved with its column. */
-async function expectAfterScroll(canvasElement: HTMLElement, datum: GroupedStackDatum) {
-  await expectCardTooltip(canvasElement, datum);
-  const before = columnMiddle(canvasElement, datum.date);
+async function expectAfterScroll(
+  canvasElement: HTMLElement,
+  data: readonly GroupedStackDatum[],
+  index: number,
+) {
+  await expectCardTooltip(canvasElement, data, index);
+  const before = pairMiddle(canvasElement, index);
   scrollChart(canvasElement, 120);
-  await waitFor(() => expect(columnMiddle(canvasElement, datum.date)).toBeLessThan(before));
-  await expectCardTooltip(canvasElement, datum);
+  await waitFor(() => expect(pairMiddle(canvasElement, index)).toBeLessThan(before));
+  await expectCardTooltip(canvasElement, data, index);
 }
 
 /** The card on the 1512 screen: its chart box is 570 wide (Tailwind w-142.5). */
@@ -296,9 +316,9 @@ export const CardTooltip7Days: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
   play: async ({ canvasElement }) => {
     const data = daysOf(7);
-    await expectCardTooltip(canvasElement, data[0]);
-    await expectCardTooltip(canvasElement, data[3]);
-    await expectCardTooltip(canvasElement, data[6], 'left');
+    await expectCardTooltip(canvasElement, data, 0);
+    await expectCardTooltip(canvasElement, data, 3);
+    await expectCardTooltip(canvasElement, data, 6, 'left');
   },
 };
 
@@ -310,9 +330,9 @@ export const CardTooltip12Days: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
   play: async ({ canvasElement }) => {
     const data = daysOf(12);
-    await expectAfterScroll(canvasElement, data[2]);
+    await expectAfterScroll(canvasElement, data, 2);
     scrollChart(canvasElement, 99999);
-    await expectCardTooltip(canvasElement, data[11], 'left');
+    await expectCardTooltip(canvasElement, data, 11, 'left');
   },
 };
 
@@ -323,11 +343,11 @@ export const CardTooltip49Days: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
   play: async ({ canvasElement }) => {
     const data = daysOf(49);
-    await expectAfterScroll(canvasElement, data[1]);
+    await expectAfterScroll(canvasElement, data, 1);
     scrollChart(canvasElement, 92 * 20);
-    await expectCardTooltip(canvasElement, data[22]);
+    await expectCardTooltip(canvasElement, data, 22);
     scrollChart(canvasElement, 99999);
-    await expectCardTooltip(canvasElement, data[48], 'left');
+    await expectCardTooltip(canvasElement, data, 48, 'left');
   },
 };
 
@@ -337,7 +357,7 @@ export const CardTooltipHiddenOffscreen: Story = {
   decorators: cardFrame,
   parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
   play: async ({ canvasElement }) => {
-    await expectCardTooltip(canvasElement, daysOf(12)[0]);
+    await expectCardTooltip(canvasElement, daysOf(12), 0);
     await expectHiddenOffscreen(canvasElement);
   },
 };
@@ -351,7 +371,7 @@ export const CardTooltipKeyboard: Story = {
     const data = daysOf(12);
     await expectKeyboardSteps(canvasElement, {
       titles: data.map((datum) => `${datum.date} 처치 · 채집`),
-      middle: (index) => columnMiddle(canvasElement, data[index].date),
+      middle: (index) => pairMiddle(canvasElement, index),
     });
   },
 };
@@ -371,12 +391,12 @@ export const CardTooltipPageShift: Story = {
       const box = tooltipBox(canvasElement);
       return box && getComputedStyle(box).visibility;
     };
-    await expectCardTooltip(canvasElement, data[0]);
+    await expectCardTooltip(canvasElement, data, 0);
     document.dispatchEvent(new Event('scroll'));
     await waitFor(() => expect(visibility()).toBe('hidden'));
     const plot = svg.getBoundingClientRect();
     fireEvent.pointerMove(svg, {
-      clientX: columnMiddle(canvasElement, data[0].date) + 2,
+      clientX: pairMiddle(canvasElement, 0) + 2,
       clientY: plot.top + plot.height / 2,
     });
     await waitFor(() => expect(visibility()).toBe('visible'));
@@ -388,11 +408,11 @@ export const CardTooltipPageShift: Story = {
     fireEvent.pointerLeave(canvasElement.querySelector('[data-slot="chart"]') ?? svg);
     await expectKeyboardSteps(canvasElement, {
       titles: data.slice(0, 3).map((datum) => `${datum.date} 처치 · 채집`),
-      middle: (index) => columnMiddle(canvasElement, data[index].date),
+      middle: (index) => pairMiddle(canvasElement, index),
     });
     const frame = canvasElement.querySelector<HTMLElement>('.w-142\\.5');
     if (!frame) throw new Error('card frame not found');
-    const middle = columnMiddle(canvasElement, data[2].date);
+    const middle = pairMiddle(canvasElement, 2);
     await waitFor(() => {
       const box = tooltipBox(canvasElement)?.getBoundingClientRect();
       expect((box?.left ?? 0) - middle).toBeCloseTo(8, 0);
@@ -422,6 +442,29 @@ export const CardTooltipExtraValues: Story = {
   decorators: cardFrame,
   parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
   play: async ({ canvasElement }) => {
-    await expectCardTooltip(canvasElement, daysOf(7)[2]);
+    await expectCardTooltip(canvasElement, daysOf(7), 2);
+  },
+};
+
+// Opened without a pointer (defaultTooltipIndex, as on first focus): the same pinned place.
+export const CardTooltipDefaultIndex: Story = {
+  args: { ...CARD_ARGS, data: daysOf(7), defaultTooltipIndex: 2 },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement);
+      expect(box?.querySelector('p')?.textContent).toBe(`${daysOf(7)[2].date} 처치 · 채집`);
+      const b = box?.getBoundingClientRect();
+      expect(Math.abs((b?.left ?? 0) - pairMiddle(canvasElement, 2) - 8)).toBeLessThanOrEqual(0.5);
+      const gridTop =
+        Math.min(
+          ...[...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(
+            (line) => line.getBoundingClientRect().top,
+          ),
+        ) - 0.5;
+      expect(Math.abs((b?.top ?? 0) - gridTop)).toBeLessThanOrEqual(0.5);
+      expect(box && getComputedStyle(box).visibility).toBe('visible');
+    });
   },
 };
