@@ -62,7 +62,8 @@ const DATA: DifficultyCardData = {
     row('forest', '숲', 'forest', [91.0, 88.8], [4316, 4400]),
     row('mountain', '바위산', 'rock', [67.2, 69.5], [1540, 1433]),
     row('mine', '광산', 'mine', [70.4, 68.3], [1629, 1700]),
-    row('nether', '네더', 'nether', [60.0, 56.9], [1257, 1300]),
+    // Under 30 encounters in the view: dashed cells in the table (Sample=Low).
+    row('nether', '네더', 'nether', [60.0, 56.9], [12, 40]),
   ],
 };
 
@@ -165,6 +166,25 @@ export const Keyboard: Story = {
     await expect(getComputedStyle(button).boxShadow).not.toBe('none');
     await userEvent.keyboard(' ');
     await openedDialog();
+    await closeDialog();
+  },
+};
+
+/**
+ * A low-sample cell is dashed in the table, but its detail draws the change as Sample=Default:
+ * the end badge has no right padding for a dashed border, and both samples are in the rows above.
+ */
+export const LowSampleCell: Story = {
+  play: async ({ canvasElement }) => {
+    const button = cellButton(canvasElement, /네더 처치율/);
+    await expect(button.querySelector('[data-direction]')).toHaveAttribute('data-sample', 'low');
+    await userEvent.click(button);
+    const dialog = await openedDialog('네더 · 처치율');
+    const badge = dialog.querySelector('[data-direction="up"]');
+    await expect(badge).toHaveAttribute('data-sample', 'default');
+    await expect(badge).toHaveAttribute('data-density', 'end');
+    await expect(badge?.querySelector('rect')).toBeNull();
+    await expect(within(dialog).getByText('교전 12회')).toBeVisible();
     await closeDialog();
   },
 };

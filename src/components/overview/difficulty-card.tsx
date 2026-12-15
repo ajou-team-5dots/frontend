@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { DUNGEON_SERIES, formatCount, isLowSample } from '@/components/charts/parts/chart-config';
+import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
 import {
   ChangeHeatmapTable,
   type ChangeCell,
@@ -91,12 +91,13 @@ function isDefaultCompare(period: Period, compare: Period) {
 }
 
 /** The cell's Change Badge in the cell detail (Figma 1043:13976: colored, 12 on the left only). */
+// Always Sample=Default here: the end badge has no right padding, so a dashed Low border would
+// touch the value; the rows above already give both samples as numbers.
 function ChangeValue({ cell }: { cell: ChangeCell }) {
-  const sample = isLowSample(cell.encounters) ? 'low' : 'default';
   return cell.direction === 'empty' ? (
-    <ChangeBadge direction="empty" sample={sample} density="end" />
+    <ChangeBadge direction="empty" density="end" />
   ) : (
-    <ChangeBadge direction={cell.direction} value={cell.value} sample={sample} density="end" />
+    <ChangeBadge direction={cell.direction} value={cell.value} density="end" />
   );
 }
 
