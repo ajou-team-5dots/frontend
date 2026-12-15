@@ -17,12 +17,6 @@ import { DUNGEON_SECTIONS, NO_COMPARE_MESSAGE, SECTION_CHROME } from './dungeon-
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.deaths;
 
-/**
- * A line over the maps saying which stage they show, or null for none. Figma 309:101 has none
- * (the rate chart's band marks the stage); returning a text here puts it back above the maps.
- */
-const mapStageNote = (_mapStage: number, _stage: number | undefined): string | null => null;
-
 /** Info hint 위치 기준 (dungeon.js footnote: where an event is placed). */
 const POSITION_HINT =
   '사건 위치 = 사건 직전 10초 안의 마지막 이동 기록입니다.\n이동 기록은 1초 간격으로 남습니다.';
@@ -46,8 +40,6 @@ function deathsFootnote(data: DungeonDeathsCardData): string {
 
 interface DungeonDeathsCardProps {
   data: DungeonDeathsCardData;
-  /** The page's stage (2~5, the 던전 단계 in the pinned Detail Controls); undefined = every stage. */
-  stage?: number;
 }
 
 /**
@@ -55,12 +47,12 @@ interface DungeonDeathsCardProps {
  * map's stage banded) and three maps around the dungeon entrance (movement · encounter start ·
  * death) for one stage, over the view period. With a compare period: B's rates as a dashed line
  * (03.8 단계별 점 선 그래프) and the maps 3×2, A's counts over A − B (03.8 방사형 히트맵 3×2).
- * The maps' stage is the page's 던전 단계 (Figma 309:101 has no 지도 단계 of its own); with every
- * stage the backend shows the one with the most movement, and the rate chart bands it.
+ * The maps' stage is the page's 던전 단계 (Figma 309:101 has no 지도 단계 of its own), as the
+ * backend answers it (map.stage); with every stage the backend shows the one with the most
+ * movement, and the rate chart bands it.
  */
-export function DungeonDeathsCard({ data, stage }: DungeonDeathsCardProps) {
+export function DungeonDeathsCard({ data }: DungeonDeathsCardProps) {
   const shown = data.mapStage;
-  const note = mapStageNote(shown, stage);
   const { compareStages, compareMaps } = data;
   return (
     <DetailSection
@@ -120,11 +112,6 @@ export function DungeonDeathsCard({ data, stage }: DungeonDeathsCardProps) {
             // on the left instead.
             className={compareStages ? 'min-w-0 flex-1' : 'min-w-auto flex-1'}
           >
-            {note ? (
-              <p className="text-ak-caption text-ak-text-secondary" data-part="map-stage-note">
-                {note}
-              </p>
-            ) : null}
             <RadialHeatmap
               // The maps' stage in the name (figure and table caption), as the screen shows it
               // only by the rate chart's band.

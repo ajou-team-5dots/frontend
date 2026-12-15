@@ -77,7 +77,7 @@ async function FlowSlot({ args }: { args: DungeonStageArgs }) {
 async function DeathsSlot({ args }: { args: DungeonStageArgs }) {
   const result = await getDungeonDeathsCard(args);
   return result.ok ? (
-    <DungeonDeathsCard data={result.data} stage={args.stage} />
+    <DungeonDeathsCard data={result.data} />
   ) : (
     <DungeonSectionError section="deaths" error={result.error} />
   );

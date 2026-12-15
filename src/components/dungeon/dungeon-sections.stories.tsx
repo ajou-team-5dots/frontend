@@ -722,7 +722,7 @@ export const DeathsTwoPeriodsAt1536: Story = {
 /** A stage chosen in the header: the other map chips are disabled and the note goes away. */
 /** A stage chosen in the pinned 던전 단계: the maps are that stage's; still no control of their own. */
 export const DeathsStageChosen: Story = {
-  render: () => <DungeonDeathsCard data={{ ...DEATHS, mapStage: 4 }} stage={4} />,
+  render: () => <DungeonDeathsCard data={{ ...DEATHS, mapStage: 4 }} />,
   parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
