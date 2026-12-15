@@ -825,6 +825,13 @@ export const MonstersComposing: Story = {
 };
 
 /**
+ * Waits until the 던전 단계 Select's popup has closed (its focus guards gone), so the a11y check
+ * after play does not catch them half-way (aria-hidden-focus).
+ */
+const selectClosed = () =>
+  waitFor(() => expect(document.querySelector('[data-base-ui-focus-guard]')).toBeNull());
+
+/**
  * Two changes within 100 ms, before the page shows the first URL (던전 단계 3, then 4): both reach
  * the router and the last one wins (each change builds on the last one asked for, not on the URL
  * the page still shows).
@@ -847,6 +854,7 @@ export const QuickChanges: Story = {
     const params = new URLSearchParams(last.split('?')[1]);
     await expect(params.get('stage')).toBe('4');
     await expect(params.has('mapStage')).toBe(false);
+    await selectClosed();
     resetRequests();
   },
 };
@@ -881,6 +889,7 @@ export const TableWaitsForStage: Story = {
     await expect(q()).toBeNull();
     resetRequests();
     await waitFor(() => expect(q()).toBe('고대'));
+    await selectClosed();
   },
 };
 
@@ -977,7 +986,7 @@ export const PageFiltersReset: Story = {
 
 /**
  * An old URL with only a map stage (the 지도 단계 chips Figma dropped): ignored, so 조건 초기화
- * stays off.
+ * stays off; changing the 던전 단계 drops it too.
  */
 export const PageFiltersOldMapStage: Story = {
   render: () => <DungeonPageFilters />,
@@ -986,7 +995,7 @@ export const PageFiltersOldMapStage: Story = {
       appDirectory: true,
       navigation: {
         pathname: '/dungeons/forest',
-        query: { to: '2026-11-29', days: '7', mapStage: '4' },
+        query: { to: '2026-11-29', days: '7', mapStage: '4', playersScope: 'all' },
       },
     },
   },
@@ -999,6 +1008,16 @@ export const PageFiltersOldMapStage: Story = {
       'aria-disabled',
       'true',
     );
+    const { replace } = getRouter();
+    replace.mockClear();
+    resetRequests();
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '3단계' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
+    await expect(params.toString()).toBe('to=2026-11-29&days=7&stage=3');
+    await selectClosed();
+    resetRequests();
   },
 };
 

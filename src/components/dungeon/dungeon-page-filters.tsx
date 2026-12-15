@@ -45,8 +45,13 @@ export function DungeonPageFilters({ stage }: DungeonPageFiltersProps) {
 
   const changeStage = (value: string) =>
     update(
-      // It is also the maps' stage (the 사망 section has no 지도 단계 of its own).
-      { stage: value === ALL_STAGES ? undefined : value },
+      // It is also the maps' stage (the 사망 section has no 지도 단계 of its own). An old URL's
+      // section scopes and map stage go with the change, as with 조건 초기화.
+      (params) => {
+        if (value === ALL_STAGES) params.delete('stage');
+        else params.set('stage', value);
+        OLD_PAGE_PARAMS.forEach((name) => params.delete(name));
+      },
       () => setShownStage(value === ALL_STAGES ? undefined : Number(value)),
     );
   // Every page condition goes, and an old URL's section scopes and map stage with them; the two
