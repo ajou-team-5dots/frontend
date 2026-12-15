@@ -124,6 +124,22 @@ const COLUMN_GAP = SPACE['8'];
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
 
+/**
+ * The chart's svg: the anchor's own, or else the surface of the chart (`[data-slot="chart"]`)
+ * the anchor or the layer sits in, so the box never stays unplaced at the layer's top left. Only
+ * within that one chart: a ChartTooltipBounds layer spans several panels, and its first svg may
+ * belong to another one.
+ */
+function chartSvg(anchor: RefObject<SVGGElement | null>, layer: HTMLElement) {
+  return (
+    anchor.current?.ownerSVGElement ??
+    (anchor.current ?? layer)
+      .closest('[data-slot="chart"]')
+      ?.querySelector<SVGSVGElement>('svg.recharts-surface') ??
+    null
+  );
+}
+
 /** The chart's scroll region (ChartScroll), if it scrolls sideways. */
 const scrollRegionOf = (svg: Element) => svg.closest<HTMLElement>('[role="region"]');
 
@@ -148,12 +164,7 @@ function placeTooltip(
   coordinate: { x: number },
   pointer: TooltipPoint | null,
 ): (TooltipPoint & { hidden?: boolean }) | undefined {
-  // The chart's svg: the anchor's own, or the chart surface in the container, so the box never
-  // stays unplaced at the layer's top left.
-  const svg =
-    anchor.current?.ownerSVGElement ??
-    anchor.current?.closest('svg') ??
-    layer.parentElement?.querySelector('svg.recharts-surface');
+  const svg = chartSvg(anchor, layer);
   if (!svg) return undefined;
   const box = layer.getBoundingClientRect();
   const plot = svg.getBoundingClientRect();
@@ -190,7 +201,7 @@ function placeTooltip(
  * column out of sight comes to its middle. A pointer never scrolls it; its column is visible.
  */
 function revealColumn(placement: TooltipPlacement, x: number) {
-  const svg = placement.anchor.current?.ownerSVGElement;
+  const svg = chartSvg(placement.anchor, placement.layer);
   if (!svg || document.activeElement !== svg) return;
   const region = scrollRegionOf(svg);
   if (!region) return;
