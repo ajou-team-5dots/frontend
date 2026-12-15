@@ -282,8 +282,34 @@ function PeriodGroupTick({ players, stacked = false, x, y, payload }: PeriodGrou
   );
 }
 
+/**
+ * Tick text: a % axis as percents (0% · 50% · 100%); whole ticks as counts (0 · 40 · 80); ticks
+ * with a fraction in the values' decimals (Figma 315:630 "0.00 · 0.50 · 1.00", #109).
+ */
+function tickFormat(ticks: readonly number[], valueSuffix: string, decimals: number) {
+  if (valueSuffix === '%') return formatPercent;
+  if (ticks.every((tick) => Number.isInteger(tick))) return formatCount;
+  return (value: number) => formatFixed(value, Math.max(1, decimals));
+}
+
 /** Value labels this close (px) count as colliding (#89). */
 const PAIR_LABEL_CLEAR = SPACE['2'];
+
+/**
+ * A pair label's anchor kept inside the plot: A (anchored at its end) no further left than the
+ * plot's left plus its width, B (anchored at its start) no further right than the plot's right
+ * less 2 and its width.
+ */
+function clampAnchor(
+  period: 'A' | 'B',
+  anchor: number,
+  width: number,
+  [left, right]: readonly [number, number],
+): number {
+  return period === 'A'
+    ? Math.max(anchor, left + width)
+    : Math.min(anchor, right - PAIR_LABEL_CLEAR - width);
+}
 
 interface PeriodValueLabelProps {
   period: 'A' | 'B';
@@ -291,6 +317,11 @@ interface PeriodValueLabelProps {
   values: readonly (number | null)[];
   /** Vertical shift of every value label (A, B per group) from stackLabels. */
   shifts: readonly number[];
+  /**
+   * The plot's left and right in the svg (after the y labels, before the reference gutter): a
+   * label stays inside, 2 clear of the right end, so the last B never meets "A 전체 …".
+   */
+  bounds?: readonly [number, number];
   // Filled in by recharts when it clones the label element.
   x?: number | string;
   y?: number | string;
@@ -301,13 +332,15 @@ interface PeriodValueLabelProps {
 /**
  * Bar value 4 above the bar: A AK/Label/S-Strong viz/period/current, B AK/Caption compare-text;
  * a group without a value reads "–" (A in text/secondary). A bg/surface box breaks the reference
- * line under the text.
+ * line under the text. Like the "A명 B명" row, the pair hugs the group's middle (Figma 315:591,
+ * #109): A ends 3 left of it, B starts 3 right of it, so the two never meet over the 4 gap.
  */
 function PeriodValueLabel({
   period,
   formatValue,
   values,
   shifts,
+  bounds,
   x,
   y,
   width,
@@ -329,7 +362,12 @@ function PeriodValueLabel({
     };
   }, [text]);
   if (x == null || y == null || index == null) return null;
-  const cx = Number(x) + Number(width ?? 0) / 2;
+  // The group's middle: right of A's bar, left of B's (the pair is 4 apart).
+  const middle0 =
+    period === 'A' ? Number(x) + Number(width ?? 0) + PAIR_GAP / 2 : Number(x) - PAIR_GAP / 2;
+  const hug = middle0 + (period === 'A' ? -PLAYERS_HALF_GAP : PLAYERS_HALF_GAP);
+  const anchor = bounds ? clampAnchor(period, hug, textWidth, bounds) : hug;
+  const boxLeft = period === 'A' ? anchor - textWidth : anchor;
   const shift = shifts[index * 2 + (period === 'A' ? 0 : 1)] ?? 0;
   const middle = Number(y) - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine + shift;
   let className = 'fill-ak-viz-period-compare-text text-ak-caption';
@@ -343,7 +381,7 @@ function PeriodValueLabel({
     <g data-part="value-label" data-period={period}>
       {textWidth > 0 && (
         <rect
-          x={cx - textWidth / 2 - CHART_GEOMETRY.barLabelGap / 2}
+          x={boxLeft - CHART_GEOMETRY.barLabelGap / 2}
           y={middle - LABEL_BG_HEIGHT / 2}
           width={textWidth + CHART_GEOMETRY.barLabelGap}
           height={LABEL_BG_HEIGHT}
@@ -352,9 +390,9 @@ function PeriodValueLabel({
       )}
       <text
         ref={textRef}
-        x={cx}
+        x={anchor}
         y={middle}
-        textAnchor="middle"
+        textAnchor={period === 'A' ? 'end' : 'start'}
         dominantBaseline="central"
         className={className}
       >
@@ -364,13 +402,26 @@ function PeriodValueLabel({
   );
 }
 
-/** "A 전체 0.00": 6 right of the line's end, AK/Label/S-Strong viz/period/current. */
-function PeriodReferenceLabel({ text, viewBox }: { text: string; viewBox?: ChartLineViewBox }) {
+/**
+ * "A 전체 0.00": 6 right of the line's end, AK/Label/S-Strong viz/period/current, its middle on
+ * the line; on a line at the baseline (an overall of 0) it sits just above it (Figma 315:630 "A
+ * 전체 0.00" 186–204), clear of the axis labels under the plot.
+ */
+function PeriodReferenceLabel({
+  text,
+  floor,
+  viewBox,
+}: {
+  text: string;
+  /** The baseline's y: the label's bottom stays on or above it. */
+  floor: number;
+  viewBox?: ChartLineViewBox;
+}) {
   if (viewBox?.x == null || viewBox.y == null) return null;
   return (
     <text
       x={viewBox.x + (viewBox.width ?? 0) + CHART_GEOMETRY.referenceLabelGap}
-      y={viewBox.y}
+      y={Math.min(viewBox.y, floor - CHART_GEOMETRY.captionHalfLine)}
       dominantBaseline="central"
       className="fill-ak-viz-period-current text-ak-label-s-strong"
     >
@@ -463,23 +514,30 @@ export function ReferenceColumn({
     // Every value label's box (A, B per group, the plot's px), so none overlaps another: a pair
     // and its neighbours alike (stackLabels). Before the chart is measured, Figma's places.
     const plotHeight = height - PLOT_TOP - axisHeight;
+    const labelBounds: readonly [number, number] | undefined =
+      chartWidth > 0 ? [PAIR_Y_AXIS_WIDTH, chartWidth - rightMargin] : undefined;
     const labelShifts =
       chartWidth > 0
         ? stackLabels(
             data.flatMap((_, i) =>
               (['A', 'B'] as const).map((period) => {
                 const v = period === 'A' ? values[i] : compareValues[i];
-                const center =
-                  groupWidth * (i + 0.5) + ((period === 'A' ? -1 : 1) * (barSize + PAIR_GAP)) / 2;
                 const barTop = PLOT_TOP + (1 - (v ?? 0) / pairTop) * plotHeight;
                 const size =
                   period === 'A' && v != null
                     ? TYPOGRAPHY.label.sStrong.fontSize
                     : TYPOGRAPHY.caption.fontSize;
+                const width = estimateLabelWidth(formatValue(v), size);
+                // A ends 3 left of the group's middle, B starts 3 right of it, inside the plot
+                // (PeriodValueLabel, clampAnchor; here the plot starts at 0).
+                const hug =
+                  groupWidth * (i + 0.5) + (period === 'A' ? -PLAYERS_HALF_GAP : PLAYERS_HALF_GAP);
+                const anchor = clampAnchor(period, hug, width, [0, groupWidth * data.length]);
+                const center = anchor + ((period === 'A' ? -1 : 1) * width) / 2;
                 return labelBox(
                   center,
                   barTop - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine,
-                  estimateLabelWidth(formatValue(v), size),
+                  width,
                   // The text's own box (about 17 for 13px), not the 16 backing.
                   CHART_GEOMETRY.captionHalfLine * 2,
                 );
@@ -532,7 +590,7 @@ export function ReferenceColumn({
           <ChartYAxis
             max={pairTop}
             ticks={ticksTo(pairTop)}
-            formatValue={valueSuffix === '%' ? formatPercent : formatCount}
+            formatValue={tickFormat(ticksTo(pairTop), valueSuffix, decimals)}
             width={PAIR_Y_AXIS_WIDTH}
             tickMargin={PAIR_Y_TICK_MARGIN}
           />
@@ -553,7 +611,7 @@ export function ReferenceColumn({
               stroke={DATAVIZ.period.current}
               strokeWidth={STROKE.chartReference}
               zIndex={DefaultZIndexes.bar - 1}
-              label={<PeriodReferenceLabel text={reference.label} />}
+              label={<PeriodReferenceLabel text={reference.label} floor={PLOT_TOP + plotHeight} />}
             />
           )}
           <Bar
@@ -572,6 +630,7 @@ export function ReferenceColumn({
                   formatValue={formatValue}
                   values={values}
                   shifts={labelShifts}
+                  bounds={labelBounds}
                 />
               }
             />
@@ -592,6 +651,7 @@ export function ReferenceColumn({
                   formatValue={formatValue}
                   values={compareValues}
                   shifts={labelShifts}
+                  bounds={labelBounds}
                 />
               }
             />
@@ -632,7 +692,7 @@ export function ReferenceColumn({
         <ChartYAxis
           max={top}
           ticks={ticksTo(top)}
-          formatValue={valueSuffix === '%' ? formatPercent : formatCount}
+          formatValue={tickFormat(ticksTo(top), valueSuffix, decimals)}
         />
         <XAxis
           dataKey="group"

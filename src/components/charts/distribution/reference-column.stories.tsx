@@ -138,7 +138,10 @@ export const DeathRate: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}315-626` } },
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText('–')).toHaveLength(3);
-    await expect(await canvas.findAllByText('0.00')).toHaveLength(4);
+    // Four 0.00 bars and the 0.00 tick: fractional ticks in the values' decimals (Figma 315:630
+    // "0.00 · 0.50 · 1.00", #109).
+    await expect(await canvas.findAllByText('0.00')).toHaveLength(5);
+    await expect(await canvas.findByText('0.50')).toBeInTheDocument();
   },
 };
 
