@@ -1,63 +1,56 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
-import { DATAVIZ } from '@/styles/tokens';
-
-import { GroupedHistogram, type HistogramBin, type HistogramGroup } from './grouped-histogram';
+import { PeriodGroupedHistogram, type HistogramRow } from './grouped-histogram';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Fixed example values drawn in Figma 326:1585 (unlabelled bars read off their heights; bins
-// without a bar are 0).
-const BINS: HistogramBin[] = [
-  { bin: '1초 미만', kill: 20, unresolved: 81 },
-  { bin: '1–2초', kill: 46, unresolved: 13 },
-  { bin: '2–3초', kill: 14, unresolved: 0 },
-  { bin: '3–5초', kill: 9.4, unresolved: 1.9 },
-  { bin: '5–10초', kill: 7.1, unresolved: 1.9 },
-  { bin: '10–20초', kill: 2.5, unresolved: 0 },
-  { bin: '20–30초', kill: 0.8, unresolved: 1.9 },
-  { bin: '30–60초', kill: 0, unresolved: 0 },
-  { bin: '60초 넘게', kill: 0, unresolved: 0 },
+const BINS = [
+  '1초 미만',
+  '1–2초',
+  '2–3초',
+  '3–5초',
+  '5–10초',
+  '10–20초',
+  '20–30초',
+  '30–60초',
+  '60초 초과',
 ];
 
-const GROUPS: HistogramGroup[] = [
+// Figma 1451:11623 example values (labelled bars as written, the rest read off their heights
+// on the 114 px 0–100% axis).
+const ROWS: HistogramRow[] = [
   {
-    key: 'kill',
+    key: 'killed',
     label: '처치',
-    color: DATAVIZ.outcome.kill,
-    count: 1210,
-    share: 95.9,
-    median: 1.4,
+    current: { count: 1210, median: 1.4, pct: [20, 46, 14, 9.4, 7.1, 2.6, 1, 0, 0] },
+    compare: { count: 971, median: 1.7, pct: [15, 41, 19, 12, 8.9, 3.2, 0.9, 0, 0] },
   },
   {
-    key: 'unresolved',
+    key: 'unkilled',
     label: '미처치',
-    color: DATAVIZ.outcome.unresolved,
-    count: 52,
-    share: 4.1,
-    median: 0.3,
+    current: { count: 52, median: 0.3, pct: [81, 13, 0, 1.9, 1.9, 0, 1.9, 0, 0] },
+    compare: { count: 65, median: 0.6, pct: [62, 20, 7.7, 4.6, 3.1, 1.5, 1.5, 0, 0] },
   },
 ];
 
-// Single Figma component (no variants): one story for it, plus low-sample and empty boundaries.
 const meta = {
-  title: 'Charts/분포와 비교/묶은 히스토그램',
-  component: GroupedHistogram,
-  args: { label: '처치 여부별 교전 지속 시간', bins: BINS, groups: GROUPS },
+  title: 'Charts/기간 비교/히스토그램 두 줄',
+  component: PeriodGroupedHistogram,
+  args: { label: '처치 여부별 교전 지속 시간', bins: BINS, rows: ROWS, max: 100 },
   parameters: {
-    design: { type: 'figma', url: `${FIGMA}326-1585` },
+    design: { type: 'figma', url: `${FIGMA}1451-11623` },
   },
   decorators: [
     (Story) => (
-      // Figma width 700; the plot stretches with the card in the app.
-      <div className="w-175">
+      // Figma frame 789 wide; w-197 (788) is the nearest width.
+      <div className="w-197">
         <Story />
       </div>
     ),
   ],
-} satisfies Meta<typeof GroupedHistogram>;
+} satisfies Meta<typeof PeriodGroupedHistogram>;
 
 export default meta;
 
@@ -65,62 +58,75 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText('처치 1,210회 · 95.9% · 중앙 1.4초')).toBeInTheDocument();
-    await expect(await canvas.findByText('미처치 52회 · 4.1% · 중앙 0.3초')).toBeInTheDocument();
-    // Figma axis 0–100% with all three ticks labelled (0% · 50% · 100%).
-    await expect(await canvas.findByText('0%')).toBeInTheDocument();
-    await expect(await canvas.findByText('50%')).toBeInTheDocument();
-    const label = await canvas.findByText('100%');
-    // Measuring the y labels must not redraw the bars: the found label node stays in place
-    // (a needless axis re-render replaced it, and CI lost it between find and expect).
-    await new Promise((resolve) => {
-      setTimeout(resolve, 300);
+    // Row line: name, A (Label/S-Strong teal), B (Caption compare-text), 12 apart, hugging.
+    const a = canvas.getByText('A 1,210회 · 중앙값 1.4초');
+    const b = canvas.getByText('B 971회 · 중앙값 1.7초');
+    await expect(getComputedStyle(a).color).toBe('rgb(3, 121, 122)');
+    await expect(getComputedStyle(a).fontWeight).toBe('700');
+    await expect(getComputedStyle(b).color).toBe('rgb(109, 105, 100)');
+    await expect(getComputedStyle(b).fontWeight).toBe('400');
+    const name = canvas.getByText('처치');
+    await expect(a.getBoundingClientRect().left - name.getBoundingClientRect().right).toBe(12);
+    await expect(b.getBoundingClientRect().left - a.getBoundingClientRect().right).toBe(12);
+    await expect(canvas.getByText('A 52회 · 중앙값 0.3초')).toBeInTheDocument();
+    // Both rows share one 0–100% axis; bin names only under the last row.
+    await expect(await canvas.findAllByText('100%')).toHaveLength(2);
+    await expect(canvas.getAllByText('60초 초과')).toHaveLength(1);
+    // Bars 28 wide, B 4 right of A; the 114 px plot.
+    await waitFor(() => {
+      const bars = [
+        ...canvasElement.querySelectorAll<SVGRectElement>('[data-row="killed"] [data-part="bar"]'),
+      ];
+      const aBar = bars.find((bar) => bar.closest('[data-period="A"]'));
+      const bBar = bars.find((bar) => bar.closest('[data-period="B"]'));
+      if (!aBar || !bBar) throw new Error('bars not found');
+      const aBox = aBar.getBBox();
+      expect(aBox.width).toBeCloseTo(28, 0);
+      expect(bBar.getBBox().x - 0.5 - (aBox.x + aBox.width)).toBeCloseTo(4, 5);
+      // 1초 미만 A 20% of 114 px.
+      expect(aBox.height).toBeCloseTo(22.8, 1);
     });
-    await expect(label).toBeInTheDocument();
-    // Labels from 3% up: whole numbers from 10% ("46%"), one decimal under it ("9.4%").
-    await expect(await canvas.findByText('46%')).toBeInTheDocument();
-    await expect(await canvas.findByText('9.4%')).toBeInTheDocument();
-    await expect(canvas.queryByText('2.5%')).toBeNull();
-    const bars = (fill: string) =>
-      canvasElement.querySelectorAll(`path.recharts-rectangle[fill="${fill}"]`);
-    // Figma bar width 24 at 700 wide.
-    const [first] = bars('var(--ak-viz-outcome-kill)');
-    await expect(first.getBoundingClientRect().width).toBeCloseTo(24, 1);
+    // Labels from 3%: A bold teal, B regular compare-text; 2.6% (A 10–20초) has none.
+    const a46 = await canvas.findByText('46%');
+    await expect(a46).toHaveClass('fill-ak-viz-period-current');
+    await expect(await canvas.findByText('41%')).toHaveClass('fill-ak-viz-period-compare-text');
+    await expect(canvas.getByText('3.2%')).toBeInTheDocument();
+    await expect(canvas.queryByText('2.6%')).toBeNull();
   },
 };
 
-// Boundary (not a Figma variant): a group under 30 encounters is drawn in viz/low-sample.
-export const LowSampleGroup: Story = {
+// No B: A's bars and text only.
+export const WithoutCompare: Story = {
+  args: { rows: ROWS.map((row) => ({ ...row, compare: null })) },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText('A 1,210회 · 중앙값 1.4초')).toBeInTheDocument();
+    await expect(canvas.queryByText(/^B /)).toBeNull();
+    await waitFor(() => {
+      expect(canvasElement.querySelectorAll('[data-period="A"]').length).toBeGreaterThan(0);
+    });
+    await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
+  },
+};
+
+// Fewer than 30 encounters in a group: its bars are hatched.
+export const LowSample: Story = {
   args: {
-    groups: [GROUPS[0], { ...GROUPS[1], count: 21, share: 1.7 }],
+    rows: [ROWS[0], { ...ROWS[1], current: { ...ROWS[1].current, count: 12 } }],
   },
   play: async ({ canvasElement }) => {
-    const lowSample = canvasElement.querySelectorAll(
-      'path.recharts-rectangle[fill="var(--ak-viz-low-sample)"]',
-    );
-    // The five non-zero bars of the low-sample group.
-    await expect(lowSample).toHaveLength(5);
+    await waitFor(() => {
+      expect(
+        canvasElement.querySelectorAll('[data-row="unkilled"] [data-period="A"][data-sample="low"]')
+          .length,
+      ).toBeGreaterThan(0);
+    });
+    await expect(canvasElement.querySelector('[data-row="killed"] [data-sample="low"]')).toBeNull();
   },
 };
 
-// Boundary: no data.
 export const Empty: Story = {
-  args: { bins: [] },
+  args: { rows: [] },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
-  },
-};
-
-// Boundary: a group without encounters (every encounter killed) has no median: "중앙 –초", not
-// "0.0초" (monster.js m910 fmt(null)).
-export const GroupWithoutEncounters: Story = {
-  args: {
-    groups: [
-      { ...GROUPS[0], count: 1262, share: 100 },
-      { ...GROUPS[1], count: 0, share: 0, median: null },
-    ],
-  },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/미처치 0회 · 0\.0% · 중앙 –초/)).toBeInTheDocument();
+    await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
   },
 };

@@ -34,7 +34,7 @@ import {
   toReadinessCard,
 } from './monster-transform';
 import type { DungeonNames } from './overview-transform';
-import { periodQuerySchema } from './period';
+import { difficultyQuerySchema, periodQuerySchema } from './period';
 import { getScreenApi, INVALID_QUERY, mapResult, type ScreenApiResult } from './screen-api';
 
 // One function per monster card (SCREEN_API_GUIDE.md 5장: 카드 하나 = 호출 하나), the same steps
@@ -58,6 +58,13 @@ export interface MonsterCardArgs {
   /** dataVersion from /catalog. */
   v: string;
   place: MonsterPlace | null;
+  /**
+   * The compare period B (SCREEN_API_GUIDE.md 5장 「비교 기간」), both or neither; without them the
+   * backend compares with the same days right before the view. Sent by the outcomes, readiness and
+   * abilities cards only (다른 몬스터와의 차이 and the KPIs are the view's).
+   */
+  compareTo?: string;
+  compareDays?: number;
 }
 
 export interface MonsterComparisonArgs extends MonsterCardArgs {
@@ -68,12 +75,18 @@ export interface MonsterReadinessArgs extends MonsterCardArgs {
   by: ReadinessDimension;
 }
 
-const cardQuerySchema = periodQuerySchema.extend({
-  monsterId: monsterIdSchema,
-  place: placeSchema.nullable(),
-  peers: z.enum(PEERS).optional(),
-  by: z.enum(READINESS_BYS).optional(),
-});
+const cardQuerySchema = periodQuerySchema
+  .extend({
+    monsterId: monsterIdSchema,
+    place: placeSchema.nullable(),
+    peers: z.enum(PEERS).optional(),
+    by: z.enum(READINESS_BYS).optional(),
+    compareTo: difficultyQuerySchema.shape.compareTo,
+    compareDays: difficultyQuerySchema.shape.compareDays,
+  })
+  .refine((query) => (query.compareTo === undefined) === (query.compareDays === undefined), {
+    path: ['compareTo'],
+  });
 
 type CardQuery = z.infer<typeof cardQuerySchema>;
 
@@ -98,6 +111,13 @@ const baseQuery = ({ to, days, v, place }: CardQuery) => ({
   v,
 });
 
+/** A card's query with the compare period B (outcomes, readiness, abilities). */
+const comparedQuery = (query: CardQuery) => ({
+  ...baseQuery(query),
+  compareTo: query.compareTo,
+  compareDays: query.compareDays,
+});
+
 const path = (monsterId: string, card = '') =>
   `/monsters/${encodeURIComponent(monsterId)}${card ? `/${card}` : ''}`;
 
@@ -117,7 +137,10 @@ async function getOutcomes(
 ): Promise<ScreenApiResult<MonsterOutcomesResponse>> {
   const query = checked(args);
   if (!query) return INVALID_QUERY;
-  return getScreenApi<MonsterOutcomesResponse>(path(args.monsterId, 'outcomes'), baseQuery(query));
+  return getScreenApi<MonsterOutcomesResponse>(
+    path(args.monsterId, 'outcomes'),
+    comparedQuery(query),
+  );
 }
 
 /** 핵심 숫자 3개: `outcomes.summary`, always the view period. */
@@ -162,7 +185,7 @@ export async function getReadinessCard(
   const query = checked(args);
   if (!query) return INVALID_QUERY;
   const result = await getScreenApi<MonsterReadinessResponse>(path(args.monsterId, 'readiness'), {
-    ...baseQuery(query),
+    ...comparedQuery(query),
     by: query.by,
   });
   return mapResult(result, toReadinessCard);
@@ -176,7 +199,7 @@ export async function getAbilitiesCard(
   if (!query) return INVALID_QUERY;
   const result = await getScreenApi<MonsterAbilitiesResponse>(
     path(args.monsterId, 'abilities'),
-    baseQuery(query),
+    comparedQuery(query),
   );
   return mapResult(result, toAbilitiesCard);
 }
