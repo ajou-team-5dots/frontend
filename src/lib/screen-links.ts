@@ -1,6 +1,6 @@
 // Links between screens. The view period (`to`, `days`) and the compare period (`compareTo`,
 // `compareDays`) follow every link (메인 ↔ 던전 ↔ 몬스터), so a screen opens on the two periods the
-// user was looking at; a card's own controls (`flowScope`,
+// user was looking at; a page's own controls (`stage`, `mapStage`, `comparisonPeers`,
 // `readinessBy` …) do not (SCREEN_API_GUIDE.md 5장 「프론트에서 부르는 법」 3: they are dropped when
 // the dungeon or monster changes). Plain module: server pages and client components both use it.
 
