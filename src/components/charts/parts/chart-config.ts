@@ -229,10 +229,6 @@ const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-sankey-legacy-muted)': 'text-ak-viz-sankey-legacy-muted',
   'var(--ak-viz-sankey-legacy-unresolved)': 'text-ak-viz-sankey-legacy-unresolved',
   'var(--ak-viz-sankey-legacy-death)': 'text-ak-viz-sankey-legacy-death',
-  'var(--ak-viz-sankey-legacy-baseline)': 'text-ak-viz-sankey-legacy-baseline',
-  'var(--ak-viz-sankey-legacy-text-primary)': 'text-ak-viz-sankey-legacy-text-primary',
-  'var(--ak-viz-sankey-legacy-text-secondary)': 'text-ak-viz-sankey-legacy-text-secondary',
-  'var(--ak-viz-sankey-legacy-text-tertiary)': 'text-ak-viz-sankey-legacy-text-tertiary',
 };
 
 function isDataVizColor(color: string): color is DataVizColor {

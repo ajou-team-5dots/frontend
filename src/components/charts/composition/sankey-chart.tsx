@@ -1,515 +1,566 @@
 'use client';
 
-import { useId } from 'react';
-import {
-  ResponsiveContainer,
-  Sankey,
-  Tooltip,
-  type SankeyLinkProps,
-  type SankeyNodeProps,
-  type TooltipContentProps,
-} from 'recharts';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
-import { LegendItem } from '@/components/display/legend-item';
-import { cn } from '@/lib/utils';
-import { DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
+import { DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
-import { formatCount, readNumber, vizTextClass, type ChartSeries } from '../parts/chart-config';
+import { formatCount } from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
+import { estimateLabelWidth } from '../parts/stack-segment';
 import { ChartTooltipContent } from '../parts/tooltip';
+import {
+  bandPath,
+  changePoints,
+  edgePath,
+  FLOW_GEOMETRY,
+  formatPoints,
+  layoutFlow,
+  type LaidLink,
+  type LaidNode,
+} from './sankey-layout';
 
 /** A state in the flow (column = steps from the start). */
 export interface FlowNode {
   key: string;
   label: string;
-  /** Category color (DATAVIZ var) for flows from (or, from a neutral node, into) this state. */
+  /**
+   * @deprecated The flow is one teal (Figma 1451:11350); kept until the dungeon card is
+   * connected to the compare period, then removed.
+   */
   color?: string;
-  /** Start and hub states: label in AK/Label/S-Strong (Figma "입장 857런", "첫 교전 821"). */
+  /** @deprecated As `color`. */
   strong?: boolean;
 }
 
 export interface FlowLink {
   source: string;
   target: string;
-  /** Runs; 0 is not drawn (issue #12). */
+  /** Runs in the view (A). */
   value: number;
+  /** Runs in the compare period (B); leave it out on every flow when there is no B. */
+  compareValue?: number;
 }
 
-/**
- * Figma 326:1505: column heads (44: head 18 + summary 22 under it) and 16, then the Plot (308).
- * All of it is one svg so the heads line up with the node columns.
- */
+/** Figma 1451:11350: column heads 44 (head 18, summary from 20), 12, then the Plot (352). */
 const HEAD_HEIGHT = 44;
-const HEAD_GAP = SPACE['16'];
-const PLOT_HEIGHT = 308;
-/** Summary line (교전 경험 %) top: under the column head (18) and 2 (Figma y 20). */
+const HEAD_GAP = SPACE['12'];
 const SUMMARY_TOP = TYPOGRAPHY.caption.lineHeight + SPACE['2'];
-/**
- * Node width 6 in viz/sankey-legacy/baseline (Figma #25 rule). Until the sankey is redesigned it
- * keeps the colors from before the 12-15 palette (viz/sankey-legacy, tokens.json).
- */
-const NODE_WIDTH = SPACE['6'];
-/** Space between nodes in a column: Figma 12.3 between stacked nodes → space/12. */
-const NODE_GAP = SPACE['12'];
-/** Flows under 2 thick are drawn 2 (Spec "작은 흐름"). */
-const MIN_FLOW_WIDTH = 2;
-/** Label 8 from its node (Figma 1st column ends 8 left of it, others start 8 right of it). */
-const LABEL_GAP = SPACE['8'];
-/**
- * The flow turns from viz/sankey-legacy/baseline to its category color over its first (last) 75%.
- */
-const GRADIENT_STOP = 0.75;
-/** Figma 326:1505 frame width and node columns at that width (left edges): 73 · 277 · 447 · 577. */
-const FIGMA_WIDTH = 700;
-const FIGMA_COLUMNS = [73, 277, 447, 577];
-const FIGMA_SPAN = FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - FIGMA_COLUMNS[0];
-/** Each column's place between the first and last column (0 … 1), for 4-column flows. */
-const COLUMN_STOPS = FIGMA_COLUMNS.map((x) => (x - FIGMA_COLUMNS[0]) / FIGMA_SPAN);
-/** First node top inside the Plot (Figma 12.3 → 12). */
-const PLOT_TOP = SPACE['12'];
-/** Plot bottom: the lowest node ends 2 above the Plot's bottom (Figma 306 of 308). */
-const PLOT_BOTTOM = SPACE['2'];
+/** Edges of the A−B part: 1.25 (Figma), the fall's dashed 6 · 4. */
+const EDGE_WIDTH = 1.25;
+const FALL_DASH = '6 4';
+/** Legend swatch of the fall: dashed 2.5 · 1.5 (Figma Legend Item 1451:11277). */
+const LEGEND_FALL_DASH = '2.5 1.5';
+/** Label offsets from the node (Figma 1451:11350). */
+/** 10 from the node (Figma): no space token, so 8 + 2. */
+const START_LABEL_GAP = SPACE['8'] + SPACE['2'];
+const INSIDE_LABEL_X = SPACE['20'];
+const INSIDE_LABEL_Y = SPACE['16'];
+const UNDER_LABEL_Y = SPACE['4'];
+const HUB_LABEL_X = SPACE['8'];
+const HUB_LABEL_Y = SPACE['6'];
+const END_LABEL_GAP = SPACE['8'] + SPACE['2'];
+/** %p column: 20 after the widest last-column label (Figma 1481 = 1373 + 87 + 21). */
+const POINTS_GAP = SPACE['20'];
+const NOTICE = '비교할 이전 기간의 기록이 없습니다.';
 
-/**
- * layout="detail" (던전 상세 309:101, Chart · 첫 교전 전후의 플레이 흐름 312:500): legend 12 above
- * the column heads (44), heads 12 above a Plot of 340 that always keeps the line for the 0-run
- * states under the last column, so the section keeps its height (Figma 486 with the header).
- */
-const DETAIL_GAP = SPACE['12'];
-const DETAIL_PLOT_HEIGHT = 340;
-
-export type SankeyLayout = 'compact' | 'detail';
-
-/** Where recharts put a node (x without margin) and its column. */
-interface ColumnNode {
-  x?: number;
-  depth?: number;
+/** Width of the chart's box, measured after mount (0 before: the plot waits, its box holds). */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
 }
 
-/**
- * recharts spaces columns evenly; Figma puts the 4 columns at 73 · 277 · 447 · 577. Returns the
- * node's x (without margin) moved to the Figma column, keeping the plot's scale. Other column
- * counts stay evenly spaced.
- */
-function columnX(node: ColumnNode, maxDepth: number): number {
-  const x = node.x ?? 0;
-  const depth = node.depth ?? 0;
-  if (depth === 0 || maxDepth !== COLUMN_STOPS.length - 1) return x;
-  const span = (x * maxDepth) / depth;
-  return COLUMN_STOPS[depth] * span;
-}
+const percent = (share: number) => `${Math.round(share)}%`;
 
-/** Per column: its head and the key of its first (top) node, which draws the head. */
-interface ColumnHead {
-  firstKey: string;
-  text?: string;
-}
-
-/** Drawn once, by the hub node: "교전 경험 100%" and " · 50 / 50런" (Figma 1073:18021). */
-interface FlowSummary {
-  share: string;
-  detail: string;
-}
-
-interface NodeShapeProps extends Partial<SankeyNodeProps> {
-  unit: string;
-  maxDepth: number;
-  heads: ReadonlyMap<number, ColumnHead>;
-  summary?: FlowSummary;
-  /** States of the last column with 0 runs, written under its last node (Figma 1073:18015). */
-  zeroCaption?: string;
-  lastKey?: string;
-}
-
-/**
- * Node: 6 wide in viz/sankey-legacy/baseline. Label without a box: the start column's left of the
- * node (AK/Label/M-Strong), every other one right of it, centered on it (hub AK/Label/M-Strong, the
- * rest AK/Label/S). The top node of a column also draws the column head (AK/Label/S-Strong,
- * viz/sankey-legacy/text-secondary, left edge on the node).
- */
-function NodeShape({
-  x: rechartsX = 0,
-  y = 0,
-  width = 0,
-  height = 0,
-  payload,
-  unit,
-  maxDepth,
-  heads,
-  summary,
-  zeroCaption,
-  lastKey,
-}: NodeShapeProps) {
-  if (!payload) return null;
-  const node = payload as typeof payload & FlowNode;
-  const x = rechartsX - (node.x ?? 0) + columnX(node, maxDepth);
-  // recharts: sourceLinks = flows into this node, targetLinks = flows out of it.
-  const isStart = !node.sourceLinks?.length;
-  const strong = Boolean(node.strong) || isStart;
-  const head = heads.get(node.depth ?? 0);
-  const cy = y + height / 2;
-  const labelX = isStart ? x - LABEL_GAP : x + width + LABEL_GAP;
+/** Legend Item (Figma 291:114) with the flow's own swatches: Marker 12, shape 10, radius 2. */
+function FlowLegendItem({ label, swatch }: { label: string; swatch: 'a' | 'rise' | 'fall' }) {
+  const id = `ak-flow-legend-${useId().replace(/[^\w-]/g, '')}`;
+  // Stroke inside the 10 square (Figma strokeAlign INSIDE): the path sits half the width in.
+  const inset = 1 + EDGE_WIDTH / 2;
   return (
-    <g>
-      <rect
-        data-sankey-node={node.key}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        fill={DATAVIZ.sankeyLegacy.baseline}
-      />
-      <text
-        data-sankey-label={node.key}
-        x={labelX}
-        y={cy}
-        textAnchor={isStart ? 'end' : 'start'}
-        dominantBaseline="central"
-        className={cn(
-          'pointer-events-none fill-ak-viz-sankey-legacy-text-primary',
-          strong ? 'text-ak-label-m-strong' : 'text-ak-label-s',
+    <span
+      data-flow-legend={swatch}
+      className="inline-flex items-center gap-ak-6 text-ak-body-s whitespace-nowrap text-ak-text-secondary"
+    >
+      <svg aria-hidden width={12} height={12} viewBox="0 0 12 12" className="shrink-0">
+        {swatch === 'a' ? (
+          <>
+            <defs>
+              <linearGradient id={id}>
+                <stop offset={0} stopColor={DATAVIZ.flow.aLinkStart} />
+                <stop offset={1} stopColor={DATAVIZ.flow.aLinkEnd} />
+              </linearGradient>
+            </defs>
+            <rect x={1} y={1} width={10} height={10} rx={2} fill={`url(#${id})`} />
+          </>
+        ) : (
+          <rect
+            x={inset}
+            y={inset}
+            width={10 - EDGE_WIDTH}
+            height={10 - EDGE_WIDTH}
+            rx={2 - EDGE_WIDTH / 2}
+            fill={swatch === 'rise' ? DATAVIZ.flow.rise : DATAVIZ.flow.fall}
+            stroke={swatch === 'rise' ? DATAVIZ.change.increase3 : DATAVIZ.change.decrease3}
+            strokeWidth={EDGE_WIDTH}
+            strokeDasharray={swatch === 'fall' ? LEGEND_FALL_DASH : undefined}
+          />
         )}
-      >
-        {`${node.label} ${formatCount(Number(node.value ?? 0))}${unit}`}
-      </text>
-      {head?.text && head.firstKey === node.key && (
-        <text
-          data-sankey-head={node.depth}
-          x={x}
-          y={TYPOGRAPHY.caption.lineHeight / 2}
-          dominantBaseline="central"
-          className="fill-ak-viz-sankey-legacy-text-secondary text-ak-label-s-strong"
-        >
-          {head.text}
-        </text>
-      )}
-      {summary && node.strong && !isStart && (
-        <text
-          data-sankey-summary
-          x={x}
-          y={SUMMARY_TOP + TYPOGRAPHY.label.lStrong.lineHeight / 2}
-          dominantBaseline="central"
-        >
-          <tspan className="fill-ak-viz-sankey-legacy-text-primary text-ak-label-l-strong">
-            {summary.share}
-          </tspan>
-          <tspan
-            dx={SPACE['6']}
-            className="fill-ak-viz-sankey-legacy-text-secondary text-ak-caption"
-          >
-            {summary.detail}
-          </tspan>
-        </text>
-      )}
-      {zeroCaption && lastKey === node.key && (
-        <text
-          data-sankey-zero
-          x={labelX}
-          // Right under the last label's line box (Figma 오타 판단: its 290 overlaps that box).
-          y={cy + TYPOGRAPHY.label.s.lineHeight / 2 + TYPOGRAPHY.caption.lineHeight / 2}
-          dominantBaseline="central"
-          className="pointer-events-none fill-ak-viz-sankey-legacy-text-tertiary text-ak-caption"
-        >
-          {zeroCaption}
-        </text>
-      )}
-    </g>
+      </svg>
+      {label}
+    </span>
   );
 }
 
-const readText = (node: unknown, key: string): string | undefined => {
-  if (typeof node !== 'object' || node === null) return undefined;
-  const value: unknown = Reflect.get(node, key);
-  return typeof value === 'string' ? value : undefined;
-};
-
-/** Flow color: the category of its colored end (the source's when both are colored). */
-function flowColor(source: unknown, target: unknown): string {
-  return readText(source, 'color') ?? readText(target, 'color') ?? DATAVIZ.sankeyLegacy.baseline;
+/** %p in its change color (Figma: %p만 증감 색). */
+function Points({ points }: { points: number }) {
+  return (
+    <tspan
+      data-flow-points={points > 0 ? 'rise' : 'fall'}
+      className={points > 0 ? 'fill-ak-viz-change-increase-3' : 'fill-ak-viz-change-decrease-3'}
+    >
+      {formatPoints(points)}
+    </tspan>
+  );
 }
 
-interface LinkShapeProps extends Partial<SankeyLinkProps> {
-  maxDepth: number;
+interface BandProps {
+  link: LaidLink;
+  label: string;
+  onHover: (key: string | null) => void;
 }
 
 /**
- * Flow band (filled, opaque): horizontal cubic curves (control points halfway, recharts
- * linkCurvature 0.5), at least 2 thick. Gradient along it: viz/sankey-legacy/baseline at the
- * neutral end (start, hub) to the category color 75% along, as Figma (stops bound to variables).
+ * One flow: the teal overlap (viz/flow/a-link-start at the source → a-link-end at the target),
+ * then under it the A−B part: rise = viz/flow/rise with solid change/increase-3 edges, fall =
+ * viz/flow/fall with dashed (6 · 4) change/decrease-3 edges. Hover shows both periods' runs.
  */
-function LinkShape({
-  sourceX: rechartsSourceX = 0,
-  sourceY = 0,
-  targetX: rechartsTargetX = 0,
-  targetY = 0,
-  linkWidth = 0,
-  payload,
-  maxDepth,
-}: LinkShapeProps) {
+function Band({ link, label, onHover }: BandProps) {
   const id = `ak-flow-${useId().replace(/[^\w-]/g, '')}`;
-  if (!payload) return null;
-  const sourceX = rechartsSourceX - (payload.source.x ?? 0) + columnX(payload.source, maxDepth);
-  const targetX = rechartsTargetX - (payload.target.x ?? 0) + columnX(payload.target, maxDepth);
-  const controlX = (sourceX + targetX) / 2;
-  const half = Math.max(linkWidth, MIN_FLOW_WIDTH) / 2;
-  const sourceColor = readText(payload.source, 'color');
-  const targetColor = readText(payload.target, 'color');
-  const color = flowColor(payload.source, payload.target);
-  // Colored source into a neutral target: color first, baseline at the end; otherwise reverse.
-  const stops =
-    sourceColor && !targetColor
-      ? [
-          { offset: 1 - GRADIENT_STOP, color },
-          { offset: 1, color: DATAVIZ.sankeyLegacy.baseline },
-        ]
-      : [
-          { offset: 0, color: sourceColor ? color : DATAVIZ.sankeyLegacy.baseline },
-          { offset: GRADIENT_STOP, color },
-        ];
+  const { x0, x1, y0, y1, base, extra } = link;
+  const key = `${link.source}-${link.target}`;
   return (
-    <g>
+    <g
+      data-flow-band={key}
+      aria-hidden
+      data-label={label}
+      onPointerEnter={() => onHover(key)}
+      onPointerLeave={() => onHover(null)}
+    >
       <defs>
-        <linearGradient
-          id={id}
-          gradientUnits="userSpaceOnUse"
-          x1={sourceX}
-          x2={targetX}
-          y1={0}
-          y2={0}
-        >
-          {stops.map((stop) => (
-            <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
-          ))}
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={x0} x2={x1} y1={0} y2={0}>
+          <stop offset={0} stopColor={DATAVIZ.flow.aLinkStart} />
+          <stop offset={1} stopColor={DATAVIZ.flow.aLinkEnd} />
         </linearGradient>
       </defs>
-      <path
-        data-sankey-flow
-        d={[
-          `M${sourceX},${sourceY - half}`,
-          `C${controlX},${sourceY - half} ${controlX},${targetY - half} ${targetX},${targetY - half}`,
-          `L${targetX},${targetY + half}`,
-          `C${controlX},${targetY + half} ${controlX},${sourceY + half} ${sourceX},${sourceY + half}`,
-          'Z',
-        ].join('')}
-        fill={`url(#${id})`}
-      />
+      {base > 0 && (
+        <path data-flow-part="base" d={bandPath(x0, y0, x1, y1, base)} fill={`url(#${id})`} />
+      )}
+      {extra && (
+        <>
+          <path
+            data-flow-part={extra.kind}
+            d={bandPath(x0, y0 + base, x1, y1 + base, extra.thickness)}
+            fill={extra.kind === 'rise' ? DATAVIZ.flow.rise : DATAVIZ.flow.fall}
+          />
+          <path
+            data-flow-edge={extra.kind}
+            d={edgePath(x0, y0 + base, x1, y1 + base, extra.thickness)}
+            fill="none"
+            stroke={extra.kind === 'rise' ? DATAVIZ.change.increase3 : DATAVIZ.change.decrease3}
+            strokeWidth={EDGE_WIDTH}
+            strokeDasharray={extra.kind === 'fall' ? FALL_DASH : undefined}
+          />
+        </>
+      )}
     </g>
   );
 }
 
-/** A drawn state with its runs (the larger of flows in and out). */
-interface ShownNode extends FlowNode {
-  total: number;
+interface NodeLabelProps {
+  node: LaidNode;
+  maxDepth: number;
+  compare: boolean;
+  unit: string;
+  entryB?: number;
+  pointsX: number;
 }
 
-interface FlowTooltipProps extends Partial<TooltipContentProps> {
-  nodes: readonly ShownNode[];
+/**
+ * Node labels (Figma 1451:11350). Start: left of the node (10), name (AK/Label/M-Strong) above
+ * the middle and "A 50런 · B 62런" (AK/Caption text/secondary) 2 under it. First-fight-before
+ * states with flows out: inside the flow, 20 right of the node and 16 down, name
+ * (AK/Label/M-Strong) over "A% / %p" (AK/Label/S); without flows out, "name A%" 4 under the
+ * node. Hub: "name A%" (AK/Label/M-Strong) 6 above the node, its end 8 left of it. Last column:
+ * "name A%" (AK/Label/S) 10 right of the node, %p in its own column. %p only where it rounds to
+ * non-zero; text in text/* tokens, only %p in its change color.
+ */
+function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX }: NodeLabelProps) {
+  const right = node.x + FLOW_GEOMETRY.nodeWidth;
+  const points = changePoints(node.aShare, node.bShare);
+  const cy = node.y + node.height / 2;
+  if (node.depth === 0) {
+    const runs = compare
+      ? `A ${formatCount(node.a)}${unit} · B ${formatCount(entryB ?? 0)}${unit}`
+      : `${formatCount(node.a)}${unit}`;
+    return (
+      <g data-flow-label={node.key}>
+        <text
+          x={node.x - START_LABEL_GAP}
+          y={cy - TYPOGRAPHY.label.mStrong.lineHeight / 2}
+          textAnchor="end"
+          dominantBaseline="central"
+          className="fill-ak-text-primary text-ak-label-m-strong"
+        >
+          {node.label}
+        </text>
+        <text
+          data-flow-runs
+          x={node.x - START_LABEL_GAP}
+          y={cy + SPACE['2'] + TYPOGRAPHY.caption.lineHeight / 2}
+          textAnchor="end"
+          dominantBaseline="central"
+          className="fill-ak-text-secondary text-ak-caption"
+        >
+          {runs}
+        </text>
+      </g>
+    );
+  }
+  if (node.depth === maxDepth) {
+    return (
+      <text
+        data-flow-label={node.key}
+        x={right + END_LABEL_GAP}
+        y={cy}
+        dominantBaseline="central"
+        className="fill-ak-text-primary text-ak-label-s"
+      >
+        {`${node.label} ${percent(node.aShare)}`}
+        {points != null && (
+          <tspan x={pointsX}>
+            <Points points={points} />
+          </tspan>
+        )}
+      </text>
+    );
+  }
+  if (node.depth === maxDepth - 1) {
+    return (
+      <text
+        data-flow-label={node.key}
+        x={node.x - HUB_LABEL_X}
+        y={node.y - HUB_LABEL_Y - TYPOGRAPHY.label.mStrong.lineHeight / 2}
+        textAnchor="end"
+        dominantBaseline="central"
+        className="fill-ak-text-primary text-ak-label-m-strong"
+      >
+        {`${node.label} ${percent(node.aShare)}`}
+      </text>
+    );
+  }
+  if (!node.hasOut) {
+    return (
+      <text
+        data-flow-label={node.key}
+        x={node.x + INSIDE_LABEL_X}
+        y={node.y + node.height + UNDER_LABEL_Y + TYPOGRAPHY.label.s.lineHeight / 2}
+        dominantBaseline="central"
+        className="fill-ak-text-primary text-ak-label-s"
+      >
+        {`${node.label} ${percent(node.aShare)}`}
+      </text>
+    );
+  }
+  const nameY = node.y + INSIDE_LABEL_Y;
+  return (
+    <g data-flow-label={node.key} className="pointer-events-none">
+      <text
+        x={right + INSIDE_LABEL_X}
+        y={nameY + TYPOGRAPHY.label.mStrong.lineHeight / 2}
+        dominantBaseline="central"
+        className="fill-ak-text-primary text-ak-label-m-strong"
+      >
+        {node.label}
+      </text>
+      <text
+        x={right + INSIDE_LABEL_X}
+        y={nameY + TYPOGRAPHY.label.mStrong.lineHeight + TYPOGRAPHY.label.s.lineHeight / 2}
+        dominantBaseline="central"
+        className="fill-ak-text-primary text-ak-label-s"
+      >
+        {percent(node.aShare)}
+        {points != null && (
+          <>
+            {' / '}
+            <Points points={points} />
+          </>
+        )}
+      </text>
+    </g>
+  );
+}
+
+interface FlowTooltipProps {
+  link: LaidLink;
+  title: string;
   unit: string;
   days?: number;
+  compareDays?: number;
 }
 
-/** Hover a flow: "출발 → 도착", the period's runs and the daily average (Figma 326:1505 note). */
-function FlowTooltip({ active, payload, nodes, unit, days }: FlowTooltipProps) {
-  // Sankey tooltip entries wrap the link (or node) once more: payload[0].payload.payload.
-  const entry: unknown = payload?.[0]?.payload;
-  const item: unknown =
-    typeof entry === 'object' && entry !== null ? Reflect.get(entry, 'payload') : undefined;
-  if (!active || typeof item !== 'object' || item === null) return null;
-  const value = readNumber(item, 'value') ?? 0;
-  const find = (node: unknown) => nodes.find((shown) => shown.key === readText(node, 'key'));
-  const source = find(Reflect.get(item, 'source'));
-  const target = find(Reflect.get(item, 'target'));
-  const isLink = source != null && target != null;
-  const color = isLink ? flowColor(source, target) : DATAVIZ.sankeyLegacy.baseline;
-  const rows = [
-    ...(days
-      ? [
+/** Hover a flow: "출발 → 도착", each period's runs and daily average. */
+function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps) {
+  const value = (runs: number, n?: number) =>
+    n
+      ? `${formatCount(runs)}${unit} · 일평균 ${(runs / n).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}${unit}`
+      : `${formatCount(runs)}${unit}`;
+  return (
+    <foreignObject
+      x={(link.x0 + link.x1) / 2}
+      y={(link.y0 + link.y1) / 2}
+      width={1}
+      height={1}
+      className="pointer-events-none overflow-visible"
+    >
+      <ChartTooltipContent
+        title={title}
+        rows={[
           {
-            key: 'daily',
-            label: '일평균',
-            value: `${(value / days).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}${unit}`,
+            key: 'a',
+            label: '조회 A',
+            value: value(link.a, days),
+            color: DATAVIZ.period.current,
+            marker: 'bar',
           },
-        ]
-      : []),
-    { key: 'runs', label: '조회 기간 합계', value: `${formatCount(value)}${unit}` },
-  ].map((row) => ({ ...row, color, marker: 'bar' as const }));
-  const title = isLink ? `${source.label} → ${target.label}` : (readText(item, 'label') ?? '');
-  return <ChartTooltipContent title={title} rows={rows} />;
+          ...(link.b != null
+            ? [
+                {
+                  key: 'b',
+                  label: '비교 B',
+                  value: value(link.b, compareDays),
+                  color: DATAVIZ.period.compareInk,
+                  marker: 'bar' as const,
+                },
+              ]
+            : []),
+        ]}
+      />
+    </foreignObject>
+  );
 }
 
 interface SankeyChartProps {
   /** Accessible name of the chart, e.g. "첫 교전 전후의 플레이 흐름". */
   label: string;
-  /** 'compact' (default) = the 326:1505 component; 'detail' = the 던전 상세 frame (312:500). */
-  layout?: SankeyLayout;
-  /** States, in top-to-bottom order within each column. */
+  /** States, top to bottom within each column. */
   nodes: readonly FlowNode[];
-  /** Runs per flow over the query period (band thickness and node numbers). */
+  /** Runs per flow in A (and B); every share is of its own period's entry runs. */
   links: readonly FlowLink[];
-  /** Legend items (flow categories), left to right. */
-  legend: readonly ChartSeries[];
-  /** Heads over the node columns, left to right (AK/Label/S-Strong, legacy text-secondary). */
+  /** Heads over the node columns, left to right (AK/Label/S-Strong text/secondary). */
   columns?: readonly string[];
-  /**
-   * Summary under the hub column's head: "<summaryLabel> <hub ÷ start>%" and " · hub / start
-   * 런" (Figma 1073:18021, e.g. "교전 경험 100% · 50 / 50런"). Empty string: none.
-   */
-  summaryLabel?: string;
   /** Unit of the runs, "50런". */
   unit?: string;
-  /** Days in the period; hovering a flow then shows its daily average. */
+  /** Days in the view (A) and compare (B) periods; hovering a flow shows the daily averages. */
   days?: number;
+  compareDays?: number;
 }
 
 /**
- * Figma Chart / 구성 / 생키(흐름) (326:1505), drawn by recharts Sankey: column heads over the
- * node columns (73 · 277 · 447 · 577 at 700) with the engagement summary under the hub's, states
- * as 6-wide viz/sankey-legacy/baseline nodes, flows as opaque bands whose thickness is the period's runs,
- * shading from viz/sankey-legacy/baseline at the start/hub end to their category color 75% along. Labels
- * without boxes: the start column's left of its node, the rest right of theirs. States of the
- * last column with 0 runs are written under it in legacy text-tertiary, so every legend item shows.
- * Hover a flow: from → to, daily average and the period's runs. Flows naming a state missing
- * from `nodes` are dropped. A screen-reader list repeats every flow.
+ * Props the dungeon card still passes (legend, summaryLabel, layout); the chart draws its own
+ * legend and one layout now, so they are ignored and go when the card is connected to B.
+ */
+type LegacySankeyProps = Partial<Record<'legend' | 'summaryLabel' | 'layout', unknown>>;
+
+/**
+ * Figma Chart / 기간 비교 / 생키(흐름) 증감 (1451:11350): the flow around the first fight, the
+ * entry runs = 100% in each period. A is one teal: nodes viz/flow/a-node (12 wide, as tall as
+ * their bands), bands viz/flow/a-link-start → a-link-end, 2 apart on a node. Against B each band
+ * is as thick as the larger of A's and B's share; teal = the overlap, under it a rise (A > B,
+ * light red with solid red edges) or a fall (A < B, light blue with dashed blue edges), carried
+ * on into the next band. %p = A share − B share. Without B (no compare value anywhere) only A
+ * is drawn and the No-record notice (1073:18045) says so. Hover a flow: both periods' runs and
+ * daily averages. A screen-reader list repeats every flow.
  */
 export function SankeyChart({
   label,
   nodes,
   links,
-  legend,
   columns = ['입장', '첫 교전 전 행동', '첫 교전', '첫 교전 후 첫 행동'],
-  summaryLabel = '교전 경험',
   unit = '런',
   days,
-  layout = 'compact',
-}: SankeyChartProps) {
-  // Draw only flows with runs between two given states. A flow naming an unknown state would
-  // otherwise fall back to index 0 (the start) and skew its totals.
-  const knownKeys = new Set(nodes.map((node) => node.key));
-  const known = links.filter((link) => knownKeys.has(link.source) && knownKeys.has(link.target));
-  const shownLinks = known.filter((link) => link.value > 0);
-  const usedKeys = new Set(shownLinks.flatMap((link) => [link.source, link.target]));
-  const sum = (key: string, end: 'source' | 'target') =>
-    shownLinks.reduce((total, link) => total + (link[end] === key ? link.value : 0), 0);
-  const shownNodes: ShownNode[] = nodes
-    .filter((node) => usedKeys.has(node.key))
-    .map((node) => ({
-      ...node,
-      total: Math.max(sum(node.key, 'source'), sum(node.key, 'target')),
-    }));
-  const indexOf = new Map(shownNodes.map((node, i) => [node.key, i]));
-  const byKey = new Map(nodes.map((node) => [node.key, node]));
-  // Column of each state (longest path from a start, as recharts with align="left").
-  const depth = new Map(nodes.map((node) => [node.key, 0]));
-  nodes.forEach(() => {
-    known.forEach((link) => {
-      depth.set(
-        link.target,
-        Math.max(depth.get(link.target) ?? 0, (depth.get(link.source) ?? 0) + 1),
-      );
-    });
-  });
-  const maxDepth = Math.max(0, ...shownNodes.map((node) => depth.get(node.key) ?? 0));
-  const heads = new Map<number, ColumnHead>();
-  shownNodes.forEach((node) => {
-    const column = depth.get(node.key) ?? 0;
-    if (!heads.has(column)) heads.set(column, { firstKey: node.key, text: columns[column] });
-  });
-  const lastColumn = shownNodes.filter((node) => (depth.get(node.key) ?? 0) === maxDepth);
-  // Last-column states whose every flow is 0 runs.
-  const zeroNodes = nodes.filter(
-    (node) =>
-      !usedKeys.has(node.key) &&
-      (depth.get(node.key) ?? 0) === maxDepth &&
-      known.some((link) => link.target === node.key),
+  compareDays,
+}: SankeyChartProps & LegacySankeyProps) {
+  const [boxRef, width] = useWidth();
+  const [hovered, setHovered] = useState<string | null>(null);
+  const layout = layoutFlow(nodes, links, width);
+  const { compare, maxDepth, entryA, entryB } = layout;
+  const byKey = new Map(layout.nodes.map((node) => [node.key, node]));
+  const lastColumn = layout.nodes.filter((node) => node.depth === maxDepth);
+  // %p column: 20 after the last column's widest label, measured once drawn (estimated before).
+  const nameRefs = useRef(new Map<string, SVGTextElement>());
+  const estimate = Math.max(
+    0,
+    ...lastColumn.map((node) =>
+      estimateLabelWidth(`${node.label} ${percent(node.aShare)}`, TYPOGRAPHY.label.s.fontSize),
+    ),
   );
-  const zeroCaption = zeroNodes.map((node) => `${node.label} 0${unit}`).join(' · ') || undefined;
-  const start = shownNodes.find((node) => (depth.get(node.key) ?? 0) === 0);
-  const hub = shownNodes.find((node) => node.strong && (depth.get(node.key) ?? 0) > 0);
-  const summary: FlowSummary | undefined =
-    summaryLabel && start && hub && start.total > 0
-      ? {
-          share: `${summaryLabel} ${Math.round((hub.total / start.total) * 100)}%`,
-          detail: `· ${formatCount(hub.total)} / ${formatCount(start.total)}${unit}`,
-        }
-      : undefined;
-  const detail = layout === 'detail';
-  const headGap = detail ? DETAIL_GAP : HEAD_GAP;
-  const captionRoom = detail || zeroCaption ? TYPOGRAPHY.caption.lineHeight : 0;
-  const top = HEAD_HEIGHT + headGap + PLOT_TOP;
-  const bottom = PLOT_BOTTOM + captionRoom;
-  const height = detail
-    ? HEAD_HEIGHT + headGap + DETAIL_PLOT_HEIGHT
-    : HEAD_HEIGHT + headGap + PLOT_HEIGHT + captionRoom;
-  const margin = {
-    top,
-    right: FIGMA_WIDTH - FIGMA_COLUMNS[FIGMA_COLUMNS.length - 1] - NODE_WIDTH,
-    bottom,
-    left: FIGMA_COLUMNS[0],
-  };
-  const data = {
-    nodes: shownNodes.map((node) => ({ ...node, name: node.label })),
-    links: shownLinks.flatMap((link) => {
-      const source = indexOf.get(link.source);
-      const target = indexOf.get(link.target);
-      return source == null || target == null ? [] : [{ source, target, value: link.value }];
-    }),
-  };
+  const [measured, setMeasured] = useState<number | null>(null);
+  const labelKey = lastColumn.map((node) => `${node.label}${percent(node.aShare)}`).join('|');
+  useLayoutEffect(() => {
+    let live = true;
+    const measure = () => {
+      if (!live) return;
+      const widths = [...nameRefs.current.values()].map((text) => text.getComputedTextLength());
+      setMeasured(widths.length ? Math.max(...widths) : null);
+    };
+    measure();
+    // Again once the web font is in: measured with the fallback font the column sits short.
+    document.fonts.ready.then(measure).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [labelKey, width]);
+  const lastX = (lastColumn[0]?.x ?? 0) + FLOW_GEOMETRY.nodeWidth + END_LABEL_GAP;
+  const pointsX = lastX + (measured ?? estimate) + POINTS_GAP;
+  const hub = maxDepth > 1 ? layout.nodes.find((node) => node.depth === maxDepth - 1) : undefined;
+  const heads = new Map<number, number>();
+  layout.nodes.forEach((node) => {
+    if (!heads.has(node.depth)) heads.set(node.depth, node.x);
+  });
+  const height = HEAD_HEIGHT + HEAD_GAP + FLOW_GEOMETRY.plotHeight;
+  const nameOf = (key: string) => byKey.get(key)?.label ?? '';
+  const describe = (link: LaidLink) =>
+    `${nameOf(link.source)} → ${nameOf(link.target)} 조회 ${formatCount(link.a)}${unit}${
+      link.b != null ? ` · 비교 ${formatCount(link.b)}${unit}` : ''
+    }`;
+  const shown = layout.links.find((link) => `${link.source}-${link.target}` === hovered);
   return (
-    <ChartContainer
-      config={{}}
-      label={label}
-      className={cn('flex flex-col', detail ? 'gap-ak-12' : 'gap-ak-16')}
-    >
+    <ChartContainer config={{}} label={label} className="flex flex-col gap-ak-12">
+      {!compare && layout.links.length > 0 && <NoRecordNotice message={NOTICE} />}
       <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
-        {legend.map((item) => (
-          <LegendItem
-            key={item.label}
-            label={item.label}
-            shape={item.marker ?? 'bar'}
-            markerClassName={vizTextClass(item.color)}
-          />
-        ))}
+        <FlowLegendItem label="조회 A 흐름" swatch="a" />
+        {compare && <FlowLegendItem label="증가 A > B" swatch="rise" />}
+        {compare && <FlowLegendItem label="감소 A < B" swatch="fall" />}
       </div>
-      {shownLinks.length === 0 ? (
-        <EmptyState height={PLOT_HEIGHT} />
+      {layout.links.length === 0 ? (
+        <EmptyState height={height} />
       ) : (
-        <ResponsiveContainer width="100%" height={height}>
-          <Sankey
-            data={data}
-            align="left"
-            verticalAlign="top"
-            sort={false}
-            nodeWidth={NODE_WIDTH}
-            nodePadding={NODE_GAP}
-            margin={margin}
-            node={
-              <NodeShape
-                unit={unit}
-                maxDepth={maxDepth}
-                heads={heads}
-                summary={summary}
-                zeroCaption={zeroCaption}
-                lastKey={lastColumn.at(-1)?.key}
-              />
-            }
-            link={<LinkShape maxDepth={maxDepth} />}
-          >
-            <Tooltip
-              isAnimationActive={false}
-              content={<FlowTooltip nodes={shownNodes} unit={unit} days={days} />}
-            />
-          </Sankey>
-        </ResponsiveContainer>
+        <div ref={boxRef} className="w-full">
+          <svg data-flow-plot width="100%" height={height} className="block overflow-visible">
+            {width > 0 && (
+              <>
+                {[...heads.entries()].map(([depth, x]) => (
+                  <text
+                    key={depth}
+                    data-flow-head={depth}
+                    x={x}
+                    y={TYPOGRAPHY.caption.lineHeight / 2}
+                    dominantBaseline="central"
+                    className="fill-ak-text-secondary text-ak-label-s-strong"
+                  >
+                    {columns[depth]}
+                  </text>
+                ))}
+                {hub && (
+                  <text
+                    data-flow-summary
+                    x={hub.x}
+                    y={SUMMARY_TOP + TYPOGRAPHY.caption.lineHeight / 2}
+                    dominantBaseline="central"
+                    className="fill-ak-text-secondary text-ak-caption"
+                  >
+                    <tspan>{`조회 ${formatCount(hub.a)} / ${formatCount(entryA)}${unit}`}</tspan>
+                    {compare && (
+                      <tspan dx={SPACE['6']}>
+                        {`· 비교 ${formatCount(hub.b ?? 0)} / ${formatCount(entryB ?? 0)}${unit}`}
+                      </tspan>
+                    )}
+                  </text>
+                )}
+                <g transform={`translate(0 ${HEAD_HEIGHT + HEAD_GAP})`}>
+                  {layout.links.map((link) => (
+                    <Band
+                      key={`${link.source}-${link.target}`}
+                      link={link}
+                      label={describe(link)}
+                      onHover={setHovered}
+                    />
+                  ))}
+                  {layout.nodes.map((node) => (
+                    <rect
+                      key={node.key}
+                      data-flow-node={node.key}
+                      x={node.x}
+                      y={node.y}
+                      width={FLOW_GEOMETRY.nodeWidth}
+                      height={node.height}
+                      fill={DATAVIZ.flow.aNode}
+                    />
+                  ))}
+                  {layout.nodes.map((node) => (
+                    <NodeLabel
+                      key={node.key}
+                      node={node}
+                      maxDepth={maxDepth}
+                      compare={compare}
+                      unit={unit}
+                      entryB={entryB}
+                      pointsX={pointsX}
+                    />
+                  ))}
+                  {/* Hidden copies of the last column's labels, measured for the %p column. */}
+                  {lastColumn.map((node) => (
+                    <text
+                      key={node.key}
+                      ref={(element) => {
+                        if (element) nameRefs.current.set(node.key, element);
+                        else nameRefs.current.delete(node.key);
+                      }}
+                      aria-hidden
+                      visibility="hidden"
+                      className="text-ak-label-s"
+                    >
+                      {`${node.label} ${percent(node.aShare)}`}
+                    </text>
+                  ))}
+                  {shown && (
+                    <FlowTooltip
+                      link={shown}
+                      title={`${nameOf(shown.source)} → ${nameOf(shown.target)}`}
+                      unit={unit}
+                      days={days}
+                      compareDays={compareDays}
+                    />
+                  )}
+                </g>
+              </>
+            )}
+          </svg>
+        </div>
       )}
       <ul className="sr-only">
-        {summary && <li>{`${summary.share} ${summary.detail}`}</li>}
-        {shownLinks.map((link) => (
-          <li key={`${link.source}-${link.target}`}>
-            {`${byKey.get(link.source)?.label ?? ''} → ${byKey.get(link.target)?.label ?? ''} ${formatCount(link.value)}${unit}`}
+        {hub && (
+          <li>
+            {`${hub.label} 조회 ${percent(hub.aShare)} (${formatCount(hub.a)} / ${formatCount(entryA)}${unit})${
+              compare && hub.bShare != null
+                ? ` · 비교 ${percent(hub.bShare)} (${formatCount(hub.b ?? 0)} / ${formatCount(entryB ?? 0)}${unit})`
+                : ''
+            }`}
           </li>
+        )}
+        {layout.links.map((link) => (
+          <li key={`${link.source}-${link.target}`}>{describe(link)}</li>
         ))}
-        {zeroCaption && <li>{zeroCaption}</li>}
       </ul>
     </ChartContainer>
   );
