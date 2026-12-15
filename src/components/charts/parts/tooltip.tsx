@@ -248,10 +248,14 @@ function ChartTooltipAdapter({
     const place = () => {
       const stale = tracker?.stale.current ?? false;
       if (!stale) shifted.current = false;
-      const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
+      const pointer = tracker?.pointer.current ?? null;
+      const offset = placeTooltip(content, placement, { x }, pointer);
       // Hidden while stale (the page scrolled or resized under a still pointer; a column box
-      // only then, not when its own plot scrolls), or while the pinned column is out of sight.
-      const hidden = column ? offset?.hidden || (shifted.current && stale) : stale;
+      // only then, not when its own plot scrolls), or while the pinned column is out of sight:
+      // scrolled away under a still pointer, or with the keyboard. A pointer that just moved is
+      // over the column's band, which may show while its middle is past the edge.
+      const away = offset?.hidden === true && (pointer == null || stale);
+      const hidden = column ? away || (shifted.current && stale) : stale;
       content.style.visibility = hidden ? 'hidden' : '';
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);

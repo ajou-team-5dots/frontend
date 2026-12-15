@@ -8,6 +8,7 @@ import {
   columnKeyboardCheck,
   columnTooltipCheck,
   scrollChart,
+  tooltipBox,
 } from '../parts/tooltip-play';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
 
@@ -356,6 +357,41 @@ export const TooltipColumnHiddenOffscreen: Story = {
     const data = daysOf(12);
     await expectDateTooltip(canvasElement, data, 0);
     await expectHiddenOffscreen(canvasElement);
+  },
+};
+
+// The last date's middle just past the view, its band still partly in it (1512 screen, 12 days):
+// pointing at the visible part shows its tooltip, flipped left of the middle, inside the card.
+export const TooltipColumnEdgeBand: Story = {
+  args: { data: daysOf(12) },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1048-4673` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    const region = canvasElement.querySelector<HTMLElement>('[role="region"]');
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!region || !svg) throw new Error('chart not rendered');
+    scrollChart(canvasElement, 99999);
+    const view = region.getBoundingClientRect();
+    await waitFor(() => expect(pointMiddle(canvasElement, 11)).toBeLessThan(view.right));
+    // Scroll back until the middle is 6 past the right edge.
+    scrollChart(
+      canvasElement,
+      region.scrollLeft - (view.right - pointMiddle(canvasElement, 11)) - 6,
+    );
+    await waitFor(() => expect(pointMiddle(canvasElement, 11)).toBeGreaterThan(view.right));
+    const plot = svg.getBoundingClientRect();
+    const at = { clientX: view.right - 3, clientY: plot.top + plot.height / 2 };
+    fireEvent.pointerMove(svg, at);
+    fireEvent.mouseMove(svg, at);
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement);
+      if (!box) throw new Error('tooltip not open');
+      expect(box.querySelector('p')?.textContent).toBe(`${data[11].date} · 교전 수`);
+      expect(getComputedStyle(box).visibility).toBe('visible');
+      const b = box.getBoundingClientRect();
+      expect(Math.abs(pointMiddle(canvasElement, 11) - b.right - 8)).toBeLessThanOrEqual(0.5);
+      expect(b.right).toBeLessThanOrEqual(view.right + 0.5);
+    });
   },
 };
 
