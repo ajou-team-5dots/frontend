@@ -46,7 +46,7 @@ export const DUNGEON_SECTIONS: Record<DungeonSectionKey, DungeonSectionLayout> =
     id: 'deaths',
     title: '사망이 집중된 조건과 공간',
     subtitle: '어느 단계와 장소에서 생존 부담이 컸나?',
-    height: 901,
+    height: 829,
     skeleton: 'radial-heatmap',
   },
   monsters: {

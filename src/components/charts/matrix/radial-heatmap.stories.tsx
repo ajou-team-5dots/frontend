@@ -328,5 +328,9 @@ export const TwoPeriods: Story = {
     await expect(scales[5]).toHaveAccessibleName('사망 증감 색 눈금: −1 · 0 · +1');
     await expect(scales[0].getAttribute('aria-label')).toMatch(/^이동 기록 색 눈금: 0 · 1~\d/);
     await expect(canvas.getByText('색이 진할수록 차이가 큼')).toBeVisible();
+    // The note sits over the maps (던전 상세 313:475: Scale note 20 high, 12 above the box).
+    const note = canvasElement.querySelector('[data-part="scale-note"]')?.getBoundingClientRect();
+    await expect(note?.height).toBe(20);
+    await expect((frame?.top ?? 0) - (note?.bottom ?? 0)).toBe(12);
   },
 };

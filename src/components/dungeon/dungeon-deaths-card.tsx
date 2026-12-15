@@ -107,7 +107,8 @@ export function DungeonDeathsCard({ data, stage }: DungeonDeathsCardProps) {
           <ChartBlock
             title="입구 기준 이동·교전·사망 위치"
             subtitle={
-              <span className="flex items-center gap-ak-8">
+              // Figma Subtitle row 1043:15817: 20 high, the 24 info hint 2 over it each side.
+              <span className="flex h-5 items-center gap-ak-8">
                 {compareMaps
                   ? '위 = 조회 기간 건수 · 아래 = 같은 칸의 조회 − 비교 · 가운데 = 던전 입구 · 위쪽 = 북쪽'
                   : '가운데 = 던전 입구 · 위쪽 = 북쪽 · 색 진하기는 지도별 최댓값 기준'}

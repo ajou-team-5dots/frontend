@@ -889,8 +889,8 @@ export const SectionSkeleton: Story = {
 };
 
 /**
- * 사망 섹션 자리: under 2xl (1536) it holds 1601 (the rate chart above the 3×2 maps), from 2xl
- * the Figma 901, the same as the loaded two-period section at that width (CSS, so before
+ * 사망 섹션 자리: under 2xl (1536) it holds 1503 (the rate chart above the 3×2 maps), from 2xl
+ * the Figma 829, the same as the loaded two-period section at that width (CSS, so before
  * hydration too).
  */
 export const DeathsSectionSkeleton: Story = {
@@ -898,7 +898,7 @@ export const DeathsSectionSkeleton: Story = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
     const wide = window.matchMedia('(min-width: 96rem)').matches;
-    await expect(section?.getBoundingClientRect().height).toBe(wide ? 901 : 1601);
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 829 : 1503);
   },
 };
 
