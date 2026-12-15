@@ -179,7 +179,7 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
               <MethodSection title="칸 값">
                 {`칸 값 = 조회 기간 값 − 비교 기간 값.
 비율 지표(사망률·처치율·HP 소모)는 두 비율의 차(%p),
-처치 시간은 초 차이(0.1초 단위 중앙값)로 표시합니다.
+처치 시간은 두 기간 중앙값의 차(초, 0.1초 단위)로 표시합니다.
 예: 바위산 처치율 69.5% → 67.2% = ↓ 2.3%p`}
               </MethodSection>
               <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
