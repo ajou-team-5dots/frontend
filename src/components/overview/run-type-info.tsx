@@ -56,7 +56,7 @@ export function RunTypeInfo() {
               전투 비중
             </figcaption>
             {/* Figma Bar: 32 high (space/32), three equal parts at 1/3 and 2/3. */}
-            <div aria-hidden className="flex h-ak-32">
+            <div aria-hidden data-part="bar" className="flex h-ak-32">
               {TYPES.map((type) => (
                 <span
                   key={type.label}

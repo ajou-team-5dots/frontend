@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { ProgressCardData } from '@/server/data/overview-transform';
 
@@ -50,7 +50,9 @@ export const DayCounts: Story = {
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
     // The keyboard and screen-reader way to a day (the bars take a click).
-    within(canvasElement).getByRole('button', { name: '11/23 처치 · 채집 횟수' }).click();
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '11/23 처치 · 채집 횟수' }),
+    );
     const dialog = await screen.findByRole('dialog', { name: '11/23 처치 · 채집 횟수' });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'));
     const d = within(dialog);
