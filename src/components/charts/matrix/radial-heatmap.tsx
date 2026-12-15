@@ -3,10 +3,17 @@
 import { useState } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
-import { ChartTooltipContent } from '@/components/charts/parts/tooltip';
+import { thinLabels, thinLabelsSymmetric } from '@/components/charts/parts/label-collision';
+import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
+import { ChartPointerTooltip, ChartTooltipContent } from '@/components/charts/parts/tooltip';
+import {
+  useChartPointerTracker,
+  type ChartPointerTracker,
+} from '@/components/charts/parts/tooltip-position';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { useElementWidth } from '@/hooks/use-element-width';
 
 import { countLevel, countScale, diffLevel, diffScale, type ScaleSpec } from './radial-scale';
 
@@ -90,13 +97,6 @@ const PLOT_HEIGHT = COMPACT.plotHeight;
 /** Entrance dot 10 across: radius 4 + 2 bg/surface ring. */
 const ENTRANCE_RADIUS = 4;
 const ENTRANCE_RING = 2;
-/**
- * Tooltip box inside the svg (foreignObject). Wide enough for the Data tooltip (180 row minimum
- * + 16 padding each side + border = 214) so it does not spill out of the box.
- */
-const TOOLTIP_OFFSET = SPACE['12'];
-const TOOLTIP_WIDTH = 240;
-const TOOLTIP_HEIGHT = 100;
 /** Compass labels sit on an 18 line box, centered like ChartAxisTick. */
 const HALF_LINE = CHART_GEOMETRY.captionHalfLine;
 const DEFAULT_BINS = [32, 128, 256, 384] as const;
@@ -156,21 +156,12 @@ interface HoveredCell {
   sector: number;
 }
 
-/**
- * Which side the tooltip opens on. The first map opens right and the last opens left so the
- * tooltip stays inside the chart; a middle (or only) map opens away from the hovered side.
- */
-type TooltipSide = 'right' | 'left' | 'auto';
-
-function tooltipSideOf(index: number, count: number): TooltipSide {
-  if (count < 2) return 'auto';
-  if (index === 0) return 'right';
-  return index === count - 1 ? 'left' : 'auto';
-}
-
 interface HeatmapMapProps {
   map: RadialHeatmapMap;
-  tooltipSide: TooltipSide;
+  /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
+  tooltipLayer: HTMLElement | null;
+  /** The pointer over the chart, tracked before a cell's tooltip opens. */
+  tooltipPointer: ChartPointerTracker;
   bins: readonly number[];
   hovered: HoveredCell | null;
   onHover: (cell: HoveredCell | null) => void;
@@ -180,7 +171,8 @@ interface HeatmapMapProps {
 
 function HeatmapMap({
   map,
-  tooltipSide,
+  tooltipLayer,
+  tooltipPointer,
   bins,
   hovered,
   onHover,
@@ -204,44 +196,32 @@ function HeatmapMap({
     })),
   );
   const tooltip = (() => {
-    if (!hovered) return null;
+    if (!hovered || !tooltipLayer) return null;
     const count = map.cells[hovered.ring]?.[hovered.sector] ?? 0;
-    const inner = hovered.ring === 0 ? 0 : radii[hovered.ring - 1];
-    const step = (2 * Math.PI) / sectors;
-    const [cx, cy] = polar((inner + radii[hovered.ring]) / 2, hovered.sector * step);
-    const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
     const color = LEVEL_COLORS[countLevel(count, max)];
     const share = map.total > 0 ? (count / map.total) * 100 : 0;
     return (
-      <foreignObject
-        x={onLeft ? cx - TOOLTIP_OFFSET - TOOLTIP_WIDTH : cx + TOOLTIP_OFFSET}
-        y={cy - TOOLTIP_OFFSET * 2}
-        width={TOOLTIP_WIDTH}
-        height={TOOLTIP_HEIGHT}
-        className="pointer-events-none overflow-visible"
-      >
-        <div className={cn('flex', onLeft && 'justify-end')}>
-          <ChartTooltipContent
-            title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
-            rows={[
-              {
-                key: 'count',
-                label: '횟수',
-                value: `${formatCount(count)}건`,
-                color,
-                marker: 'bar',
-              },
-              {
-                key: 'share',
-                label: '비율',
-                value: `${share.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`,
-                color,
-                marker: 'bar',
-              },
-            ]}
-          />
-        </div>
-      </foreignObject>
+      <ChartPointerTooltip layer={tooltipLayer} pointer={tooltipPointer}>
+        <ChartTooltipContent
+          title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
+          rows={[
+            {
+              key: 'count',
+              label: '횟수',
+              value: `${formatCount(count)}건`,
+              color,
+              marker: 'bar',
+            },
+            {
+              key: 'share',
+              label: '비율',
+              value: `${share.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`,
+              color,
+              marker: 'bar',
+            },
+          ]}
+        />
+      </ChartPointerTooltip>
     );
   })();
   return (
@@ -249,7 +229,6 @@ function HeatmapMap({
       className={cn(
         'relative flex min-w-0 flex-1 flex-col items-center',
         detail ? 'gap-ak-6' : 'gap-ak-8',
-        hovered && 'z-10',
       )}
     >
       <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>
@@ -359,7 +338,10 @@ const COMPARE_SIZE = 168;
 /** Scale swatches 35 × 10, 1 apart (Figma scale 1–7), the end ones radius/xs. */
 const SWATCH_WIDTH = 35;
 const SWATCH_HEIGHT = 10;
-const SWATCH_PITCH = SWATCH_WIDTH + BORDER_WIDTH.thin;
+/** Narrowest swatch when a map column is too narrow for Figma's 35 (#89). */
+const SWATCH_MIN_WIDTH = SPACE['12'];
+/** Least space between two scale labels (#89). */
+const SCALE_LABEL_CLEAR = SPACE['4'];
 /** Scale labels: AK/Caption, their 18 line box 3 under the swatches (Figma 246 → 259). */
 const SCALE_LABEL_TOP = SWATCH_HEIGHT + 3;
 const SCALE_HEIGHT = SCALE_LABEL_TOP + TYPOGRAPHY.caption.lineHeight;
@@ -386,6 +368,18 @@ interface ScaleDrawing {
   format: (value: number) => string;
 }
 
+/**
+ * Swatch width for a column `room` wide: Figma's 35 while the swatches and the half of each end
+ * label that runs past them fit; narrower (the 2xl 3×2 maps at 1536–1680), as wide as fits (at
+ * least 12), so the end labels stay inside their column and off the next map's scale. 35 before
+ * measuring. `endLabels`: the first and last labels' widths together.
+ */
+export function scaleSwatchWidth(room: number, swatches: number, endLabels: number): number {
+  if (room <= 0 || swatches === 0) return SWATCH_WIDTH;
+  const fit = (room - endLabels / 2 + BORDER_WIDTH.thin) / swatches - BORDER_WIDTH.thin;
+  return Math.min(SWATCH_WIDTH, Math.max(SWATCH_MIN_WIDTH, fit));
+}
+
 /** A w × h box with its left corners rounded by `left` and its right ones by `right`. */
 function swatchPath(x: number, y: number, w: number, h: number, left: number, right: number) {
   return [
@@ -408,54 +402,77 @@ function swatchPath(x: number, y: number, w: number, h: number, left: number, ri
  * it. Its name lists what each swatch covers, left to right ("0 · 1~16 · 17~33 …").
  */
 function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
-  const width = spec.levels.length * SWATCH_PITCH - BORDER_WIDTH.thin;
+  const [roomRef, room] = useElementWidth<HTMLDivElement>();
+  // Half of the first and the last label may run past the ends (labels centered on the edges).
+  const labelWidth = (value: number | undefined) =>
+    value == null ? 0 : estimateLabelWidth(format(value), TYPOGRAPHY.caption.fontSize);
+  const endLabels = labelWidth(spec.labels[0]?.value) + labelWidth(spec.labels.at(-1)?.value);
+  const swatchWidth = scaleSwatchWidth(room, spec.levels.length, endLabels);
+  const pitch = swatchWidth + BORDER_WIDTH.thin;
+  const width = spec.levels.length * pitch - BORDER_WIDTH.thin;
   const half = BORDER_WIDTH.thin / 2;
   const xOf = (index: number, edge: boolean) =>
-    edge ? index * SWATCH_PITCH - half : index * SWATCH_PITCH + SWATCH_WIDTH / 2;
+    edge ? index * pitch - half : index * pitch + swatchWidth / 2;
+  // On narrower swatches the inner labels give way so none touches the next (the ends stay); an
+  // A − B scale keeps its 0 and gives way in mirrored pairs (#97).
+  const line = spec.labels.map((item) => ({
+    x: xOf(item.index, item.edge),
+    width: labelWidth(item.value),
+  }));
+  const mirrored = spec.labels.every(
+    (item, i) => item.value === -(spec.labels[spec.labels.length - 1 - i]?.value ?? Number.NaN),
+  );
+  const shown = new Set(
+    mirrored ? thinLabelsSymmetric(line, SCALE_LABEL_CLEAR) : thinLabels(line, SCALE_LABEL_CLEAR),
+  );
   return (
-    <svg
-      width={width}
-      height={SCALE_HEIGHT}
-      className="overflow-visible"
-      role="img"
-      aria-label={`${label}: ${spec.ranges.map(([low, high]) => (low === high ? format(low) : `${format(low)}~${format(high)}`)).join(' · ')}`}
-      data-part="scale"
-    >
-      {spec.levels.map((level, i) => {
-        const outlined = level === 0;
-        const inset = outlined ? half : 0;
-        return (
-          <path
-            key={level}
-            // Figma: the end swatches round their outer corners only (radius/xs).
-            d={swatchPath(
-              i * SWATCH_PITCH + inset,
-              inset,
-              SWATCH_WIDTH - inset * 2,
-              SWATCH_HEIGHT - inset * 2,
-              i === 0 ? RADIUS.xs - inset : 0,
-              i === spec.levels.length - 1 ? RADIUS.xs - inset : 0,
-            )}
-            fill={colorOf(level)}
-            stroke={outlined ? COLOR.border.subtle : undefined}
-            strokeWidth={outlined ? BORDER_WIDTH.thin : undefined}
-            data-part="swatch"
-          />
-        );
-      })}
-      {spec.labels.map((item) => (
-        <text
-          key={`${String(item.index)}-${String(item.edge)}`}
-          x={xOf(item.index, item.edge)}
-          y={SCALE_LABEL_TOP + CHART_GEOMETRY.captionHalfLine}
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="fill-ak-text-secondary text-ak-caption"
-        >
-          {format(item.value)}
-        </text>
-      ))}
-    </svg>
+    <div ref={roomRef} className="flex w-full justify-center">
+      <svg
+        width={width}
+        height={SCALE_HEIGHT}
+        className="overflow-visible"
+        role="img"
+        aria-label={`${label}: ${spec.ranges.map(([low, high]) => (low === high ? format(low) : `${format(low)}~${format(high)}`)).join(' · ')}`}
+        data-part="scale"
+      >
+        {spec.levels.map((level, i) => {
+          const outlined = level === 0;
+          const inset = outlined ? half : 0;
+          return (
+            <path
+              key={level}
+              // Figma: the end swatches round their outer corners only (radius/xs).
+              d={swatchPath(
+                i * pitch + inset,
+                inset,
+                swatchWidth - inset * 2,
+                SWATCH_HEIGHT - inset * 2,
+                i === 0 ? RADIUS.xs - inset : 0,
+                i === spec.levels.length - 1 ? RADIUS.xs - inset : 0,
+              )}
+              fill={colorOf(level)}
+              stroke={outlined ? COLOR.border.subtle : undefined}
+              strokeWidth={outlined ? BORDER_WIDTH.thin : undefined}
+              data-part="swatch"
+            />
+          );
+        })}
+        {spec.labels
+          .filter((_, i) => shown.has(i))
+          .map((item) => (
+            <text
+              key={`${String(item.index)}-${String(item.edge)}`}
+              x={xOf(item.index, item.edge)}
+              y={SCALE_LABEL_TOP + CHART_GEOMETRY.captionHalfLine}
+              textAnchor="middle"
+              dominantBaseline="central"
+              className="fill-ak-text-secondary text-ak-caption"
+            >
+              {format(item.value)}
+            </text>
+          ))}
+      </svg>
+    </div>
   );
 }
 
@@ -466,7 +483,10 @@ interface CompareMapPlotProps {
   /** Tooltip rows of a hovered cell. */
   rowsOf: (ring: number, sector: number) => ChartTooltipRowLike[];
   bins: readonly number[];
-  tooltipSide: TooltipSide;
+  /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
+  tooltipLayer: HTMLElement | null;
+  /** The pointer over the chart, tracked before a cell's tooltip opens. */
+  tooltipPointer: ChartPointerTracker;
 }
 
 interface ChartTooltipRowLike {
@@ -477,40 +497,33 @@ interface ChartTooltipRowLike {
 }
 
 /** One 168 map: cells, rings, the entrance; hovering a cell shows its rows. */
-function CompareMapPlot({ map, colorOf, rowsOf, bins, tooltipSide }: CompareMapPlotProps) {
+function CompareMapPlot({
+  map,
+  colorOf,
+  rowsOf,
+  bins,
+  tooltipLayer,
+  tooltipPointer,
+}: CompareMapPlotProps) {
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   const sectors = map.cells[0]?.length ?? 0;
   const half = COMPARE_SIZE / 2;
-  const tooltip = (() => {
-    if (!hovered) return null;
-    const inner = hovered.ring === 0 ? 0 : COMPARE_RADII[hovered.ring - 1];
-    const step = (2 * Math.PI) / sectors;
-    const [cx, cy] = polar((inner + COMPARE_RADII[hovered.ring]) / 2, hovered.sector * step);
-    const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
-    return (
-      <foreignObject
-        x={onLeft ? cx - TOOLTIP_OFFSET - TOOLTIP_WIDTH : cx + TOOLTIP_OFFSET}
-        y={cy - TOOLTIP_OFFSET * 2}
-        width={TOOLTIP_WIDTH}
-        height={TOOLTIP_HEIGHT + SPACE['32']}
-        className="pointer-events-none overflow-visible"
-      >
-        <div className={cn('flex', onLeft && 'justify-end')}>
-          <ChartTooltipContent
-            title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
-            rows={rowsOf(hovered.ring, hovered.sector).map((row) => ({ ...row, marker: 'bar' }))}
-          />
-        </div>
-      </foreignObject>
-    );
-  })();
+  const tooltip =
+    hovered && tooltipLayer ? (
+      <ChartPointerTooltip layer={tooltipLayer} pointer={tooltipPointer}>
+        <ChartTooltipContent
+          title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
+          rows={rowsOf(hovered.ring, hovered.sector).map((row) => ({ ...row, marker: 'bar' }))}
+        />
+      </ChartPointerTooltip>
+    ) : null;
   return (
     <svg
       width={COMPARE_SIZE}
       height={COMPARE_SIZE}
       viewBox={`${-half} ${-half} ${COMPARE_SIZE} ${COMPARE_SIZE}`}
       aria-hidden
-      className={cn('block shrink-0 overflow-visible', hovered && 'relative z-10')}
+      className="block shrink-0 overflow-visible"
       onMouseLeave={() => setHovered(null)}
       data-part="map"
     >
@@ -607,19 +620,50 @@ interface CompareMapsProps {
 /**
  * Figma 1451:12441: a 1px border/subtle box (radius/md) of 3 columns (이동 · 교전 시작 · 사망)
  * and 2 rows. Top: the view's counts in seq-teal (scale per map). Bottom: A − B of each cell in
- * change/decrease · none · increase, the map's total change over it. Under the box: what the
- * two colors mean.
+ * change/decrease · none · increase, the map's total change over it. Over the box (던전 상세
+ * 313:475): what the two colors mean.
  */
 function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }: CompareMapsProps) {
   const pairs = maps.map((map, i) => ({ map, compare: compareMaps[i] }));
   const cellOf = (map: RadialHeatmapMap | undefined, ring: number, sector: number) =>
     map?.cells[ring]?.[sector] ?? 0;
+  const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const tooltipPointer = useChartPointerTracker(tooltipLayer?.parentElement ?? null);
   return (
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col gap-ak-12', className)}
+      className={cn('relative flex w-full flex-col gap-ak-12', className)}
     >
+      {/* Figma Scale note (던전 상세 313:608, over the maps): 20 high, swatches 12, radius/xs, 6 to
+          the label, items 16 apart. */}
+      <div
+        data-part="scale-note"
+        className="flex min-h-5 flex-wrap items-center gap-x-ak-16 gap-y-ak-8 text-ak-caption text-ak-text-secondary"
+      >
+        <span className="inline-flex items-center gap-ak-6">
+          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-increase-2" />
+          {'증가 A > B'}
+        </span>
+        <span className="inline-flex items-center gap-ak-6">
+          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-decrease-2" />
+          {'감소 A < B'}
+        </span>
+        <span className="inline-flex items-center gap-ak-6">
+          <span
+            aria-hidden
+            className="size-ak-12 rounded-xs border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-viz-change-none"
+          />
+          변화 없음
+        </span>
+        <span>색이 진할수록 차이가 큼</span>
+      </div>
+      {/* Tooltip layer over the whole chart: the cell tooltips follow the pointer here. */}
+      <div
+        ref={setTooltipLayer}
+        data-slot="chart-tooltip-layer"
+        className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
+      />
       <div className="overflow-hidden rounded-md border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface">
         {/* Separate borders: each line belongs to one cell, so the rows keep Figma's 292 · 274. */}
         {/* Fixed columns (Figma 140 · 305 × 3 inside the 1058 box): the maps sit at the same x
@@ -663,7 +707,8 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                         <CompareMapPlot
                           map={map}
                           bins={bins}
-                          tooltipSide={tooltipSideOf(i, pairs.length)}
+                          tooltipLayer={tooltipLayer}
+                          tooltipPointer={tooltipPointer}
                           colorOf={(ring, sector) =>
                             LEVEL_COLORS[countLevel(cellOf(map, ring, sector), max)]
                           }
@@ -727,7 +772,8 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                         <CompareMapPlot
                           map={map}
                           bins={bins}
-                          tooltipSide={tooltipSideOf(i, pairs.length)}
+                          tooltipLayer={tooltipLayer}
+                          tooltipPointer={tooltipPointer}
                           colorOf={(ring, sector) =>
                             diffColor(diffLevel(diffOf(ring, sector), max))
                           }
@@ -766,25 +812,6 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
             </tr>
           </tbody>
         </table>
-      </div>
-      {/* Figma Scale note 1451:12430: swatches 12, radius/xs, 6 to the label, items 16 apart. */}
-      <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8 text-ak-caption text-ak-text-secondary">
-        <span className="inline-flex items-center gap-ak-6">
-          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-increase-2" />
-          {'증가 A > B'}
-        </span>
-        <span className="inline-flex items-center gap-ak-6">
-          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-decrease-2" />
-          {'감소 A < B'}
-        </span>
-        <span className="inline-flex items-center gap-ak-6">
-          <span
-            aria-hidden
-            className="size-ak-12 rounded-xs border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-viz-change-none"
-          />
-          변화 없음
-        </span>
-        <span>색이 진할수록 차이가 큼</span>
       </div>
       {/* Screen readers: each map's counts per cell, both periods (the svgs are hidden). */}
       <div className="sr-only">
@@ -839,6 +866,8 @@ export function RadialHeatmap({
   const detail = layout === 'detail';
   const geometry = detail ? DETAIL : COMPACT;
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
+  const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const tooltipPointer = useChartPointerTracker(tooltipLayer?.parentElement ?? null);
   if (maps.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -864,17 +893,24 @@ export function RadialHeatmap({
       role="figure"
       aria-label={label}
       className={cn(
-        'flex w-full flex-col font-sans',
+        'relative flex w-full flex-col font-sans',
         detail ? 'gap-ak-12' : 'gap-ak-16',
         className,
       )}
     >
+      {/* Tooltip layer over the whole chart: the cell tooltips follow the pointer here. */}
+      <div
+        ref={setTooltipLayer}
+        data-slot="chart-tooltip-layer"
+        className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
+      />
       <div className={cn('flex', detail ? 'gap-ak-12' : 'gap-ak-16')}>
-        {maps.map((map, i) => (
+        {maps.map((map) => (
           <HeatmapMap
             key={map.key}
             map={map}
-            tooltipSide={tooltipSideOf(i, maps.length)}
+            tooltipLayer={tooltipLayer}
+            tooltipPointer={tooltipPointer}
             bins={bins}
             hovered={hovered?.map === map.key ? hovered.cell : null}
             onHover={(cell) => setHovered(cell ? { map: map.key, cell } : null)}

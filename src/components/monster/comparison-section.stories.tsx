@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
+import { probeFrames, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
+
+import { COLLIDING_COMPARISON } from './monster-collision-story-data';
 import { ComparisonSection } from './comparison-section';
 import { STORY_COMPARISON } from './monster-story-data';
 
@@ -44,5 +47,42 @@ export const NothingToCompare: Story = {
   args: { data: { ...STORY_COMPARISON, empty: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('비교할 몬스터가 없습니다')).toBeInTheDocument();
+  },
+};
+
+const WIDTH_CASES = [
+  ['기본', STORY_COMPARISON],
+  ['겹치던 값', COLLIDING_COMPARISON],
+] as const;
+
+// The section on the 1280, 1512, 1536 and 1920 screens, with the values whose labels collided
+// on production (처치율 최소 98.2 · 최대 100.0과 모두 0인 범위): nothing runs past the section, is cut, overlaps or scrolls
+// (#89).
+export const Widths: Story = {
+  name: '폭별(1280 · 1512 · 1536 · 1920)',
+  parameters: { a11y: WIDTHS_A11Y },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {SECTION_WIDTHS.flatMap(({ screen, className }) =>
+        WIDTH_CASES.map(([caseName, data]) => (
+          <div
+            key={`${screen}-${caseName}`}
+            data-screen={`${screen} ${caseName}`}
+            className={className}
+          >
+            <ComparisonSection data={data} defaultPeers="grade" />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    // Charts measure their width after the first paint: wait until every frame is clean.
+    await waitFor(() => {
+      const frames = probeFrames(canvasElement);
+      expect(frames).toHaveLength(SECTION_WIDTHS.length * WIDTH_CASES.length);
+      expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
+    });
   },
 };

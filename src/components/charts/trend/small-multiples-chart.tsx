@@ -18,7 +18,7 @@ import {
   COMPARE_PATCH_DASH,
 } from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
-import { ChartContainer } from '../parts/chart-container';
+import { ChartContainer, ChartTooltipBounds } from '../parts/chart-container';
 import { chartActiveDot, chartDot, periodDot } from '../parts/chart-dot';
 import { ChartPatchLine } from '../parts/patch-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
@@ -299,6 +299,8 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
           {...NO_ANIMATION}
         />
         <ChartTooltip
+          // A then B (B's line is drawn first, under A's).
+          rowOrder="config"
           formatTitle={(date) => {
             const row = rows.find((item) => item.date === date);
             return row?.compareDate ? `${String(date)} · ${row.compareDate}` : String(date);
@@ -375,7 +377,9 @@ export function SmallMultiplesChart({
   const ticks = labelDates(dates, detail ? DETAIL.xLabels : X_LABELS);
   const plotHeight = detail ? DETAIL.plotHeight : PLOT_HEIGHT;
   return (
-    <div
+    // The panels share one tooltip box (the whole chart): a panel's tooltip may run over the
+    // next panel and flips only at the chart's edges (issue #91).
+    <ChartTooltipBounds
       role="figure"
       aria-label={label}
       className={cn('flex flex-col', detail ? 'gap-ak-20' : 'gap-ak-16')}
@@ -549,6 +553,6 @@ export function SmallMultiplesChart({
         </div>
       )}
       <ChartLiveRegion text={announcement} />
-    </div>
+    </ChartTooltipBounds>
   );
 }

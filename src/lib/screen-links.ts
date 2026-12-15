@@ -1,6 +1,6 @@
 // Links between screens. The view period (`to`, `days`) and the compare period (`compareTo`,
 // `compareDays`) follow every link (메인 ↔ 던전 ↔ 몬스터), so a screen opens on the two periods the
-// user was looking at; a page's own controls (`stage`, `mapStage`, `comparisonPeers`,
+// user was looking at; a page's own controls (`stage`, `comparisonPeers`,
 // `readinessBy` …) do not (SCREEN_API_GUIDE.md 5장 「프론트에서 부르는 법」 3: they are dropped when
 // the dungeon or monster changes). Plain module: server pages and client components both use it.
 
@@ -22,8 +22,9 @@ export type SearchParamsLike =
 
 /**
  * The two periods as written in the URL. Not checked here: each page fits them into the data range
- * when it reads them (period.ts), and a link only carries them on. Missing = the page's default
- * (the last 7 days; the compare period = the same number of days right before the view).
+ * when it reads them (period.ts), and a link only carries them on. All missing = the demo pair
+ * (lib/default-period.ts: 11/18 – 11/29 against 11/05 – 11/16); a view without a compare period =
+ * the same number of days right before the view.
  */
 export interface PeriodParams {
   to?: string;

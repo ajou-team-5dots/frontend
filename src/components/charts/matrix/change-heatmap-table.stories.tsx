@@ -150,6 +150,22 @@ export const Default: Story = {
   },
 };
 
+// Hovering the cell beside its badge shows the badge's hover: the cell button is the named group
+// (group/cell) the badge's hover styles also answer to. (A real pointer hover cannot be forced in
+// the story runner, so the wiring is checked.)
+export const CellHover: Story = {
+  args: { onCellClick: fn() },
+  play: async ({ canvas }) => {
+    const button = await canvas.findByRole('button', { name: /광산 사망률/ });
+    const badge = button.querySelector<HTMLElement>('[data-direction]');
+    await expect(button).toHaveClass('group/cell');
+    await expect(badge).toHaveClass(
+      'group-hover/cell:bg-ak-bg-surface-subtle',
+      'group-hover/cell:outline-ak-border-control',
+    );
+  },
+};
+
 // Interaction: clicking a cell opens its detail (both periods' values and samples).
 export const CellClick: Story = {
   args: { onCellClick: fn() },

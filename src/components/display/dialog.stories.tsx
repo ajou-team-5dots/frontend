@@ -95,6 +95,41 @@ export const Criteria: Story = {
       </DialogContent>
     </Dialog>
   ),
+  play: async () => {
+    // Without an overline the title sits on the close button's middle (Figma 1061:7652: the
+    // 30 title at y 3 beside the 36 button).
+    const title = await screen.findByRole('heading', { name: '난이도 판정 기준' });
+    const close = await screen.findByRole('button', { name: '닫기' });
+    const t = title.getBoundingClientRect();
+    const c = close.getBoundingClientRect();
+    await expect(t.top - c.top).toBe(3);
+  },
+};
+
+// Not a Figma variant: a dialog taller than the window keeps space/24 to its top and bottom and
+// scrolls inside itself.
+export const Tall: Story = {
+  args: { defaultOpen: true },
+  render: (args) => (
+    <Dialog {...args}>
+      <DialogTrigger render={<InfoTrigger label="긴 설명" />} />
+      <DialogContent title="긴 설명">
+        {Array.from({ length: 40 }, (_, i) => (
+          <DialogRow key={i} label={`행 ${i + 1}`} value={`${i}`} />
+        ))}
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const popup = await screen.findByRole('dialog', { name: '긴 설명' });
+    await waitFor(() => expect(getComputedStyle(popup).opacity).toBe('1'));
+    const box = popup.getBoundingClientRect();
+    await expect({
+      top: Math.round(box.top),
+      bottom: Math.round(window.innerHeight - box.bottom),
+      scrolls: popup.scrollHeight > popup.clientHeight,
+    }).toEqual({ top: 24, bottom: 24, scrolls: true });
+  },
 };
 
 // Not Figma variants: how the dialog opens decides whether the close button shows its ring.

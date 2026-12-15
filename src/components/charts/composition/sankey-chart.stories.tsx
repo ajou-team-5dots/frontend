@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 import { SankeyChart, type FlowLink, type FlowNode } from './sankey-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Figma 1451:11350: entry → before the first fight → first fight → after it.
 const NODES: FlowNode[] = [
@@ -248,7 +251,8 @@ export const Default: Story = {
     // Hover a flow: each period's share, runs and daily average, and the %p.
     await userEvent.hover(find(band, '[data-flow-part="base"]'));
     await expect(await canvas.findByText('입장 → 채굴 없이 교전')).toBeInTheDocument();
-    const tooltip = () => within(find(canvasElement, 'foreignObject') as HTMLElement);
+    const tooltip = () =>
+      within(find(canvasElement, '[data-slot="chart-pointer-tooltip"]') as HTMLElement);
     await expect(tooltip().getByText('65% · 130런 · 일평균 18.6런')).toBeInTheDocument();
     await expect(tooltip().getByText('51% · 51런 · 일평균 7.3런')).toBeInTheDocument();
     await expect(tooltip().getByText('+14%p')).toBeInTheDocument();
@@ -264,6 +268,16 @@ export const Default: Story = {
     await expect(find(canvasElement, '[data-flow-describe="entry-leftEarly"]').textContent).toBe(
       '입장 → 무교전 퇴장 조회 6% (12런) · 비교 6% (6런) · 0%p',
     );
+    // The flow tooltip follows the pointer (issue #91): 12 right of and above it, inside the
+    // card, never taking the pointer; A, B, then the change.
+    await userEvent.unhover(
+      find(canvasElement, '[data-flow-band="entry-leftEarly"] [data-flow-part="base"]'),
+    );
+    await expectPointerTooltip(canvasElement, find(band, '[data-flow-part="base"]'), {
+      fx: 0.3,
+      fy: 0.5,
+      rows: ['조회 A', '비교 B', '증감 A − B'],
+    });
   },
 };
 
@@ -329,7 +343,9 @@ export const SmallSample: Story = {
       find(canvasElement, '[data-flow-band="mined-first"] [data-flow-part="fall"]'),
     );
     await expect(await canvas.findByText('채굴 후 교전 → 첫 교전')).toBeInTheDocument();
-    const tooltip = within(find(canvasElement, 'foreignObject') as HTMLElement);
+    const tooltip = within(
+      find(canvasElement, '[data-slot="chart-pointer-tooltip"]') as HTMLElement,
+    );
     await expect(tooltip.getByText('10% · 1런 · 일평균 0.1런')).toBeInTheDocument();
     await expect(tooltip.getByText('80% · 8런 · 일평균 1.1런')).toBeInTheDocument();
     await expect(tooltip.getByText('−70%p')).toBeInTheDocument();

@@ -6,9 +6,9 @@ import { EmptyState } from '@/components/feedback/state-panel';
 import { DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
 import { formatCount } from '../parts/chart-config';
-import { ChartContainer } from '../parts/chart-container';
+import { ChartContainer, useChartTooltipLayer } from '../parts/chart-container';
 import { estimateLabelWidth } from '../parts/stack-segment';
-import { ChartTooltipContent } from '../parts/tooltip';
+import { ChartPointerTooltip, ChartTooltipContent } from '../parts/tooltip';
 import {
   bandPath,
   changePoints,
@@ -384,9 +384,11 @@ interface FlowTooltipProps {
 
 /**
  * Hover a flow: "출발 → 도착", each period's share of its entry runs, runs and daily average,
- * and the %p of A − B (also 0%p: a state like 무교전 퇴장 shows its change only here).
+ * and the %p of A − B (also 0%p: a state like 무교전 퇴장 shows its change only here). Follows
+ * the pointer in the ChartContainer's tooltip layer (ChartPointerTooltip).
  */
 function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps) {
+  const layer = useChartTooltipLayer();
   const value = (share: number, runs: number, n?: number) =>
     [
       percent(share),
@@ -398,14 +400,9 @@ function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps)
       .filter(Boolean)
       .join(' · ');
   const points = roundPoints(link.aShare, link.bShare);
+  if (!layer) return null;
   return (
-    <foreignObject
-      x={(link.x0 + link.x1) / 2}
-      y={(link.y0 + link.y1) / 2}
-      width={1}
-      height={1}
-      className="pointer-events-none overflow-visible"
-    >
+    <ChartPointerTooltip layer={layer}>
       <ChartTooltipContent
         title={title}
         rows={[
@@ -440,7 +437,7 @@ function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps)
             : []),
         ]}
       />
-    </foreignObject>
+    </ChartPointerTooltip>
   );
 }
 

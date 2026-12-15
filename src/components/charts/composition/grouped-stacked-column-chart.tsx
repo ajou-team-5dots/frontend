@@ -253,10 +253,9 @@ export function GroupedStackedColumnChart({
                   {...NO_ANIMATION}
                 />,
               ])}
-              {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip beside the date. */}
+              {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip by the pointer. */}
               <ChartTooltip
                 cursor={false}
-                besideBand
                 defaultIndex={defaultTooltipIndex}
                 formatTitle={(date) => String(date)}
                 formatValue={(value) => formatValue(value)}
@@ -273,7 +272,7 @@ export function GroupedStackedColumnChart({
           {rows.map((row) => (
             <li key={row.date}>
               <button type="button" onClick={() => onSelectDate(row.date)}>
-                {`${row.date} 분류별 횟수`}
+                {`${row.date} ${stacks.map((stack) => stack.label).join(' · ')} 횟수`}
               </button>
             </li>
           ))}

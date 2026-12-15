@@ -5,6 +5,7 @@ import { createContext, use, useLayoutEffect, useMemo, useState, type ComponentP
 import { cn } from '@/lib/utils';
 
 import { CHART_GEOMETRY, type ChartConfig } from './chart-config';
+import { useChartPointerTracker, type ChartPointerTracker } from './tooltip-position';
 
 const ChartConfigContext = createContext<ChartConfig>({});
 
@@ -21,6 +22,44 @@ const ChartTooltipLayerContext = createContext<HTMLElement | null>(null);
  */
 export function useChartTooltipLayer(): HTMLElement | null {
   return use(ChartTooltipLayerContext);
+}
+
+/**
+ * A tooltip layer shared by several ChartContainers (ChartTooltipBounds): their tooltips render
+ * there and stay inside its box instead of their own. null: each container uses its own layer.
+ */
+const SharedTooltipLayerContext = createContext<HTMLElement | null>(null);
+
+/**
+ * Widens the tooltip bounds of the charts inside it to this box (e.g. the small multiples of one
+ * card): a panel's tooltip may run over the next panel and flips only at this box's edges. The
+ * shared layer is above the panels (z-10), so the next panel's svg never covers the tooltip.
+ */
+export function ChartTooltipBounds({ className, children, ...props }: ComponentProps<'div'>) {
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
+  return (
+    <SharedTooltipLayerContext value={layer}>
+      <div className={cn('relative', className)} {...props}>
+        {children}
+        <div
+          ref={setLayer}
+          data-slot="chart-tooltip-layer"
+          className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
+        />
+      </div>
+    </SharedTooltipLayerContext>
+  );
+}
+
+const ChartPointerContext = createContext<ChartPointerTracker | null>(null);
+
+/**
+ * The pointer over the nearest ChartContainer (its pixels, null when it is not over it or the
+ * last input was the keyboard), tracked from the container's mount, so a tooltip that opens on
+ * hover knows where the pointer already is.
+ */
+export function useChartContainerPointer(): ChartPointerTracker | null {
+  return use(ChartPointerContext);
 }
 
 /** The left y label column of the chart: its width and how ChartYAxis reports a new one. */
@@ -74,7 +113,11 @@ export function ChartContainer({
   children,
   ...props
 }: ChartContainerProps) {
-  const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const [ownLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  // Inside ChartTooltipBounds the tooltips use the shared layer (and its box) instead.
+  const sharedLayer = use(SharedTooltipLayerContext);
+  const tooltipLayer = sharedLayer ?? ownLayer;
+  const pointer = useChartPointerTracker(tooltipLayer?.parentElement ?? null);
   const [yLabelWidth, setYLabelWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
   const yLabelColumn = useMemo(
     () => ({ width: yLabelWidth, setWidth: setYLabelWidth }),
@@ -82,31 +125,33 @@ export function ChartContainer({
   );
   // The layer's parent is the root div (no ref on the root, so a caller's ref still works).
   useLayoutEffect(() => {
-    tooltipLayer?.parentElement?.style.setProperty('--ak-chart-y-label-width', `${yLabelWidth}px`);
-  }, [tooltipLayer, yLabelWidth]);
+    ownLayer?.parentElement?.style.setProperty('--ak-chart-y-label-width', `${yLabelWidth}px`);
+  }, [ownLayer, yLabelWidth]);
   return (
     <ChartConfigContext value={config}>
       <ChartYLabelColumnContext value={yLabelColumn}>
         <ChartTooltipLayerContext value={tooltipLayer}>
-          <div
-            data-slot="chart"
-            role="figure"
-            aria-label={label}
-            className={cn(
-              'relative w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:outline-hidden has-focus-visible:shadow-ak-focus-ring [&_svg]:overflow-visible',
-              className,
-            )}
-            {...props}
-          >
-            {children}
-            {/* recharts' tooltip wrapper (the layer's child) sits at its top left; the tooltip
-                content moves itself from there with translate classes. */}
+          <ChartPointerContext value={pointer}>
             <div
-              ref={setTooltipLayer}
-              data-slot="chart-tooltip-layer"
-              className="pointer-events-none absolute inset-0 *:absolute *:top-0 *:left-0"
-            />
-          </div>
+              data-slot="chart"
+              role="figure"
+              aria-label={label}
+              className={cn(
+                'relative w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:outline-hidden has-focus-visible:shadow-ak-focus-ring [&_svg]:overflow-visible',
+                className,
+              )}
+              {...props}
+            >
+              {children}
+              {/* recharts' tooltip wrapper (the layer's child) sits at its top left; the tooltip
+                content moves itself from there with translate classes. */}
+              <div
+                ref={setTooltipLayer}
+                data-slot="chart-tooltip-layer"
+                className="pointer-events-none absolute inset-0 *:absolute *:top-0 *:left-0"
+              />
+            </div>
+          </ChartPointerContext>
         </ChartTooltipLayerContext>
       </ChartYLabelColumnContext>
     </ChartConfigContext>

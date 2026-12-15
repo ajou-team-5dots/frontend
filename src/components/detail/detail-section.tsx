@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * A caption + control pair (Figma Field / Toggle row): AK/Label/XS-Strong text/secondary, as in
- * 던전 Field · 지도 단계 (1043:15827) and 몬스터 Field · 비교 집단 (1043:13698).
+ * 몬스터 Field · 비교 집단 (1043:13698).
  */
 export interface DetailSectionControl {
   /** Caption, e.g. "비교 집단". */

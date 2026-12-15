@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
+import { probeLayout, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
+
+import type { MonsterAbilitiesData } from '@/server/data/monster-transform';
+
 import { AbilitiesSection } from './abilities-section';
 import { STORY_ABILITIES, STORY_ABILITIES_COMPARE } from './monster-story-data';
 
@@ -42,7 +46,34 @@ export const Default: Story = {
     await expect(canvas.getByText('46.8%')).toBeInTheDocument();
     await expect(canvas.getByText('시전 1,204회')).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
-    // The loading and error boxes keep this height (MONSTER_SECTIONS, A and B measured).
+    // These medians are of every kind: " · 모든 기술" goes under "중앙값 n%" and the tracks keep
+    // Figma's 170 (#97), so the section is taller than Figma's (FigmaExample keeps its height).
+    const hit = canvasElement.querySelector('svg[data-column="hit-rate"]');
+    await expect(hit?.getAttribute('width')).toBe('170');
+    const allKinds = canvas.getAllByText('· 모든 기술')[0].getBoundingClientRect();
+    const median = canvas.getAllByText(/^중앙값 /)[0].getBoundingClientRect();
+    await expect(allKinds.top).toBeGreaterThanOrEqual(median.bottom - 1);
+    await expect(
+      canvasElement.querySelector('section')?.getBoundingClientRect().height,
+    ).toBeGreaterThan(MONSTER_SECTIONS.abilities.height);
+  },
+};
+
+// Figma 1451:12595's B lines: medians of the same kind (no " · 모든 기술"), every value on one
+// line, so the section is Figma's height, the one its loading and error boxes keep.
+const SAME_KIND = (rows: MonsterAbilitiesData['rows']) =>
+  rows.map((row) => ({ ...row, normalFromAllKinds: false }));
+
+export const FigmaExample: Story = {
+  args: {
+    data: {
+      ...STORY_ABILITIES_COMPARE,
+      rows: SAME_KIND(STORY_ABILITIES_COMPARE.rows),
+      compareRows: SAME_KIND(STORY_ABILITIES_COMPARE.compareRows ?? []),
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByText('· 모든 기술')).toBeNull();
     await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
       MONSTER_SECTIONS.abilities.height,
     );
@@ -68,5 +99,69 @@ export const NoAttacks: Story = {
   args: { data: { ...STORY_ABILITIES_COMPARE, rows: [], compareRows: [] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('이 기간에 공격 기록이 없습니다')).toBeInTheDocument();
+  },
+};
+
+// Production's rift_stalker_strong (12-15): B's 순간이동 공격 with 25 hits reads "명중 적음(25번)"
+// beside "중앙값 7.4% · 모든 기술", the longest text of a rate column.
+const LOW_HITS_COMPARE: MonsterAbilitiesData = {
+  ...STORY_ABILITIES_COMPARE,
+  compareRows:
+    STORY_ABILITIES_COMPARE.compareRows?.map((row, i) =>
+      i === 1
+        ? { ...row, hits: 25, normalFromAllKinds: true }
+        : { ...row, normalFromAllKinds: true },
+    ) ?? null,
+};
+
+const WIDTH_CASES = [
+  ['A와 B', STORY_ABILITIES_COMPARE],
+  ['명중 적음', LOW_HITS_COMPARE],
+  ['A만', STORY_ABILITIES],
+] as const;
+
+// The section on the 1280, 1512, 1536 and 1920 screens, with B and without: nothing runs past
+// the section, is cut, overlaps or scrolls (#89; the tracks give way to the columns).
+export const Widths: Story = {
+  name: '폭별(1280 · 1512 · 1536 · 1920)',
+  parameters: { a11y: WIDTHS_A11Y },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {SECTION_WIDTHS.flatMap(({ screen, className }) =>
+        WIDTH_CASES.map(([name, data]) => (
+          <div key={`${screen}-${name}`} data-screen={screen} className={className}>
+            <AbilitiesSection data={data} />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const frames = [...canvasElement.querySelectorAll('[data-screen]')];
+    await expect(frames).toHaveLength(12);
+    frames.forEach((frame) => {
+      const section = frame.querySelector('section');
+      if (!section) throw new Error('section not found');
+      expect({ screen: frame.getAttribute('data-screen'), issues: probeLayout(section) }).toEqual({
+        screen: frame.getAttribute('data-screen'),
+        issues: [],
+      });
+    });
+    // 1920 (the 1602 table, A and B): Figma's columns at x 353 · 900 · 1253 and 170 tracks.
+    const wide = canvasElement.querySelector('[data-screen="1920"]');
+    const table = wide?.querySelector('table');
+    if (!table) throw new Error('1920 table not found');
+    await expect(table.getBoundingClientRect().width).toBe(1602);
+    const { left } = table.getBoundingClientRect();
+    const heads = [...table.querySelectorAll('thead th')].map((th) =>
+      Math.round(th.getBoundingClientRect().left - left),
+    );
+    await expect(heads.slice(2)).toEqual([353, 900, 1253]);
+    await expect(
+      ['share', 'hit-rate', 'damage-per-hit'].map((column) =>
+        Number(table.querySelector(`svg[data-column="${column}"]`)?.getAttribute('width')),
+      ),
+    ).toEqual([170, 170, 170]);
   },
 };

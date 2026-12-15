@@ -1,6 +1,11 @@
 // Layout of the period-compare sankey (Figma Chart / 기간 비교 / 생키(흐름) 증감 1451:11350):
 // columns, node boxes, bands and their A−B parts. Pure, so the chart and the tests share it.
 
+import { spreadLabels } from '../parts/label-collision';
+
+/** Last-column label spreading, shared with the other charts (charts/parts/label-collision). */
+export { spreadLabels };
+
 /** A state in the flow; its column is the longest path from a start state. */
 export interface FlowLayoutNode {
   key: string;
@@ -101,21 +106,6 @@ function columnX(depth: number, maxDepth: number, width: number): number {
   const first = columns[0] * ratio;
   const last = columns[columns.length - 1] * ratio;
   return maxDepth === 0 ? first : first + ((last - first) * depth) / maxDepth;
-}
-
-/**
- * Label centers (top to bottom) at least `gap` apart: each pushed down from the one above; if
- * the last passes `max`, they are pushed back up from the foot.
- */
-export function spreadLabels(centers: readonly number[], gap: number, max: number): number[] {
-  const out = [...centers];
-  for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + gap);
-  const last = out.length - 1;
-  if (last >= 0 && out[last] > max) {
-    out[last] = max;
-    for (let i = last - 1; i >= 0; i -= 1) out[i] = Math.min(out[i], out[i + 1] - gap);
-  }
-  return out;
 }
 
 /**

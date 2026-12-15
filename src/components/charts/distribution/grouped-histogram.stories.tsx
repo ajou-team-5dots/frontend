@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
+import { pointerTooltipCheck } from '@/components/charts/parts/tooltip-play';
+
 import { GroupedHistogram, type HistogramRow } from './grouped-histogram';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 const BINS = [
   '1초 미만',
@@ -156,5 +160,20 @@ export const Empty: Story = {
   args: { rows: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('조회 기간에 기록이 없습니다')).toBeInTheDocument();
+  },
+};
+
+// Hover follows the pointer (issue #91): 12 right of and above it, flipped left at the right
+// edge, never taking the pointer; A then B.
+export const TooltipFollowsPointer: Story = {
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('[data-row="killed"] svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, svg, {
+      fx: 0.15,
+      fy: 0.8,
+      rows: ['처치 · 조회 A', '처치 · 비교 B'],
+    });
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.95, fy: 0.8, side: 'left' });
   },
 };

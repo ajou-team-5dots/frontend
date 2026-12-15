@@ -4,6 +4,7 @@ import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { resetRequests } from '@/lib/url-requests';
 import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { probeFrames, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
 import type {
   DungeonDeathsCardData,
   DungeonFlowCardData,
@@ -407,17 +408,22 @@ export const Flow: Story = {
   },
 };
 
+/**
+ * Every stage: the maps show the stage the backend picked (most movement, 3단계 here) and the rate
+ * chart bands it. No 지도 단계 of the section's own (Figma 309:101 313:475), no note.
+ */
 export const Deaths: Story = {
   render: () => <DungeonDeathsCard data={DEATHS} />,
   parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: '3단계' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(canvas.getByRole('button', { name: '1단계' })).toBeDisabled();
-    await expect(canvas.getByText('이동 기록이 가장 많은 3단계부터 보여 줍니다')).toBeVisible();
+    await expect(canvas.queryByRole('group', { name: '지도 단계' })).toBeNull();
+    await expect(canvas.queryByText('지도 단계')).toBeNull();
+    await expect(canvas.queryByRole('button', { name: /단계$/ })).toBeNull();
+    await expect(canvas.queryByText(/부터 보여 줍니다/)).toBeNull();
+    await expect(canvasElement.querySelector('[data-part="map-stage-note"]')).toBeNull();
+    // The rate chart bands the maps' stage.
+    await expect(canvasElement.querySelector('[data-part="stage-band"]')).not.toBeNull();
   },
 };
 
@@ -530,10 +536,15 @@ export const DeathsTwoPeriods: Story = {
       ?.closest('[role="figure"]');
     const wide = window.matchMedia('(min-width: 96rem)').matches;
     await expect(maps?.getBoundingClientRect().width).toBe(wide ? 1058 : 1602);
+    // The section itself: Figma 829 from 2xl, 1503 with the rate chart above the maps under it.
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 829 : 1503);
     await expect(canvas.getByText('A 1/3런')).toBeVisible();
     await expect(canvas.getByText('B 2/8런')).toBeVisible();
     await expect(canvas.getByText('전체 −1,270건', { exact: false })).toBeVisible();
     await expect(canvas.getByText(/384블록 이상은 두 기간 모두 0건/)).toBeVisible();
+    // The maps' stage is in their accessible name (every stage: the backend's, 3단계 here).
+    await expect(canvas.getByRole('figure', { name: /3단계$/ })).toBeInTheDocument();
   },
 };
 
@@ -709,14 +720,71 @@ export const DeathsTwoPeriodsAt1536: Story = {
   },
 };
 
-/** A stage chosen in the header: the other map chips are disabled and the note goes away. */
+/**
+ * With B on the 2xl layout at 1536, 1680 and 1920 (sections 1260 · 1404 · 1644): the 3×2 maps'
+ * scales fit their columns (swatches under 35 where the column is narrower), so no scale label
+ * runs into the next map's or past the box (#89).
+ */
+export const DeathsTwoPeriodsWidths: Story = {
+  name: 'Deaths Two Periods 폭별(1536 · 1680 · 1920)',
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {[
+        { screen: '1536', className: 'w-315' },
+        { screen: '1680', className: 'w-351' },
+        { screen: '1920', className: 'w-411' },
+      ].map(({ screen: width, className }) => (
+        <div key={width} data-screen={width} className={className}>
+          <DungeonDeathsCard data={DEATHS_B} />
+        </div>
+      ))}
+    </div>
+  ),
+  // A 1920 viewport, so the 2xl layout (rate chart beside the maps) applies to every frame.
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}309-188` },
+    a11y: WIDTHS_A11Y,
+    viewport: {
+      options: { figma: { name: '1920 × 1080', styles: { width: '1920px', height: '1080px' } } },
+    },
+  },
+  globals: { viewport: { value: 'figma' } },
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(1920);
+    await waitFor(() => {
+      if (canvasElement.querySelectorAll('[data-part="scale"]').length < 18) {
+        throw new Error('no scales yet');
+      }
+    });
+    await document.fonts.ready;
+    const frames = probeFrames(canvasElement);
+    await expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
+    // 1920 keeps Figma's 35 swatches (the first, outlined one is 34 inside its stroke).
+    const wide = canvasElement.querySelectorAll('[data-screen="1920"] [data-part="swatch"]')[1];
+    await expect(wide?.getBoundingClientRect().width).toBe(35);
+  },
+};
+
+/** A stage chosen in the pinned 던전 단계: the maps are that stage's; still no control of their own. */
 export const DeathsStageChosen: Story = {
-  render: () => <DungeonDeathsCard data={DEATHS} stage={3} />,
+  render: () => <DungeonDeathsCard data={{ ...DEATHS, mapStage: 4 }} />,
   parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: '4단계' })).toBeDisabled();
-    await expect(canvas.queryByText(/부터 보여 줍니다/)).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: /단계$/ })).toBeNull();
+    // The maps say their stage (the backend answered 4단계 for stage=4).
+    await expect(canvas.getByText(/4단계 · 조회 기간/)).toBeInTheDocument();
+    await expect(canvas.getByRole('figure', { name: /4단계$/ })).toBeInTheDocument();
+    // The rate chart's band sits on 4단계.
+    const band = await waitFor(() => {
+      const found = canvasElement.querySelector('[data-part="stage-band"]');
+      if (!found) throw new Error('no band yet');
+      return found.getBoundingClientRect();
+    });
+    const stage4 = canvas.getByText('4단계', { selector: 'text' }).getBoundingClientRect();
+    await expect(
+      Math.abs(band.left + band.width / 2 - (stage4.left + stage4.width / 2)),
+    ).toBeLessThan(1);
   },
 };
 
@@ -803,17 +871,19 @@ export const MonstersComposing: Story = {
 };
 
 /**
- * Two controls changed within 100 ms, before the page shows the first URL (던전 단계, then a map
- * stage chip): both reach the URL (each change builds on the last one asked for, not on the URL
+ * Waits until the 던전 단계 Select's popup has closed (its focus guards gone), so the a11y check
+ * after play does not catch them half-way (aria-hidden-focus).
+ */
+const selectClosed = () =>
+  waitFor(() => expect(document.querySelector('[data-base-ui-focus-guard]')).toBeNull());
+
+/**
+ * Two changes within 100 ms, before the page shows the first URL (던전 단계 3, then 4): both reach
+ * the router and the last one wins (each change builds on the last one asked for, not on the URL
  * the page still shows).
  */
 export const QuickChanges: Story = {
-  render: () => (
-    <div className="flex flex-col gap-ak-24">
-      <DungeonPageFilters />
-      <DungeonDeathsCard data={DEATHS} />
-    </div>
-  ),
+  render: () => <DungeonPageFilters />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const { replace } = getRouter();
@@ -823,24 +893,27 @@ export const QuickChanges: Story = {
     resetRequests();
     await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
     await userEvent.click(await screen.findByRole('option', { name: '3단계' }));
-    await userEvent.click(canvas.getByRole('button', { name: '4단계' }));
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '4단계' }));
     await expect(replace).toHaveBeenCalledTimes(2);
     const last = String(replace.mock.lastCall?.[0] ?? '');
     const params = new URLSearchParams(last.split('?')[1]);
-    await expect([params.get('stage'), params.get('mapStage')]).toEqual(['3', '4']);
+    await expect(params.get('stage')).toBe('4');
+    await expect(params.has('mapStage')).toBe(false);
+    await selectClosed();
     resetRequests();
   },
 };
 
 /**
- * Table search, then a map stage chip within 300 ms: the table's address-bar write waits until the
- * chip's URL shows, so it lands on top of it and the chip is kept. (The mock router never shows a
- * URL; resetRequests stands in for "it showed".)
+ * Table search, then the 던전 단계 within 300 ms: the table's address-bar write waits until the
+ * stage's URL shows, so it lands on top of it and the stage is kept. (The mock router never shows
+ * a URL; resetRequests stands in for "it showed".)
  */
-export const TableWaitsForChip: Story = {
+export const TableWaitsForStage: Story = {
   render: () => (
     <div className="flex flex-col gap-ak-24">
-      <DungeonDeathsCard data={DEATHS} />
+      <DungeonPageFilters />
       <DungeonMonstersCard data={MONSTERS} dungeon="forest" />
     </div>
   ),
@@ -850,17 +923,19 @@ export const TableWaitsForChip: Story = {
     const start = new URLSearchParams(window.location.search);
     start.delete('monstersQ');
     window.history.replaceState(null, '', `${window.location.pathname}?${start.toString()}`);
-    const sections = canvasElement.querySelectorAll('section');
+    const canvas = within(canvasElement);
     const q = () => new URLSearchParams(window.location.search).get('monstersQ');
     await userEvent.type(searchBox(canvasElement), '고대');
-    await userEvent.click(within(sections[0]).getByRole('button', { name: '4단계' }));
-    // Past the 300 ms: the chip is still on its way, so the table has not written.
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '4단계' }));
+    // Past the 300 ms: the stage is still on its way, so the table has not written.
     await new Promise((resolve) => {
       setTimeout(resolve, 500);
     });
     await expect(q()).toBeNull();
     resetRequests();
     await waitFor(() => expect(q()).toBe('고대'));
+    await selectClosed();
   },
 };
 
@@ -889,8 +964,8 @@ export const SectionSkeleton: Story = {
 };
 
 /**
- * 사망 섹션 자리: under 2xl (1536) it holds 1601 (the rate chart above the 3×2 maps), from 2xl
- * the Figma 901, the same as the loaded two-period section at that width (CSS, so before
+ * 사망 섹션 자리: under 2xl (1536) it holds 1503 (the rate chart above the 3×2 maps), from 2xl
+ * the Figma 829, the same as the loaded two-period section at that width (CSS, so before
  * hydration too).
  */
 export const DeathsSectionSkeleton: Story = {
@@ -898,7 +973,7 @@ export const DeathsSectionSkeleton: Story = {
   play: async ({ canvasElement }) => {
     const section = canvasElement.querySelector('section');
     const wide = window.matchMedia('(min-width: 96rem)').matches;
-    await expect(section?.getBoundingClientRect().height).toBe(wide ? 901 : 1601);
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 829 : 1503);
   },
 };
 
@@ -919,7 +994,8 @@ export const PageFilters: Story = {
 };
 
 /**
- * 조건 초기화 clears the page's values and an old URL's section scopes, and keeps both periods.
+ * 조건 초기화 clears the page's values and an old URL's section scopes and map stage, and keeps
+ * both periods.
  */
 export const PageFiltersReset: Story = {
   render: () => <DungeonPageFilters stage={3} />,
@@ -937,6 +1013,7 @@ export const PageFiltersReset: Story = {
           stage: '3',
           playersScope: 'all',
           monstersScope: 'all',
+          mapStage: '4',
         },
       },
     },
@@ -949,6 +1026,43 @@ export const PageFiltersReset: Story = {
     await expect(replace).toHaveBeenCalledTimes(1);
     const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
     await expect(params.toString()).toBe('to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7');
+    resetRequests();
+  },
+};
+
+/**
+ * An old URL with only a map stage (the 지도 단계 chips Figma dropped): ignored, so 조건 초기화
+ * stays off; changing the 던전 단계 drops it too.
+ */
+export const PageFiltersOldMapStage: Story = {
+  render: () => <DungeonPageFilters />,
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: { to: '2026-11-29', days: '7', mapStage: '4', playersScope: 'all' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('combobox', { name: '던전 단계' })).toHaveTextContent(
+      '전체 단계',
+    );
+    await expect(canvas.getByRole('button', { name: '조건 초기화' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    const { replace } = getRouter();
+    replace.mockClear();
+    resetRequests();
+    await userEvent.click(canvas.getByRole('combobox', { name: '던전 단계' }));
+    await userEvent.click(await screen.findByRole('option', { name: '3단계' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
+    await expect(params.toString()).toBe('to=2026-11-29&days=7&stage=3');
+    await selectClosed();
     resetRequests();
   },
 };
@@ -971,5 +1085,62 @@ export const MonstersUnknownFilter: Story = {
     await expect(canvas.getByRole('combobox', { name: '역할' })).toHaveTextContent('역할 전체');
     await expect(canvas.getByRole('combobox', { name: '등급' })).toHaveTextContent('등급 전체');
     await expect(canvas.getByText('12종 · 전체 단계 · 처치 시간 긴 순')).toBeVisible();
+  },
+};
+
+/**
+ * Every section with B on the 1280, 1512, 1536 and 1920 screens (sections 1004 · 1236 · 1260 ·
+ * 1644; the story's viewport is under 2xl, so 사망 stacks as on 1280 and 1512, its 2xl layout is
+ * DeathsTwoPeriodsWidths): nothing runs past its section, is cut, overlaps or scrolls (#89).
+ */
+export const SectionsWidths: Story = {
+  name: '섹션 폭별(1280 · 1512 · 1536 · 1920)',
+  // As MonstersTwoPeriods: the low-sample B changes keep their recorded contrast hold.
+  parameters: {
+    a11y: {
+      config: {
+        rules: [
+          ...WIDTHS_A11Y.config.rules,
+          { id: 'color-contrast', selector: '*:not([data-sample="low"])' },
+        ],
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {SECTION_WIDTHS.map(({ screen: width, className }) => (
+        <div key={width} className="flex flex-col gap-ak-24">
+          {[
+            ['trend', <DungeonTrendCard key="trend" data={TREND_B} />],
+            ['players', <DungeonPlayersCard key="players" data={PLAYERS_B} />],
+            ['flow', <DungeonFlowCard key="flow" data={FLOW_B} />],
+            ['deaths', <DungeonDeathsCard key="deaths" data={DEATHS_B} />],
+            ['monsters', <DungeonMonstersCard key="monsters" data={MONSTERS_B} dungeon="forest" />],
+          ].map(([name, card]) => (
+            <div
+              key={`${width}-${String(name)}`}
+              data-screen={`${width} ${String(name)}`}
+              className={className}
+            >
+              {card}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      if (canvasElement.querySelectorAll('svg.recharts-surface').length === 0) {
+        throw new Error('no chart yet');
+      }
+    });
+    await document.fonts.ready;
+    // Charts measure their width after the first paint: wait until every frame is clean.
+    await waitFor(() => {
+      const frames = probeFrames(canvasElement);
+      expect(frames).toHaveLength(SECTION_WIDTHS.length * 5);
+      expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
+    });
   },
 };

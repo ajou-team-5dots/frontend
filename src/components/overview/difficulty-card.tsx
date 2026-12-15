@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
@@ -10,10 +10,11 @@ import {
   type ChangeHeatmapColumn,
   type ChangeHeatmapRow,
 } from '@/components/charts/matrix/change-heatmap-table';
+import { ChangeBadge } from '@/components/display/change-badge';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
+  DialogFooter,
   DialogRow,
   DialogTrigger,
 } from '@/components/display/dialog';
@@ -24,13 +25,13 @@ import { EmptyState } from '@/components/feedback/state-panel';
 import { Icon } from '@/components/foundation/icon';
 import { Marker } from '@/components/foundation/marker';
 import { TextLink } from '@/components/layout/text-link';
+import { DEFAULT_COMPARE, DEFAULT_SPLIT_DAY, DEFAULT_VIEW } from '@/lib/default-period';
 import { dungeonHref, periodParams } from '@/lib/screen-links';
 import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
 import { OverviewCard } from './overview-card';
 import { minContentHeight, OVERVIEW_CARDS } from './overview-layout';
-import { fromIsoDate, toIsoDate } from './period-url';
 
 const { title: TITLE } = OVERVIEW_CARDS.difficulty;
 
@@ -44,27 +45,28 @@ function fixed(value: number, digits: number) {
 /** Column order and value text of each metric (home.js DIFF). */
 const METRICS: Record<
   DifficultyMetric,
-  { label: string; format: (value: number) => string; definition: string }
+  { label: string; format: (value: number) => string; sample: string }
 > = {
   death: {
     label: '사망률',
     format: (value) => `${fixed(value, 2)}회`,
-    definition: '교전 100번당 사망 = 사망 합 ÷ 교전 합 × 100',
+    sample: '교전',
   },
   kill: {
     label: '처치율',
     format: (value) => `${fixed(value, 1)}%`,
-    definition: '처치 = 몬스터가 죽어서 끝난 교전, 처치 합 ÷ 교전 합 × 100',
+    sample: '교전',
   },
   ttk: {
     label: '처치 시간',
     format: (value) => `${fixed(value, 1)}초`,
-    definition: '혼자 싸워 잡은 교전의 첫 타격~몬스터 사망 시간, 기간 전체의 중앙값',
+    // The kill time's sample is the encounters killed alone (its median's sample).
+    sample: '혼자 처치한 교전',
   },
   hp: {
     label: 'HP 소모',
     format: (value) => `${fixed(value, 2)}%`,
-    definition: '교전 한 번에 잃은 HP ÷ 최대 HP의 평균',
+    sample: '교전',
   },
 };
 
@@ -80,18 +82,32 @@ const span = (period: Period) => `${dot(period.from)} – ${dot(period.to)}`;
 
 const isMetric = (key: string): key is DifficultyMetric => Object.hasOwn(METRICS, key);
 
-/** The compare period is the default one: the view's number of days right before it. */
-function isDefaultCompare(period: Period, compare: Period) {
-  const start = fromIsoDate(period.from);
-  const dayBefore = toIsoDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1));
-  return compare.days === period.days && compare.to === dayBefore;
+/** The cell's Change Badge in the cell detail (Figma 1043:13976: colored, 12 on the left only). */
+// Always Sample=Default here: the end badge has no right padding, so a dashed Low border would
+// touch the value; the rows above already give both samples as numbers.
+function ChangeValue({ cell }: { cell: ChangeCell }) {
+  return cell.direction === 'empty' ? (
+    <ChangeBadge direction="empty" density="end" />
+  ) : (
+    <ChangeBadge direction={cell.direction} value={cell.value} density="end" />
+  );
 }
 
-const changeText = (cell: ChangeCell) => {
-  if (cell.direction === 'empty') return '–';
-  if (cell.direction === 'zero') return cell.value;
-  return `${cell.direction === 'up' ? '↑' : '↓'} ${cell.value}`;
-};
+/**
+ * One section of the 계산 방법 dialog (Figma Section · 칸 값 …): a head (AK/Label/S-Strong
+ * text/secondary), 6, then the lines as Figma breaks them (AK/Body/M text/primary).
+ */
+function MethodSection({ title, children }: { title: string; children: string }) {
+  const headId = useId();
+  return (
+    <section aria-labelledby={headId} className="flex flex-col gap-ak-6">
+      <h3 id={headId} className="text-ak-label-s-strong text-ak-text-secondary">
+        {title}
+      </h3>
+      <p className="text-ak-body-m whitespace-pre-line text-ak-text-primary">{children}</p>
+    </section>
+  );
+}
 
 interface SelectedCell {
   row: string;
@@ -132,13 +148,12 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
   }));
 
   const { comparePeriod: compare, period } = data;
-  // Figma 338:603: "직전 7일(11.16 – 11.22) 대비 …"; a picked compare period names its dates.
-  let question = `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
-  if (compare && isDefaultCompare(period, compare)) {
-    question = `직전 ${compare.days}일(${span(compare)}) 대비 어떤 지표가 달라졌나?`;
-  } else if (compare) {
-    question = `${span(compare)} 대비 어떤 지표가 달라졌나?`;
-  }
+  // B is not always right before A (the demo pair leaves 11/17 between them), so the subtitle
+  // always names B's dates: "비교 기간(11.05 – 11.16) 대비 …" (Figma 338:603 writes "직전 7일
+  // (11.16 – 11.22) 대비 …"). Without B: the days before A, which have no record.
+  const question = compare
+    ? `비교 기간(${span(compare)}) 대비 어떤 지표가 달라졌나?`
+    : `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
   const selectedRow = selected && data.rows.find((row) => row.key === selected.row);
   const selectedCell = selectedRow && selected ? selectedRow.cells[selected.metric] : null;
   const selectedMetric = selected ? METRICS[selected.metric] : null;
@@ -153,22 +168,33 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
       action={
         <Dialog>
           <DialogTrigger render={<InfoTrigger label="계산 방법" />} />
-          <DialogContent title="난이도 계산 방법">
-            <DialogDescription>
-              조회 기간과 비교 기간의 사망률 · 처치율 · 처치 시간 · HP 소모를 같은 던전끼리
-              비교합니다.
-            </DialogDescription>
-            <p className="text-ak-body-m text-ak-text-primary">
-              두 기간 모두 날마다 계산해 둔 값을 기간만큼 더한 뒤 비율을 냅니다(예: 사망률 = 기간
-              사망 합 ÷ 기간 교전 합 × 100). 처치 시간은 기간 전체 값의 중앙값입니다. 비교 기간은
-              조회 기간과 같은 일수입니다.
-            </p>
-            <p className="text-ak-body-m text-ak-text-primary">
-              칸 = 조회 기간 값 − 비교 기간 값. 사망률 · 처치율 · HP 소모는 %p, 처치 시간은 초로
-              적습니다. 화살표는 값이 움직인 방향만 나타냅니다. 두 기간은 화면 위의 달력 버튼으로
-              고릅니다(처음에는 조회 기간 바로 앞 같은 일수). 교전(처치 시간은 혼자 처치한 교전)이
-              30회 미만인 기간이 있으면 칸에 점선 테두리를 그립니다.
-            </p>
+          {/* Figma 계산 방법 (1061:7652): 580 wide (w-145), three sections 16 apart. */}
+          <DialogContent title="계산 방법" className="w-145">
+            <div className="flex flex-col gap-ak-16 pt-ak-4">
+              <MethodSection title="칸 값">
+                {`칸 값 = 조회 기간 값 − 비교 기간 값.
+비율 지표(사망률·처치율·HP 소모)는 두 비율의 차(%p),
+처치 시간은 두 기간 중앙값의 차(초, 0.1초 단위)로 표시합니다.
+예: 바위산 처치율 69.5% → 67.2% = ↓ 2.3%p`}
+              </MethodSection>
+              <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
+              <MethodSection title="색과 표시">
+                {`↑ 빨강 = 커짐, ↓ 파랑 = 작아짐.
+색은 방향만 뜻하고 좋고 나쁨을 뜻하지 않습니다.
+반올림해 0이면 변화 없음(화살표 없는 회색 글자).
+표본 부족 칸(점선) = 두 기간 중 한쪽이라도 교전(처치 시간은 혼자 처치한 교전) 30회 미만 · – = 값 없음.`}
+              </MethodSection>
+              <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
+              <MethodSection title="두 기간">
+                {`비교 기간은 메인 · 던전 · 몬스터 화면에 함께 적용됩니다.
+처음 화면은 ${DEFAULT_SPLIT_DAY} 패치 전후 ${DEFAULT_VIEW.days}일씩을 비교합니다
+(조회 ${span(DEFAULT_VIEW)}, 비교 ${span(DEFAULT_COMPARE)}).
+조회 기간이 바뀌어 겹치거나, 길이가 달라지거나, 비교 기간이 뒤가 되면
+비교 기간은 바로 앞으로 옮겨집니다.
+오른쪽 위 달력 버튼에서 비교 기간만 따로 고를 수도 있습니다.
+칸을 누르면 두 기간의 값과 표본 수를 볼 수 있습니다.`}
+              </MethodSection>
+            </div>
           </DialogContent>
         </Dialog>
       }
@@ -220,27 +246,32 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
       )}
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         {selectedRow && selectedCell && selectedMetric ? (
-          <DialogContent title="난이도 지표">
-            <DialogDescription>{`${selectedRow.label} / ${selectedMetric.label}`}</DialogDescription>
+          // Figma 셀 상세 (1061:7649): overline = the card, title = place · metric; the compare
+          // period, then the view (each value over its sample), the change, the dungeon link.
+          // 516 wide (w-129), as the Figma frame.
+          <DialogContent
+            overline={TITLE}
+            title={`${selectedRow.label} · ${selectedMetric.label}`}
+            className="w-129"
+          >
             <DialogRow
-              label={`조회 기간 값 (${span(period)})`}
-              value={selectedCell.view == null ? '–' : selectedMetric.format(selectedCell.view)}
-            />
-            <DialogRow
-              label={`비교 기간 값 (${compare ? span(compare) : '없음'})`}
+              label={`비교 기간 (${compare ? span(compare) : '없음'})`}
               value={selectedCell.cmp == null ? '–' : selectedMetric.format(selectedCell.cmp)}
+              sample={`${selectedMetric.sample} ${formatCount(selectedCell.nCmp)}회`}
             />
-            <DialogRow label="차이" value={changeText(selectedCell.change)} />
             <DialogRow
-              label={`표본 수 (조회 / 비교, ${selected?.metric === 'ttk' ? '혼자 처치한 교전' : '교전'})`}
-              value={`${formatCount(selectedCell.nView)} / ${formatCount(selectedCell.nCmp)}`}
+              label={`조회 기간 (${span(period)})`}
+              value={selectedCell.view == null ? '–' : selectedMetric.format(selectedCell.view)}
+              sample={`${selectedMetric.sample} ${formatCount(selectedCell.nView)}회`}
             />
-            <p className="text-ak-caption text-ak-text-secondary">{selectedMetric.definition}</p>
+            <DialogRow label="변화" value={<ChangeValue cell={selectedCell.change} />} />
             {selectedRow.key === 'all' ? null : (
-              <TextLink
-                label={`${selectedRow.label} 상세 보기`}
-                href={dungeonHref(selectedRow.key, linkPeriod)}
-              />
+              <DialogFooter>
+                <TextLink
+                  label={`${selectedRow.label} 상세 보기`}
+                  href={dungeonHref(selectedRow.key, linkPeriod)}
+                />
+              </DialogFooter>
             )}
           </DialogContent>
         ) : null}

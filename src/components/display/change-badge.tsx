@@ -14,9 +14,11 @@ export type ChangeSample = 'default' | 'low';
  * (user decision 12/10). 88 holds the widest value the overview writes, "↑ 99.9%p" (4 sides),
  * and the overview change table gives each cell 91–97px between 1536 and 1920. Figma has no
  * compact variant (its badges fill the cell less 6 each side); the height, gap, type and colors
- * stay the same.
+ * stay the same. End = the Figma cell-detail dialog's instance (1043:13976): 12 left, none on the
+ * right, so the value ends on the row's right edge like the values above it; it cannot be pressed
+ * there, so it has no hover look.
  */
-export type ChangeDensity = 'default' | 'compact';
+export type ChangeDensity = 'default' | 'compact' | 'end';
 
 interface ChangeBadgeValueProps {
   direction: 'up' | 'down' | 'zero';
@@ -60,12 +62,15 @@ const DIRECTION_LABEL: Record<ChangeDirection, string> = {
  * direction, no fill (the table has no background). Height 28, radius/md, 12 sides, icon–value
  * gap 4, AK/Label/M-Strong. Empty shows "–". Sample=Low (fewer than 30 encounters) adds only a 1px
  * dashed (3/2) viz/low-sample border; the value and arrow keep their ink. Hover (every variant) =
- * bg/surface-subtle and a 1px border/control border (dashed for Low). Strokes are inside in Figma,
+ * bg/surface-subtle and a 1px border/control border (dashed for Low), also while a parent named
+ * group/cell is hovered (the change table's cell button). Strokes are inside in Figma,
  * so they are drawn without changing the size (outline or SVG).
  */
 export function ChangeBadge(props: ChangeBadgeProps) {
   const { direction, value, sample = 'default', density = 'default', className } = props;
   const low = sample === 'low';
+  // The end badge sits in the cell detail, where it cannot be pressed: no hover look.
+  const hoverable = density !== 'end';
 
   return (
     <span
@@ -73,11 +78,17 @@ export function ChangeBadge(props: ChangeBadgeProps) {
       data-sample={sample}
       data-density={density}
       className={cn(
-        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out hover:bg-ak-bg-surface-subtle motion-reduce:transition-none',
-        density === 'compact' ? 'w-22 px-ak-4' : 'px-ak-12',
+        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
+        hoverable && 'group-hover/cell:bg-ak-bg-surface-subtle hover:bg-ak-bg-surface-subtle',
+        density === 'compact' && 'w-22 px-ak-4',
+        density === 'default' && 'px-ak-12',
+        density === 'end' && 'pl-ak-12',
         DIRECTION_INK[direction],
         !low &&
-          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid hover:outline-ak-border-control',
+          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid',
+        !low &&
+          hoverable &&
+          'group-hover/cell:outline-ak-border-control hover:outline-ak-border-control',
         className,
       )}
     >
@@ -97,7 +108,7 @@ export function ChangeBadge(props: ChangeBadgeProps) {
               fill="none"
               strokeWidth={BORDER_WIDTH.thin}
               strokeDasharray="3 2"
-              className="stroke-ak-viz-low-sample transition-colors duration-150 ease-out group-hover/change-badge:stroke-ak-border-control motion-reduce:transition-none"
+              className="stroke-ak-viz-low-sample transition-colors duration-150 ease-out group-hover/cell:stroke-ak-border-control group-hover/change-badge:stroke-ak-border-control motion-reduce:transition-none"
             />
           </svg>
         </span>

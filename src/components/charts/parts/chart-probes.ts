@@ -116,3 +116,89 @@ export function probeXLabelRows(root: Element): XLabelRowProbe[] {
     ];
   });
 }
+
+/** A client point (viewport pixels). */
+export interface ProbePoint {
+  x: number;
+  y: number;
+}
+
+/**
+ * Moves a pointer to `target` at the share (fx, fy) of its box, as a mouse would: pointermove for
+ * the tooltip placement (useChartPointer), mousemove/mouseover for recharts and hover handlers.
+ * Returns the point.
+ */
+let lastTarget: Element | null = null;
+
+export function pointAt(target: Element, fx = 0.5, fy = 0.5): ProbePoint {
+  // Leave the element pointed at before, as a mouse moving over would.
+  if (lastTarget && lastTarget !== target && lastTarget.isConnected) {
+    const out = { bubbles: true, cancelable: true, pointerType: 'mouse' };
+    lastTarget.dispatchEvent(new PointerEvent('pointerout', out));
+    lastTarget.dispatchEvent(new PointerEvent('pointerleave', { ...out, bubbles: false }));
+    lastTarget.dispatchEvent(new MouseEvent('mouseout', out));
+    lastTarget.dispatchEvent(new MouseEvent('mouseleave', { ...out, bubbles: false }));
+  }
+  lastTarget = target;
+  const box = target.getBoundingClientRect();
+  const point = { x: box.left + box.width * fx, y: box.top + box.height * fy };
+  const init = {
+    bubbles: true,
+    cancelable: true,
+    clientX: point.x,
+    clientY: point.y,
+    pointerType: 'mouse',
+  };
+  target.dispatchEvent(new PointerEvent('pointerover', init));
+  target.dispatchEvent(new PointerEvent('pointerenter', { ...init, bubbles: false }));
+  target.dispatchEvent(new MouseEvent('mouseover', init));
+  target.dispatchEvent(new MouseEvent('mouseenter', { ...init, bubbles: false }));
+  target.dispatchEvent(new PointerEvent('pointermove', init));
+  target.dispatchEvent(new MouseEvent('mousemove', init));
+  return point;
+}
+
+/** The open tooltip box of a chart (recharts or pointer tooltip), its card and its rows. */
+export interface PointerTooltipProbe {
+  box: DOMRect;
+  /** The chart box the tooltip must stay inside (ChartContainer, or the chart's own figure). */
+  card: DOMRect;
+  pointerEvents: string;
+  /** Row names, top to bottom. */
+  rows: string[];
+}
+
+export function probePointerTooltip(root: Element): PointerTooltipProbe | null {
+  const layer = [...root.querySelectorAll('[data-slot="chart-tooltip-layer"]')].find(
+    (item) => item.childElementCount > 0,
+  );
+  const box =
+    layer?.querySelector('[data-slot="chart-pointer-tooltip"]') ??
+    layer?.querySelector('[data-slot="chart-tooltip"]');
+  const card = layer?.parentElement;
+  if (!box || !card) return null;
+  return {
+    box: box.getBoundingClientRect(),
+    card: card.getBoundingClientRect(),
+    pointerEvents: getComputedStyle(box).pointerEvents,
+    rows: [...box.querySelectorAll('[data-slot="chart-tooltip-label"]')].map(
+      (row) => row.textContent ?? '',
+    ),
+  };
+}
+
+/** How the box sits by the pointer: 12 right or left of it, 12 above or below it (or clamped). */
+export function tooltipGap(probe: PointerTooltipProbe, pointer: ProbePoint) {
+  const { box, card } = probe;
+  return {
+    right: box.left - pointer.x,
+    left: pointer.x - box.right,
+    above: pointer.y - box.bottom,
+    below: box.top - pointer.y,
+    inside:
+      box.left >= card.left - 0.5 &&
+      box.right <= card.right + 0.5 &&
+      box.top >= card.top - 0.5 &&
+      box.bottom <= card.bottom + 0.5,
+  };
+}

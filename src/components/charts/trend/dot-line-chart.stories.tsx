@@ -2,10 +2,14 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { probeTooltip } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
+import { probeFrames, WIDTHS_A11Y } from '../parts/layout-probes';
 import { DotLineChart, type StageRateDatum } from './dot-line-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Figma 326:1120 example: value = count / total (43/337 = 12.8%); 5단계 has 26 runs (low-sample).
 const STAGES: StageRateDatum[] = [
@@ -255,5 +259,87 @@ export const TwoPeriods: Story = {
     await expect(band?.getAttribute('width')).toBe('72');
     await expect(band?.getAttribute('rx')).toBe('4');
     await expect(getComputedStyle(canvas.getByText('3단계')).fontWeight).toBe('700');
+  },
+};
+
+// Hover follows the pointer (issue #91): 12 right of it, flipped left at the right edge, never
+// taking the pointer; A then B (one row each).
+export const TwoPeriodsTooltip: Story = {
+  args: TwoPeriods.args,
+  decorators: TwoPeriods.decorators,
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    await expectPointerTooltip(canvasElement, svg, {
+      fx: 0.15,
+      fy: 0.5,
+      rows: ['사망 경험 비율 · 조회 A', '사망 경험 비율 · 비교 B'],
+    });
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.85, fy: 0.5, side: 'left' });
+  },
+};
+
+// Two low rates at one stage (production 12-15, B 11.02–11.08 and the #90 mock): 3단계 0.0% in
+// both periods, 5단계 A 0.0% under B 3.1%. The lower label sits right of its point (Figma 18) and
+// moves further right until it clears the other period's label; at the 2xl width (520) and the
+// stacked full width (1194).
+const NEAR_ZERO_A: StageRateDatum[] = [
+  { stage: '2단계', count: 1, total: 3 },
+  { stage: '3단계', count: 0, total: 30 },
+  { stage: '4단계', count: 2, total: 9 },
+  { stage: '5단계', count: 0, total: 32 },
+];
+const NEAR_ZERO_B: StageRateDatum[] = [
+  { stage: '2단계', count: 4, total: 78 },
+  { stage: '3단계', count: 0, total: 53 },
+  { stage: '4단계', count: 2, total: 21 },
+  { stage: '5단계', count: 1, total: 32 },
+];
+
+export const NearZeroLabels: Story = {
+  name: '축에 붙은 낮은 값(폭별)',
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11967` }, a11y: WIDTHS_A11Y },
+  decorators: [(Story) => <Story />],
+  render: (args) => (
+    <div className="flex flex-col gap-ak-24">
+      {['w-130', 'w-298.5'].map((className) => (
+        <div key={className} data-screen={className} className={className}>
+          <DotLineChart
+            {...args}
+            data={NEAR_ZERO_A}
+            compareData={NEAR_ZERO_B}
+            highlightStage="3단계"
+            plotHeight={560}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      if (canvasElement.querySelectorAll('svg.recharts-surface').length < 2) {
+        throw new Error('no chart yet');
+      }
+    });
+    await document.fonts.ready;
+    const frames = probeFrames(canvasElement);
+    await expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
+    // 3단계: A's 0.0% above its point, B's 0.0% right of its point at the same height, at least 4
+    // after A's. 5단계: A's 0.0% right of its point clears B's 3.1% above.
+    const frame = canvasElement.querySelector('[data-screen="w-130"]');
+    if (!frame) throw new Error('frame not found');
+    const texts = (period: 'A' | 'B', text: string) =>
+      [...frame.querySelectorAll(`text[data-period="${period}"]`)]
+        .filter((label) => label.textContent === text)
+        .map((label) => label.getBoundingClientRect())
+        .sort((p, q) => p.left - q.left);
+    const [aStage3, aStage5] = texts('A', '0.0%');
+    const [bStage3] = texts('B', '0.0%');
+    const [bStage5] = texts('B', '3.1%');
+    await expect(Math.abs(aStage3.top - bStage3.top)).toBeLessThan(2);
+    await expect(bStage3.left - aStage3.right).toBeGreaterThanOrEqual(4 - 0.5);
+    const gapX = Math.max(aStage5.left - bStage5.right, bStage5.left - aStage5.right);
+    const gapY = Math.max(aStage5.top - bStage5.bottom, bStage5.top - aStage5.bottom);
+    await expect(Math.max(gapX, gapY)).toBeGreaterThanOrEqual(4 - 0.5);
   },
 };

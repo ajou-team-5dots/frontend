@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { GroupedStackedColumnChart } from '@/components/charts/composition/grouped-stacked-column-chart';
 import {
@@ -8,8 +8,13 @@ import {
   KILL_STACK,
   type ColumnStack,
 } from '@/components/charts/composition/grouped-stacked-column-stacks';
-import { formatCount } from '@/components/charts/parts/chart-config';
-import { Dialog, DialogContent, DialogDescription, DialogRow } from '@/components/display/dialog';
+import {
+  formatCount,
+  sequentialColors,
+  vizTextClass,
+} from '@/components/charts/parts/chart-config';
+import { Dialog, DialogContent } from '@/components/display/dialog';
+import { LegendItem } from '@/components/display/legend-item';
 import { HeldHeight } from '@/components/feedback/held-height';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { cn } from '@/lib/utils';
@@ -29,19 +34,34 @@ const PLOT_HEIGHT = 202;
  */
 const PLOT_MIN = 120;
 
-const count = (value: number) => `${formatCount(value)}회`;
-
-/** One column of the day's counts: each bin, then the total (home.js 분류별 횟수). */
+/**
+ * One column of the day's counts (Figma Column · 몬스터 처치(장소별)): the head (AK/Label/S-Strong)
+ * with the unit 「회」 at its end (AK/Caption), 12, then one 28 row per bin (h-7: no token): the
+ * bin's Legend Item and its count (AK/Label/M, end-aligned). No total row (Figma).
+ */
 function StackCounts({ stack, values }: { stack: ColumnStack; values: readonly number[] }) {
-  const total = values.reduce((sum, value) => sum + value, 0);
+  const colors = sequentialColors(stack.scale, stack.bins.length);
+  const title = stack.dialogTitle ?? stack.label;
+  const headId = useId();
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <p className="pb-ak-8 text-ak-label-s-strong text-ak-text-secondary">{stack.legendTitle}</p>
-      {stack.bins.map((bin, i) => (
-        <DialogRow key={bin} label={bin} value={count(values[i] ?? 0)} />
-      ))}
-      <DialogRow label="합계" value={count(total)} />
-    </div>
+    <section aria-labelledby={headId} className="flex min-w-0 flex-1 flex-col gap-ak-12">
+      <h3 className="flex items-center text-ak-text-secondary">
+        <span id={headId} className="min-w-0 flex-1 text-ak-label-s-strong">
+          {title}
+        </span>
+        <span className="text-ak-caption">회</span>
+      </h3>
+      <ul className="flex flex-col">
+        {stack.bins.map((bin, i) => (
+          <li key={bin} className="flex h-7 items-center justify-between gap-ak-12">
+            <LegendItem label={bin} shape="bar" markerClassName={vizTextClass(colors[i])} />
+            <span className="text-ak-label-m text-ak-text-primary">
+              {formatCount(values[i] ?? 0)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -82,9 +102,19 @@ export function ProgressCard({ data, className }: ProgressCardProps) {
       )}
       <Dialog open={day !== undefined} onOpenChange={(open) => !open && setSelected(null)}>
         {day ? (
-          <DialogContent title="분류별 횟수">
-            <DialogDescription>{day.date}</DialogDescription>
-            <div className="flex gap-ak-24">
+          // Figma 그날 처치 · 수집 횟수 (1043:15765, 520 wide): the day and the counts in the title,
+          // two columns 24 apart, 16 under the head. 「채집」 is the analysis' word (home.js).
+          <DialogContent
+            title={
+              <span className="flex gap-ak-6">
+                <span>{day.date}</span>
+                {/* The name keeps its space; out of the flow, so only the 6 gap shows. */}
+                <span className="sr-only"> </span>
+                <span>처치 · 채집 횟수</span>
+              </span>
+            }
+          >
+            <div className="flex gap-ak-24 pt-ak-4">
               <StackCounts stack={KILL_STACK} values={day.values[KILL_STACK.key] ?? []} />
               <StackCounts stack={GATHER_STACK} values={day.values[GATHER_STACK.key] ?? []} />
             </div>
