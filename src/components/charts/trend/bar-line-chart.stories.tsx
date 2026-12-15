@@ -238,6 +238,29 @@ export const Compare: Story = {
   },
 };
 
+// A B day under 30 encounters (not in Figma): its point Faded like A's, its bar hatched.
+export const CompareLowSample: Story = {
+  args: {
+    data: COMPARE_WEEK.map((datum, i) =>
+      i === 2 ? { ...datum, compareCount: 12, compareRate: 0.4 } : datum,
+    ),
+  },
+  decorators: wide,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11475` } },
+  play: async ({ canvasElement }) => {
+    const faded = canvasElement.querySelectorAll('g[data-period="B"][data-sample="low"] circle');
+    await expect(faded).toHaveLength(2);
+    await expect(faded[1]).toHaveAttribute('fill-opacity', '0.6');
+    await waitFor(() => {
+      expect(
+        canvasElement.querySelectorAll(
+          '[data-period="B"][data-sample="low"] [data-slot="chart-hatch"]',
+        ),
+      ).toHaveLength(1);
+    });
+  },
+};
+
 // B shorter than A (B cut at the first day with data): days past B's end have no B bar, point or
 // second date line.
 export const CompareShorter: Story = {

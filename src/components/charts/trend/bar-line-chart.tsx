@@ -145,22 +145,52 @@ function ViewDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'paylo
   );
 }
 
-/** B's point: a hollow compare-ink ring; on A's point (same value) a wider ring around it. */
+/**
+ * B's point: a hollow compare-ink ring; on A's point (same value) a wider ring around it. A B day
+ * under 30 encounters is Faded like A's (the analysis rule for both periods; Figma has no B
+ * low-sample point): compare-ink with a bg/surface hole at 60%.
+ */
 function CompareDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'payload'>) {
   if (cx == null || cy == null) return null;
   const rate = readNumber(payload, 'rate');
   const onView = rate != null && rate === readNumber(payload, 'compareRate');
-  const outer = onView ? COINCIDE_RING_RADIUS : POINT_RADIUS - STROKE.icon / 2;
+  if (onView) {
+    return (
+      <circle
+        cx={cx}
+        cy={cy}
+        r={COINCIDE_RING_RADIUS}
+        fill="none"
+        stroke={DATAVIZ.period.compareInk}
+        strokeWidth={STROKE.icon}
+        data-period="B"
+        data-on-view
+      />
+    );
+  }
+  if (isLowSample(readNumber(payload, 'compareCount'))) {
+    return (
+      <g data-period="B" data-sample="low">
+        <circle cx={cx} cy={cy} r={POINT_RADIUS} fill={DATAVIZ.period.compareInk} />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={HOLE_RADIUS}
+          fill={COLOR.bg.surface}
+          fillOpacity={1 - OPACITY.lowSample}
+        />
+      </g>
+    );
+  }
   return (
     <circle
       cx={cx}
       cy={cy}
-      r={outer}
-      fill={onView ? 'none' : COLOR.bg.surface}
+      r={POINT_RADIUS - STROKE.icon / 2}
+      fill={COLOR.bg.surface}
       stroke={DATAVIZ.period.compareInk}
       strokeWidth={STROKE.icon}
       data-period="B"
-      data-on-view={onView || undefined}
     />
   );
 }
@@ -470,7 +500,8 @@ export function BarLineChart({
                 yAxisId="left"
                 dataKey="compareCount"
                 fill={DATAVIZ.period.compareFill}
-                shape={periodBarShape('B')}
+                // Under 30 encounters that day: hatched (the analysis rule; not in Figma).
+                shape={periodBarShape('B', { sampleKey: 'compareCount' })}
                 {...NO_ANIMATION}
               />
             )}
