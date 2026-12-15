@@ -118,12 +118,24 @@ function DungeonLoading() {
   );
 }
 
-interface DungeonProps extends Pick<PageProps<'/dungeons/[dungeonId]'>, 'searchParams'> {
-  dungeonId: DungeonId;
-}
-
-async function Dungeon({ dungeonId, searchParams }: DungeonProps) {
-  const [query, catalog] = await Promise.all([searchParams, getCatalog()]);
+/**
+ * The page under its Suspense boundary: params and searchParams are read here, not in the page,
+ * so the shell (DungeonLoading) shows at once instead of waiting on URL data (Next.js: URL data
+ * read outside <Suspense> blocks an instant navigation). An unknown id is turned into 404 earlier
+ * by src/proxy.ts (it rewrites before rendering, so the answer is a real 404); notFound() here is
+ * only a backstop that also narrows the id's type.
+ */
+async function Dungeon({
+  params,
+  searchParams,
+}: Pick<PageProps<'/dungeons/[dungeonId]'>, 'params' | 'searchParams'>) {
+  const [{ dungeonId: id }, query, catalog] = await Promise.all([
+    params,
+    searchParams,
+    getCatalog(),
+  ]);
+  if (!isDungeonId(id)) notFound();
+  const dungeonId: DungeonId = id;
   const period = periodParams(query);
 
   if (!catalog.ok) {
@@ -217,29 +229,21 @@ async function Dungeon({ dungeonId, searchParams }: DungeonProps) {
 }
 
 /**
- * The four dungeons are known ahead (SCREEN_API_GUIDE.md 5장 식별자). Listing them lets the page
- * read its id outside Suspense (Cache Components) and call notFound() there, but that alone does
- * not give HTTP 404: the prerendered shell has already answered 200 by then, so the page only
- * draws the not-found UI. The 404 comes from src/proxy.ts, which rewrites any other id before
- * rendering; without that proxy an unknown id would answer 200 again. This check stays as a
- * backstop (and narrows the id's type).
+ * The four dungeons are known ahead (SCREEN_API_GUIDE.md 5장 식별자), so their shells prerender.
+ * Any other id never reaches the page: src/proxy.ts rewrites it to a 404 before rendering (inside
+ * Suspense, notFound() could no longer change a 200 that was already sent).
  */
 export function generateStaticParams() {
   return DUNGEON_IDS.map((dungeonId) => ({ dungeonId }));
 }
 
-export default async function DungeonPage({
-  params,
-  searchParams,
-}: PageProps<'/dungeons/[dungeonId]'>) {
-  const { dungeonId } = await params;
-  if (!isDungeonId(dungeonId)) notFound();
+export default function DungeonPage({ params, searchParams }: PageProps<'/dungeons/[dungeonId]'>) {
   // Figma: the pinned top area from the top of the window (its own 20 on top), the sections 20
   // under it and 24 apart, 40 bottom, 16 sides (as on 메인).
   return (
     <main className="flex min-h-dvh min-w-0 flex-1 flex-col gap-ak-20 px-ak-16 pb-ak-40">
       <Suspense fallback={<DungeonLoading />}>
-        <Dungeon dungeonId={dungeonId} searchParams={searchParams} />
+        <Dungeon params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
