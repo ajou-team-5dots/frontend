@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   type ReactNode,
@@ -106,6 +107,22 @@ interface TooltipPlacement {
   plotTop: number;
 }
 
+/**
+ * A pointer-move handler that runs the current place function at most once a frame
+ * (requestAnimationFrame), so a burst of moves places the box once.
+ */
+function usePlaceOnMove(placeRef: RefObject<(() => void) | undefined>) {
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  return useCallback(() => {
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      placeRef.current?.();
+    });
+  }, [placeRef]);
+}
+
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
 
@@ -156,11 +173,13 @@ function ChartTooltipAdapter({
   // Follows the pointer across the container: recharts re-renders only when the date changes, so
   // each pointer move places the box again (through placeRef, set after render).
   const placeRef = useRef<() => void>(undefined);
-  const onPointerMove = useCallback(() => placeRef.current?.(), []);
+  const onPointerMove = usePlaceOnMove(placeRef);
   const moved = useChartPointer(placement?.layer.parentElement ?? null, onPointerMove);
   const tracked = useChartContainerPointer();
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
+  // A closed tooltip (an inactive small multiple) keeps no place, so moves only place the open one.
   useLayoutEffect(() => {
+    placeRef.current = undefined;
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
     // The offset goes into CSS variables that the content's translate classes read.
@@ -179,7 +198,10 @@ function ChartTooltipAdapter({
     place();
     const root = placement.layer.parentElement;
     root?.addEventListener('scroll', place, { capture: true, passive: true });
-    return () => root?.removeEventListener('scroll', place, { capture: true });
+    return () => {
+      placeRef.current = undefined;
+      root?.removeEventListener('scroll', place, { capture: true });
+    };
   });
   if (!active || !payload?.length) return null;
   const rows = payload.flatMap((entry): ChartTooltipRow[] => {
@@ -413,9 +435,10 @@ export function ChartPointerTooltip({
   const root = layer.parentElement;
   // Each pointer move places the box again (through placeRef, set after render).
   const placeRef = useRef<() => void>(undefined);
-  const onPointerMove = useCallback(() => placeRef.current?.(), []);
+  const onPointerMove = usePlaceOnMove(placeRef);
   const moved = useChartPointer(root, onPointerMove);
   useLayoutEffect(() => {
+    placeRef.current = undefined;
     const place = () => {
       const content = ref.current;
       if (!content || !root) return;
@@ -436,6 +459,9 @@ export function ChartPointerTooltip({
     };
     placeRef.current = place;
     place();
+    return () => {
+      placeRef.current = undefined;
+    };
   });
   return createPortal(
     <div
