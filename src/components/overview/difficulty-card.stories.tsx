@@ -228,7 +228,6 @@ export const TotalRow: Story = {
   },
 };
 
-/** Without a compare period the cells do not open (Figma 1073:18033). */
 /** The subtitle names B's dates whether or not B is right before A. */
 export const Subtitle: Story = {
   play: async ({ canvasElement }) => {
@@ -254,6 +253,7 @@ export const DemoPairSubtitle: Story = {
   },
 };
 
+/** Without a compare period the cells do not open (Figma 1073:18033). */
 export const NoCompare: Story = {
   // What the backend answers without B: cmp and diff null, no compare samples.
   args: {
