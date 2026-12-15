@@ -54,7 +54,7 @@ const UNDER_LABEL_Y = SPACE['4'];
 const INSIDE_LABEL_HEIGHT = TYPOGRAPHY.label.mStrong.lineHeight + TYPOGRAPHY.label.s.lineHeight;
 const INSIDE_LABEL_ROOM = SPACE['4'];
 /**
- * Steps of a first-fight-before label, by the A part (teal) of its flow out. Two lines need the
+ * Steps of a first-fight-before label, by the part of its flow out it sits in. Two lines need the
  * offset 16 + the two lines 40 (20 + 20) + 4 under them = 60; one line "name A% / %p" needs its
  * line height, 20. Thinner than that the label would sit on the A−B edge: none, the flow's
  * tooltip has it.
@@ -64,10 +64,32 @@ const INSIDE_ONE_LINE = TYPOGRAPHY.label.mStrong.lineHeight;
 
 type InsideStep = 'two' | 'one' | 'none';
 
-function insideStep(teal: number): InsideStep {
-  if (teal >= INSIDE_TWO_LINES) return 'two';
-  if (teal >= INSIDE_ONE_LINE) return 'one';
+function insideStep(room: number): InsideStep {
+  if (room >= INSIDE_TWO_LINES) return 'two';
+  if (room >= INSIDE_ONE_LINE) return 'one';
   return 'none';
+}
+
+/** Where a first-fight-before label goes: its step, the part of the flow and that part's span. */
+interface InsidePlace {
+  step: InsideStep;
+  part: 'base' | 'rise';
+  top: number;
+  room: number;
+}
+
+/**
+ * The teal (A part) holds the label while it has a line's room. Under that, a rise (A over B) is
+ * A's too, so the label steps by the rise's thickness and sits in its middle; a fall (B's part)
+ * does not take it.
+ */
+function insidePlace(out: LaidLink | undefined): InsidePlace {
+  if (!out) return { step: 'none', part: 'base', top: 0, room: 0 };
+  if (out.base >= INSIDE_ONE_LINE || out.extra?.kind !== 'rise') {
+    return { step: insideStep(out.base), part: 'base', top: out.y0, room: out.base };
+  }
+  const room = out.extra.thickness;
+  return { step: insideStep(room), part: 'rise', top: out.y0 + out.base, room };
 }
 const HUB_LABEL_X = SPACE['8'];
 const HUB_LABEL_Y = SPACE['6'];
@@ -217,9 +239,9 @@ interface NodeLabelProps {
  * Node labels (Figma 1451:11350). Start: left of the node (10), name (AK/Label/M-Strong) above
  * the middle and "A 50런 · B 62런" (AK/Caption text/secondary) 2 under it. First-fight-before
  * states with flows out: inside the flow, 20 right of the node, in steps by the flow's teal
- * (INSIDE_TWO_LINES): 16 down, name (AK/Label/M-Strong) over "A% / %p" (AK/Label/S); or one line
- * "name A% / %p" in the teal's middle, its full text in the screen-reader list; or none (the
- * tooltip has it). Without flows out, "name A%" 4 under the
+ * (or its rise when the teal is under a line, insidePlace): 16 down, name (AK/Label/M-Strong)
+ * over "A% / %p" (AK/Label/S); or one line "name A% / %p" in the part's middle, its full text in
+ * the screen-reader list; or none (the tooltip has it). Without flows out, "name A%" 4 under the
  * node. Hub: "name A%" (AK/Label/M-Strong) 6 above the node, its end 8 left of it. Last column:
  * "name A%" (AK/Label/S) 10 right of the node, %p in its own column. %p only where it rounds to
  * non-zero; text in text/* tokens, only %p in its change color.
@@ -301,16 +323,17 @@ function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX, out }: Node
       </text>
     );
   }
-  const step = insideStep(out?.base ?? 0);
-  if (!out || step === 'none') return null;
+  const { step, part, top, room } = insidePlace(out);
+  if (step === 'none') return null;
   if (step === 'one') {
     return (
       <text
         data-flow-label={node.key}
         data-flow-label-step="one"
+        data-flow-label-part={part}
         aria-hidden
         x={right + INSIDE_LABEL_X}
-        y={out.y0 + out.base / 2}
+        y={top + room / 2}
         dominantBaseline="central"
         className="pointer-events-none fill-ak-text-primary text-ak-label-s"
       >
@@ -325,9 +348,15 @@ function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX, out }: Node
       </text>
     );
   }
-  const nameY = node.y + INSIDE_LABEL_Y;
+  // In the teal 16 down from its top (Figma); in a rise, the two lines in its middle.
+  const nameY = part === 'base' ? top + INSIDE_LABEL_Y : top + (room - INSIDE_LABEL_HEIGHT) / 2;
   return (
-    <g data-flow-label={node.key} data-flow-label-step="two" className="pointer-events-none">
+    <g
+      data-flow-label={node.key}
+      data-flow-label-step="two"
+      data-flow-label-part={part}
+      className="pointer-events-none"
+    >
       <text
         x={right + INSIDE_LABEL_X}
         y={nameY + TYPOGRAPHY.label.mStrong.lineHeight / 2}
@@ -505,7 +534,7 @@ export function SankeyChart({
       node.depth > 0 &&
       node.depth < maxDepth - 1 &&
       node.hasOut &&
-      insideStep(outOf(node.key)?.base ?? 0) === 'one',
+      insidePlace(outOf(node.key)).step === 'one',
   );
   const describe = (link: LaidLink) =>
     `${nameOf(link.source)} → ${nameOf(link.target)} 조회 ${formatCount(link.a)}${unit}${

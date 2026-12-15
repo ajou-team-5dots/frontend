@@ -36,17 +36,18 @@ const LINKS: FlowLink[] = [
 
 const A_ONLY: FlowLink[] = LINKS.map(({ source, target, value }) => ({ source, target, value }));
 
-// A small sample: 6 and 10 runs, some states empty in one period only. 채굴 없이 교전's teal
-// (10% of B) is under one line, 채굴 후 교전's (17% of A) holds one line but not two.
+// A small sample: 10 runs in each period, some states empty in one period only. 채굴 없이 교전
+// A 80% · B 10%: its teal (10%) is under a line but its rise (70%) holds two, so the label sits
+// in the rise. 채굴 후 교전 A 10% · B 80%: under a line, and a fall does not take the label.
 const SMALL: FlowLink[] = [
-  { source: 'entry', target: 'noMining', value: 4, compareValue: 1 },
+  { source: 'entry', target: 'noMining', value: 8, compareValue: 1 },
   { source: 'entry', target: 'mined', value: 1, compareValue: 8 },
   { source: 'entry', target: 'leftEarly', value: 1, compareValue: 1 },
-  { source: 'noMining', target: 'first', value: 4, compareValue: 1 },
+  { source: 'noMining', target: 'first', value: 8, compareValue: 1 },
   { source: 'mined', target: 'first', value: 1, compareValue: 8 },
-  { source: 'first', target: 'mining', value: 3, compareValue: 7 },
-  { source: 'first', target: 'next', value: 2, compareValue: 0 },
-  { source: 'first', target: 'death', value: 0, compareValue: 2 },
+  { source: 'first', target: 'mining', value: 5, compareValue: 6 },
+  { source: 'first', target: 'next', value: 4, compareValue: 0 },
+  { source: 'first', target: 'death', value: 0, compareValue: 3 },
   { source: 'first', target: 'left', value: 0, compareValue: 0 },
 ];
 
@@ -293,23 +294,26 @@ export const SmallSample: Story = {
   args: { links: SMALL },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('A 6런 · B 10런')).toBeInTheDocument();
+    await expect(await canvas.findByText('A 10런 · B 10런')).toBeInTheDocument();
     // 사망: no A runs, only B's share as a fall; 퇴장: no runs in either, not drawn.
     const death = find(canvasElement, '[data-flow-band="first-death"]');
     await expect(death.querySelector('[data-flow-part="base"]')).toBeNull();
     await expect(death.querySelector('[data-flow-part="fall"]')).not.toBeNull();
     await expect(canvasElement.querySelector('[data-flow-node="left"]')).toBeNull();
-    // Steps: 채굴 없이 교전's teal is under one line (no label, the tooltip has it); 채굴 후 교전's
-    // holds one line "name A% / %p", its full text in the screen-reader list.
-    await expect(stepOf(canvasElement, 'noMining')).toBeNull();
-    await expect(canvasElement.querySelector('[data-flow-label-full="noMining"]')).toBeNull();
-    await expect(stepOf(canvasElement, 'mined')).toBe('one');
-    const mined = find(canvasElement, '[data-flow-label="mined"]');
-    await expect(mined.textContent).toBe('채굴 후 교전 17% / −63%p');
-    await expect(mined.getAttribute('aria-hidden')).toBe('true');
-    await expect(find(canvasElement, '[data-flow-label-full="mined"]').textContent).toBe(
-      '채굴 후 교전 17% / −63%p',
-    );
+    // Steps: 채굴 없이 교전's teal is under a line, its rise holds two lines (the label in the
+    // rise's middle); 채굴 후 교전's teal is under a line and its fall does not take it: no label,
+    // the tooltip has it.
+    const noMining = find(canvasElement, '[data-flow-label="noMining"]');
+    await expect(noMining.getAttribute('data-flow-label-step')).toBe('two');
+    await expect(noMining.getAttribute('data-flow-label-part')).toBe('rise');
+    await expect(noMining.textContent).toBe('채굴 없이 교전80% / +70%p');
+    const noMiningBand = find(canvasElement, '[data-flow-band="noMining-first"]');
+    const riseBox = find(noMiningBand, '[data-flow-part="rise"]').getBoundingClientRect();
+    const labelBox = noMining.getBoundingClientRect();
+    await expect(labelBox.top).toBeGreaterThan(riseBox.top);
+    await expect(labelBox.bottom).toBeLessThan(riseBox.bottom);
+    await expect(stepOf(canvasElement, 'mined')).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-label-full="mined"]')).toBeNull();
     await document.fonts.ready;
     expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
     await userEvent.hover(
@@ -317,19 +321,9 @@ export const SmallSample: Story = {
     );
     await expect(await canvas.findByText('채굴 후 교전 → 첫 교전')).toBeInTheDocument();
     const tooltip = within(find(canvasElement, 'foreignObject') as HTMLElement);
-    await expect(tooltip.getByText('17% · 1런 · 일평균 0.1런')).toBeInTheDocument();
+    await expect(tooltip.getByText('10% · 1런 · 일평균 0.1런')).toBeInTheDocument();
     await expect(tooltip.getByText('80% · 8런 · 일평균 1.1런')).toBeInTheDocument();
-    await expect(tooltip.getByText('−63%p')).toBeInTheDocument();
-    await userEvent.unhover(
-      find(canvasElement, '[data-flow-band="mined-first"] [data-flow-part="fall"]'),
-    );
-    await userEvent.hover(
-      find(canvasElement, '[data-flow-band="noMining-first"] [data-flow-part="base"]'),
-    );
-    await expect(await canvas.findByText('채굴 없이 교전 → 첫 교전')).toBeInTheDocument();
-    await expect(
-      within(find(canvasElement, 'foreignObject') as HTMLElement).getByText('+57%p'),
-    ).toBeInTheDocument();
+    await expect(tooltip.getByText('−70%p')).toBeInTheDocument();
     // Every node stays inside the plot (16 … 327).
     [...canvasElement.querySelectorAll('[data-flow-node]')].forEach((rect) => {
       const y = Number(rect.getAttribute('y'));
