@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test';
 
 import { SegmentedControl } from '@/components/controls/segmented-control';
 import { StatusUpdating } from '@/components/display/status-updating';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 
 import { ChartBlock } from './chart-block';
 import { DetailSection, DetailSectionToggleRow } from './detail-section';
@@ -147,6 +148,38 @@ export const Field: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-209` } },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('group', { name: '비교 집단' })).toBeVisible();
+  },
+};
+
+/**
+ * No record over the compare period B (Figma 비교 기록 없음 1073:18033): the No-record notice right
+ * under the header, before the field, 20 above it (the body gap).
+ */
+export const Notice: Story = {
+  args: {
+    ...Field.args,
+    title: '플레이어의 준비 상태와 전투 결과',
+    subtitle: '어떤 플레이어가 상대할 때 부담이 컸나?',
+    notice: <NoRecordNotice message="비교 기간(B)의 기록이 없어 조회 기간(A)만 보여 줍니다." />,
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1073-18033` } },
+  play: async ({ canvasElement }) => {
+    const section = canvasElement.querySelector('[data-slot="detail-section"]');
+    const notice = canvasElement.querySelector('[data-slot="no-record-notice"]');
+    const field = canvasElement.querySelector('[data-slot="detail-section-field"]');
+    if (!section || !notice || !field) throw new Error('section parts not found');
+    // The notice is the body's first line: right under the header (20), then the field (20).
+    const header = section.firstElementChild;
+    if (!header) throw new Error('header not found');
+    const body = notice.parentElement;
+    await expect(body?.firstElementChild).toBe(notice);
+    await expect(notice.getBoundingClientRect().top - header.getBoundingClientRect().bottom).toBe(
+      20,
+    );
+    await expect(field.getBoundingClientRect().top - notice.getBoundingClientRect().bottom).toBe(
+      20,
+    );
+    await expect(notice.getBoundingClientRect().height).toBe(36);
   },
 };
 

@@ -75,6 +75,11 @@ interface DetailSectionProps {
   toggleRow?: DetailSectionToggleRowProps;
   /** Figma Field as the body's first line: caption, 6, control (e.g. 비교 집단 Segmented). */
   field?: DetailSectionControl;
+  /**
+   * A strip right under the header, before the toggle row and field: the No-record notice when
+   * the compare period B has no record (Figma 비교 기록 없음 1073:18033).
+   */
+  notice?: ReactNode;
   /** Figma Card Footnote text at the bottom. */
   footnote?: ReactNode;
   /** The body is loading again (a control of this section changed). */
@@ -103,6 +108,7 @@ export function DetailSection({
   aside,
   toggleRow,
   field,
+  notice,
   footnote,
   busy,
   contentRef,
@@ -150,6 +156,7 @@ export function DetailSection({
         aria-busy={busy || undefined}
         className="flex min-w-0 flex-1 flex-col gap-ak-20 outline-hidden"
       >
+        {notice}
         {toggleRow ? <DetailSectionToggleRow {...toggleRow} /> : null}
         {field ? (
           <div data-slot="detail-section-field" className="flex flex-col items-start gap-ak-6">
