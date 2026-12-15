@@ -397,10 +397,16 @@ export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcom
             key,
             label,
             description,
-            share: unkilledEnd.pct?.[i] ?? 0,
+            // pct is null for a period without unkilled encounters: "– · 0회", not "0.0%".
+            share: unkilledEnd.pct ? (unkilledEnd.pct[i] ?? 0) : null,
             count: unkilledEnd.n[i] ?? 0,
             ...(compareEnd
-              ? { compare: { share: compareEnd.pct?.[i] ?? 0, count: compareEnd.n[i] ?? 0 } }
+              ? {
+                  compare: {
+                    share: compareEnd.pct ? (compareEnd.pct[i] ?? 0) : null,
+                    count: compareEnd.n[i] ?? 0,
+                  },
+                }
               : {}),
           })),
     unkilledCount: unkilledEnd.n.reduce((sum, n) => sum + n, 0),

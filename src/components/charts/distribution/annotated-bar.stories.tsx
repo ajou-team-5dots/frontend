@@ -186,3 +186,17 @@ export const Compare: Story = {
     await expect(await canvas.findAllByText('0.0% · 0회')).toHaveLength(2);
   },
 };
+
+// A period without unkilled encounters (API pct null): its values read "– · 0회", no bar.
+export const CompareEmptyPeriod: Story = {
+  args: {
+    rows: COMPARE_ROWS.map((row) => ({ ...row, share: null, count: 0 })),
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11737` } },
+  decorators: Compare.decorators,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findAllByText('– · 0회')).toHaveLength(6);
+    await expect(canvasElement.querySelector('[data-period="A"] > [data-part="bar"]')).toBeNull();
+    await expect(await canvas.findByText('55.4% · 36회')).toBeInTheDocument();
+  },
+};

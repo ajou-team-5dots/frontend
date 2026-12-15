@@ -23,7 +23,7 @@ export interface AnnotatedBarRow {
   /** AK/Caption text/secondary under the name, e.g. "교전 중 플레이어 사망". */
   description: string;
   /** Share of the denominator, %. Written with one decimal ("0.0%"). */
-  share: number;
+  share: number | null;
   count: number;
   /** Bar color. Default viz/period/current; the one emphasized row uses its meaning color. */
   color?: DataVizColor;
@@ -31,7 +31,7 @@ export interface AnnotatedBarRow {
    * The same category over the compare period B. When any row has one, the chart draws the
    * period comparison (Figma 1451:11737): A's bar over B's in every row, values beside the bars.
    */
-  compare?: { share: number; count: number };
+  compare?: { share: number | null; count: number };
 }
 
 interface AnnotatedBarProps {
@@ -109,8 +109,8 @@ function GridLines({
  * Bar from the scale's 0, right end rounded radius/xs. The nested svg is the bar's box (its width
  * is a % of the plot) and clips the square cap that covers the left corners.
  */
-function RowBar({ share, max, color }: { share: number; max: number; color: string }) {
-  const width = Math.min(Math.max(share, 0), max) / max;
+function RowBar({ share, max, color }: { share: number | null; max: number; color: string }) {
+  const width = Math.min(Math.max(share ?? 0, 0), max) / max;
   if (width === 0) return null;
   const r = CHART_GEOMETRY.barRadius;
   return (
@@ -203,8 +203,9 @@ function BackedValue({
   );
 }
 
-const valueText = (share: number, count: number, unit: string) =>
-  `${formatFixed(share, 1)}% · ${formatCount(count)}${unit}`;
+/** "67.3% · 35회"; a period without unkilled encounters (null share) reads "– · 0회". */
+const valueText = (share: number | null, count: number, unit: string) =>
+  `${share == null ? '–' : `${formatFixed(share, 1)}%`} · ${formatCount(count)}${unit}`;
 
 /**
  * Figma Chart / 기간 비교 / 묶은 가로 막대(설명 포함) (1451:11737): per category A's bar (on the
@@ -221,13 +222,13 @@ function PeriodAnnotatedBar({
 }: Required<Pick<AnnotatedBarProps, 'label' | 'rows' | 'countUnit'>> &
   Pick<AnnotatedBarProps, 'max' | 'className'>) {
   const [plotRef, plotWidth] = useWidth<SVGSVGElement>();
-  const largest = Math.max(0, ...rows.flatMap((row) => [row.share, row.compare?.share ?? 0]));
+  const largest = Math.max(0, ...rows.flatMap((row) => [row.share ?? 0, row.compare?.share ?? 0]));
   const scale = scaleOf(largest);
   const top = max != null && max > 0 ? max : scale.top;
   const ticks = max != null && max > 0 ? [0, top / 4, top / 2, (top * 3) / 4, top] : scale.ticks;
   const lowA = rows.reduce((sum, row) => sum + row.count, 0) < LOW_SAMPLE_MIN;
   const lowB = rows.reduce((sum, row) => sum + (row.compare?.count ?? 0), 0) < LOW_SAMPLE_MIN;
-  const x = (share: number) => (Math.min(Math.max(share, 0), top) / top) * plotWidth;
+  const x = (share: number | null) => (Math.min(Math.max(share ?? 0, 0), top) / top) * plotWidth;
   const height = rows.length * PERIOD_ROW_HEIGHT;
   return (
     <div
@@ -346,7 +347,7 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
     );
   }
   // A max of 0 (or less) would divide by zero, so it falls back to the data's nice top.
-  const scale = scaleOf(Math.max(0, ...rows.map((row) => row.share)));
+  const scale = scaleOf(Math.max(0, ...rows.map((row) => row.share ?? 0)));
   const top = max != null && max > 0 ? max : scale.top;
   const ticks = max != null && max > 0 ? [0, top / 4, top / 2, (top * 3) / 4, top] : scale.ticks;
   const lowSample = rows.reduce((sum, row) => sum + row.count, 0) < LOW_SAMPLE_MIN;
@@ -401,7 +402,7 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
               />
             </svg>
             <span className="w-35 shrink-0 pt-ak-6 text-right text-ak-label-s-strong text-ak-text-primary">
-              {formatFixed(row.share, 1)}% · {formatCount(row.count)}
+              {row.share == null ? '–' : `${formatFixed(row.share, 1)}%`} · {formatCount(row.count)}
               {countUnit}
             </span>
           </li>

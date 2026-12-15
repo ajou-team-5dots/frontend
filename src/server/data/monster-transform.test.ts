@@ -256,14 +256,15 @@ describe('toOutcomesCard with the compare period B', () => {
       pct: [0, 0, 0, 0, 100, 0, 0, 0, 0],
     });
     expect(data.durationEmpty).toBe(false);
-    // A has no unkilled encounters but B has 5: the rows stay, A at 0.
-    expect(data.unkilledEnd.map((row) => [row.label, row.count, row.compare])).toEqual([
-      ['사망', 0, { share: 40, count: 2 }],
-      ['던전을 나감', 0, { share: 20, count: 1 }],
-      ['거리 이탈', 0, { share: 20, count: 1 }],
-      ['다른 몬스터와 싸움', 0, { share: 0, count: 0 }],
-      ['근처에 머묾', 0, { share: 20, count: 1 }],
-      ['위치 기록 없음', 0, { share: 0, count: 0 }],
+    // A has no unkilled encounters but B has 5: the rows stay, A's share is no value (null,
+    // "– · 0회"), not 0.0%.
+    expect(data.unkilledEnd.map((row) => [row.label, row.share, row.count, row.compare])).toEqual([
+      ['사망', null, 0, { share: 40, count: 2 }],
+      ['던전을 나감', null, 0, { share: 20, count: 1 }],
+      ['거리 이탈', null, 0, { share: 20, count: 1 }],
+      ['다른 몬스터와 싸움', null, 0, { share: 0, count: 0 }],
+      ['근처에 머묾', null, 0, { share: 20, count: 1 }],
+      ['위치 기록 없음', null, 0, { share: 0, count: 0 }],
     ]);
     expect(data.unkilledCount).toBe(0);
     expect(data.compareUnkilledCount).toBe(5);
