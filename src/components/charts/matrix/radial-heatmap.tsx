@@ -603,8 +603,21 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
     >
       <div className="overflow-hidden rounded-md border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface">
         {/* Separate borders: each line belongs to one cell, so the rows keep Figma's 292 · 274. */}
-        <table className="w-full border-separate border-spacing-0" data-layout="compare">
+        {/* Fixed columns (Figma 140 · 305 × 3 inside the 1058 box): the maps sit at the same x
+            whatever their scales measure. */}
+        <table
+          className="w-full table-fixed border-separate border-spacing-0"
+          data-layout="compare"
+        >
           <caption className="sr-only">{label}</caption>
+          <colgroup>
+            <col className="w-35" />
+            {/* The map columns share the rest equally: 305 each in the Figma 1058 box (wider
+                boxes keep them equal, so the maps stay centered in their columns). */}
+            {pairs.map(({ map }) => (
+              <col key={map.key} />
+            ))}
+          </colgroup>
           <tbody>
             <tr>
               <PeriodHead period="A" head={periodHeads.view} />

@@ -244,6 +244,20 @@ export const TwoPeriods: Story = {
     await expect(rowB.getBoundingClientRect().height).toBe(273);
     await expect(table?.parentElement?.getBoundingClientRect().height).toBe(566);
     await expect(rowA.querySelector('th')?.getBoundingClientRect().width).toBe(140);
+    // Fixed columns 305 each (Figma dividers at 140 · 446 · 752), whatever the scales measure:
+    // the maps centered in them (Figma map centers 293 · 599 · 905 from the box's left).
+    const frame = table?.parentElement?.getBoundingClientRect();
+    const cells = [...rowA.querySelectorAll('td')].map((td) => td.getBoundingClientRect());
+    cells.forEach((cell) => expect(Math.abs(cell.width - 305)).toBeLessThanOrEqual(1));
+    const centers = [...canvasElement.querySelectorAll('[data-part="map"]')]
+      .slice(0, 3)
+      .map((map) => {
+        const r = map.getBoundingClientRect();
+        return Math.round(r.left + r.width / 2 - (frame?.left ?? 0));
+      });
+    centers.forEach((center, i) =>
+      expect(Math.abs(center - [293, 599, 905][i])).toBeLessThanOrEqual(1),
+    );
     // Maps 168 across; the view's teal, A − B's red and blue.
     const maps = canvasElement.querySelectorAll('[data-part="map"]');
     await expect(maps).toHaveLength(6);
