@@ -38,6 +38,11 @@ interface ChartAxisTickProps {
   axis: 'x' | 'y';
   /** Label color class (fill-*). Default fill-ak-viz-axis-label (Figma viz/axis/label). */
   labelClassName?: string;
+  /**
+   * Label text style: AK/Caption (default) or AK/Body/S (03.8 단계별 점 선 그래프 1451:11967, the
+   * y labels 14/20).
+   */
+  labelText?: 'caption' | 'body-s';
   // The props below are filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
@@ -53,6 +58,7 @@ interface ChartAxisTickProps {
 export function ChartAxisTick({
   axis,
   labelClassName = 'fill-ak-viz-axis-label',
+  labelText = 'caption',
   x,
   y,
   index = 0,
@@ -74,7 +80,7 @@ export function ChartAxisTick({
       y={centerY}
       textAnchor={axis === 'y' ? 'end' : 'middle'}
       dominantBaseline="central"
-      className={cn('text-ak-caption', labelClassName)}
+      className={cn(labelText === 'body-s' ? 'text-ak-body-s' : 'text-ak-caption', labelClassName)}
     >
       {text}
     </text>

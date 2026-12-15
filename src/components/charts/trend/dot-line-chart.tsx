@@ -15,6 +15,7 @@ import {
   type ChartConfig,
   COMPARE_LINE,
 } from '../parts/chart-config';
+import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
 import { ChartDot, periodDot } from '../parts/chart-dot';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
@@ -192,7 +193,7 @@ interface PeriodValueLabelProps {
   index?: number;
 }
 
-/** Label 21 under a point (Figma 9.4%: point 365, label 386) or 18 right of it near the axis. */
+/** Label 21 under a point (Figma 9.4%: point 365, label 386) or 18 right of it on the axis. */
 const UNDER_OFFSET = SPACE['20'] + 1;
 const RIGHT_OFFSET = SPACE['16'] + SPACE['2'];
 
@@ -221,7 +222,8 @@ function PeriodValueLabel({
   let labelY = Number(y) - VALUE_LABEL_OFFSET;
   if (right) {
     labelX += RIGHT_OFFSET;
-    labelY = Number(y) - SPACE['8'] - 1;
+    // Figma 0.0% on the axis: 19 over the point (as the labels above), 18 right of it.
+    labelY = Number(y) - VALUE_LABEL_OFFSET;
   } else if (!above) labelY = Number(y) + UNDER_OFFSET;
   return (
     <text
@@ -351,10 +353,13 @@ export function DotLineChart({
       ? scale.ticks
       : Array.from({ length: Math.floor(max / STEP) + 1 }, (_, i) => i * STEP);
   const tickDigits = max === undefined ? tickDecimals(scale.step) : 0;
-  const margin =
+  // Two periods (Figma 1451:11967 Plot 560): the top grid at 24, the baseline at 470 (the three
+  // lines under it fill the 90 below).
+  const oneMargin =
     max === undefined && scale.capped
       ? { ...CHART_GEOMETRY.margin, top: CAPPED_MARGIN_TOP }
       : CHART_GEOMETRY.margin;
+  const margin = twoPeriods ? { ...CHART_GEOMETRY.margin, top: SPACE['24'], bottom: 0 } : oneMargin;
   // Segments touching a low-sample stage: one two-point overlay line each.
   const lowSegments = rows.flatMap((row, i) =>
     i > 0 &&
@@ -409,7 +414,12 @@ export function DotLineChart({
         <EmptyState height={plotHeight} />
       ) : (
         <LineChart responsive width="100%" height={plotHeight} data={chartRows} margin={margin}>
-          <ChartYAxis ticks={ticks} formatValue={(value) => `${formatFixed(value, tickDigits)}%`} />
+          <ChartYAxis
+            ticks={ticks}
+            formatValue={(value) => `${formatFixed(value, tickDigits)}%`}
+            // Two periods: the y labels in AK/Body/S (Figma 14/20).
+            tick={twoPeriods ? <ChartAxisTick axis="y" labelText="body-s" /> : undefined}
+          />
           {/* Points sit in the middle of equal stage bands (Figma 124 for the first at 700). */}
           <XAxis
             dataKey="stage"

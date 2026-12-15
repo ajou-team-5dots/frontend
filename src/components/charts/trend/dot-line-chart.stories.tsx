@@ -196,6 +196,32 @@ export const TwoPeriods: Story = {
       return found;
     });
     await expect(svg.getBoundingClientRect().height).toBe(560);
+    // Figma Plot 560: the top grid at 24, the baseline at 470.
+    const lineY = (part: string) =>
+      [...svg.querySelectorAll(`[data-chart-line="${part}"]`)].map((line) =>
+        Math.floor(Number(line.getAttribute('y1'))),
+      );
+    await expect(Math.min(...lineY('grid'))).toBe(24);
+    await expect(lineY('baseline')).toEqual([470]);
+    // The stage, A and B lines centered at 488 · 509 · 529.
+    const { top } = svg.getBoundingClientRect();
+    const centerOf = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return Math.round(r.top + r.height / 2 - top);
+    };
+    const tick = svg.querySelector('[data-part="stage-tick"]');
+    await expect([...(tick?.querySelectorAll('text') ?? [])].map(centerOf)).toEqual([
+      488, 509, 529,
+    ]);
+    // The y labels in AK/Body/S (14/20).
+    await expect(getComputedStyle(canvas.getByText('40%')).fontSize).toBe('14px');
+    // The band from the top grid to 4 under B: 72 × 524 from 24.
+    const bandBox = svg.querySelector('[data-part="stage-band"]');
+    await expect(Number(bandBox?.getAttribute('y'))).toBe(24);
+    await expect(Number(bandBox?.getAttribute('height'))).toBe(524);
+    // 0.0% on the axis: 19 over its point (Figma 451 for the point at 470), 18 right of it.
+    const zero = canvas.getAllByText('0.0%')[0];
+    await expect(Number(zero.getAttribute('y'))).toBe(470 - 19);
     // Axis 0–40% by 10 (Figma).
     await expect(canvas.getByText('40%')).toBeInTheDocument();
     const curves = [...svg.querySelectorAll('path.recharts-line-curve')];
