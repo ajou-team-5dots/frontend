@@ -228,6 +228,31 @@ export const TotalRow: Story = {
   },
 };
 
+/** The subtitle names B's dates whether or not B is right before A. */
+export const Subtitle: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('비교 기간(11.16 – 11.22) 대비 어떤 지표가 달라졌나?'),
+    ).toBeVisible();
+  },
+};
+
+/** The demo pair (11/18–29 against 11/05–16, 11/17 between them). */
+export const DemoPairSubtitle: Story = {
+  args: {
+    data: {
+      ...DATA,
+      period: { from: '2026-11-18', to: '2026-11-29', days: 12 },
+      comparePeriod: { from: '2026-11-05', to: '2026-11-16', days: 12 },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('비교 기간(11.05 – 11.16) 대비 어떤 지표가 달라졌나?'),
+    ).toBeVisible();
+  },
+};
+
 /** Without a compare period the cells do not open (Figma 1073:18033). */
 export const NoCompare: Story = {
   // What the backend answers without B: cmp and diff null, no compare samples.
@@ -293,6 +318,13 @@ export const Method: Story = {
     await expect(
       within(sections[0]).getByText(/예: 바위산 처치율 69.5% → 67.2% = ↓ 2.3%p/),
     ).toBeVisible();
+    // 두 기간 names the demo pair the screens open on, not "직전 7일".
+    await expect(
+      within(sections[2]).getByText(
+        /11\/17 패치 전후 12일씩을 비교합니다\s+\(조회 11\.18 – 11\.29, 비교 11\.05 – 11\.16\)/,
+      ),
+    ).toBeVisible();
+    await expect(within(sections[2]).queryByText(/직전 7일/)).toBeNull();
     await closeDialog();
   },
 };
