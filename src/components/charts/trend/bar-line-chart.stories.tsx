@@ -221,7 +221,10 @@ export const Compare: Story = {
     const bDots = [...canvasElement.querySelectorAll('circle[data-period="B"]')];
     await expect(bDots).toHaveLength(7);
     await expect(bDots.filter((dot) => dot.getAttribute('r') === '3.25')).toHaveLength(3);
-    await expect(canvasElement.querySelectorAll('circle[data-on-view]')).toHaveLength(4);
+    const rings = canvasElement.querySelectorAll('circle[data-on-view]');
+    await expect(rings).toHaveLength(4);
+    // The ring is filled bg/surface: a white gap between it and A's point (Figma hole r 5).
+    await expect(rings[0]).toHaveAttribute('fill', 'var(--ak-bg-surface)');
     await expect(bDots[0]).toHaveAttribute('stroke-width', '1.5');
     // Dates in two lines: A in viz/axis/label, B's Day N in compare-text.
     const bDate = canvas.getByText('11/17');

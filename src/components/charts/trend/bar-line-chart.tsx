@@ -162,7 +162,8 @@ function CompareDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'pa
         cx={cx}
         cy={cy}
         r={COINCIDE_RING_RADIUS}
-        fill="none"
+        // Filled bg/surface like Figma's hole, so a white gap rings A's point drawn over it.
+        fill={COLOR.bg.surface}
         stroke={DATAVIZ.period.compareInk}
         strokeWidth={STROKE.icon}
         data-period="B"
