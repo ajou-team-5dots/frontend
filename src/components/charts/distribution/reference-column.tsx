@@ -212,8 +212,9 @@ const PAIR_GAP = SPACE['4'];
 const PLAYERS_HALF_GAP = 3;
 const PERIOD_REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'] + SPACE['20'];
 
+/** Two counts share a group here, so a hidden count reads "<5명" (not "5명 미만", which overlaps). */
 const playersText = (players: number | null) =>
-  players === null ? `${PLAYERS_HIDDEN_BELOW}명 미만` : `${formatCount(players)}명`;
+  players === null ? `<${PLAYERS_HIDDEN_BELOW}명` : `${formatCount(players)}명`;
 
 interface PeriodGroupTickProps {
   players: ReadonlyMap<string, readonly [number | null, number | null]>;

@@ -37,6 +37,11 @@ interface ChartSpec {
   title: string;
   subtitle: (axis: string) => string;
   valueSuffix: string;
+  /**
+   * Unit after the values when A and B stand side by side (Figma 315:587 "63.6", 315:667 "96.2%",
+   * 315:708 "1.5초"): 회/일 is left to the subtitle so the two labels fit their 32 bars.
+   */
+  pairSuffix: string;
   decimals: number;
   max?: number;
   /** The monster's overall value as the dashed line (not on encounters, monster.js prep). */
@@ -48,8 +53,9 @@ const CHARTS: readonly ChartSpec[] = [
   {
     metric: 'encPerDay',
     title: '교전 수',
-    subtitle: (axis) => `${axis}별 교전 횟수(일평균)`,
+    subtitle: (axis) => `${axis}별 교전 횟수(회/일)`,
     valueSuffix: '회/일',
+    pairSuffix: '',
     decimals: 1,
     reference: false,
   },
@@ -58,6 +64,7 @@ const CHARTS: readonly ChartSpec[] = [
     title: '100교전당 사망',
     subtitle: () => '플레이어 사망 ÷ 교전 × 100',
     valueSuffix: '',
+    pairSuffix: '',
     decimals: 2,
     reference: true,
   },
@@ -66,6 +73,7 @@ const CHARTS: readonly ChartSpec[] = [
     title: '처치율',
     subtitle: () => '처치한 교전 ÷ 교전',
     valueSuffix: '%',
+    pairSuffix: '%',
     decimals: 1,
     max: 100,
     reference: true,
@@ -73,8 +81,9 @@ const CHARTS: readonly ChartSpec[] = [
   {
     metric: 'dur',
     title: '지속 시간',
-    subtitle: () => '교전 지속 시간 중앙값',
+    subtitle: () => '교전 지속 시간 중앙값(초)',
     valueSuffix: '초',
+    pairSuffix: '초',
     decimals: 1,
     reference: true,
   },
@@ -115,7 +124,11 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
           />
         ),
       }}
-      footnote="가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
+      footnote={
+        compare
+          ? "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(왼쪽 조회 A · 오른쪽 비교 B, 기간 전체) · 5명 미만은 숫자 대신 '<5명'(백엔드가 적은 인원 수를 내보내지 않음)"
+          : "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
+      }
     >
       {/* Figma 980:13054: with B the periods are in the page header, so no "조회 기간 7일". */}
       <p className="text-ak-caption text-ak-text-secondary">
@@ -182,7 +195,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
                     }
                     referenceGutter={!chart.reference}
                     max={chart.max}
-                    valueSuffix={chart.valueSuffix}
+                    valueSuffix={compare ? chart.pairSuffix : chart.valueSuffix}
                     decimals={chart.decimals}
                     showLegend={false}
                     height={PLOT_HEIGHT}

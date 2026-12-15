@@ -41,8 +41,12 @@ export const Default: Story = {
     // Figma 315:573 legend; "A 전체" lines in the A color.
     await expect(canvas.getByText('조회 A 전체')).toBeInTheDocument();
     await expect(await canvas.findByText('A 전체 95.9%')).toBeInTheDocument();
-    await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
+    // Paired values: no 회/일 (the subtitle names it), % and 초 kept (Figma 315:587 · 315:667).
+    await expect(canvas.getByText('무기별 교전 횟수(회/일)')).toBeInTheDocument();
+    await expect(await canvas.findByText('63.6')).toBeInTheDocument();
     await expect(await canvas.findByText('93.4%')).toBeInTheDocument();
+    await expect(await canvas.findByText('3.4초')).toBeInTheDocument();
+    await expect(canvas.getByText(/'<5명'/)).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
     await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
   },
@@ -62,6 +66,7 @@ export const WithoutCompare: Story = {
       ),
     ).toBeInTheDocument();
     await expect(await canvas.findByText('전체 95.9%')).toBeInTheDocument();
+    await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
     await expect(canvas.queryByText('조회 A 전체')).toBeNull();
     await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
   },
