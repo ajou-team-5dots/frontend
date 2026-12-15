@@ -53,6 +53,22 @@ const UNDER_LABEL_Y = SPACE['4'];
 /** Name (AK/Label/M-Strong) + share line (AK/Label/S) inside a flow, and room under them. */
 const INSIDE_LABEL_HEIGHT = TYPOGRAPHY.label.mStrong.lineHeight + TYPOGRAPHY.label.s.lineHeight;
 const INSIDE_LABEL_ROOM = SPACE['4'];
+/**
+ * Steps of a first-fight-before label, by the A part (teal) of its flow out. Two lines need the
+ * offset 16 + the two lines 40 (20 + 20) + 4 under them = 60; one line "name A% / %p" needs its
+ * line height, 20. Thinner than that the label would sit on the A−B edge: none, the flow's
+ * tooltip has it.
+ */
+const INSIDE_TWO_LINES = INSIDE_LABEL_Y + INSIDE_LABEL_HEIGHT + INSIDE_LABEL_ROOM;
+const INSIDE_ONE_LINE = TYPOGRAPHY.label.mStrong.lineHeight;
+
+type InsideStep = 'two' | 'one' | 'none';
+
+function insideStep(teal: number): InsideStep {
+  if (teal >= INSIDE_TWO_LINES) return 'two';
+  if (teal >= INSIDE_ONE_LINE) return 'one';
+  return 'none';
+}
 const HUB_LABEL_X = SPACE['8'];
 const HUB_LABEL_Y = SPACE['6'];
 const END_LABEL_GAP = SPACE['8'] + SPACE['2'];
@@ -193,28 +209,22 @@ interface NodeLabelProps {
   unit: string;
   entryB?: number;
   pointsX: number;
-  /** Teal thickness of the node's first flow out (where the inside label sits). */
-  insideRoom?: number;
+  /** The node's first flow out: its teal part holds the inside label. */
+  out?: LaidLink;
 }
 
 /**
  * Node labels (Figma 1451:11350). Start: left of the node (10), name (AK/Label/M-Strong) above
  * the middle and "A 50런 · B 62런" (AK/Caption text/secondary) 2 under it. First-fight-before
- * states with flows out: inside the flow, 20 right of the node and 16 down, name
- * (AK/Label/M-Strong) over "A% / %p" (AK/Label/S); without flows out, "name A%" 4 under the
+ * states with flows out: inside the flow, 20 right of the node, in steps by the flow's teal
+ * (INSIDE_TWO_LINES): 16 down, name (AK/Label/M-Strong) over "A% / %p" (AK/Label/S); or one line
+ * "name A% / %p" in the teal's middle, its full text in the screen-reader list; or none (the
+ * tooltip has it). Without flows out, "name A%" 4 under the
  * node. Hub: "name A%" (AK/Label/M-Strong) 6 above the node, its end 8 left of it. Last column:
  * "name A%" (AK/Label/S) 10 right of the node, %p in its own column. %p only where it rounds to
  * non-zero; text in text/* tokens, only %p in its change color.
  */
-function NodeLabel({
-  node,
-  maxDepth,
-  compare,
-  unit,
-  entryB,
-  pointsX,
-  insideRoom = 0,
-}: NodeLabelProps) {
+function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX, out }: NodeLabelProps) {
   const right = node.x + FLOW_GEOMETRY.nodeWidth;
   const points = changePoints(node.aShare, node.bShare);
   const cy = node.y + node.height / 2;
@@ -291,12 +301,33 @@ function NodeLabel({
       </text>
     );
   }
-  // A flow too thin for the two lines (teal under 16 + 40 + 4): no label, or it would sit on the
-  // A−B edge; its name, shares and %p are in the flow's tooltip.
-  if (insideRoom < INSIDE_LABEL_Y + INSIDE_LABEL_HEIGHT + INSIDE_LABEL_ROOM) return null;
+  const step = insideStep(out?.base ?? 0);
+  if (!out || step === 'none') return null;
+  if (step === 'one') {
+    return (
+      <text
+        data-flow-label={node.key}
+        data-flow-label-step="one"
+        aria-hidden
+        x={right + INSIDE_LABEL_X}
+        y={out.y0 + out.base / 2}
+        dominantBaseline="central"
+        className="pointer-events-none fill-ak-text-primary text-ak-label-s"
+      >
+        <tspan className="text-ak-label-m-strong">{node.label}</tspan>
+        {` ${percent(node.aShare)}`}
+        {points != null && (
+          <>
+            {' / '}
+            <Points points={points} />
+          </>
+        )}
+      </text>
+    );
+  }
   const nameY = node.y + INSIDE_LABEL_Y;
   return (
-    <g data-flow-label={node.key} className="pointer-events-none">
+    <g data-flow-label={node.key} data-flow-label-step="two" className="pointer-events-none">
       <text
         x={right + INSIDE_LABEL_X}
         y={nameY + TYPOGRAPHY.label.mStrong.lineHeight / 2}
@@ -467,6 +498,15 @@ export function SankeyChart({
   });
   const height = HEAD_HEIGHT + HEAD_GAP + FLOW_GEOMETRY.plotHeight;
   const nameOf = (key: string) => byKey.get(key)?.label ?? '';
+  const outOf = (key: string) => layout.links.find((link) => link.source === key);
+  // First-fight-before labels cut to one line: their full text for screen readers.
+  const oneLine = layout.nodes.filter(
+    (node) =>
+      node.depth > 0 &&
+      node.depth < maxDepth - 1 &&
+      node.hasOut &&
+      insideStep(outOf(node.key)?.base ?? 0) === 'one',
+  );
   const describe = (link: LaidLink) =>
     `${nameOf(link.source)} → ${nameOf(link.target)} 조회 ${formatCount(link.a)}${unit}${
       link.b != null ? ` · 비교 ${formatCount(link.b)}${unit}` : ''
@@ -543,7 +583,7 @@ export function SankeyChart({
                       unit={unit}
                       entryB={entryB}
                       pointsX={pointsX}
-                      insideRoom={layout.links.find((link) => link.source === node.key)?.base}
+                      out={outOf(node.key)}
                     />
                   ))}
                   {/* Hidden copies of the last column's labels, measured for the %p column. */}
@@ -586,6 +626,14 @@ export function SankeyChart({
             }`}
           </li>
         )}
+        {oneLine.map((node) => {
+          const points = changePoints(node.aShare, node.bShare);
+          return (
+            <li key={node.key} data-flow-label-full={node.key}>
+              {`${node.label} ${percent(node.aShare)}${points != null ? ` / ${formatPoints(points)}` : ''}`}
+            </li>
+          );
+        })}
         {layout.links.map((link) => (
           <li key={`${link.source}-${link.target}`}>{describe(link)}</li>
         ))}

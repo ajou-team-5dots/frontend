@@ -36,17 +36,32 @@ const LINKS: FlowLink[] = [
 
 const A_ONLY: FlowLink[] = LINKS.map(({ source, target, value }) => ({ source, target, value }));
 
-// A small sample: 6 and 4 runs, some states empty in one period only.
+// A small sample: 6 and 10 runs, some states empty in one period only. 채굴 없이 교전's teal
+// (10% of B) is under one line, 채굴 후 교전's (17% of A) holds one line but not two.
 const SMALL: FlowLink[] = [
   { source: 'entry', target: 'noMining', value: 4, compareValue: 1 },
-  { source: 'entry', target: 'mined', value: 1, compareValue: 3 },
-  { source: 'entry', target: 'leftEarly', value: 1, compareValue: 0 },
+  { source: 'entry', target: 'mined', value: 1, compareValue: 8 },
+  { source: 'entry', target: 'leftEarly', value: 1, compareValue: 1 },
   { source: 'noMining', target: 'first', value: 4, compareValue: 1 },
-  { source: 'mined', target: 'first', value: 1, compareValue: 3 },
-  { source: 'first', target: 'mining', value: 3, compareValue: 3 },
+  { source: 'mined', target: 'first', value: 1, compareValue: 8 },
+  { source: 'first', target: 'mining', value: 3, compareValue: 7 },
   { source: 'first', target: 'next', value: 2, compareValue: 0 },
-  { source: 'first', target: 'death', value: 0, compareValue: 1 },
+  { source: 'first', target: 'death', value: 0, compareValue: 2 },
   { source: 'first', target: 'left', value: 0, compareValue: 0 },
+];
+
+// The dungeon page's mock (A 50 and B 62 entries): 채굴 없이 교전 A 22% · B 50% has a teal of 22%,
+// room for one line only; 채굴 후 교전 A 78% · B 44% has two.
+const STEPS: FlowLink[] = [
+  { source: 'entry', target: 'noMining', value: 11, compareValue: 31 },
+  { source: 'entry', target: 'mined', value: 39, compareValue: 27 },
+  { source: 'entry', target: 'leftEarly', value: 0, compareValue: 4 },
+  { source: 'noMining', target: 'first', value: 11, compareValue: 31 },
+  { source: 'mined', target: 'first', value: 39, compareValue: 27 },
+  { source: 'first', target: 'mining', value: 42, compareValue: 30 },
+  { source: 'first', target: 'next', value: 8, compareValue: 20 },
+  { source: 'first', target: 'death', value: 0, compareValue: 6 },
+  { source: 'first', target: 'left', value: 0, compareValue: 2 },
 ];
 
 const VIEWPORT = {
@@ -96,18 +111,48 @@ const RGB = {
 const overlaps = (a: DOMRect, b: DOMRect) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/** Labels drawn inside flows (first-fight-before states) never sit on an A−B edge. */
+/** Points every pixel along the A−B edges, on the screen (the edge's own curve, not its box). */
+const edgePoints = (root: Element) =>
+  [...root.querySelectorAll<SVGPathElement>('[data-flow-edge]')].flatMap((path) => {
+    const matrix = path.getScreenCTM() ?? undefined;
+    const length = path.getTotalLength();
+    const steps = Math.ceil(length);
+    return Array.from({ length: steps + 1 }, (_, i) => {
+      const point = path.getPointAtLength((length * i) / steps);
+      return new DOMPoint(point.x, point.y).matrixTransform(matrix);
+    });
+  });
+
+/** Half the edge's stroke (1.25). */
+const EDGE_HALF = 0.625;
+
+/**
+ * Labels drawn inside flows (first-fight-before states, one line or two) never sit on an A−B
+ * edge or on another label.
+ */
 const expectInsideLabelsClear = (root: Element, keys: readonly string[]) => {
-  const edges = [...root.querySelectorAll('[data-flow-edge]')].map((edge) =>
-    edge.getBoundingClientRect(),
-  );
+  const points = edgePoints(root);
+  const labels = [...root.querySelectorAll('[data-flow-label]')];
   keys.forEach((key) => {
     const label = root.querySelector(`[data-flow-label="${key}"]`);
     if (!label) return;
     const box = label.getBoundingClientRect();
-    edges.forEach((edge) => expect(overlaps(box, edge)).toBe(false));
+    const onEdge = points.filter(
+      (point) =>
+        point.x > box.left - EDGE_HALF &&
+        point.x < box.right + EDGE_HALF &&
+        point.y > box.top - EDGE_HALF &&
+        point.y < box.bottom + EDGE_HALF,
+    );
+    expect(onEdge).toEqual([]);
+    labels
+      .filter((other) => other !== label)
+      .forEach((other) => expect(overlaps(box, other.getBoundingClientRect())).toBe(false));
   });
 };
+
+const stepOf = (root: Element, key: string) =>
+  root.querySelector(`[data-flow-label="${key}"]`)?.getAttribute('data-flow-label-step') ?? null;
 
 const find = (root: Element, selector: string) => {
   const element = root.querySelector(selector);
@@ -192,7 +237,12 @@ export const Default: Story = {
     const hub = find(canvasElement, '[data-flow-label="first"]');
     await expect(hub.getAttribute('text-anchor')).toBe('end');
     await expect(Number(node('first').getAttribute('x')) - Number(hub.getAttribute('x'))).toBe(8);
-    // Inside labels are clear of the A−B edges.
+    // Inside labels: both teals hold two lines (127.5, 72.5), clear of the edges and each other.
+    await expect([stepOf(canvasElement, 'noMining'), stepOf(canvasElement, 'mined')]).toEqual([
+      'two',
+      'two',
+    ]);
+    await document.fonts.ready;
     expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
     // Hover a flow: each period's share, runs and daily average, and the %p.
     await userEvent.hover(find(band, '[data-flow-part="base"]'));
@@ -243,15 +293,24 @@ export const SmallSample: Story = {
   args: { links: SMALL },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('A 6런 · B 4런')).toBeInTheDocument();
+    await expect(await canvas.findByText('A 6런 · B 10런')).toBeInTheDocument();
     // 사망: no A runs, only B's share as a fall; 퇴장: no runs in either, not drawn.
     const death = find(canvasElement, '[data-flow-band="first-death"]');
     await expect(death.querySelector('[data-flow-part="base"]')).toBeNull();
     await expect(death.querySelector('[data-flow-part="fall"]')).not.toBeNull();
     await expect(canvasElement.querySelector('[data-flow-node="left"]')).toBeNull();
-    // Flows too thin for the inside label: no label on the A−B edge; the tooltip has it.
-    await expect(canvasElement.querySelector('[data-flow-label="noMining"]')).toBeNull();
-    await expect(canvasElement.querySelector('[data-flow-label="mined"]')).toBeNull();
+    // Steps: 채굴 없이 교전's teal is under one line (no label, the tooltip has it); 채굴 후 교전's
+    // holds one line "name A% / %p", its full text in the screen-reader list.
+    await expect(stepOf(canvasElement, 'noMining')).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-label-full="noMining"]')).toBeNull();
+    await expect(stepOf(canvasElement, 'mined')).toBe('one');
+    const mined = find(canvasElement, '[data-flow-label="mined"]');
+    await expect(mined.textContent).toBe('채굴 후 교전 17% / −63%p');
+    await expect(mined.getAttribute('aria-hidden')).toBe('true');
+    await expect(find(canvasElement, '[data-flow-label-full="mined"]').textContent).toBe(
+      '채굴 후 교전 17% / −63%p',
+    );
+    await document.fonts.ready;
     expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
     await userEvent.hover(
       find(canvasElement, '[data-flow-band="mined-first"] [data-flow-part="fall"]'),
@@ -259,13 +318,50 @@ export const SmallSample: Story = {
     await expect(await canvas.findByText('채굴 후 교전 → 첫 교전')).toBeInTheDocument();
     const tooltip = within(find(canvasElement, 'foreignObject') as HTMLElement);
     await expect(tooltip.getByText('17% · 1런 · 일평균 0.1런')).toBeInTheDocument();
-    await expect(tooltip.getByText('75% · 3런 · 일평균 0.4런')).toBeInTheDocument();
-    await expect(tooltip.getByText('−58%p')).toBeInTheDocument();
+    await expect(tooltip.getByText('80% · 8런 · 일평균 1.1런')).toBeInTheDocument();
+    await expect(tooltip.getByText('−63%p')).toBeInTheDocument();
+    await userEvent.unhover(
+      find(canvasElement, '[data-flow-band="mined-first"] [data-flow-part="fall"]'),
+    );
+    await userEvent.hover(
+      find(canvasElement, '[data-flow-band="noMining-first"] [data-flow-part="base"]'),
+    );
+    await expect(await canvas.findByText('채굴 없이 교전 → 첫 교전')).toBeInTheDocument();
+    await expect(
+      within(find(canvasElement, 'foreignObject') as HTMLElement).getByText('+57%p'),
+    ).toBeInTheDocument();
     // Every node stays inside the plot (16 … 327).
     [...canvasElement.querySelectorAll('[data-flow-node]')].forEach((rect) => {
       const y = Number(rect.getAttribute('y'));
       expect(y).toBeGreaterThanOrEqual(16);
       expect(y + Number(rect.getAttribute('height'))).toBeLessThanOrEqual(327.01);
     });
+  },
+};
+
+// Label steps by the teal (the dungeon page's mock): two lines from 60, one line from 20.
+export const LabelSteps: Story = {
+  name: '라벨 단계 축소',
+  args: { links: STEPS },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('A 50런 · B 62런')).toBeInTheDocument();
+    await expect([stepOf(canvasElement, 'noMining'), stepOf(canvasElement, 'mined')]).toEqual([
+      'one',
+      'two',
+    ]);
+    // One line: name A% / %p, hidden from screen readers, which read the full text in the list.
+    const noMining = find(canvasElement, '[data-flow-label="noMining"]');
+    await expect(noMining.textContent).toBe('채굴 없이 교전 22% / −28%p');
+    await expect(noMining.getAttribute('aria-hidden')).toBe('true');
+    await expect(find(canvasElement, '[data-flow-label-full="noMining"]').textContent).toBe(
+      '채굴 없이 교전 22% / −28%p',
+    );
+    // Two lines stay as they are, without a list copy.
+    const mined = find(canvasElement, '[data-flow-label="mined"]');
+    await expect(mined.textContent).toBe('채굴 후 교전78% / +34%p');
+    await expect(canvasElement.querySelector('[data-flow-label-full="mined"]')).toBeNull();
+    await document.fonts.ready;
+    expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
   },
 };
