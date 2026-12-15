@@ -18,10 +18,13 @@ import {
   type ChartLineViewBox,
 } from '@/components/charts/parts/reference-line';
 import { ChartYAxis } from '@/components/charts/parts/y-axis';
+import { labelBox, stackLabels } from '@/components/charts/parts/label-collision';
+import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
 import { COLOR, DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { useElementWidth } from '@/hooks/use-element-width';
 
 import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
 
@@ -227,6 +230,8 @@ const playersText = (players: number | null) =>
 interface PeriodGroupTickProps {
   /** A's players and B's datum (undefined: no B for the group, so no B count). */
   players: ReadonlyMap<string, readonly [number | null, ReferenceColumnDatum | undefined]>;
+  /** The groups are too narrow for "A명 B명" side by side: B's count goes under A's. */
+  stacked?: boolean;
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
@@ -234,7 +239,7 @@ interface PeriodGroupTickProps {
 }
 
 /** Group name over "A명 B명": A AK/Label/S-Strong viz/period/current, B AK/Caption compare-text. */
-function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
+function PeriodGroupTick({ players, stacked = false, x, y, payload }: PeriodGroupTickProps) {
   if (x == null || y == null) return null;
   const group = String(payload?.value ?? '');
   const [a, b] = players.get(group) ?? [null, undefined];
@@ -252,9 +257,9 @@ function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
         {group}
       </text>
       <text
-        x={cx - PLAYERS_HALF_GAP}
+        x={stacked ? cx : cx - PLAYERS_HALF_GAP}
         y={nameY + PLAYERS_OFFSET}
-        textAnchor="end"
+        textAnchor={stacked ? 'middle' : 'end'}
         dominantBaseline="central"
         className="fill-ak-viz-period-current text-ak-label-s-strong"
         data-period="A"
@@ -263,9 +268,9 @@ function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
       </text>
       {b && (
         <text
-          x={cx + PLAYERS_HALF_GAP}
-          y={nameY + PLAYERS_OFFSET}
-          textAnchor="start"
+          x={stacked ? cx : cx + PLAYERS_HALF_GAP}
+          y={nameY + PLAYERS_OFFSET * (stacked ? 2 : 1)}
+          textAnchor={stacked ? 'middle' : 'start'}
           dominantBaseline="central"
           className="fill-ak-viz-period-compare-text text-ak-caption"
           data-period="B"
@@ -277,10 +282,15 @@ function PeriodGroupTick({ players, x, y, payload }: PeriodGroupTickProps) {
   );
 }
 
+/** Value labels this close (px) count as colliding (#89). */
+const PAIR_LABEL_CLEAR = SPACE['2'];
+
 interface PeriodValueLabelProps {
   period: 'A' | 'B';
   formatValue: (value: number | null) => string;
   values: readonly (number | null)[];
+  /** Vertical shift of every value label (A, B per group) from stackLabels. */
+  shifts: readonly number[];
   // Filled in by recharts when it clones the label element.
   x?: number | string;
   y?: number | string;
@@ -297,6 +307,7 @@ function PeriodValueLabel({
   period,
   formatValue,
   values,
+  shifts,
   x,
   y,
   width,
@@ -319,7 +330,8 @@ function PeriodValueLabel({
   }, [text]);
   if (x == null || y == null || index == null) return null;
   const cx = Number(x) + Number(width ?? 0) / 2;
-  const middle = Number(y) - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine;
+  const shift = shifts[index * 2 + (period === 'A' ? 0 : 1)] ?? 0;
+  const middle = Number(y) - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine + shift;
   let className = 'fill-ak-viz-period-compare-text text-ak-caption';
   if (period === 'A') {
     className =
@@ -387,6 +399,7 @@ export function ReferenceColumn({
   height = 220,
   className,
 }: ReferenceColumnProps) {
+  const [chartRef, chartWidth] = useElementWidth<HTMLDivElement>();
   if (data.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -422,6 +435,59 @@ export function ReferenceColumn({
     const players = new Map(
       data.map((datum, i) => [datum.group, [datum.players, paired[i]] as const] as const),
     );
+    // "A명 B명" side by side needs both counts, 6 between and 4 to the next group; narrower
+    // groups (1280–1440 screens) put B's count under A's, a line lower.
+    const rightMargin = reference || referenceGutter ? PERIOD_REFERENCE_MARGIN : 0;
+    const groupWidth = (chartWidth - PAIR_Y_AXIS_WIDTH - rightMargin) / data.length;
+    const countsWidth = Math.max(
+      ...data.map(
+        (datum, i) =>
+          estimateLabelWidth(playersText(datum.players), TYPOGRAPHY.label.sStrong.fontSize) +
+          (paired[i]
+            ? PLAYERS_HALF_GAP * 2 +
+              estimateLabelWidth(
+                playersText(paired[i]?.players ?? null),
+                TYPOGRAPHY.caption.fontSize,
+              )
+            : 0),
+      ),
+    );
+    const stacked = chartWidth > 0 && groupWidth < countsWidth + SPACE['4'];
+    const axisHeight = X_AXIS_HEIGHT + (stacked ? PLAYERS_OFFSET : 0);
+    // Bars 32 (Figma) while the pair takes at most 80% of its group; narrower groups shrink them
+    // so a pair never reaches into the next group.
+    const barSize =
+      chartWidth > 0
+        ? Math.min(PAIR_BAR_SIZE, Math.max(SPACE['4'], (groupWidth * 0.8 - PAIR_GAP) / 2))
+        : PAIR_BAR_SIZE;
+    // Every value label's box (A, B per group, the plot's px), so none overlaps another: a pair
+    // and its neighbours alike (stackLabels). Before the chart is measured, Figma's places.
+    const plotHeight = height - PLOT_TOP - axisHeight;
+    const labelShifts =
+      chartWidth > 0
+        ? stackLabels(
+            data.flatMap((_, i) =>
+              (['A', 'B'] as const).map((period) => {
+                const v = period === 'A' ? values[i] : compareValues[i];
+                const center =
+                  groupWidth * (i + 0.5) + ((period === 'A' ? -1 : 1) * (barSize + PAIR_GAP)) / 2;
+                const barTop = PLOT_TOP + (1 - (v ?? 0) / pairTop) * plotHeight;
+                const size =
+                  period === 'A' && v != null
+                    ? TYPOGRAPHY.label.sStrong.fontSize
+                    : TYPOGRAPHY.caption.fontSize;
+                return labelBox(
+                  center,
+                  barTop - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine,
+                  estimateLabelWidth(formatValue(v), size),
+                  // The text's own box (about 17 for 13px), not the 16 backing.
+                  CHART_GEOMETRY.captionHalfLine * 2,
+                );
+              }),
+            ),
+            { gap: PAIR_LABEL_CLEAR, minTop: 0 },
+          )
+        : [];
     const pairConfig: ChartConfig = {
       value: { label: `${seriesLabel} · 조회 A`, color: DATAVIZ.period.current, marker: 'bar' },
       compareValue: {
@@ -432,6 +498,7 @@ export function ReferenceColumn({
     };
     return (
       <ChartContainer
+        ref={chartRef}
         config={pairConfig}
         label={label}
         className={cn('flex flex-col gap-ak-16', className)}
@@ -458,14 +525,9 @@ export function ReferenceColumn({
           width="100%"
           height={height}
           data={pairs}
-          barSize={PAIR_BAR_SIZE}
+          barSize={barSize}
           barGap={PAIR_GAP}
-          margin={{
-            top: PLOT_TOP,
-            right: reference || referenceGutter ? PERIOD_REFERENCE_MARGIN : 0,
-            bottom: 0,
-            left: 0,
-          }}
+          margin={{ top: PLOT_TOP, right: rightMargin, bottom: 0, left: 0 }}
         >
           <ChartYAxis
             max={pairTop}
@@ -476,13 +538,13 @@ export function ReferenceColumn({
           />
           <XAxis
             dataKey="group"
-            height={X_AXIS_HEIGHT}
+            height={axisHeight}
             axisLine={false}
             tickLine={false}
             tickSize={0}
             tickMargin={NAME_GAP}
             interval={0}
-            tick={<PeriodGroupTick players={players} />}
+            tick={<PeriodGroupTick players={players} stacked={stacked} />}
           />
           {/* Behind the bars (Figma: 조회 A 전체 값, 막대 뒤). */}
           {reference && (
@@ -504,7 +566,14 @@ export function ReferenceColumn({
             <LabelList
               dataKey="value"
               zIndex={LABEL_Z_INDEX}
-              content={<PeriodValueLabel period="A" formatValue={formatValue} values={values} />}
+              content={
+                <PeriodValueLabel
+                  period="A"
+                  formatValue={formatValue}
+                  values={values}
+                  shifts={labelShifts}
+                />
+              }
             />
           </Bar>
           <Bar
@@ -518,7 +587,12 @@ export function ReferenceColumn({
               dataKey="compareValue"
               zIndex={LABEL_Z_INDEX}
               content={
-                <PeriodValueLabel period="B" formatValue={formatValue} values={compareValues} />
+                <PeriodValueLabel
+                  period="B"
+                  formatValue={formatValue}
+                  values={compareValues}
+                  shifts={labelShifts}
+                />
               }
             />
           </Bar>

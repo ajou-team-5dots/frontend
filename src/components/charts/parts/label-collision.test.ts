@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  boxesOverlap,
+  labelBox,
+  moveBox,
+  shiftDown,
+  shiftLeft,
+  shiftRight,
+  shiftUp,
+  spreadLabels,
+  stackLabels,
+} from './label-collision';
+
+describe('labelBox', () => {
+  it('places the box by its anchor, y in its middle', () => {
+    expect(labelBox(100, 50, 40, 18)).toEqual({ left: 80, right: 120, top: 41, bottom: 59 });
+    expect(labelBox(100, 50, 40, 18, 'start').left).toBe(100);
+    expect(labelBox(100, 50, 40, 18, 'end').right).toBe(100);
+  });
+});
+
+describe('boxesOverlap and the shifts', () => {
+  const a = labelBox(100, 50, 40, 18);
+  it('counts boxes closer than the gap, not boxes apart', () => {
+    expect(boxesOverlap(a, labelBox(130, 50, 40, 18))).toBe(true);
+    expect(boxesOverlap(a, labelBox(141, 50, 40, 18))).toBe(false);
+    expect(boxesOverlap(a, labelBox(141, 50, 40, 18), 4)).toBe(true);
+    expect(boxesOverlap(a, labelBox(100, 80, 40, 18))).toBe(false);
+  });
+
+  it('moves a colliding box clear by the gap, and leaves a clear one', () => {
+    const b = labelBox(110, 55, 40, 18);
+    expect(moveBox(b, 0, shiftUp(b, a, 2)).bottom).toBe(a.top - 2);
+    expect(moveBox(b, 0, shiftDown(b, a, 2)).top).toBe(a.bottom + 2);
+    expect(moveBox(b, shiftLeft(b, a, 2), 0).right).toBe(a.left - 2);
+    expect(moveBox(b, shiftRight(b, a, 2), 0).left).toBe(a.right + 2);
+    const far = labelBox(300, 50, 40, 18);
+    expect([shiftUp(far, a), shiftDown(far, a), shiftLeft(far, a), shiftRight(far, a)]).toEqual([
+      0, 0, 0, 0,
+    ]);
+  });
+});
+
+describe('stackLabels', () => {
+  // Production's 처치율 pair at 1512: A 98.5% and B 92.9% over bars 36 apart.
+  const a = labelBox(100, 40, 42, 18);
+  const b = labelBox(136, 46, 38, 18);
+
+  it('raises the higher label clear of the lower one', () => {
+    const [up, stay] = stackLabels([a, b], { gap: 2 });
+    expect(stay).toBe(0);
+    expect(boxesOverlap(moveBox(a, 0, up), b, 2)).toBe(false);
+  });
+
+  it('drops a label under the others when the rise would leave the chart', () => {
+    // A would rise past 30: it drops under B instead (onto its own, higher bar).
+    const [down, stay] = stackLabels([a, b], { gap: 2, minTop: 30 });
+    expect(stay).toBe(0);
+    expect(down).toBeGreaterThan(0);
+    expect(boxesOverlap(moveBox(a, 0, down), b, 2)).toBe(false);
+  });
+
+  it('clears a neighbour pair too, and leaves apart labels and gaps alone', () => {
+    // Groups 45 apart (1280): B of one group runs into A of the next.
+    const boxes = [a, b, labelBox(160, 44, 40, 18), null, labelBox(400, 40, 40, 18)];
+    const shifts = stackLabels(boxes, { gap: 2 });
+    const moved = boxes.map((box, i) => (box ? moveBox(box, 0, shifts[i]) : null));
+    moved.forEach((one, i) =>
+      moved.slice(i + 1).forEach((other) => {
+        if (one && other) expect(boxesOverlap(one, other, 2)).toBe(false);
+      }),
+    );
+    expect(shifts[4]).toBe(0);
+  });
+});
+
+describe('spreadLabels', () => {
+  it('pushes labels down from the top and back up from the foot', () => {
+    expect(spreadLabels([10, 15, 50], 20, 342)).toEqual([10, 30, 50]);
+    expect(spreadLabels([300, 330, 335], 20, 342)).toEqual([300, 322, 342]);
+  });
+});

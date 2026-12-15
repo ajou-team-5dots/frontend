@@ -1,3 +1,5 @@
+'use client';
+
 import { useId } from 'react';
 
 import {
@@ -5,11 +7,14 @@ import {
   LOW_SAMPLE_MIN,
   formatCount,
 } from '@/components/charts/parts/chart-config';
+import { labelBox, shiftLeft, shiftRight } from '@/components/charts/parts/label-collision';
+import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
 import { LegendItem } from '@/components/display/legend-item';
 import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, RADIUS, SPACE } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, RADIUS, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { useElementWidth } from '@/hooks/use-element-width';
 
 import { niceStep } from './scale';
 
@@ -74,6 +79,32 @@ const TICK_WIDTH = 2;
 const DOT_RADIUS = 5;
 const DOT_RING = 2;
 const SCALE_LABEL_MIDDLE = BAND_TOP + BAND_HEIGHT + SPACE['4'] + CHART_GEOMETRY.captionHalfLine;
+/** Space kept between the min and max labels when the band is too short for both (#89). */
+const SCALE_LABEL_CLEAR = SPACE['8'];
+
+/**
+ * x shifts (px) of the min and max labels: none while they fit under the band (Figma). When the
+ * band is too short for both, the min label moves left of the max one; if that would take it
+ * past the plot's left edge, it stops there and the max label moves right instead.
+ */
+export function scaleLabelShifts(
+  plotWidth: number,
+  minX: number,
+  maxX: number,
+  minText: string,
+  maxText: string,
+): { min: number; max: number } {
+  const height = CHART_GEOMETRY.captionHalfLine * 2;
+  const size = TYPOGRAPHY.caption.fontSize;
+  const minBox = labelBox(minX, 0, estimateLabelWidth(minText, size), height, 'start');
+  const maxBox = labelBox(maxX, 0, estimateLabelWidth(maxText, size), height, 'end');
+  const left = shiftLeft(minBox, maxBox, SCALE_LABEL_CLEAR);
+  if (left === 0 || plotWidth <= 0) return { min: 0, max: 0 };
+  const min = Math.max(left, -minBox.left);
+  const moved = { ...minBox, left: minBox.left + min, right: minBox.right + min };
+  return { min, max: shiftRight(maxBox, moved, SCALE_LABEL_CLEAR) };
+}
+
 /** Steps the row's scale is rounded to (see rowScale). */
 const SCALE_STEPS = 3;
 
@@ -108,6 +139,7 @@ function differenceText(value: number, mean: number): string {
 
 function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
   const clipId = `range-band-${useId().replace(/[^\w-]/g, '')}`;
+  const [plotRef, plotWidth] = useElementWidth<SVGSVGElement>();
   const format = row.formatValue ?? formatCount;
   const formatScale = row.formatScale ?? formatCount;
   const { range, value } = row;
@@ -130,9 +162,19 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
   const maxAt = percentAt(range.max, lo, hi);
   const meanAt = `${percentAt(range.mean, lo, hi)}%`;
   const valueAt = `${percentAt(value, lo, hi)}%`;
+  const minText = `최소 ${formatScale(range.min)}`;
+  const maxText = `최대 ${formatScale(range.max)}`;
+  const shifts = scaleLabelShifts(
+    plotWidth,
+    (minAt / 100) * plotWidth,
+    (maxAt / 100) * plotWidth,
+    minText,
+    maxText,
+  );
   const summary = `비교 대상 최소 ${formatScale(range.min)}, 평균 ${formatScale(range.mean)}, 최대 ${formatScale(range.max)}, 이 몬스터 ${format(value)}`;
   return (
     <svg
+      ref={plotRef}
       height={height}
       role="img"
       aria-label={summary}
@@ -186,11 +228,17 @@ function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
         <text x={meanAt} y={MEAN_LABEL_MIDDLE} textAnchor="middle" dominantBaseline="central">
           평균 {formatScale(range.mean)}
         </text>
-        <text x={`${minAt}%`} y={SCALE_LABEL_MIDDLE} dominantBaseline="central">
-          최소 {formatScale(range.min)}
+        <text x={`${minAt}%`} dx={shifts.min} y={SCALE_LABEL_MIDDLE} dominantBaseline="central">
+          {minText}
         </text>
-        <text x={`${maxAt}%`} y={SCALE_LABEL_MIDDLE} textAnchor="end" dominantBaseline="central">
-          최대 {formatScale(range.max)}
+        <text
+          x={`${maxAt}%`}
+          dx={shifts.max}
+          y={SCALE_LABEL_MIDDLE}
+          textAnchor="end"
+          dominantBaseline="central"
+        >
+          {maxText}
         </text>
       </g>
     </svg>

@@ -156,3 +156,11 @@ export const WIDTHS_A11Y = {
     ],
   },
 };
+
+/** Each `[data-screen]` frame's section (or the frame) and what probeLayout finds in it. */
+export function probeFrames(root: Element): { screen: string | null; issues: LayoutIssue[] }[] {
+  return [...root.querySelectorAll('[data-screen]')].map((frame) => ({
+    screen: frame.getAttribute('data-screen'),
+    issues: probeLayout(frame.querySelector('section') ?? frame),
+  }));
+}

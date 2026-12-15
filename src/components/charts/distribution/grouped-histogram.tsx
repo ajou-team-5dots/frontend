@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Bar, BarChart, LabelList, XAxis } from 'recharts';
 
-import { ChartAxisTick } from '@/components/charts/parts/chart-axis-tick';
 import {
   CHART_GEOMETRY,
   NO_ANIMATION,
@@ -11,6 +10,8 @@ import {
   type ChartConfig,
 } from '@/components/charts/parts/chart-config';
 import { ChartContainer } from '@/components/charts/parts/chart-container';
+import { labelBox, stackLabels } from '@/components/charts/parts/label-collision';
+import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
 import { periodBarShape } from '@/components/charts/parts/period-bar';
 import { ChartPlotWidth, bandBarSize } from '@/components/charts/trend/chart-band';
 import { ChartTooltip } from '@/components/charts/parts/tooltip';
@@ -87,9 +88,15 @@ const Y_TICK_MARGIN = SPACE['6'];
 /** The label's 18 line box sits right on the bar (Figma 1451:11623: "20%" box ends at the bar). */
 const LABEL_GAP = 0;
 
+/** Value labels this close (px) count as colliding (#89). */
+const PAIR_LABEL_CLEAR = SPACE['2'];
+
 interface PeriodValueLabelProps {
   period: 'A' | 'B';
   labelMin: number;
+  /** Vertical shift of every value label of the row (A, B per bin) from stackLabels. */
+  shifts: readonly number[];
+  index?: number;
   // Filled in by recharts when it clones the label element.
   x?: number | string;
   y?: number | string;
@@ -101,7 +108,16 @@ interface PeriodValueLabelProps {
  * Bar value 4 above the bar: A AK/Label/S-Strong viz/period/current, B AK/Caption
  * viz/period/compare-text, on a bg/surface backing so grid lines do not cross the text.
  */
-function PeriodValueLabel({ period, labelMin, x, y, width, value }: PeriodValueLabelProps) {
+function PeriodValueLabel({
+  period,
+  labelMin,
+  shifts,
+  index,
+  x,
+  y,
+  width,
+  value,
+}: PeriodValueLabelProps) {
   const textRef = useRef<SVGTextElement>(null);
   const [textWidth, setTextWidth] = useState(0);
   const shown = typeof value === 'number' && value >= labelMin;
@@ -119,7 +135,8 @@ function PeriodValueLabel({ period, labelMin, x, y, width, value }: PeriodValueL
   }, [text]);
   if (!shown || x == null || y == null) return null;
   const cx = Number(x) + Number(width ?? 0) / 2;
-  const middle = Number(y) - LABEL_GAP - CHART_GEOMETRY.captionHalfLine;
+  const shift = index == null ? 0 : (shifts[index * 2 + (period === 'A' ? 0 : 1)] ?? 0);
+  const middle = Number(y) - LABEL_GAP - CHART_GEOMETRY.captionHalfLine + shift;
   return (
     <g data-part="value-label" data-period={period}>
       {textWidth > 0 && (
@@ -146,6 +163,52 @@ function PeriodValueLabel({ period, labelMin, x, y, width, value }: PeriodValueL
         {text}
       </text>
     </g>
+  );
+}
+
+/** Bin names this close (px) count as running into the next one (#89). */
+const BIN_LABEL_CLEAR = SPACE['4'];
+
+/** A bin name in two lines where the bins are narrow: after "–" ("20–" / "30초") or at a space. */
+export function binLines(bin: string): [string] | [string, string] {
+  const space = bin.lastIndexOf(' ');
+  if (space > 0) return [bin.slice(0, space), bin.slice(space + 1)];
+  const dash = bin.indexOf('–');
+  if (dash > 0 && dash < bin.length - 1) return [bin.slice(0, dash + 1), bin.slice(dash + 1)];
+  return [bin];
+}
+
+interface BinTickProps {
+  /** Bin names in two lines (binLines). */
+  wrap: boolean;
+  // Filled in by recharts when it clones the tick element.
+  x?: number | string;
+  y?: number | string;
+  payload?: { value?: unknown };
+}
+
+/**
+ * Bin name under the last row (as ChartAxisTick: AK/Caption viz/axis/label, the line box top at
+ * the tick); where the bins are too narrow for the longest name, every name takes two lines.
+ */
+function BinTick({ wrap, x, y, payload }: BinTickProps) {
+  if (x == null || y == null) return null;
+  const bin = String(payload?.value ?? '');
+  const lines = wrap ? binLines(bin) : [bin];
+  return (
+    <text
+      x={x}
+      y={Number(y) + CHART_GEOMETRY.captionHalfLine}
+      textAnchor="middle"
+      dominantBaseline="central"
+      className="fill-ak-viz-axis-label text-ak-caption"
+    >
+      {lines.map((line, i) => (
+        <tspan key={line} x={x} dy={i === 0 ? 0 : TYPOGRAPHY.caption.lineHeight}>
+          {line}
+        </tspan>
+      ))}
+    </text>
   );
 }
 
@@ -185,6 +248,13 @@ export function GroupedHistogram({
   );
   const top = max ?? Math.min(PERCENT_TOP, niceMax(largest));
   const barSize = bandBarSize(plotWidth, bins.length, PERIOD_BAR_SHARE);
+  // Bins too narrow for the longest name on one line: every name in two lines, the axis a line
+  // taller (1280–1440 screens).
+  const wrapBins =
+    plotWidth != null &&
+    Math.max(...bins.map((bin) => estimateLabelWidth(bin, TYPOGRAPHY.caption.fontSize))) >
+      plotWidth / bins.length - BIN_LABEL_CLEAR;
+  const binAxisHeight = BIN_AXIS_HEIGHT + (wrapBins ? TYPOGRAPHY.caption.lineHeight : 0);
   return (
     <div role="figure" aria-label={label} className={cn('flex flex-col gap-ak-20', className)}>
       {rows.map((row, rowIndex) => {
@@ -196,6 +266,36 @@ export function GroupedHistogram({
           aN: row.current.count,
           ...(compare ? { b: compare.pct[i] ?? 0, bN: compare.count } : {}),
         }));
+        // Every value label's box (A, B per bin, the plot's px), so none overlaps another: a pair
+        // and its neighbours alike (stackLabels). Before the plot is measured, Figma's places.
+        const band = plotWidth ? plotWidth / bins.length : 0;
+        const bar = barSize ?? 0;
+        const labelShifts = band
+          ? stackLabels(
+              data.flatMap((datum, i) =>
+                (['A', 'B'] as const).map((period) => {
+                  const v = period === 'A' ? datum.a : datum.b;
+                  if (v == null || v < labelMin) return null;
+                  const center =
+                    band * (i + 0.5) +
+                    (compare ? ((period === 'A' ? -1 : 1) * (bar + PERIOD_BAR_GAP)) / 2 : 0);
+                  const barTop = ROW_TEXT_GAP + (1 - v / top) * ROW_PLOT_HEIGHT;
+                  return labelBox(
+                    center,
+                    barTop - LABEL_GAP - CHART_GEOMETRY.captionHalfLine,
+                    estimateLabelWidth(
+                      formatBarPercent(v),
+                      period === 'A'
+                        ? TYPOGRAPHY.label.sStrong.fontSize
+                        : TYPOGRAPHY.caption.fontSize,
+                    ),
+                    TYPOGRAPHY.caption.lineHeight,
+                  );
+                }),
+              ),
+              { gap: PAIR_LABEL_CLEAR, minTop: 0 },
+            )
+          : [];
         const config: ChartConfig = {
           a: { label: `${row.label} · 조회 A`, color: DATAVIZ.period.current, marker: 'bar' },
           b: { label: `${row.label} · 비교 B`, color: DATAVIZ.period.compareInk, marker: 'bar' },
@@ -217,7 +317,7 @@ export function GroupedHistogram({
               <BarChart
                 responsive
                 width="100%"
-                height={ROW_TEXT_GAP + ROW_PLOT_HEIGHT + (last ? BIN_AXIS_HEIGHT : 0)}
+                height={ROW_TEXT_GAP + ROW_PLOT_HEIGHT + (last ? binAxisHeight : 0)}
                 data={data}
                 barGap={PERIOD_BAR_GAP}
                 barSize={barSize ?? `${(PERIOD_BAR_SHARE * 100) / bins.length}%`}
@@ -233,13 +333,13 @@ export function GroupedHistogram({
                 <XAxis
                   dataKey="bin"
                   hide={!last}
-                  height={BIN_AXIS_HEIGHT}
+                  height={binAxisHeight}
                   axisLine={false}
                   tickLine={false}
                   tickSize={0}
                   tickMargin={CHART_GEOMETRY.tickGap}
                   interval={0}
-                  tick={<ChartAxisTick axis="x" />}
+                  tick={<BinTick wrap={wrapBins} />}
                 />
                 <Bar
                   dataKey="a"
@@ -250,7 +350,9 @@ export function GroupedHistogram({
                 >
                   <LabelList
                     dataKey="a"
-                    content={<PeriodValueLabel period="A" labelMin={labelMin} />}
+                    content={
+                      <PeriodValueLabel period="A" labelMin={labelMin} shifts={labelShifts} />
+                    }
                   />
                 </Bar>
                 {compare && (
@@ -263,7 +365,9 @@ export function GroupedHistogram({
                   >
                     <LabelList
                       dataKey="b"
-                      content={<PeriodValueLabel period="B" labelMin={labelMin} />}
+                      content={
+                        <PeriodValueLabel period="B" labelMin={labelMin} shifts={labelShifts} />
+                      }
                     />
                   </Bar>
                 )}

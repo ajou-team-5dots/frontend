@@ -3,6 +3,7 @@ import { expect, waitFor } from 'storybook/test';
 
 import { probeTooltip } from '../parts/chart-probes';
 import { pointerTooltipCheck } from '../parts/tooltip-play';
+import { probeFrames, WIDTHS_A11Y } from '../parts/layout-probes';
 import { DotLineChart, type StageRateDatum } from './dot-line-chart';
 
 const FIGMA =
@@ -275,5 +276,62 @@ export const TwoPeriodsTooltip: Story = {
       rows: ['사망 경험 비율 · 조회 A', '사망 경험 비율 · 비교 B'],
     });
     await expectPointerTooltip(canvasElement, svg, { fx: 0.85, fy: 0.5, side: 'left' });
+  },
+};
+
+// Two low rates at one stage (production 12-15, B 11.02–11.08 and the #90 mock): 3단계 0.0% in
+// both periods, 5단계 A 0.0% under B 3.1%. The lower label sits right of its point (Figma 18) and
+// moves further right until it clears the other period's label; at the 2xl width (520) and the
+// stacked full width (1194).
+const NEAR_ZERO_A: StageRateDatum[] = [
+  { stage: '2단계', count: 1, total: 3 },
+  { stage: '3단계', count: 0, total: 30 },
+  { stage: '4단계', count: 2, total: 9 },
+  { stage: '5단계', count: 0, total: 32 },
+];
+const NEAR_ZERO_B: StageRateDatum[] = [
+  { stage: '2단계', count: 4, total: 78 },
+  { stage: '3단계', count: 0, total: 53 },
+  { stage: '4단계', count: 2, total: 21 },
+  { stage: '5단계', count: 1, total: 32 },
+];
+
+export const NearZeroLabels: Story = {
+  name: '축에 붙은 낮은 값(폭별)',
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11967` }, a11y: WIDTHS_A11Y },
+  decorators: [(Story) => <Story />],
+  render: (args) => (
+    <div className="flex flex-col gap-ak-24">
+      {['w-130', 'w-298.5'].map((className) => (
+        <div key={className} data-screen={className} className={className}>
+          <DotLineChart
+            {...args}
+            data={NEAR_ZERO_A}
+            compareData={NEAR_ZERO_B}
+            highlightStage="3단계"
+            plotHeight={560}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      if (canvasElement.querySelectorAll('svg.recharts-surface').length < 2) {
+        throw new Error('no chart yet');
+      }
+    });
+    await document.fonts.ready;
+    const frames = probeFrames(canvasElement);
+    await expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
+    // The right label keeps at least 4 from the other period's label at its stage.
+    const labels = [...canvasElement.querySelectorAll('[data-screen="w-130"] text[data-period]')];
+    const zeros = labels.filter((text) => text.textContent === '0.0%');
+    const boxes = zeros.map((text) => text.getBoundingClientRect());
+    const sameStage = boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 2);
+    if (sameStage.length === 2) {
+      const [left, right] = [...sameStage].sort((p, q) => p.left - q.left);
+      await expect(right.left - left.right).toBeGreaterThanOrEqual(4 - 0.5);
+    }
   },
 };
