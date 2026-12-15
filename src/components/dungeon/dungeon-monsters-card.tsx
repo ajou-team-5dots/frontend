@@ -288,7 +288,7 @@ export function DungeonMonstersCard({ data, dungeon, stage }: DungeonMonstersCar
       title={title}
       subtitle={subtitle}
       notice={data.comparePeriod ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
-      footnote={`교전 수 = 조회 기간 ${data.period.days}일 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균${data.comparePeriod ? '(증감은 %p)' : ''}`}
+      footnote={`교전 수 = 조회 기간 ${data.period.days}일 일평균 · HP 소모 = 교전마다 잃은 HP ÷ 최대 HP의 평균${data.comparePeriod ? '(증감은 %p) · 증감은 반올림 전 값의 차라 보이는 두 값의 차와 끝자리가 1 다를 수 있음' : ''}`}
       // Figma 309:201 Table filters in the header: 역할 · 등급 Selects and the search (rightmost).
       action={
         <div className="flex items-center gap-ak-12">

@@ -507,6 +507,7 @@ export const MonstersTwoPeriods: Story = {
     await expect(
       canvas.getByText('+ / − = 조회 A(11.23 – 11.29) − 비교 B(11.16 – 11.22)'),
     ).toBeVisible();
+    await expect(canvas.getByText(/끝자리가 1 다를 수 있음/)).toBeVisible();
     // First row: 110.4 vs 85.8 → +24.6 (increase-3); 0.00 vs 0.22 → −0.22 (decrease-3).
     const first = canvasElement.querySelector('tbody tr');
     const changes = [...(first?.querySelectorAll('[data-slot="table-cell-change"]') ?? [])];
