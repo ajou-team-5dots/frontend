@@ -113,7 +113,10 @@ export function ProgressCard({ data, className }: ProgressCardProps) {
           <DialogContent
             title={
               <span className="flex gap-ak-6">
-                <span>{day.date}</span> <span>처치 · 채집 횟수</span>
+                <span>{day.date}</span>
+                {/* The name keeps its space; out of the flow, so only the 6 gap shows. */}
+                <span className="sr-only"> </span>
+                <span>처치 · 채집 횟수</span>
               </span>
             }
           >

@@ -145,7 +145,7 @@ export const SelectDate: Story = {
     fireEvent.click(plot, { clientX: bar.right, clientY: bar.top + 2 });
     await waitFor(() => expect(args.onSelectDate).toHaveBeenCalledWith('11/23'));
     // Keyboard: each date has a (screen-reader) button; Enter opens it.
-    const button = within(canvasElement).getByRole('button', { name: '11/25 분류별 횟수' });
+    const button = within(canvasElement).getByRole('button', { name: '11/25 처치 · 채집 횟수' });
     button.focus();
     await userEvent.keyboard('{Enter}');
     await expect(args.onSelectDate).toHaveBeenLastCalledWith('11/25');

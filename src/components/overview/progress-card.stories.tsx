@@ -50,7 +50,7 @@ export const DayCounts: Story = {
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
     // The keyboard and screen-reader way to a day (the bars take a click).
-    within(canvasElement).getByRole('button', { name: '11/23 분류별 횟수' }).click();
+    within(canvasElement).getByRole('button', { name: '11/23 처치 · 채집 횟수' }).click();
     const dialog = await screen.findByRole('dialog', { name: '11/23 처치 · 채집 횟수' });
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'));
     const d = within(dialog);
