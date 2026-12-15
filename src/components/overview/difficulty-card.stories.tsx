@@ -1,34 +1,29 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import { diffCellOf } from '@/components/charts/matrix/change-heatmap-table';
 import type { DifficultyCardData, DifficultyRowData } from '@/server/data/overview-transform';
 import type { DifficultyCell, DifficultyMetric } from '@/types/screen-api';
 
 import { DifficultyCard } from './difficulty-card';
+import { toChangeCell } from './difficulty-change';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-const UNIT: Record<DifficultyMetric, [string, number]> = {
-  death: ['%p', 2],
-  kill: ['%p', 1],
-  ttk: ['초', 1],
-  hp: ['%p', 2],
-};
-
-/** One cell with its change, as the data layer makes it (overview-transform toChangeCell). */
-function cell(metric: DifficultyMetric, view: number, cmp: number, nView: number, nCmp: number) {
-  const base: DifficultyCell = {
-    view,
-    cmp,
-    nView,
-    nCmp,
-    diff: Math.round((view - cmp) * 1e4) / 1e4,
-    low: Math.min(nView, nCmp) < 30,
-  };
-  const [unit, digits] = UNIT[metric];
-  return { ...base, change: diffCellOf(base.diff, unit, digits, Math.min(nView, nCmp)) };
+/**
+ * One cell as the data layer makes it: the backend's diff (view − cmp, null when either is
+ * missing) and toChangeCell's badge. Without a compare period cmp and diff are null.
+ */
+function cell(
+  metric: DifficultyMetric,
+  view: number | null,
+  cmp: number | null,
+  nView: number,
+  nCmp: number,
+) {
+  const diff = view == null || cmp == null ? null : Math.round((view - cmp) * 1e4) / 1e4;
+  const base: DifficultyCell = { view, cmp, nView, nCmp, diff, low: Math.min(nView, nCmp) < 30 };
+  return { ...base, change: toChangeCell(base, metric, cmp != null) };
 }
 
 function row(
@@ -37,6 +32,7 @@ function row(
   dungeon: DifficultyRowData['dungeon'],
   kill: [number, number],
   n: [number, number],
+  ttk: [number | null, number | null] = [6.2, 6.0],
 ): DifficultyRowData {
   return {
     key,
@@ -46,7 +42,8 @@ function row(
     cells: {
       death: cell('death', 0.3, 0.32, n[0], n[1]),
       kill: cell('kill', kill[0], kill[1], n[0], n[1]),
-      ttk: cell('ttk', 6.2, 6.0, n[0], n[1]),
+      // The kill time's sample is the encounters killed alone: a share of the encounters.
+      ttk: cell('ttk', ttk[0], ttk[1], Math.round(n[0] * 0.8), Math.round(n[1] * 0.8)),
       hp: cell('hp', 3.61, 3.4, n[0], n[1]),
     },
   };
@@ -61,7 +58,8 @@ const DATA: DifficultyCardData = {
     row('all', '던전 전체', null, [80.1, 79.3], [8920, 9240]),
     row('forest', '숲', 'forest', [91.0, 88.8], [4316, 4400]),
     row('mountain', '바위산', 'rock', [67.2, 69.5], [1540, 1433]),
-    row('mine', '광산', 'mine', [70.4, 68.3], [1629, 1700]),
+    // No kill time in the view (no encounter killed alone): "–".
+    row('mine', '광산', 'mine', [70.4, 68.3], [1629, 1700], [null, 6.1]),
     // Under 30 encounters in the view: dashed cells in the table (Sample=Low).
     row('nether', '네더', 'nether', [60.0, 56.9], [12, 40]),
   ],
@@ -189,6 +187,34 @@ export const LowSampleCell: Story = {
   },
 };
 
+/** The kill time's sample reads 「혼자 처치한 교전 n회」. */
+export const KillTimeSample: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(cellButton(canvasElement, /바위산 처치 시간/));
+    const dialog = await openedDialog('바위산 · 처치 시간');
+    const d = within(dialog);
+    await expect(d.getByText('혼자 처치한 교전 1,146회')).toBeVisible();
+    await expect(d.getByText('혼자 처치한 교전 1,232회')).toBeVisible();
+    await closeDialog();
+  },
+};
+
+/** A metric without a value in one period: "–" in the cell and in its detail. */
+export const NoValue: Story = {
+  play: async ({ canvasElement }) => {
+    const button = cellButton(canvasElement, /광산 처치 시간/);
+    const badge = button.querySelector('[data-direction]');
+    await expect(badge).toHaveAttribute('data-direction', 'empty');
+    await expect(badge).toHaveTextContent('–');
+    await userEvent.click(button);
+    const dialog = await openedDialog('광산 · 처치 시간');
+    // The view has no value; the compare period has one; the change is "–".
+    await expect(within(dialog).getByText('6.1초')).toBeVisible();
+    await expect(dialog.querySelector('[data-direction="empty"]')).not.toBeNull();
+    await closeDialog();
+  },
+};
+
 /** 던전 전체 has no dungeon page: no link. */
 export const TotalRow: Story = {
   play: async ({ canvasElement }) => {
@@ -201,10 +227,31 @@ export const TotalRow: Story = {
 
 /** Without a compare period the cells do not open (Figma 1073:18033). */
 export const NoCompare: Story = {
-  args: { data: { ...DATA, comparePeriod: null } },
+  // What the backend answers without B: cmp and diff null, no compare samples.
+  args: {
+    data: {
+      ...DATA,
+      comparePeriod: null,
+      rows: DATA.rows.map((r) => ({
+        ...r,
+        cells: {
+          death: cell('death', r.cells.death.view, null, r.cells.death.nView, 0),
+          kill: cell('kill', r.cells.kill.view, null, r.cells.kill.nView, 0),
+          ttk: cell('ttk', r.cells.ttk.view, null, r.cells.ttk.nView, 0),
+          hp: cell('hp', r.cells.hp.view, null, r.cells.hp.nView, 0),
+        },
+      })),
+    },
+  },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryAllByRole('button', { name: /처치율/ })).toHaveLength(
       0,
     );
+    // Every cell "–", without the low-sample border (no compare sample to judge).
+    const badges = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('tbody [data-direction]'),
+    );
+    await expect(badges.every((badge) => badge.dataset.direction === 'empty')).toBe(true);
+    await expect(badges.every((badge) => badge.dataset.sample === 'default')).toBe(true);
   },
 };
