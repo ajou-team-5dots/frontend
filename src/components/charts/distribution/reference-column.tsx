@@ -74,6 +74,12 @@ interface ReferenceColumnProps {
    * day and seconds ("100.0%", "0.0회/일"), 2 for deaths per 100 ("0.00").
    */
   decimals?: number;
+  /**
+   * Write every tick with `decimals` digits, whole ones too (Figma 315:630 사망: "0.00 · 0.50 ·
+   * 1.00"). Otherwise whole ticks read as counts (Figma 교전 수 "0 · 40 · 80") and only
+   * fractional ones take the digits.
+   */
+  fixedTicks?: boolean;
   /** Hide the legend when a section shows one legend for a 2×2 small multiple. */
   showLegend?: boolean;
   /** Plot height, px (Figma Plot 220). */
@@ -286,9 +292,14 @@ function PeriodGroupTick({ players, stacked = false, x, y, payload }: PeriodGrou
  * Tick text: a % axis as percents (0% · 50% · 100%); whole ticks as counts (0 · 40 · 80); ticks
  * with a fraction in the values' decimals (Figma 315:630 "0.00 · 0.50 · 1.00", #109).
  */
-function tickFormat(ticks: readonly number[], valueSuffix: string, decimals: number) {
+function tickFormat(
+  ticks: readonly number[],
+  valueSuffix: string,
+  decimals: number,
+  fixed: boolean,
+) {
   if (valueSuffix === '%') return formatPercent;
-  if (ticks.every((tick) => Number.isInteger(tick))) return formatCount;
+  if (!fixed && ticks.every((tick) => Number.isInteger(tick))) return formatCount;
   // The axis top comes from niceMaxIn, so every tick is exact in the values' digits.
   return (value: number) => formatFixed(value, decimals);
 }
@@ -447,6 +458,7 @@ export function ReferenceColumn({
   max,
   valueSuffix = '',
   decimals = 0,
+  fixedTicks = false,
   showLegend = true,
   height = 220,
   className,
@@ -592,7 +604,7 @@ export function ReferenceColumn({
           <ChartYAxis
             max={pairTop}
             ticks={ticksTo(pairTop)}
-            formatValue={tickFormat(ticksTo(pairTop), valueSuffix, decimals)}
+            formatValue={tickFormat(ticksTo(pairTop), valueSuffix, decimals, fixedTicks)}
             width={PAIR_Y_AXIS_WIDTH}
             tickMargin={PAIR_Y_TICK_MARGIN}
           />
@@ -694,7 +706,7 @@ export function ReferenceColumn({
         <ChartYAxis
           max={top}
           ticks={ticksTo(top)}
-          formatValue={tickFormat(ticksTo(top), valueSuffix, decimals)}
+          formatValue={tickFormat(ticksTo(top), valueSuffix, decimals, fixedTicks)}
         />
         <XAxis
           dataKey="group"

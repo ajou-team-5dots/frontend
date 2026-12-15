@@ -20,6 +20,9 @@ export function niceMax(value: number, intervals = 2): number {
  * labels (#110 review). niceMax itself is unchanged for the other charts.
  */
 export function niceMaxIn(value: number, decimals: number, intervals = 2): number {
+  // Nothing above 0: 1 when the values have digits (Figma 315:630 "0.00 · 0.50 · 1.00"), else
+  // niceMax's 2 (0 · 1 · 2).
+  if (!(value > 0)) return decimals > 0 ? 1 : niceMax(value, intervals);
   const unit = 10 ** -decimals;
   const exact = (n: number) => Math.abs(Math.round(n / unit) * unit - n) < unit * 1e-6;
   let top = niceMax(value, intervals);

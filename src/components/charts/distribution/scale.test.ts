@@ -28,3 +28,10 @@ describe('niceMaxIn (값 자릿수로 쓰는 축의 최댓값)', () => {
     expect(niceMaxIn(3.4, 1)).toBe(4);
   });
 });
+
+describe('niceMaxIn with nothing above 0 (#110 review)', () => {
+  it('is 1 for values with digits (0.00 · 0.50 · 1.00), niceMax 2 for whole values', () => {
+    expect(ticksIn(0, 2)).toEqual(['0.00', '0.50', '1.00']);
+    expect(niceMaxIn(0, 0)).toBe(2);
+  });
+});

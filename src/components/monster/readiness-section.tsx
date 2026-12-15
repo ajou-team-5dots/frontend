@@ -43,6 +43,8 @@ interface ChartSpec {
    */
   pairSuffix: string;
   decimals: number;
+  /** Every tick in `decimals` digits (Figma 315:630 사망 "0.00 · 0.50 · 1.00"). */
+  fixedTicks?: boolean;
   max?: number;
   /** The monster's overall value as the dashed line (not on encounters, monster.js prep). */
   reference: boolean;
@@ -66,6 +68,7 @@ const CHARTS: readonly ChartSpec[] = [
     valueSuffix: '',
     pairSuffix: '',
     decimals: 2,
+    fixedTicks: true,
     reference: true,
   },
   {
@@ -205,6 +208,7 @@ export function ReadinessSection({ data, placeLabel, defaultBy = 'level' }: Read
                     max={chart.max}
                     valueSuffix={compare ? chart.pairSuffix : chart.valueSuffix}
                     decimals={chart.decimals}
+                    fixedTicks={chart.fixedTicks}
                     showLegend={false}
                     height={PLOT_HEIGHT}
                   />
