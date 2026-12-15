@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 const TYPES = [
   {
     name: '수집 위주',
-    rule: '수집 위주 · 전투 비중 1/3 미만(채굴 시간 2/3 초과)',
+    rule: '수집 위주 · 전투 비중 1/3 미만(채굴 비중 2/3 초과)',
     fill: 'bg-ak-viz-activity-gather',
     ink: 'text-ak-text-primary',
   },
