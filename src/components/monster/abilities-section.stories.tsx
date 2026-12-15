@@ -46,7 +46,34 @@ export const Default: Story = {
     await expect(canvas.getByText('46.8%')).toBeInTheDocument();
     await expect(canvas.getByText('시전 1,204회')).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
-    // The loading and error boxes keep this height (MONSTER_SECTIONS, A and B measured).
+    // These medians are of every kind: " · 모든 기술" goes under "중앙값 n%" and the tracks keep
+    // Figma's 170 (#97), so the section is taller than Figma's (FigmaExample keeps its height).
+    const hit = canvasElement.querySelector('svg[data-column="hit-rate"]');
+    await expect(hit?.getAttribute('width')).toBe('170');
+    const allKinds = canvas.getAllByText('· 모든 기술')[0].getBoundingClientRect();
+    const median = canvas.getAllByText(/^중앙값 /)[0].getBoundingClientRect();
+    await expect(allKinds.top).toBeGreaterThanOrEqual(median.bottom - 1);
+    await expect(
+      canvasElement.querySelector('section')?.getBoundingClientRect().height,
+    ).toBeGreaterThan(MONSTER_SECTIONS.abilities.height);
+  },
+};
+
+// Figma 1451:12595's B lines: medians of the same kind (no " · 모든 기술"), every value on one
+// line, so the section is Figma's height, the one its loading and error boxes keep.
+const SAME_KIND = (rows: MonsterAbilitiesData['rows']) =>
+  rows.map((row) => ({ ...row, normalFromAllKinds: false }));
+
+export const FigmaExample: Story = {
+  args: {
+    data: {
+      ...STORY_ABILITIES_COMPARE,
+      rows: SAME_KIND(STORY_ABILITIES_COMPARE.rows),
+      compareRows: SAME_KIND(STORY_ABILITIES_COMPARE.compareRows ?? []),
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByText('· 모든 기술')).toBeNull();
     await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
       MONSTER_SECTIONS.abilities.height,
     );

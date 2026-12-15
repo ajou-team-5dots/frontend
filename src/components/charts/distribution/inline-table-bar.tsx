@@ -530,8 +530,10 @@ const P_SHARE_TEXT = 60 + SPACE['8'];
 const P_TRACK_MIN = SPACE['40'];
 
 /**
- * Room a rate column's text needs on one line beside its track: 8, the widest value or note (at
- * least the 48 box), 4 and the widest median (estimated, a little over the real width).
+ * Room a rate column's text needs beside its track: 8, the widest value (at least the 48 box; a
+ * note like "명중 적음(25번)" by its widest word, it wraps at its space), 4 and the widest
+ * "중앙값 n%" (estimated, a little over the real width). " · 모든 기술" is not counted: it goes
+ * under the median when the line is full, so it never takes the track's room (#97).
  */
 function rateTextRoom(
   rows: readonly InlineTableBarRow[],
@@ -544,15 +546,15 @@ function rateTextRoom(
   const widths = rows.map((row) => {
     const { value, note, median } = read(row);
     const valueText = note ?? (value == null ? '–' : `${formatFixed(value, 1)}%`);
+    const valueWidth =
+      note == null
+        ? estimateLabelWidth(valueText, TYPOGRAPHY.body.s.fontSize)
+        : Math.max(
+            ...note.split(' ').map((word) => estimateLabelWidth(word, TYPOGRAPHY.caption.fontSize)),
+          );
     return {
-      value: estimateLabelWidth(
-        valueText,
-        note == null ? TYPOGRAPHY.body.s.fontSize : TYPOGRAPHY.caption.fontSize,
-      ),
-      median: estimateLabelWidth(
-        medianText(median, row.normalFromAllKinds ?? false),
-        TYPOGRAPHY.caption.fontSize,
-      ),
+      value: valueWidth,
+      median: estimateLabelWidth(medianText(median, false), TYPOGRAPHY.caption.fontSize),
     };
   });
   const value = Math.max(SPACE['48'], ...widths.map((w) => w.value));
@@ -571,9 +573,10 @@ interface PeriodColumns {
 /**
  * Column widths and track widths for the table's width. At Figma's 1602 the columns are 547 /
  * 353 / rest and every track 170; narrower, the data columns keep their ratio of what the name
- * and casts leave and each track takes what its column leaves beside its longest text on one
- * line (170 at most, 40 at least: under that the text wraps). One width per column (A and B and
- * every ability), so the bars stay comparable.
+ * and casts leave and each track takes what its column leaves beside its text (rateTextRoom;
+ * 170 at most, so Figma's 170 at 1602 also with " · 모든 기술", which wraps; 40 at least: under
+ * that the median wraps too). One width per column (A and B and every ability), so the bars stay
+ * comparable.
  */
 export function periodTracks(
   tableWidth: number,
