@@ -138,3 +138,17 @@ describe('last column labels', () => {
     expect(spreadLabels([320, 330, 335], 20, 342)).toEqual([302, 322, 342]);
   });
 });
+
+describe('a compare period without entered runs', () => {
+  it('draws A alone when every B value is 0 (entryB 0)', () => {
+    const layout = layoutFlow(
+      NODES,
+      LINKS.map((link) => ({ ...link, compareValue: 0 })),
+      1602,
+    );
+    expect(layout.compare).toBe(false);
+    expect(layout.entryB).toBeUndefined();
+    expect(layout.links.every((l) => l.extra === undefined && l.b === undefined)).toBe(true);
+    expect(layout.nodes.every((n) => n.bShare === undefined)).toBe(true);
+  });
+});

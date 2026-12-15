@@ -131,7 +131,7 @@ export function layoutFlow(
   const g = FLOW_GEOMETRY;
   const keys = new Set(nodes.map((node) => node.key));
   const known = links.filter((link) => keys.has(link.source) && keys.has(link.target));
-  const compare = known.some((link) => link.compareValue != null);
+  const hasB = known.some((link) => link.compareValue != null);
   const depth = new Map(nodes.map((node) => [node.key, 0]));
   nodes.forEach(() => {
     known.forEach((link) => {
@@ -143,7 +143,10 @@ export function layoutFlow(
   });
   const entryLinks = known.filter((link) => (depth.get(link.source) ?? 0) === 0);
   const entryA = sum(entryLinks.map((link) => link.value));
-  const entryB = compare ? sum(entryLinks.map((link) => link.compareValue ?? 0)) : undefined;
+  const runsB = sum(entryLinks.map((link) => link.compareValue ?? 0));
+  // B compares only with entered runs: a B whose flows are all 0 has no shares (no 0/0 bands).
+  const compare = hasB && runsB > 0;
+  const entryB = compare ? runsB : undefined;
   const share = (runs: number, entry: number | undefined) =>
     entry && entry > 0 ? (runs / entry) * 100 : 0;
 
