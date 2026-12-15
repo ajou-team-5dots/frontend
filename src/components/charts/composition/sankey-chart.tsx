@@ -17,24 +17,14 @@ import {
   formatPoints,
   layoutFlow,
   roundPoints,
+  type FlowLayoutLink,
+  type FlowLayoutNode,
   type LaidLink,
   type LaidNode,
 } from './sankey-layout';
 
-/** A state in the flow (column = steps from the start). */
-export interface FlowNode {
-  key: string;
-  label: string;
-}
-
-export interface FlowLink {
-  source: string;
-  target: string;
-  /** Runs in the view (A). */
-  value: number;
-  /** Runs in the compare period (B); leave it out on every flow when there is no B. */
-  compareValue?: number;
-}
+/** The chart's input types are the layout's (one definition). */
+export type { FlowLayoutLink as FlowLink, FlowLayoutNode as FlowNode } from './sankey-layout';
 
 /** Figma 1451:11350: column heads 44 (head 18, summary from 20), 12, then the Plot (352). */
 const HEAD_HEIGHT = 44;
@@ -458,9 +448,9 @@ interface SankeyChartProps {
   /** Accessible name of the chart, e.g. "첫 교전 전후의 플레이 흐름". */
   label: string;
   /** States, top to bottom within each column. */
-  nodes: readonly FlowNode[];
+  nodes: readonly FlowLayoutNode[];
   /** Runs per flow in A (and B); every share is of its own period's entry runs. */
-  links: readonly FlowLink[];
+  links: readonly FlowLayoutLink[];
   /** Heads over the node columns, left to right (AK/Label/S-Strong text/secondary). */
   columns?: readonly string[];
   /** Unit of the runs, "50런". */

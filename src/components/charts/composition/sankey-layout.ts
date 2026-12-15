@@ -11,7 +11,9 @@ export interface FlowLayoutNode {
 export interface FlowLayoutLink {
   source: string;
   target: string;
+  /** Runs in the view (A). */
   value: number;
+  /** Runs in the compare period (B); leave it out on every flow when there is no B. */
   compareValue?: number;
 }
 
