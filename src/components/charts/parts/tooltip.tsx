@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 
 import { Marker, type MarkerShape } from '@/components/foundation/marker';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ, SPACE } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
 import { useChartConfig, useChartContainerPointer, useChartTooltipLayer } from './chart-container';
@@ -105,7 +105,21 @@ interface TooltipPlacement {
   anchor: RefObject<SVGGElement | null>;
   /** Top of the plot in svg pixels: the keyboard anchor's height (no pointer to follow). */
   plotTop: number;
+  /**
+   * 'pointer' (default, issue #91): by the pointer. 'column' (Figma Chart Part / Hover Target
+   * Kind=Column, a bar chart without the guide): pinned to the active date's column, the box's
+   * left 8 right of the column's middle and its top at the plot top (Column right), or its right
+   * 8 left of the middle when it would run past the card (Column left). Keyboard focus opens it
+   * at the same place.
+   */
+  mode: ChartTooltipAnchor;
 }
+
+/** Where a ChartTooltip box goes: by the pointer, or pinned to the active date's column. */
+export type ChartTooltipAnchor = 'pointer' | 'column';
+
+/** Column tooltips: 8 beside the column's middle (Figma Hover Target Tooltip anchor). */
+const COLUMN_GAP = SPACE['8'];
 
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
@@ -118,14 +132,32 @@ export const MISSING = '–';
  */
 function placeTooltip(
   content: HTMLElement,
-  { layer, anchor, plotTop }: TooltipPlacement,
+  { layer, anchor, plotTop, mode }: TooltipPlacement,
   coordinate: { x: number },
   pointer: TooltipPoint | null,
 ): TooltipPoint | undefined {
-  const svg = anchor.current?.ownerSVGElement;
+  // The chart's svg: the anchor's own, or the chart surface in the container, so the box never
+  // stays unplaced at the layer's top left.
+  const svg =
+    anchor.current?.ownerSVGElement ??
+    anchor.current?.closest('svg') ??
+    layer.parentElement?.querySelector('svg.recharts-surface');
   if (!svg) return undefined;
   const box = layer.getBoundingClientRect();
   const plot = svg.getBoundingClientRect();
+  if (mode === 'column') {
+    // The svg box already carries a scroll region's offset, so the box follows a scrolled column.
+    const middle = plot.left - box.left + coordinate.x;
+    const width = content.offsetWidth;
+    const right = middle + COLUMN_GAP;
+    const x = right + width > box.width ? middle - COLUMN_GAP - width : right;
+    const y = plot.top - box.top + plotTop;
+    const clamp = (value: number, room: number) => Math.max(0, Math.min(value, room));
+    return {
+      x: clamp(x, box.width - width),
+      y: clamp(y, box.height - content.offsetHeight),
+    };
+  }
   const point = pointer ?? {
     x: plot.left - box.left + coordinate.x,
     y: plot.top - box.top + plotTop,
@@ -165,14 +197,16 @@ function ChartTooltipAdapter({
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
       // Hidden while stale (the page scrolled or resized under a still pointer).
-      content.style.visibility = tracker?.stale.current ? 'hidden' : '';
+      content.style.visibility =
+        placement.mode === 'pointer' && tracker?.stale.current ? 'hidden' : '';
       const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
     };
     place();
-    const unsubscribe = tracker?.subscribe(place);
+    // A column tooltip does not follow the pointer; it moves with its column (scroll below).
+    const unsubscribe = placement.mode === 'pointer' ? tracker?.subscribe(place) : undefined;
     const root = placement.layer.parentElement;
     root?.addEventListener('scroll', place, { capture: true, passive: true });
     return () => {
@@ -324,6 +358,8 @@ type ChartTooltipProps = TooltipFormatters &
     cursor?: ChartTooltipCursor | false;
     /** Row order (default 'series'); 'config' lists each metric A then B. */
     rowOrder?: ChartTooltipRowOrder;
+    /** By the pointer (default) or pinned to the active date's column (see TooltipPlacement). */
+    anchorTo?: ChartTooltipAnchor;
   };
 
 /** Top of the plot area in svg pixels (inside the chart margin). */
@@ -346,12 +382,15 @@ export function ChartTooltip({
   formatValue,
   cursor = 'line',
   rowOrder,
+  anchorTo = 'pointer',
   ...props
 }: ChartTooltipProps) {
   const layer = useChartTooltipLayer();
   const anchor = useRef<SVGGElement>(null);
   const plotTop = usePlotTop();
-  const placement: TooltipPlacement | undefined = layer ? { layer, anchor, plotTop } : undefined;
+  const placement: TooltipPlacement | undefined = layer
+    ? { layer, anchor, plotTop, mode: anchorTo }
+    : undefined;
   return (
     <>
       <g ref={anchor} />
