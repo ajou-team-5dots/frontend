@@ -85,3 +85,42 @@ export function TableCell({
     </td>
   );
 }
+
+/** Direction of a change: A − B above 0 (increase-3), below 0 (decrease-3), 0 or unknown. */
+export type TableChangeTone = 'increase' | 'decrease' | 'none';
+
+const CHANGE_TONE: Record<TableChangeTone, string> = {
+  increase: 'text-ak-viz-change-increase-3',
+  decrease: 'text-ak-viz-change-decrease-3',
+  none: 'text-ak-text-secondary',
+};
+
+interface TableCellChangeProps extends Omit<ComponentProps<'span'>, 'children'> {
+  tone: TableChangeTone;
+  /** Signed text, e.g. "+24.6", "−0.22", "0.0" or "–". */
+  text: string;
+}
+
+/**
+ * Figma Table Cell Type=Number change (1441:8533): the change after a number cell's value, 8
+ * after it: AK/Caption in a 46 right-aligned box, increase-3 for +, decrease-3 for −,
+ * text/secondary for none. A low-sample row turns it text/low-sample like the rest (Table Row /
+ * 몬스터 점검 Sample=Low). Put it in a TableCell type="number" after the value.
+ */
+export function TableCellChange({ tone, text, className, ...props }: TableCellChangeProps) {
+  return (
+    <span
+      data-slot="table-cell-change"
+      data-tone={tone}
+      className={cn(
+        'w-11.5 shrink-0 text-right text-ak-caption',
+        CHANGE_TONE[tone],
+        LOW,
+        className,
+      )}
+      {...props}
+    >
+      {text}
+    </span>
+  );
+}

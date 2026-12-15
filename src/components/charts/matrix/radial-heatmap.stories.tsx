@@ -187,3 +187,89 @@ export const NoOverflow: Story = {
     await expect(outside).toHaveLength(0);
   },
 };
+
+// Figma Chart / 기간 비교 / 방사형 히트맵 3×2 (1451:12441). Top row: the view's counts (the
+// MAPS above, totals 14,660 · 1,714 · 0 as in Figma); bottom row: A − B per cell over a B made to
+// give Figma's totals −1,270 · −696 · −4 (B has deaths in 4 cells, A none).
+const shift = (
+  cells: readonly (readonly number[])[],
+  by: (ring: number, sector: number) => number,
+) => cells.map((ring, r) => ring.map((count, s) => Math.max(0, Math.round(count + by(r, s)))));
+
+const B_DEATHS = NONE.map((ring, r) =>
+  ring.map((_, s) => (r === 2 && [2, 3, 9, 10].includes(s) ? 1 : 0)),
+);
+
+const COMPARE_MAPS: RadialHeatmapMap[] = [
+  {
+    key: 'move',
+    label: '이동 기록',
+    total: 15930,
+    cells: shift(MOVES, (r, s) => ((s % 3) - 1) * 120 + r * 10),
+    outsideText: '0건',
+  },
+  {
+    key: 'fight',
+    label: '교전 시작',
+    total: 2410,
+    cells: shift(FIGHTS, (r, s) => 8 + ((s + r) % 3) * 9),
+    outsideText: '0건',
+  },
+  { key: 'death', label: '사망', total: 4, cells: B_DEATHS, outsideText: '0건' },
+];
+
+export const TwoPeriods: Story = {
+  args: {
+    layout: 'detail',
+    compareMaps: COMPARE_MAPS,
+    periodHeads: {
+      view: { dates: '11.23 – 11.29', note: '7일 · 칸별 건수' },
+      compare: { dates: '11.16 – 11.22', note: '7일 · 증감 A − B' },
+    },
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 1058.
+      <div className="w-264.5">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-12441` } },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvasElement.querySelector('table[data-layout="compare"]');
+    const [rowA, rowB] = [...(table?.querySelectorAll('tbody > tr') ?? [])];
+    // Rows 292 and 274 (Figma 0–292 · 292–566 with the 1px line), the head column 140.
+    await expect(Math.round(rowA.getBoundingClientRect().height)).toBe(292);
+    await expect(Math.round(rowB.getBoundingClientRect().height)).toBe(274);
+    await expect(rowA.querySelector('th')?.getBoundingClientRect().width).toBe(140);
+    // Maps 168 across; the view's teal, A − B's red and blue.
+    const maps = canvasElement.querySelectorAll('[data-part="map"]');
+    await expect(maps).toHaveLength(6);
+    await expect(maps[0].getBoundingClientRect().width).toBe(168);
+    const fills = (map: Element) =>
+      new Set(
+        [...map.querySelectorAll('[data-part="cell"]')].map((cell) => cell.getAttribute('fill')),
+      );
+    await expect([...fills(maps[0])].every((fill) => /seq-teal|track/.test(fill ?? ''))).toBe(true);
+    await expect([...fills(maps[3])].some((fill) => /change-decrease/.test(fill ?? ''))).toBe(true);
+    // Total change per map, signed with a real minus, in decrease-3 #2457a6.
+    const total = canvas.getByText('전체 −1,270건', { exact: false });
+    await expect(getComputedStyle(total).color).toBe('rgb(36, 87, 166)');
+    await expect(canvas.getByText('전체 −696건', { exact: false })).toBeInTheDocument();
+    // Letters 24 square; B outlined in compare-ink.
+    const letters = canvasElement.querySelectorAll('[data-slot="period-letter"]');
+    await expect(letters[0].getBoundingClientRect().width).toBe(24);
+    await expect(getComputedStyle(letters[1]).borderTopColor).toBe('rgb(151, 145, 139)');
+    // Scales: swatches 35 × 10; the death map's B scale shows only −1 · 0 · +1.
+    const scales = canvasElement.querySelectorAll('[data-part="scale"]');
+    await expect(scales).toHaveLength(6);
+    await expect(scales[0].querySelector('rect')?.getAttribute('width')).toBe('34');
+    await expect([...scales[5].querySelectorAll('text')].map((text) => text.textContent)).toEqual([
+      '−1',
+      '0',
+      '+1',
+    ]);
+    await expect(canvas.getByText('색이 진할수록 차이가 큼')).toBeVisible();
+  },
+};

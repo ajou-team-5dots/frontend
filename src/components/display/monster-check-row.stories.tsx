@@ -50,7 +50,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Figma 1043:15097: cells 502 · 180 · 170 · 190 · 180 · 170 · 170 · 40, height 48 + 1 line,
+// Figma 1043:15097: cells 372 · 190 · 200 × 5 · 40, height 48 + 1 line,
 // AK/Body/M 15/20, numbers end-aligned, 12 sides.
 const check =
   (ink: string, bg: string, icon: string) =>
@@ -67,7 +67,7 @@ const check =
       line: [style.borderBottomWidth, style.borderBottomColor],
       bg: style.backgroundColor,
     }).toEqual({
-      widths: [502, 180, 170, 190, 180, 170, 170, 40],
+      widths: [372, 190, 200, 200, 200, 200, 200, 40],
       heights: Array(8).fill(48),
       line: ['1px', 'rgb(216, 230, 230)'],
       bg,
@@ -123,5 +123,33 @@ export const HoverLow: Story = {
     design: { type: 'figma', url: `${FIGMA}1043-15151` },
     pseudo: { hover: true },
     a11y: LOW_A11Y,
+  },
+};
+
+// Figma Table Cell Type=Number change (1441:8533) in the row: each number with its A − B
+// (Figma 1043:15097 sample: +24.6 · −0.22 · −0.2 · −0.35 · +31).
+export const WithChanges: Story = {
+  name: 'Number change',
+  args: {
+    changes: {
+      engagements: { text: '+24.6', tone: 'increase' },
+      deathsPer100: { text: '\u22120.22', tone: 'decrease' },
+      killTime: { text: '\u22120.2', tone: 'decrease' },
+      hpUsed: { text: '\u22120.35', tone: 'decrease' },
+      level: { text: '+31', tone: 'increase' },
+    },
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1441-8533` } },
+  play: async ({ canvas, canvasElement }) => {
+    const up = canvas.getByText('+24.6');
+    const down = canvas.getByText('\u22120.22');
+    // AK/Caption in a 46 box, 8 after the value; increase-3 #af2b25, decrease-3 #2457a6.
+    await expect(up.getBoundingClientRect().width).toBe(46);
+    await expect(getComputedStyle(up).fontSize).toBe('13px');
+    await expect(getComputedStyle(up).color).toBe('rgb(175, 43, 37)');
+    await expect(getComputedStyle(down).color).toBe('rgb(36, 87, 166)');
+    const value = canvas.getByText('110.4');
+    await expect(up.getBoundingClientRect().left - value.getBoundingClientRect().right).toBe(8);
+    await expect(canvasElement.querySelectorAll('[data-slot="table-cell-change"]')).toHaveLength(5);
   },
 };
