@@ -88,6 +88,13 @@ export const Default: Story = {
     });
     // Labels from 3%: A bold teal, B regular compare-text; 2.6% (A 10–20초) has none.
     const a46 = await canvas.findByText('46%');
+    // Figma: the label's 18 box sits right on the bar (gap 0), so its middle is 9 above it.
+    const killedA = [
+      ...canvasElement.querySelectorAll<SVGRectElement>(
+        '[data-row="killed"] [data-period="A"] > [data-part="bar"]',
+      ),
+    ].sort((p, q) => q.getBBox().height - p.getBBox().height)[0];
+    await expect(Number(a46.getAttribute('y'))).toBeCloseTo(killedA.getBBox().y - 9, 5);
     await expect(a46).toHaveClass('fill-ak-viz-period-current');
     await expect(await canvas.findByText('41%')).toHaveClass('fill-ak-viz-period-compare-text');
     await expect(canvas.getByText('3.2%')).toBeInTheDocument();

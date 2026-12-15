@@ -210,6 +210,8 @@ function GroupTick({ playersByGroup, x, y, payload }: GroupTickProps) {
 const PAIR_BAR_SIZE = SPACE['32'];
 const PAIR_GAP = SPACE['4'];
 const PLAYERS_HALF_GAP = 3;
+/** The value's 18 line box ends 1 above the bar (Figma 315:587 "A 63.6" 37.13 + 18, bar 56.13). */
+const PAIR_LABEL_GAP = 1;
 const PERIOD_REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'] + SPACE['20'];
 
 /** Two counts share a group here, so a hidden count reads "<5명" (not "5명 미만", which overlaps). */
@@ -311,7 +313,7 @@ function PeriodValueLabel({
   }, [text]);
   if (x == null || y == null || index == null) return null;
   const cx = Number(x) + Number(width ?? 0) / 2;
-  const middle = Number(y) - CHART_GEOMETRY.barLabelGap - CHART_GEOMETRY.captionHalfLine;
+  const middle = Number(y) - PAIR_LABEL_GAP - CHART_GEOMETRY.captionHalfLine;
   let className = 'fill-ak-viz-period-compare-text text-ak-caption';
   if (period === 'A') {
     className =

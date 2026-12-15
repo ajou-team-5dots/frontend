@@ -78,6 +78,8 @@ const BIN_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + TYPOGRAPHY.caption.lineHeight;
 /** Label backing: bg/surface 14 high, 2 wider than the text each side (Figma "label backing"). */
 const LABEL_BACKING_HEIGHT = 14;
 const LABEL_BACKING_PAD = SPACE['2'];
+/** The label's 18 line box sits right on the bar (Figma 1451:11623: "20%" box ends at the bar). */
+const LABEL_GAP = 0;
 
 interface PeriodValueLabelProps {
   period: 'A' | 'B';
@@ -111,7 +113,7 @@ function PeriodValueLabel({ period, labelMin, x, y, width, value }: PeriodValueL
   }, [text]);
   if (!shown || x == null || y == null) return null;
   const cx = Number(x) + Number(width ?? 0) / 2;
-  const middle = Number(y) - CHART_GEOMETRY.barLabelGap - CHART_GEOMETRY.captionHalfLine;
+  const middle = Number(y) - LABEL_GAP - CHART_GEOMETRY.captionHalfLine;
   return (
     <g data-part="value-label" data-period={period}>
       {textWidth > 0 && (

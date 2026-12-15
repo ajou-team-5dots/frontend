@@ -216,6 +216,8 @@ export const Compare: Story = {
     await expect(getComputedStyle(bIron).fill).toBe('rgb(235, 231, 225)');
     // Values: A bold teal, B regular compare-text.
     const a63 = await canvas.findByText('63.6');
+    // Figma: the value's 18 box ends 1 above the bar (middle 10 above it).
+    await expect(Number(a63.getAttribute('y'))).toBeCloseTo(aIron.y - 10, 5);
     await expect(a63).toHaveClass('fill-ak-viz-period-current', 'text-ak-label-s-strong');
     await expect(await canvas.findByText('56.0')).toHaveClass('fill-ak-viz-period-compare-text');
     // "A명" ends 3 left of the group middle, "B명" starts 3 right of it.
