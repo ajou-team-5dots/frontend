@@ -111,10 +111,13 @@ export interface MonsterControls {
   readinessBy: ReadinessDimension;
 }
 
+/** 플레이어 조건 when the URL has none: 레벨 (user decision, #109; Figma 309:294 shows 무기). */
+export const DEFAULT_READINESS_BY: ReadinessDimension = 'level';
+
 /**
  * Card controls from the URL; a missing or unknown value is the default. The comparison group
  * defaults to the same grade from the sidebar, the main screen and search, and to the same place
- * when the monster was opened from a dungeon (`defaultPeers`).
+ * when the monster was opened from a dungeon (`defaultPeers`); 플레이어 조건 to 레벨.
  */
 export function parseMonsterControls(
   params: Readonly<Record<string, SearchParamValue>>,
@@ -122,6 +125,6 @@ export function parseMonsterControls(
 ): MonsterControls {
   return {
     comparisonPeers: pick(PEERS, params.comparisonPeers) ?? defaultPeers,
-    readinessBy: pick(READINESS_BYS, params.readinessBy) ?? 'weapon',
+    readinessBy: pick(READINESS_BYS, params.readinessBy) ?? DEFAULT_READINESS_BY,
   };
 }

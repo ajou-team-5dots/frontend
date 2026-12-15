@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { resetRequests } from '@/lib/url-requests';
 
 import { probeFrames, SECTION_WIDTHS, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
 
@@ -137,5 +140,32 @@ export const Widths: Story = {
       expect(frames).toHaveLength(SECTION_WIDTHS.length * WIDTH_CASES.length);
       expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
     });
+  },
+};
+
+// 플레이어 조건 defaults to 레벨 (#109): picking 레벨 takes readinessBy out of the URL (the default
+// is never written), picking another writes it.
+export const DefaultByLevel: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname: '/monsters/small_zombie', query: { readinessBy: 'weapon' } },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const { replace } = getRouter();
+    replace.mockClear();
+    // The mock router never shows a URL, so start and end with no requests left over.
+    resetRequests();
+    const lastParams = () =>
+      new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
+    await userEvent.click(canvas.getByRole('button', { name: '레벨' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    await expect(lastParams().has('readinessBy')).toBe(false);
+    await userEvent.click(canvas.getByRole('button', { name: '방어구' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(2));
+    await expect(lastParams().get('readinessBy')).toBe('armor');
+    resetRequests();
   },
 };

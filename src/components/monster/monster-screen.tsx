@@ -25,6 +25,7 @@ import {
   type RoleGrade,
 } from '@/server/data/monster';
 import {
+  DEFAULT_READINESS_BY,
   type MonsterControls,
   monsterIdSchema,
   parseDungeonStage,
@@ -217,7 +218,7 @@ async function ReadinessSlot({
 }) {
   const result = await getReadinessCard({ ...args, by: controls.readinessBy });
   return result.ok ? (
-    <ReadinessSection data={result.data} placeLabel={label} />
+    <ReadinessSection data={result.data} placeLabel={label} defaultBy={DEFAULT_READINESS_BY} />
   ) : (
     <SectionError section="readiness" error={result.error} />
   );

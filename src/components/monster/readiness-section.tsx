@@ -91,6 +91,11 @@ const CHARTS: readonly ChartSpec[] = [
 
 interface ReadinessSectionProps {
   data: MonsterReadinessData;
+  /**
+   * 플레이어 조건 when the URL has none (the page's parse default, 레벨 since #109): picking it
+   * clears `readinessBy`, so the URL never holds the default.
+   */
+  defaultBy?: MonsterReadinessData['by'];
   /** The page's 집계 범위, e.g. "모든 장소 · 전체 단계" (Figma 980:13056). */
   placeLabel: string;
 }
@@ -102,7 +107,7 @@ interface ReadinessSectionProps {
  * four charts. Without B (no record) A only, the overall as a dashed line, under the No-record
  * notice.
  */
-export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
+export function ReadinessSection({ data, placeLabel, defaultBy = 'level' }: ReadinessSectionProps) {
   const [pending, update] = useSearchParamUpdate();
   const compare = data.compareCharts;
   return (
@@ -120,7 +125,7 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
             label="플레이어 조건"
             items={AXES}
             value={data.by}
-            onValueChange={(by) => update({ readinessBy: by === 'weapon' ? undefined : by })}
+            onValueChange={(by) => update({ readinessBy: by === defaultBy ? undefined : by })}
           />
         ),
       }}
