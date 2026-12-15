@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
@@ -105,9 +105,12 @@ function ChangeValue({ cell }: { cell: ChangeCell }) {
  * text/secondary), 6, then the lines as Figma breaks them (AK/Body/M text/primary).
  */
 function MethodSection({ title, children }: { title: string; children: string }) {
+  const headId = useId();
   return (
-    <section aria-label={title} className="flex flex-col gap-ak-6">
-      <h3 className="text-ak-label-s-strong text-ak-text-secondary">{title}</h3>
+    <section aria-labelledby={headId} className="flex flex-col gap-ak-6">
+      <h3 id={headId} className="text-ak-label-s-strong text-ak-text-secondary">
+        {title}
+      </h3>
       <p className="text-ak-body-m whitespace-pre-line text-ak-text-primary">{children}</p>
     </section>
   );

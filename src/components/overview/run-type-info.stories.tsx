@@ -27,6 +27,12 @@ export const Open: Story = {
     const d = within(dialog);
     // Figma 1061:7655: 574 wide; the bar 524 × 32 in three equal parts (1/3 each).
     await expect(dialog.getBoundingClientRect().width).toBe(574);
+    // The intro is the dialog's description, AK/Body/L (16) with no bottom padding.
+    await expect(dialog).toHaveAccessibleDescription(/던전 방문 1회를 1런으로 집계하고/);
+    const intro = d.getByText(/던전 방문 1회를/);
+    await expect([getComputedStyle(intro).fontSize, getComputedStyle(intro).paddingBottom]).toEqual(
+      ['16px', '0px'],
+    );
     const parts = Array.from(
       dialog.querySelectorAll<HTMLElement>('figure [aria-hidden] > span'),
     ).slice(0, 3);

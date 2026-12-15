@@ -59,6 +59,8 @@ export const DayCounts: Story = {
     const [kill, gather] = d.getAllByRole('region');
     await expect(gather.getBoundingClientRect().left - kill.getBoundingClientRect().right).toBe(24);
     await expect(within(kill).getByRole('heading')).toHaveTextContent('몬스터 처치(장소별)회');
+    // The column is named by its head's title, without the unit.
+    await expect(kill).toHaveAccessibleName('몬스터 처치(장소별)');
     await expect(within(gather).getByRole('heading')).toHaveTextContent('재료 채집(희귀도별)회');
     // One 28 row per bin with its count, no total row.
     const rows = within(kill).getAllByRole('listitem');

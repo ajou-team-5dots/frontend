@@ -267,11 +267,18 @@ export const Method: Story = {
     const dialog = await openedDialog('계산 방법');
     await expect(dialog.getBoundingClientRect().width).toBe(580);
     const sections = within(dialog).getAllByRole('region');
+    // Each section is named by its head (aria-labelledby), not a repeated aria-label.
     await expect(sections.map((section) => section.getAttribute('aria-label'))).toEqual([
-      '칸 값',
-      '색과 표시',
-      '두 기간',
+      null,
+      null,
+      null,
     ]);
+    await expect(
+      sections.map(
+        (section) =>
+          document.getElementById(section.getAttribute('aria-labelledby') ?? '')?.textContent,
+      ),
+    ).toEqual(['칸 값', '색과 표시', '두 기간']);
     // Head 13 bold, 6 above the body; sections 16 from the 1px line between them.
     const head = within(sections[0]).getByRole('heading');
     await expect(getComputedStyle(head).fontSize).toBe('13px');

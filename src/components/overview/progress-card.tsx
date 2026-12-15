@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { GroupedStackedColumnChart } from '@/components/charts/composition/grouped-stacked-column-chart';
 import {
@@ -48,10 +48,13 @@ const COLUMN_TITLE: Record<string, string> = {
 function StackCounts({ stack, values }: { stack: ColumnStack; values: readonly number[] }) {
   const colors = sequentialColors(stack.scale, stack.bins.length);
   const title = COLUMN_TITLE[stack.key] ?? stack.label;
+  const headId = useId();
   return (
-    <section aria-label={title} className="flex min-w-0 flex-1 flex-col gap-ak-12">
+    <section aria-labelledby={headId} className="flex min-w-0 flex-1 flex-col gap-ak-12">
       <h3 className="flex items-center text-ak-text-secondary">
-        <span className="min-w-0 flex-1 text-ak-label-s-strong">{title}</span>
+        <span id={headId} className="min-w-0 flex-1 text-ak-label-s-strong">
+          {title}
+        </span>
         <span className="text-ak-caption">회</span>
       </h3>
       <ul className="flex flex-col">

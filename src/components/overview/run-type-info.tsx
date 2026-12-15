@@ -1,7 +1,12 @@
 'use client';
 
 import { ACTIVITY_SERIES, inkFor, vizTextClass } from '@/components/charts/parts/chart-config';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/display/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/display/dialog';
 import { InfoTrigger } from '@/components/display/info-trigger';
 import { cn } from '@/lib/utils';
 
@@ -41,10 +46,11 @@ export function RunTypeInfo() {
       <DialogTrigger render={<InfoTrigger label="런 분류 기준" />} />
       <DialogContent title="런 분류 기준" className="w-143.5">
         <div className="flex flex-col gap-ak-16 pt-ak-4">
-          <p className="text-ak-body-l whitespace-pre-line text-ak-text-primary">
+          {/* The dialog's description (AK/Body/L here, no bottom padding: the gap spaces it). */}
+          <DialogDescription className="pb-ak-0 text-ak-body-l whitespace-pre-line">
             {`던전 방문 1회를 1런으로 집계하고, 런마다 시간으로 유형을 나눕니다.
 전투 비중 = 전투 시간 ÷ (전투 + 채굴 시간)`}
-          </p>
+          </DialogDescription>
           <figure aria-label="전투 비중에 따른 런 유형" className="flex flex-col gap-ak-6">
             <figcaption className="text-ak-label-s-strong text-ak-text-secondary">
               전투 비중
