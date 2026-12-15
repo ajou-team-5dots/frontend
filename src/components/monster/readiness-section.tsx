@@ -118,17 +118,17 @@ export function ReadinessSection({ data, placeLabel, defaultBy = 'level' }: Read
       notice={compare ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
       status={pending ? <StatusUpdating /> : undefined}
       busy={pending}
-      field={{
-        label: '플레이어 조건',
-        control: (
-          <SegmentedControl
-            label="플레이어 조건"
-            items={AXES}
-            value={data.by}
-            onValueChange={(by) => update({ readinessBy: by === defaultBy ? undefined : by })}
-          />
-        ),
-      }}
+      // Figma Card Header Action=Segmented + Show action label (309:296): 플레이어 조건 at the
+      // header's right end, not a field row in the body (#109).
+      actionLabel="플레이어 조건"
+      action={
+        <SegmentedControl
+          label="플레이어 조건"
+          items={AXES}
+          value={data.by}
+          onValueChange={(by) => update({ readinessBy: by === defaultBy ? undefined : by })}
+        />
+      }
       footnote={
         compare
           ? "가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(왼쪽 조회 A · 오른쪽 비교 B, 기간 전체) · 5명 미만은 숫자 대신 '<5명'(백엔드가 적은 인원 수를 내보내지 않음)"

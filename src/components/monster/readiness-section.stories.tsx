@@ -169,3 +169,52 @@ export const DefaultByLevel: Story = {
     resetRequests();
   },
 };
+
+/** Section widths of the 1280 · 1512 · 1920 · 2560 screens (and 1536), Tailwind w-n = n × 4. */
+const HEADER_WIDTHS = [...SECTION_WIDTHS, { screen: 2560, className: 'w-571' }] as const;
+
+// 플레이어 조건 in the header (#109; Figma Card Header Action=Segmented + Show action label,
+// 309:296): on the title's row at the right end, the label 8 before the control, at every screen
+// from 1280 to 2560, with and without B. It used to be a field row under the header, on the left.
+export const HeaderControl: Story = {
+  parameters: { a11y: WIDTHS_A11Y },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {HEADER_WIDTHS.flatMap(({ screen, className }) =>
+        [STORY_READINESS_COMPARE, STORY_READINESS].map((data) => (
+          <div key={`${screen}-${data.compareCharts ? 'AB' : 'A'}`} className={className}>
+            <ReadinessSection data={data} placeLabel="모든 장소 · 전체 단계" />
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const sections = [...canvasElement.querySelectorAll('section')];
+    await expect(sections).toHaveLength(HEADER_WIDTHS.length * 2);
+    sections.forEach((section) => {
+      const box = section.getBoundingClientRect();
+      const title = section.querySelector('h2')?.getBoundingClientRect();
+      const label = [...section.querySelectorAll('span')]
+        .find((span) => span.textContent === '플레이어 조건')
+        ?.getBoundingClientRect();
+      const control = within(section)
+        .getByRole('button', { name: '레벨' })
+        .parentElement?.getBoundingClientRect();
+      if (!title || !label || !control) throw new Error('header parts not found');
+      // Same row as the title (Figma header 60: control 36 from the top, title 36).
+      expect(control.top).toBeLessThan(title.bottom);
+      expect(Math.abs(control.top - (box.top + 21))).toBeLessThanOrEqual(0.5);
+      // Right end: 20 padding + 1 border (Figma x 21 … 1623 of 1644).
+      expect(Math.abs(box.right - 21 - control.right)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(control.left - 8 - label.right)).toBeLessThanOrEqual(0.5);
+      expect(
+        Math.abs(label.top + label.height / 2 - (control.top + control.height / 2)),
+      ).toBeLessThanOrEqual(0.5);
+    });
+    // Figma 309:294: 887 with A and B (no field row).
+    await expect(sections[6].getBoundingClientRect().height).toBe(
+      MONSTER_SECTIONS.readiness.height,
+    );
+  },
+};
