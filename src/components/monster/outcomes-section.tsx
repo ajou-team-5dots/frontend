@@ -5,12 +5,9 @@ import { formatCount } from '@/components/charts/parts/chart-config';
 import { GroupedHistogram } from '@/components/charts/distribution/grouped-histogram';
 import { BarLineChart } from '@/components/charts/trend/bar-line-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
-import { DetailSection, DetailSectionToggleRow } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
-import { StatusUpdating } from '@/components/display/status-updating';
+import { DetailSection } from '@/components/detail/detail-section';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
-import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 import type { MonsterOutcomesData } from '@/server/data/monster-transform';
 import { DATAVIZ } from '@/styles/tokens';
 
@@ -35,18 +32,16 @@ interface OutcomesSectionProps {
 }
 
 /**
- * Figma Section · 전투 결과와 최근 변화 (309:268): daily encounters and deaths per 100 (always the
- * view, padded to 7 days), then a toggle row whose 조회 기간 | 전체 날짜 applies to the two charts
- * under it only (URL `outcomesScope`, this section called again).
+ * Figma Section · 전투 결과와 최근 변화 (309:268): daily encounters and deaths per 100 (the view,
+ * padded to 7 days), then the duration by outcome and how unkilled encounters ended, over the
+ * view period.
  */
 export function OutcomesSection({ data }: OutcomesSectionProps) {
-  const [pending, update] = useSearchParamUpdate();
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
-      busy={pending}
       footnote="교전이 없는 날은 점 없음 · 교전 수(막대)와 100교전당 사망(선)은 축이 다름"
     >
       <ChartBlock
@@ -75,19 +70,6 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
           />
         )}
       </ChartBlock>
-      <DetailSectionToggleRow
-        label="아래 두 그래프 집계 기간"
-        status={pending ? <StatusUpdating /> : undefined}
-        control={
-          <ScopeToggle
-            label="아래 두 그래프 집계 기간"
-            value={data.scope}
-            onValueChange={(scope) =>
-              update({ outcomesScope: scope === 'period' ? undefined : scope })
-            }
-          />
-        }
-      />
       <div className="flex items-start gap-ak-24">
         <ChartBlock
           className="flex-1"

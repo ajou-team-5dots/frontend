@@ -6,7 +6,6 @@ import { formatCount } from '@/components/charts/parts/chart-config';
 import { SegmentedControl } from '@/components/controls/segmented-control';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
 import { StatusUpdating } from '@/components/display/status-updating';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
@@ -38,8 +37,8 @@ interface ComparisonSectionProps {
 
 /**
  * Figma Section · 다른 몬스터와의 차이 (309:284): the comparison group (same grade | same place),
- * then each metric's group range, mean and this monster. The group and 집계 기간 are this section's
- * own controls (URL `comparisonPeers`, `comparisonScope`).
+ * then each metric's group range, mean and this monster. The group is this section's own control
+ * (URL `comparisonPeers`).
  */
 export function ComparisonSection({ data, defaultPeers }: ComparisonSectionProps) {
   const [pending, update] = useSearchParamUpdate();
@@ -53,15 +52,6 @@ export function ComparisonSection({ data, defaultPeers }: ComparisonSectionProps
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={
-        <ScopeToggle
-          value={data.scope}
-          onValueChange={(scope) =>
-            update({ comparisonScope: scope === 'period' ? undefined : scope })
-          }
-        />
-      }
       status={pending ? <StatusUpdating /> : undefined}
       busy={pending}
       field={{

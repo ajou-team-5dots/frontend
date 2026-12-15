@@ -7,7 +7,7 @@ import {
   type GroupedStackDatum,
 } from '@/components/charts/composition/grouped-stacked-column-stacks';
 import type { CategoricalShareRow } from '@/components/charts/composition/categorical-share-bar-chart';
-import { changeCellOf, type ChangeCell } from '@/components/charts/matrix/change-heatmap-table';
+import { type ChangeCell, diffCellOf } from '@/components/charts/matrix/change-heatmap-table';
 import type { ChartPatch } from '@/components/charts/trend/chart-patch';
 import type { DungeonKey, DungeonTrendDatum } from '@/components/charts/trend/multi-line-chart';
 import type {
@@ -173,14 +173,17 @@ export interface DifficultyRowData {
   label: string;
   /** Chart key of the row's dungeon, null for 던전 전체. */
   dungeon: DungeonKey | null;
-  /** Under 30 encounters in either period (death-rate cell `low`): the row name is muted. */
+  /**
+   * Under 30 encounters (the death-rate cell's samples): the row name is muted. Both periods when
+   * there is a compare period (API `low`), the view alone when there is none.
+   */
   lowSample: boolean;
   cells: Record<DifficultyMetric, DifficultyCellData>;
 }
 
 export interface DifficultyCardData {
   period: Period;
-  /** null when there is nothing before the view to compare with. */
+  /** null when there is no compare period (its days do not all have data). */
   compare: Period | null;
   rows: DifficultyRowData[];
   /** No value in the viewed period for any row or metric: the card shows the empty state. */
@@ -188,18 +191,36 @@ export interface DifficultyCardData {
 }
 
 /**
- * One cell: the relative change (view − cmp) ÷ cmp × 100 as the plan and the analysis hub write
- * it (C2 changeCellOf: one decimal, only exactly 0 is "zero", no value or cmp 0 → "–"). The smaller
- * sample of the two periods (API `low` = either under 30) fades the badge.
+ * Unit and decimals of each metric's change (Figma 326:2077: %p · %p · 초 · %p). Death rate (per
+ * 100 encounters, about 0.1–0.6) and HP loss move in hundredths, so they keep the two decimals
+ * their values are written with; a tenth would round most changes to 0.0.
  */
-export function toChangeCell(cell: DifficultyCell): ChangeCell {
-  return changeCellOf(cell.view, cell.cmp, Math.min(cell.nView, cell.nCmp));
-}
+export const DIFFICULTY_CHANGE: Record<DifficultyMetric, { unit: string; digits: number }> = {
+  death: { unit: '%p', digits: 2 },
+  kill: { unit: '%p', digits: 1 },
+  ttk: { unit: '초', digits: 1 },
+  hp: { unit: '%p', digits: 2 },
+};
 
-const withChange = (cell: DifficultyCell): DifficultyCellData => ({
-  ...cell,
-  change: toChangeCell(cell),
-});
+/**
+ * One cell: the backend's `diff` = view − cmp in the metric's unit (SCREEN_API_GUIDE, 12/15
+ * contract; null when either side is missing). Not worked out again here. The smaller sample of
+ * the two periods (API `low` = either under 30) gets the dashed border; without a compare period
+ * there is no sample to judge, so no border (Figma 비교 기록 없음 1073:18033: plain "–").
+ */
+export function toChangeCell(
+  cell: DifficultyCell,
+  metric: DifficultyMetric,
+  hasCompare = true,
+): ChangeCell {
+  const { unit, digits } = DIFFICULTY_CHANGE[metric];
+  return diffCellOf(
+    cell.diff,
+    unit,
+    digits,
+    hasCompare ? Math.min(cell.nView, cell.nCmp) : undefined,
+  );
+}
 
 export function toDifficultyCard(
   difficulty: DifficultyResponse,
@@ -211,17 +232,24 @@ export function toDifficultyCard(
     empty: difficulty.rows.every((row) =>
       DIFFICULTY_METRICS.every((metric) => row.cells[metric].view == null),
     ),
-    rows: difficulty.rows.map((row) => ({
-      key: row.scope,
-      label: row.scope === 'all' ? '던전 전체' : names[row.scope],
-      dungeon: row.scope === 'all' ? null : CHART_DUNGEON[row.scope],
-      lowSample: row.cells.death.low,
-      cells: {
-        death: withChange(row.cells.death),
-        kill: withChange(row.cells.kill),
-        ttk: withChange(row.cells.ttk),
-        hp: withChange(row.cells.hp),
-      },
-    })),
+    rows: difficulty.rows.map((row) => {
+      const hasCompare = difficulty.compare !== null;
+      const withChange = (metric: DifficultyMetric): DifficultyCellData => ({
+        ...row.cells[metric],
+        change: toChangeCell(row.cells[metric], metric, hasCompare),
+      });
+      return {
+        key: row.scope,
+        label: row.scope === 'all' ? '던전 전체' : names[row.scope],
+        dungeon: row.scope === 'all' ? null : CHART_DUNGEON[row.scope],
+        lowSample: hasCompare ? row.cells.death.low : row.cells.death.nView < LOW_SAMPLE_MIN,
+        cells: {
+          death: withChange('death'),
+          kill: withChange('kill'),
+          ttk: withChange('ttk'),
+          hp: withChange('hp'),
+        },
+      };
+    }),
   };
 }

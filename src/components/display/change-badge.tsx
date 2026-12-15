@@ -11,17 +11,18 @@ export type ChangeSample = 'default' | 'low';
 /**
  * Default = Figma 12 sides, hugging the value. Compact, for a table cell: every badge is the same
  * 88 wide (w-22, Tailwind scale; no token), content centered, so a column of badges lines up
- * (user decision 12/10). 88 holds the widest value, "↑ 999.9%" (about 85 with 4 sides), and the
- * overview change table gives each cell 91–97px between 1536 and 1920. Figma has no compact
- * variant; the height, gap, type and colors stay the same.
+ * (user decision 12/10). 88 holds the widest value the overview writes, "↑ 99.99%p" (4 sides),
+ * and the overview change table gives each cell 91–97px between 1536 and 1920. Figma has no
+ * compact variant (its badges fill the cell less 6 each side); the height, gap, type and colors
+ * stay the same.
  */
 export type ChangeDensity = 'default' | 'compact';
 
 interface ChangeBadgeValueProps {
   direction: 'up' | 'down' | 'zero';
   /**
-   * Figma Value, already formatted: the relative change (viewed − comparison) ÷ comparison × 100
-   * with one decimal and "%" (rates such as the kill rate too), e.g. "3.3%". No value → Empty.
+   * Figma Value, already formatted: the change view − compare in the metric's own unit (rates in
+   * %p, times in 초), e.g. "0.3%p", "0.2초". No value → Empty.
    */
   value: string;
   sample?: ChangeSample;
@@ -39,34 +40,32 @@ interface ChangeBadgeEmptyProps {
 
 type ChangeBadgeProps = ChangeBadgeValueProps | ChangeBadgeEmptyProps;
 
-// Fill and ink by direction (Figma viz/diverging/increase-* = red, decrease-* = blue).
-const DIRECTION_CLASS: Record<ChangeDirection, { fill?: string; ink: string }> = {
-  up: { fill: 'bg-ak-viz-diverging-increase-fill', ink: 'text-ak-viz-diverging-increase-ink' },
-  down: { fill: 'bg-ak-viz-diverging-decrease-fill', ink: 'text-ak-viz-diverging-decrease-ink' },
-  zero: { ink: 'text-ak-viz-diverging-neutral-ink' },
-  empty: { ink: 'text-ak-viz-diverging-neutral-ink' },
+// Ink by direction (Figma viz/diverging/increase-ink = red, decrease-ink = blue). No fill.
+const DIRECTION_INK: Record<ChangeDirection, string> = {
+  up: 'text-ak-viz-diverging-increase-ink',
+  down: 'text-ak-viz-diverging-decrease-ink',
+  zero: 'text-ak-viz-diverging-neutral-ink',
+  empty: 'text-ak-viz-diverging-neutral-ink',
 };
 
 const DIRECTION_LABEL: Record<ChangeDirection, string> = {
   up: '증가',
   down: '감소',
   zero: '변화 없음',
-  empty: '값 없음·비교 값 0',
+  empty: '값 없음',
 };
 
 /**
- * Figma Change Badge (292:286): change between two periods, colored by direction. Height 28,
- * radius/md, 12 sides, icon–value gap 4, AK/Label/M-Strong. Zero has no fill and a 1px
- * border/subtle; Empty shows "–". Sample=Low keeps the ink but fades only the fill to
- * opacity/low-sample and draws a 1px dashed (3/2) viz/low-sample border. Hover (every variant)
- * = a 1px border/control border, plus bg/surface-subtle for Zero and Empty; Low keeps the dash.
- * Strokes are inside in Figma, so they are drawn without changing the size (outline or SVG).
+ * Figma Change Badge (292:286): the change between two periods (view − compare), colored by
+ * direction, no fill (the table has no background). Height 28, radius/md, 12 sides, icon–value
+ * gap 4, AK/Label/M-Strong. Empty shows "–". Sample=Low (fewer than 30 encounters) adds only a 1px
+ * dashed (3/2) viz/low-sample border; the value and arrow keep their ink. Hover (every variant) =
+ * bg/surface-subtle and a 1px border/control border (dashed for Low). Strokes are inside in Figma,
+ * so they are drawn without changing the size (outline or SVG).
  */
 export function ChangeBadge(props: ChangeBadgeProps) {
   const { direction, value, sample = 'default', density = 'default', className } = props;
   const low = sample === 'low';
-  const { fill, ink } = DIRECTION_CLASS[direction];
-  const plain = direction === 'zero' || direction === 'empty';
 
   return (
     <span
@@ -74,26 +73,14 @@ export function ChangeBadge(props: ChangeBadgeProps) {
       data-sample={sample}
       data-density={density}
       className={cn(
-        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none',
+        'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out hover:bg-ak-bg-surface-subtle motion-reduce:transition-none',
         density === 'compact' ? 'w-22 px-ak-4' : 'px-ak-12',
-        ink,
-        !low && fill,
+        DIRECTION_INK[direction],
         !low &&
-          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-solid hover:outline-ak-border-control',
-        !low && (direction === 'zero' ? 'outline-ak-border-subtle' : 'outline-transparent'),
-        plain && 'hover:bg-ak-bg-surface-subtle',
+          'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid hover:outline-ak-border-control',
         className,
       )}
     >
-      {low && fill ? (
-        <span
-          aria-hidden
-          className={cn(
-            'absolute inset-0 -z-10 rounded-md opacity-(--ak-opacity-low-sample)',
-            fill,
-          )}
-        />
-      ) : null}
       {low ? (
         // 1px dashed border (3/2) inside the box, as Figma's dashed inside stroke.
         <span

@@ -7,7 +7,6 @@ import { DotLineChart } from '@/components/charts/trend/dot-line-chart';
 import { FilterChip } from '@/components/controls/filter-chip';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
 import { LegendItem } from '@/components/display/legend-item';
 import { StatusUpdating } from '@/components/display/status-updating';
 import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
@@ -17,7 +16,6 @@ import type { DungeonDeathsCardData } from '@/server/data/dungeon-transform';
 
 import { stageLabel } from './dungeon-bins';
 import { DUNGEON_SECTIONS, SECTION_CHROME } from './dungeon-layout';
-import { scopeText, useSectionScope } from './dungeon-scope';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.deaths;
 
@@ -39,14 +37,11 @@ interface DungeonDeathsCardProps {
 /**
  * 사망이 집중된 조건과 공간 (Figma 309:188): the share of runs with a death by stage (2~5단계, the
  * map's stage banded) and three maps around the dungeon entrance (movement · encounter start ·
- * death) for one stage. 지도 단계 (mapStage) and the 집계 기간 toggle (deathsScope) call only this
- * section again. Without a stage or a picked map stage the backend shows the stage with the most
+ * death) for one stage, over the view period. 지도 단계 (mapStage) calls only this section again. Without a stage or a picked map stage the backend shows the stage with the most
  * movement.
  */
 export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardProps) {
-  const scope = useSectionScope('deathsScope', data.scope);
-  const [mapPending, update] = useSearchParamUpdate();
-  const pending = scope.pending || mapPending;
+  const [pending, update] = useSearchParamUpdate();
   // The picked chip shows at once; the maps follow when the section answers.
   const [shownChip, setShownChip] = useOptimistic(data.mapStage);
   const shown = data.mapStage;
@@ -55,8 +50,6 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={<ScopeToggle value={scope.scope} onValueChange={scope.setScope} />}
       status={pending ? <StatusUpdating /> : null}
       busy={pending}
       footnote="고리 = 입구에서의 거리(블록) · 384블록 이상은 지도 아래 건수"
@@ -133,7 +126,7 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
               label="입구 기준 이동·교전·사망 위치"
               maps={data.maps}
               layout="detail"
-              scopeText={`${stageLabel(shown)} · ${scopeText(data.scope, data.period.days)} 합계`}
+              scopeText={`${stageLabel(shown)} · 조회 기간 ${data.period.days}일 합계`}
             />
           </ChartBlock>
         </div>

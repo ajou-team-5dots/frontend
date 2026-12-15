@@ -17,7 +17,8 @@ import {
 
 // Fixtures are real backend answers (GET /overview and /overview/difficulty, to=2026-11-29,
 // days=7; /catalog trimmed to one monster per role). Expected numbers match the analysis
-// reference (dashboard_v3/backend/period.py home('11/29', 7)).
+// reference (dashboard_v3/backend/period.py home('11/29', 7)). The difficulty fixture's `diff`
+// values are rewritten to the 12/15 contract (view − cmp, %p · 초), the rest as answered.
 // JSON imports widen tuples ([deaths, encounters] → number[]), so the fixtures go through unknown.
 const overview = overviewFixture as unknown as OverviewResponse;
 const difficulty = difficultyFixture as DifficultyResponse;
@@ -127,30 +128,71 @@ describe('toPlayCard', () => {
 });
 
 describe('difficulty cells', () => {
-  it('writes the relative change like the hub: direction from the sign, one decimal', () => {
+  it('writes the backend diff (view − cmp) in each metric unit: %p, 초', () => {
     const card = toDifficultyCard(difficulty, names);
     expect(card.compare).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
     const [all] = card.rows;
     expect(all).toMatchObject({ label: '던전 전체', dungeon: null, lowSample: false });
-    expect(all.cells.death.change).toEqual({ direction: 'down', value: '23.3%', encounters: 8920 });
-    expect(all.cells.kill.change).toMatchObject({ direction: 'up', value: '1.3%' });
-    expect(card.rows[4].cells.death.change).toMatchObject({ direction: 'up', value: '523.2%' });
+    // diff -0.0409 → two decimals for the death rate (per 100 encounters).
+    expect(all.cells.death.change).toEqual({
+      direction: 'down',
+      value: '0.04%p',
+      encounters: 8920,
+    });
+    expect(all.cells.kill.change).toMatchObject({ direction: 'up', value: '1.2%p' });
+    expect(all.cells.ttk.change).toMatchObject({ direction: 'up', value: '0.2초' });
+    expect(all.cells.hp.change).toMatchObject({ direction: 'down', value: '0.55%p' });
+    expect(card.rows[4].cells.death.change).toMatchObject({ direction: 'up', value: '0.20%p' });
     const mountain = card.rows[2];
     expect(mountain).toMatchObject({ key: 'mountain', label: '바위산', dungeon: 'rock' });
-    // The same median kill time: exactly 0 → zero, no arrow.
+    // The same median kill time: 0 → zero, no arrow.
     expect(mountain.cells.ttk.change).toEqual({
       direction: 'zero',
-      value: '0.0%',
+      value: '0.0초',
       encounters: Math.min(mountain.cells.ttk.nView, mountain.cells.ttk.nCmp),
     });
   });
 
-  it('shows "–" without a compare value and fades small samples', () => {
+  it('uses the diff as given and never works it out again', () => {
+    // A diff that is not view − cmp still shows as given (the backend owns the rule).
+    const cell = { view: 10, cmp: 4, nView: 400, nCmp: 400, diff: 1.25, low: false };
+    expect(toChangeCell(cell, 'kill')).toMatchObject({ direction: 'up', value: '1.3%p' });
+    // A change that rounds to 0 at the metric's decimals is zero.
+    expect(toChangeCell({ ...cell, diff: -0.004 }, 'death')).toMatchObject({
+      direction: 'zero',
+      value: '0.00%p',
+    });
+  });
+
+  it('shows "–" without a compare value and marks small samples', () => {
     expect(
-      toChangeCell({ view: 0.2, cmp: null, nView: 400, nCmp: 0, diff: null, low: true }),
+      toChangeCell({ view: 0.2, cmp: null, nView: 400, nCmp: 0, diff: null, low: true }, 'death'),
     ).toEqual({ direction: 'empty', encounters: 0 });
-    const low = toChangeCell({ view: 1, cmp: 2, nView: 12, nCmp: 300, diff: -50, low: true });
-    expect(low).toEqual({ direction: 'down', value: '50.0%', encounters: 12 });
+    const low = toChangeCell(
+      { view: 1, cmp: 2, nView: 12, nCmp: 300, diff: -1, low: true },
+      'kill',
+    );
+    expect(low).toEqual({ direction: 'down', value: '1.0%p', encounters: 12 });
+  });
+
+  it('without a compare period: every cell "–" with no sample border, names muted by A alone', () => {
+    const none = {
+      ...difficulty,
+      compare: null,
+      rows: difficulty.rows.map((row) => ({
+        ...row,
+        cells: Object.fromEntries(
+          Object.entries(row.cells).map(([metric, cell]) => [
+            metric,
+            { ...cell, cmp: null, nCmp: 0, diff: null, low: true },
+          ]),
+        ) as typeof row.cells,
+      })),
+    };
+    const card = toDifficultyCard(none, names);
+    expect(card.compare).toBeNull();
+    expect(card.rows[0].cells.death.change).toEqual({ direction: 'empty', encounters: undefined });
+    expect(card.rows.every((row) => !row.lowSample)).toBe(true);
   });
 });
 

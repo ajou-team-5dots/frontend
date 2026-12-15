@@ -126,7 +126,10 @@ export interface DifficultyCell {
   /** Sample sizes (encounters; solo kills for ttk; HP samples for hp). */
   nView: number;
   nCmp: number;
-  /** (view − cmp) ÷ cmp × 100, null when either is missing or cmp is 0. */
+  /**
+   * view − cmp in the metric's unit (death · kill · hp: %p, ttk: 초), null when either is missing
+   * (12/15 contract; the backend answered the relative % before it).
+   */
   diff: number | null;
   /** A sample below 30 on either side. */
   low: boolean;
@@ -142,7 +145,7 @@ export interface DifficultyRow {
 export interface DifficultyResponse {
   dataVersion: string;
   period: Period;
-  /** null when the compare period is empty (nothing before the view). */
+  /** null when the view's number of days before it do not all have data (no compare period). */
   compare: Period | null;
   rows: DifficultyRow[];
 }

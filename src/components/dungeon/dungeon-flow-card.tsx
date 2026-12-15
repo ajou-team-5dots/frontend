@@ -3,8 +3,6 @@
 import { SankeyChart, type FlowNode } from '@/components/charts/composition/sankey-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
-import { ScopeToggle } from '@/components/detail/scope-toggle';
-import { StatusUpdating } from '@/components/display/status-updating';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { RunTypeInfo } from '@/components/overview/run-type-info';
 import type { DungeonFlowCardData } from '@/server/data/dungeon-transform';
@@ -18,7 +16,6 @@ import {
   TO_NEXT_NONE,
 } from './dungeon-bins';
 import { DUNGEON_SECTIONS, SECTION_CHROME } from './dungeon-layout';
-import { scopeText, useSectionScope } from './dungeon-scope';
 import { StageShare } from './stage-share';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
@@ -55,11 +52,10 @@ interface DungeonFlowCardProps {
 /**
  * 활동과 전투 흐름 (Figma 309:167): run types and encounters per run by stage, the flow around
  * the first fight (the chosen stage, or every stage), then the time to the first fight and to the
- * next one. Its 집계 기간 toggle (flowScope) calls only this section again.
+ * next one, over the view period.
  */
 export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
-  const { pending, scope, setScope } = useSectionScope('flowScope', data.scope);
-  const scopeDays = scopeText(data.scope, data.period.days);
+  const scopeDays = `조회 기간 ${data.period.days}일`;
   const nodes: FlowNode[] =
     data.sankey?.nodes.map((node) => ({ ...node, color: NODE_COLORS[node.key] })) ?? [];
   return (
@@ -67,10 +63,6 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
       id={id}
       title={title}
       subtitle={subtitle}
-      actionLabel="집계 기간"
-      action={<ScopeToggle value={scope} onValueChange={setScope} />}
-      status={pending ? <StatusUpdating /> : null}
-      busy={pending}
       footnote={`런 수 = ${scopeDays} 일평균`}
     >
       {data.empty ? (

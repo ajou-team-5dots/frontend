@@ -2,11 +2,14 @@ import { type ReactNode, Suspense } from 'react';
 
 import { notFound } from 'next/navigation';
 
+import { DetailControlField, DetailControls } from '@/components/detail/detail-controls';
+import { DetailTopBar } from '@/components/detail/detail-top-bar';
+import { PeriodLegend } from '@/components/display/period-legend';
 import { SkeletonBlock } from '@/components/display/skeleton-block';
 import type { BreadcrumbItem } from '@/components/layout/breadcrumb';
-import { PageHeader, PageHeaderField } from '@/components/layout/page-header';
+import { PageHeader } from '@/components/layout/page-header';
 import { BLOCK_REVEAL } from '@/components/overview/card-states';
-import { OverviewPeriodFilter } from '@/components/overview/overview-period-filter';
+import { PeriodFilter } from '@/components/overview/overview-period-filter';
 import { dungeonTrail, homeCrumb } from '@/lib/breadcrumbs';
 import { periodParams, type PeriodParams } from '@/lib/screen-links';
 import { type CatalogData, getCatalog } from '@/server/data/catalog';
@@ -58,8 +61,9 @@ import {
   SectionSkeleton,
 } from './section-states';
 
-// Figma 몬스터 상세 (309:209): Page Header (breadcrumb, title, 집계 범위, 조회 기간), the Anchor bar,
-// monster info, three KPI cards and four sections, 24 apart. Two routes share it:
+// Figma 몬스터 상세 (309:209): the pinned top area (Page Header: breadcrumb, title, Period Legend;
+// Anchor bar with the Detail Controls: 집계 범위, Calendar Button), then monster info, three KPI
+// cards and four sections, 24 apart. Two routes share it:
 // /monsters/{id} (sidebar, main screen, search: compared with the same grade) and
 // /dungeons/{dungeonId}/monsters/{id}?stage= (from a dungeon: compared with the same place, the
 // place picked by SCREEN_API_GUIDE.md 5장 9번 when the dungeon is on 전체). Each card is its own
@@ -75,9 +79,9 @@ interface MonsterScreenProps {
   route: MonsterRoute;
 }
 
-/** Figma content padding top 28: main 24 + 4 here (as on 메인 and 던전). */
-function HeaderTop({ children }: { children: ReactNode }) {
-  return <div className="pt-ak-4">{children}</div>;
+/** Monster info, KPI cards and sections, 24 apart (the page puts them 20 under the top area). */
+function Blocks({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-ak-24">{children}</div>;
 }
 
 function breadcrumbOf(
@@ -106,9 +110,10 @@ function breadcrumbOf(
 }
 
 /**
- * Figma Loading / 몬스터 상세 (1104:7756): the page header (title and breadcrumb when known), a
- * Skeleton / Block where the filters go, Disabled anchor tabs, the info and KPI skeletons and the
- * first section's. Later sections are not drawn (Figma: they show their own 불러오는 중).
+ * Figma Loading / 몬스터 상세 (1104:7756): the pinned top area (title and breadcrumb when known, a
+ * Skeleton / Block where the Period Legend and the Detail Controls go, Disabled anchor tabs), the
+ * info and KPI skeletons and the first section's. Later sections are not drawn (Figma: they show
+ * their own 불러오는 중).
  */
 export function MonsterLoading({
   title = '',
@@ -119,27 +124,35 @@ export function MonsterLoading({
 }) {
   return (
     <>
-      <HeaderTop>
-        <PageHeader
-          title={title}
-          breadcrumb={breadcrumb ?? [{ label: '메인' }, { label: '몬스터' }]}
-          pageFilters={
-            <div data-delayed-reveal className={BLOCK_REVEAL}>
-              <SkeletonBlock className="h-14.5 w-50" />
-            </div>
-          }
-          filters={
-            <div data-delayed-reveal className={BLOCK_REVEAL}>
-              <SkeletonBlock className="h-14.5 w-64" />
-            </div>
-          }
-          aria-busy
-        />
-      </HeaderTop>
-      <MonsterAnchorBar disabled />
-      <InfoSkeleton />
-      <KpiSkeleton />
-      <SectionSkeleton section="outcomes" />
+      <DetailTopBar
+        header={
+          <PageHeader
+            title={title}
+            breadcrumb={breadcrumb ?? [{ label: '메인' }, { label: '몬스터' }]}
+            filters={
+              <div data-delayed-reveal className={BLOCK_REVEAL}>
+                <SkeletonBlock className="h-ak-20 w-80" />
+              </div>
+            }
+            aria-busy
+          />
+        }
+        anchorBar={
+          <MonsterAnchorBar
+            disabled
+            controls={
+              <div data-delayed-reveal className={BLOCK_REVEAL}>
+                <SkeletonBlock className="h-(--ak-size-control-md) w-75" />
+              </div>
+            }
+          />
+        }
+      />
+      <Blocks>
+        <InfoSkeleton />
+        <KpiSkeleton />
+        <SectionSkeleton section="outcomes" />
+      </Blocks>
     </>
   );
 }
@@ -153,16 +166,8 @@ async function KpiSlot({ args }: { args: MonsterCardArgs }) {
   );
 }
 
-async function OutcomesSlot({
-  args,
-  controls,
-  allDays,
-}: {
-  args: MonsterCardArgs;
-  controls: MonsterControls;
-  allDays: number;
-}) {
-  const result = await getOutcomesCard({ ...args, scope: controls.outcomesScope }, allDays);
+async function OutcomesSlot({ args, allDays }: { args: MonsterCardArgs; allDays: number }) {
+  const result = await getOutcomesCard(args, allDays);
   return result.ok ? (
     <OutcomesSection data={result.data} />
   ) : (
@@ -185,7 +190,7 @@ async function ComparisonSlot({
   defaultPeers: MonsterControls['comparisonPeers'];
 }) {
   const result = await getComparisonCard(
-    { ...args, scope: controls.comparisonScope, peers: controls.comparisonPeers },
+    { ...args, peers: controls.comparisonPeers },
     grade,
     catalog.dungeonNames,
   );
@@ -205,11 +210,7 @@ async function ReadinessSlot({
   controls: MonsterControls;
   label: string;
 }) {
-  const result = await getReadinessCard({
-    ...args,
-    scope: controls.readinessScope,
-    by: controls.readinessBy,
-  });
+  const result = await getReadinessCard({ ...args, by: controls.readinessBy });
   return result.ok ? (
     <ReadinessSection data={result.data} placeLabel={label} />
   ) : (
@@ -217,14 +218,8 @@ async function ReadinessSlot({
   );
 }
 
-async function AbilitiesSlot({
-  args,
-  controls,
-}: {
-  args: MonsterCardArgs;
-  controls: MonsterControls;
-}) {
-  const result = await getAbilitiesCard({ ...args, scope: controls.abilitiesScope });
+async function AbilitiesSlot({ args }: { args: MonsterCardArgs }) {
+  const result = await getAbilitiesCard(args);
   return result.ok ? (
     <AbilitiesSection data={result.data} />
   ) : (
@@ -293,7 +288,7 @@ async function MonsterBody({
   const places: readonly MonsterPlace[] = entry?.places ?? firstInfo?.places ?? [];
 
   const period = periodParams(query);
-  const { view } = resolveOverviewPeriod(query, catalog.dates);
+  const { view, compareShown } = resolveOverviewPeriod(query, catalog.dates);
   // From a dungeon, `stage` is the dungeon page's stage (where the breadcrumb goes back to, none =
   // 전체) and `placeStage` the 집계 범위 picked here; without it the place follows `stage`
   // (5장 9번 on 전체).
@@ -327,70 +322,76 @@ async function MonsterBody({
 
   return (
     <>
-      <HeaderTop>
-        <PageHeader
-          title={name}
-          breadcrumb={breadcrumbOf(
-            route,
-            period,
-            catalog,
-            name,
-            entry || firstInfo ? roleGroupLabel(role) : null,
-            backStage,
-          )}
-          pageFilters={
-            <PageHeaderField label="집계 범위">
-              <MonsterPlaceSelect
-                value={placeValue(place)}
-                options={scopeOptions(route, places, place, catalog)}
-                mode={route.kind === 'dungeon' ? 'dungeon-stage' : 'place'}
-                baseValue={placeValue(basePlace)}
+      <DetailTopBar
+        header={
+          <PageHeader
+            title={name}
+            breadcrumb={breadcrumbOf(
+              route,
+              period,
+              catalog,
+              name,
+              entry || firstInfo ? roleGroupLabel(role) : null,
+              backStage,
+            )}
+            filters={<PeriodLegend view={view} compare={compareShown} />}
+          />
+        }
+        anchorBar={
+          <MonsterAnchorBar
+            controls={
+              <DetailControls>
+                <DetailControlField label="집계 범위">
+                  <MonsterPlaceSelect
+                    value={placeValue(place)}
+                    options={scopeOptions(route, places, place, catalog)}
+                    mode={route.kind === 'dungeon' ? 'dungeon-stage' : 'place'}
+                    baseValue={placeValue(basePlace)}
+                  />
+                </DetailControlField>
+                <PeriodFilter
+                  view={view}
+                  compare={compareShown}
+                  minDate={catalog.dates.from}
+                  maxDate={catalog.dates.to}
+                />
+              </DetailControls>
+            }
+          />
+        }
+      />
+      <Blocks>
+        <Suspense fallback={<InfoSkeleton />}>
+          <InfoSlot info={infoPromise} />
+        </Suspense>
+        {placeError ? (
+          <PlaceUnknown error={placeError} />
+        ) : (
+          <>
+            <Suspense fallback={<KpiSkeleton />}>
+              <KpiSlot args={args} />
+            </Suspense>
+            <Suspense fallback={<SectionSkeleton section="outcomes" />}>
+              <OutcomesSlot args={args} allDays={catalog.dates.list.length} />
+            </Suspense>
+            <Suspense fallback={<SectionSkeleton section="comparison" />}>
+              <ComparisonSlot
+                args={args}
+                controls={controls}
+                grade={roleGrade}
+                catalog={catalog}
+                defaultPeers={defaultPeers}
               />
-            </PageHeaderField>
-          }
-          filters={
-            <PageHeaderField label="조회 기간">
-              <OverviewPeriodFilter
-                from={view.from}
-                to={view.to}
-                minDate={catalog.dates.from}
-                maxDate={catalog.dates.to}
-              />
-            </PageHeaderField>
-          }
-        />
-      </HeaderTop>
-      <MonsterAnchorBar />
-      <Suspense fallback={<InfoSkeleton />}>
-        <InfoSlot info={infoPromise} />
-      </Suspense>
-      {placeError ? (
-        <PlaceUnknown error={placeError} />
-      ) : (
-        <>
-          <Suspense fallback={<KpiSkeleton />}>
-            <KpiSlot args={args} />
-          </Suspense>
-          <Suspense fallback={<SectionSkeleton section="outcomes" />}>
-            <OutcomesSlot args={args} controls={controls} allDays={catalog.dates.list.length} />
-          </Suspense>
-          <Suspense fallback={<SectionSkeleton section="comparison" />}>
-            <ComparisonSlot
-              args={args}
-              controls={controls}
-              grade={roleGrade}
-              catalog={catalog}
-              defaultPeers={defaultPeers}
-            />
-          </Suspense>
-          <Suspense fallback={<SectionSkeleton section="readiness" />}>
-            <ReadinessSlot args={args} controls={controls} label={label} />
-          </Suspense>
-          <Suspense fallback={<SectionSkeleton section="abilities" />}>
-            <AbilitiesSlot args={args} controls={controls} />
-          </Suspense>
-        </>
-      )}
+            </Suspense>
+            <Suspense fallback={<SectionSkeleton section="readiness" />}>
+              <ReadinessSlot args={args} controls={controls} label={label} />
+            </Suspense>
+            <Suspense fallback={<SectionSkeleton section="abilities" />}>
+              <AbilitiesSlot args={args} />
+            </Suspense>
+          </>
+        )}
+      </Blocks>
     </>
   );
 }
@@ -410,18 +411,22 @@ export async function MonsterScreen({ monsterId, query, route }: MonsterScreenPr
     // shows the error, as on 메인.
     return (
       <>
-        <HeaderTop>
-          <PageHeader
-            title={monsterId}
-            breadcrumb={breadcrumbOf(route, period, null, monsterId, null, undefined)}
-          />
-        </HeaderTop>
-        <MonsterAnchorBar />
-        <BlockError label="몬스터 정보" height={MONSTER_INFO_HEIGHT} error={catalog.error} />
-        <BlockError label="핵심 숫자" height={MONSTER_KPI_HEIGHT} error={catalog.error} />
-        {MONSTER_SECTION_KEYS.map((key) => (
-          <SectionError key={key} section={key} error={catalog.error} />
-        ))}
+        <DetailTopBar
+          header={
+            <PageHeader
+              title={monsterId}
+              breadcrumb={breadcrumbOf(route, period, null, monsterId, null, undefined)}
+            />
+          }
+          anchorBar={<MonsterAnchorBar />}
+        />
+        <Blocks>
+          <BlockError label="몬스터 정보" height={MONSTER_INFO_HEIGHT} error={catalog.error} />
+          <BlockError label="핵심 숫자" height={MONSTER_KPI_HEIGHT} error={catalog.error} />
+          {MONSTER_SECTION_KEYS.map((key) => (
+            <SectionError key={key} section={key} error={catalog.error} />
+          ))}
+        </Blocks>
       </>
     );
   }

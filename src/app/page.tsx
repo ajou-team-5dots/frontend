@@ -1,7 +1,7 @@
 import { type ReactNode, Suspense } from 'react';
 
 import { SkeletonBlock } from '@/components/display/skeleton-block';
-import { PageHeader, PageHeaderField } from '@/components/layout/page-header';
+import { PageHeader } from '@/components/layout/page-header';
 import { CardError } from '@/components/overview/card-error';
 import { CardSkeleton, BLOCK_REVEAL } from '@/components/overview/card-states';
 import { DifficultyCard } from '@/components/overview/difficulty-card';
@@ -21,7 +21,7 @@ import {
 } from '@/server/data/overview';
 import { resolveOverviewPeriod } from '@/server/data/period';
 
-// Figma 전체 대시보드 (338:603): Page Header (조회 기간) and two card rows. Each card is its own
+// Figma 전체 대시보드 (338:603): Page Header (조회 기간/비교 기간 Calendar Button) and two card rows. Each card is its own
 // Suspense boundary (fallback = its Skeleton / Chart, Loading / 메인 1104:6095) and shows its own
 // error, so one failed call does not take the page down.
 
@@ -39,13 +39,7 @@ async function TrendSlot({ args }: { args: PeriodArgs }) {
 async function DifficultySlot({ args, catalog }: { args: DifficultyArgs; catalog: CatalogData }) {
   const result = await getDifficultyCard(args, catalog.dungeonNames);
   return result.ok ? (
-    <DifficultyCard
-      data={result.data}
-      customCompare={args.compareTo !== undefined}
-      minDate={catalog.dates.from}
-      maxDate={catalog.dates.to}
-      className={cardPlace('difficulty')}
-    />
+    <DifficultyCard data={result.data} className={cardPlace('difficulty')} />
   ) : (
     <CardError card="difficulty" error={result.error} />
   );
@@ -80,8 +74,8 @@ function CardGrid({ children }: { children: ReactNode }) {
 
 /**
  * Figma Loading / 메인 (1104:6095) while /catalog loads: the page title, a Skeleton / Block where
- * the 조회 기간 field goes (no Figma variable for its 256 × 58: Tailwind scale), and every card's
- * Skeleton / Chart.
+ * the 조회 기간/비교 기간 label and Calendar Button go (no Figma variable for its 160 × 36: Tailwind
+ * scale), and every card's Skeleton / Chart.
  */
 function OverviewLoading() {
   return (
@@ -90,8 +84,8 @@ function OverviewLoading() {
         <PageHeader
           title={TITLE}
           filters={
-            <div data-delayed-reveal className={BLOCK_REVEAL}>
-              <SkeletonBlock className="h-14.5 w-64" />
+            <div data-delayed-reveal className={`flex h-13.5 items-center ${BLOCK_REVEAL}`}>
+              <SkeletonBlock className="h-(--ak-size-control-md) w-40" />
             </div>
           }
           aria-busy
@@ -124,8 +118,10 @@ async function Overview({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) 
     );
   }
 
-  const { view, compare } = resolveOverviewPeriod(params, catalog.data.dates);
-  // Each card gets only the values it uses, so its cache key holds nothing else.
+  const { view, compare, compareShown } = resolveOverviewPeriod(params, catalog.data.dates);
+  // Each card gets only the values it uses, so its cache key holds nothing else. Only a picked
+  // compare period goes to /overview/difficulty: without one the backend uses its default (the
+  // same days right before the view, or none), the same as compareShown.
   const periodArgs: PeriodArgs = { to: view.to, days: view.days, v: catalog.data.dataVersion };
   const difficultyArgs: DifficultyArgs = compare
     ? { ...periodArgs, compareTo: compare.to, compareDays: compare.days }
@@ -137,14 +133,12 @@ async function Overview({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) 
         <PageHeader
           title={TITLE}
           filters={
-            <PageHeaderField label="조회 기간">
-              <OverviewPeriodFilter
-                from={view.from}
-                to={view.to}
-                minDate={catalog.data.dates.from}
-                maxDate={catalog.data.dates.to}
-              />
-            </PageHeaderField>
+            <OverviewPeriodFilter
+              view={view}
+              compare={compareShown}
+              minDate={catalog.data.dates.from}
+              maxDate={catalog.data.dates.to}
+            />
           }
         />
       </HeaderTop>

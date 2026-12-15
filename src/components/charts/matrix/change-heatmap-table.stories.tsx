@@ -5,8 +5,8 @@ import { DUNGEON_SERIES } from '@/components/charts/parts/chart-config';
 
 import {
   ChangeHeatmapTable,
-  changeCellOf,
   type ChangeCell,
+  diffCellOf,
   type ChangeHeatmapRow,
 } from './change-heatmap-table';
 
@@ -35,22 +35,21 @@ function cells(
   return { deathRate, killRate, killTime, hpLost } satisfies Record<Metric, ChangeCell>;
 }
 
-// Figma 326:2077's numbers, written as the relative change in % (기획서, user decision 12/08;
-// Figma writes %p · 초). 네더 has under 30 encounters (faded cells, the name in text/tertiary);
-// its kill-time cell has no value.
+// Figma 326:2077's numbers (view − compare in %p · %p · 초 · %p). 네더 has under 30 encounters
+// (dashed cells, the name in text/tertiary); its kill-time cell has no value.
 const ROWS: ChangeHeatmapRow[] = [
   {
     key: 'all',
     label: '던전 전체',
     total: true,
-    cells: cells(down('0.3%', 4000), up('0.9%', 4000), up('0.6%', 4000), down('0.3%', 4000)),
+    cells: cells(down('0.1%p', 4000), up('0.8%p', 4000), up('0.2초', 4000), down('0.1%p', 4000)),
   },
   {
     key: 'forest',
     label: '숲',
     marker: DUNGEON_SERIES.forest,
     href: '#forest',
-    cells: cells(down('0.2%'), up('2.2%'), up('0.1%'), down('0.2%')),
+    cells: cells(down('0.2%p'), up('2.2%p'), up('0.1초'), down('0.2%p')),
   },
   {
     key: 'rock',
@@ -58,10 +57,10 @@ const ROWS: ChangeHeatmapRow[] = [
     marker: DUNGEON_SERIES.rock,
     href: '#rock',
     cells: cells(
-      up('0.3%'),
-      down('2.3%'),
-      { direction: 'zero', value: '0.0%', encounters: 400 },
-      up('0.2%'),
+      up('0.3%p'),
+      down('2.3%p'),
+      { direction: 'zero', value: '0.0초', encounters: 400 },
+      up('0.2%p'),
     ),
   },
   {
@@ -69,7 +68,7 @@ const ROWS: ChangeHeatmapRow[] = [
     label: '광산',
     marker: DUNGEON_SERIES.mine,
     href: '#mine',
-    cells: cells(down('0.6%'), up('2.1%'), up('0.7%'), down('0.3%')),
+    cells: cells(down('0.6%p'), up('2.1%p'), up('0.7초'), down('0.3%p')),
   },
   {
     key: 'nether',
@@ -78,10 +77,10 @@ const ROWS: ChangeHeatmapRow[] = [
     href: '#nether',
     lowSample: true,
     cells: cells(
-      up('2.3%', 12),
-      up('2.7%', 12),
+      up('4.5%p', 12),
+      up('3.1%p', 12),
       { direction: 'empty', encounters: 12 },
-      up('0.9%', 12),
+      up('0.9%p', 12),
     ),
   },
 ];
@@ -167,35 +166,30 @@ export const CellClick: Story = {
   },
 };
 
-// Cell formatting (changeCellOf, home.js "차이"): relative change, |d| with one decimal + "%".
+// Cell formatting (diffCellOf): the backend's view − compare, |diff| with the metric's decimals
+// and unit; a change that rounds to 0 is Zero, no value is Empty.
 export const ChangeFormat: Story = {
   play: async () => {
-    // 0.3% up: 100.3 against 100.
-    await expect(changeCellOf(100.3, 100)).toEqual({ direction: 'up', value: '0.3%' });
-    await expect(changeCellOf(9.97, 10, 12)).toEqual({
+    await expect(diffCellOf(0.3, '%p', 1)).toEqual({ direction: 'up', value: '0.3%p' });
+    await expect(diffCellOf(-0.0409, '%p', 2, 12)).toEqual({
       direction: 'down',
-      value: '0.3%',
+      value: '0.04%p',
       encounters: 12,
     });
-    // Under 0.05 but not 0: the arrow stays and the text rounds ("↑ 0.0%", as the hub).
-    await expect(changeCellOf(100.04, 100)).toEqual({ direction: 'up', value: '0.0%' });
-    // Exactly no change → Zero "0.0%".
-    await expect(changeCellOf(5, 5)).toEqual({ direction: 'zero', value: '0.0%' });
-    // A missing value or a comparison of 0 → Empty "–".
-    await expect(changeCellOf(null, 5)).toEqual({ direction: 'empty' });
-    await expect(changeCellOf(5, null)).toEqual({ direction: 'empty' });
-    await expect(changeCellOf(5, 0)).toEqual({ direction: 'empty' });
+    await expect(diffCellOf(0.04, '초', 1)).toEqual({ direction: 'zero', value: '0.0초' });
+    await expect(diffCellOf(0, '%p', 1)).toEqual({ direction: 'zero', value: '0.0%p' });
+    await expect(diffCellOf(null, '%p', 1)).toEqual({ direction: 'empty' });
   },
 };
 
-// Long values (4 digits: "523.2%", "999.9%") in every cell, faded or not.
+// Long values (4 digits: "99.99%p", "99.9초") in every cell, dashed or not.
 const LONG_ROWS: ChangeHeatmapRow[] = ROWS.map((row, i) => ({
   ...row,
   cells: cells(
-    up('999.9%', i === 4 ? 12 : 400),
-    down('523.2%', i === 4 ? 12 : 400),
-    up('523.2%', i === 4 ? 12 : 400),
-    down('999.9%', i === 4 ? 12 : 400),
+    up('99.99%p', i === 4 ? 12 : 400),
+    down('99.9%p', i === 4 ? 12 : 400),
+    up('99.9초', i === 4 ? 12 : 400),
+    down('99.99%p', i === 4 ? 12 : 400),
   ),
 }));
 

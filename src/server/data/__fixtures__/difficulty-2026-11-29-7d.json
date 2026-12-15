@@ -11,7 +11,7 @@
           "cmp": 0.1754,
           "nView": 8920,
           "nCmp": 18241,
-          "diff": -23.3181,
+          "diff": -0.0409,
           "low": false
         },
         "kill": {
@@ -19,16 +19,16 @@
           "cmp": 89.8854,
           "nView": 8920,
           "nCmp": 18241,
-          "diff": 1.2999,
+          "diff": 1.1684,
           "low": false
         },
-        "ttk": { "view": 0.6, "cmp": 0.4, "nView": 8068, "nCmp": 16173, "diff": 50, "low": false },
+        "ttk": { "view": 0.6, "cmp": 0.4, "nView": 8068, "nCmp": 16173, "diff": 0.2, "low": false },
         "hp": {
           "view": 3.6234,
           "cmp": 4.1694,
           "nView": 8920,
           "nCmp": 18241,
-          "diff": -13.0954,
+          "diff": -0.546,
           "low": false
         }
       }
@@ -41,7 +41,7 @@
           "cmp": 0.2024,
           "nView": 4316,
           "nCmp": 5928,
-          "diff": -65.6621,
+          "diff": -0.1329,
           "low": false
         },
         "kill": {
@@ -49,16 +49,16 @@
           "cmp": 91.7679,
           "nView": 4316,
           "nCmp": 5928,
-          "diff": 2.4314,
+          "diff": 2.2312,
           "low": false
         },
-        "ttk": { "view": 0.7, "cmp": 0.5, "nView": 4005, "nCmp": 5440, "diff": 40, "low": false },
+        "ttk": { "view": 0.7, "cmp": 0.5, "nView": 4005, "nCmp": 5440, "diff": 0.2, "low": false },
         "hp": {
           "view": 3.001,
           "cmp": 3.8427,
           "nView": 4316,
           "nCmp": 5928,
-          "diff": -21.9039,
+          "diff": -0.8417,
           "low": false
         }
       }
@@ -71,7 +71,7 @@
           "cmp": 0.2496,
           "nView": 1525,
           "nCmp": 1202,
-          "diff": -21.1939,
+          "diff": -0.0529,
           "low": false
         },
         "kill": {
@@ -79,16 +79,16 @@
           "cmp": 87.2712,
           "nView": 1525,
           "nCmp": 1202,
-          "diff": 2.1875,
+          "diff": 1.9091,
           "low": false
         },
-        "ttk": { "view": 0.3, "cmp": 0.3, "nView": 1360, "nCmp": 963, "diff": 0, "low": false },
+        "ttk": { "view": 0.3, "cmp": 0.3, "nView": 1360, "nCmp": 963, "diff": 0.0, "low": false },
         "hp": {
           "view": 4.8869,
           "cmp": 7.113,
           "nView": 1525,
           "nCmp": 1202,
-          "diff": -31.2962,
+          "diff": -2.2261,
           "low": false
         }
       }
@@ -101,7 +101,7 @@
           "cmp": 0.2848,
           "nView": 1629,
           "nCmp": 5267,
-          "diff": -78.441,
+          "diff": -0.2234,
           "low": false
         },
         "kill": {
@@ -109,16 +109,16 @@
           "cmp": 92.7093,
           "nView": 1629,
           "nCmp": 5267,
-          "diff": -0.2142,
+          "diff": -0.1986,
           "low": false
         },
-        "ttk": { "view": 1.4, "cmp": 1, "nView": 1505, "nCmp": 4813, "diff": 40, "low": false },
+        "ttk": { "view": 1.4, "cmp": 1, "nView": 1505, "nCmp": 4813, "diff": 0.4, "low": false },
         "hp": {
           "view": 5.063,
           "cmp": 5.1504,
           "nView": 1629,
           "nCmp": 5267,
-          "diff": -1.697,
+          "diff": -0.0874,
           "low": false
         }
       }
@@ -131,7 +131,7 @@
           "cmp": 0.0383,
           "nView": 1257,
           "nCmp": 5227,
-          "diff": 523.2376,
+          "diff": 0.2004,
           "low": false
         },
         "kill": {
@@ -139,16 +139,16 @@
           "cmp": 84.7714,
           "nView": 1257,
           "nCmp": 5227,
-          "diff": -1.8372,
+          "diff": -1.5574,
           "low": false
         },
-        "ttk": { "view": 0.2, "cmp": 0.2, "nView": 1046, "nCmp": 4389, "diff": 0, "low": false },
+        "ttk": { "view": 0.2, "cmp": 0.2, "nView": 1046, "nCmp": 4389, "diff": 0.0, "low": false },
         "hp": {
           "view": 2.6339,
           "cmp": 3.136,
           "nView": 1257,
           "nCmp": 5227,
-          "diff": -16.0108,
+          "diff": -0.5021,
           "low": false
         }
       }

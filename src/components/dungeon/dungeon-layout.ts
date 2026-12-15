@@ -63,13 +63,13 @@ export const DUNGEON_SECTION_KEYS = ['trend', 'players', 'flow', 'deaths', 'mons
  */
 export const SECTION_CHROME = 122;
 
-/** Page URL values of the dungeon page besides the period (조건 초기화 clears them all). */
+/**
+ * Page URL values of the dungeon page besides the two periods (조건 초기화 clears them all). The
+ * sections' 조회 기간 | 전체 날짜 toggles are gone (Figma 309:101): an old URL's playersScope ·
+ * flowScope · deathsScope · monstersScope are ignored.
+ */
 export const DUNGEON_PAGE_PARAMS = [
   'stage',
-  'playersScope',
-  'flowScope',
-  'deathsScope',
-  'monstersScope',
   'mapStage',
   'monstersQ',
   'monstersRole',
