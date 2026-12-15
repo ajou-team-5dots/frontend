@@ -271,6 +271,24 @@ export const TwoPeriods: Story = {
       '0',
       '+1',
     ]);
+    // Largest change 1: each swatch is one value, labeled right under its middle (the darkest
+    // step reads exactly ±1, not "a big change"); its fill is the step that value gets.
+    const deathSwatches = [...scales[5].querySelectorAll('[data-part="swatch"]')];
+    const deathLabels = [...scales[5].querySelectorAll('text')];
+    deathSwatches.forEach((swatch, i) => {
+      const box = swatch.getBoundingClientRect();
+      const text = deathLabels[i].getBoundingClientRect();
+      expect(Math.abs(text.left + text.width / 2 - (box.left + box.width / 2))).toBeLessThan(1);
+    });
+    await expect(deathSwatches.map((swatch) => swatch.getAttribute('fill'))).toEqual([
+      'var(--ak-viz-change-decrease-3)',
+      'var(--ak-viz-change-none)',
+      'var(--ak-viz-change-increase-3)',
+    ]);
+    // A larger change (이동 기록): the inner boundaries carry the thirds of the largest change and
+    // 0 sits under the middle swatch, so every step's range reads off the scale.
+    await expect(scales[3].querySelectorAll('[data-part="swatch"]')).toHaveLength(7);
+    await expect(scales[3].querySelectorAll('text')).toHaveLength(5);
     await expect(canvas.getByText('색이 진할수록 차이가 큼')).toBeVisible();
   },
 };
