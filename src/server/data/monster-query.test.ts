@@ -82,18 +82,24 @@ describe('parseMonsterControls', () => {
   it('defaults every control, the group by route', () => {
     expect(parseMonsterControls({}, 'grade')).toEqual({
       comparisonPeers: 'grade',
-      readinessBy: 'weapon',
+      readinessBy: 'level',
     });
     expect(parseMonsterControls({}, 'area').comparisonPeers).toBe('area');
   });
 
   it('reads known values, drops unknown ones and ignores the old section scopes', () => {
     const controls = parseMonsterControls(
-      { outcomesScope: 'all', comparisonPeers: 'grade', readinessBy: 'level', abilitiesScope: 'x' },
+      {
+        outcomesScope: 'all',
+        comparisonPeers: 'grade',
+        readinessBy: 'weapon',
+        abilitiesScope: 'x',
+      },
       'area',
     );
-    expect(controls).toEqual({ comparisonPeers: 'grade', readinessBy: 'level' });
-    expect(parseMonsterControls({ readinessBy: 'x' }, 'area').readinessBy).toBe('weapon');
+    expect(controls).toEqual({ comparisonPeers: 'grade', readinessBy: 'weapon' });
+    // An unknown value is the default 레벨 (#109).
+    expect(parseMonsterControls({ readinessBy: 'x' }, 'area').readinessBy).toBe('level');
   });
 });
 

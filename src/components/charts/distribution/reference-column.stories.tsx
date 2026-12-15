@@ -138,7 +138,59 @@ export const DeathRate: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}315-626` } },
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText('–')).toHaveLength(3);
-    await expect(await canvas.findAllByText('0.00')).toHaveLength(4);
+    // Four 0.00 bars and the 0.00 tick: fractional ticks in the values' decimals (Figma 315:630
+    // "0.00 · 0.50 · 1.00", #109).
+    await expect(await canvas.findAllByText('0.00')).toHaveLength(5);
+    await expect(await canvas.findByText('0.50')).toBeInTheDocument();
+  },
+};
+
+// Deaths per 100, A and B all 0 (no max): the axis is Figma 315:630's 0.00 · 0.50 · 1.00, every
+// tick in the values' 2 digits (#110 review: it read 0 · 1 · 2).
+export const DeathRateAllZero: Story = {
+  args: {
+    label: '100교전당 사망',
+    seriesLabel: '100교전당 사망',
+    data: byWeapon([null, null, null, 0, 0, 0, 0]),
+    compare: byWeapon([null, null, 0, 0, 0, 0, 0]),
+    reference: { value: 0, label: 'A 전체 0.00' },
+    valueSuffix: '',
+    decimals: 2,
+    fixedTicks: true,
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}315-630` } },
+  // No max: the axis top comes from the values (the meta's max is the kill rate's 100).
+  render: (args) => <ReferenceColumn {...args} max={undefined} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const ticks = [...canvasElement.querySelectorAll('.recharts-yAxis-tick-labels text')].map(
+        (tick) => tick.textContent,
+      );
+      expect(ticks).toEqual(['0.00', '0.50', '1.00']);
+    });
+  },
+};
+
+// A whole top with fixed ticks: 0.00 · 1.00 · 2.00 (the values read 1.90), not 0 · 1 · 2.
+export const DeathRateWholeTop: Story = {
+  args: {
+    label: '100교전당 사망',
+    seriesLabel: '100교전당 사망',
+    data: byWeapon([null, null, null, 1.9, 0.4, 0, 0]),
+    valueSuffix: '',
+    decimals: 2,
+    fixedTicks: true,
+  },
+  // No max and no reference line: the axis top comes from the values alone (the meta's are
+  // the kill rate's 100 and 95.9).
+  render: (args) => <ReferenceColumn {...args} max={undefined} reference={undefined} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const ticks = [...canvasElement.querySelectorAll('.recharts-yAxis-tick-labels text')].map(
+        (tick) => tick.textContent,
+      );
+      expect(ticks).toEqual(['0.00', '1.00', '2.00']);
+    });
   },
 };
 

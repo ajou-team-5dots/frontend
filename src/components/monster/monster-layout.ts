@@ -33,8 +33,8 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'readiness',
     title: '플레이어의 준비 상태와 전투 결과',
     subtitle: '어떤 플레이어가 상대할 때 부담이 컸나?',
-    // Measured with B (Figma 309:294 is 887: no 플레이어 조건 field row). Without B 1021.
-    height: 965,
+    // Figma 309:294 with A and B (플레이어 조건 in the header, #109). Without B 943.
+    height: 887,
     skeleton: 'reference-column',
   },
   abilities: {
