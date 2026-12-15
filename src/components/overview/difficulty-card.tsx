@@ -189,7 +189,8 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
                 {`비교 기간은 메인 · 던전 · 몬스터 화면에 함께 적용됩니다.
 처음 화면은 ${DEFAULT_SPLIT_DAY} 패치 전후 ${DEFAULT_VIEW.days}일씩을 비교합니다
 (조회 ${span(DEFAULT_VIEW)}, 비교 ${span(DEFAULT_COMPARE)}).
-조회 기간이 바뀌어 겹치거나 길이가 달라지면 바로 앞으로 옮겨집니다.
+조회 기간이 바뀌어 겹치거나, 길이가 달라지거나, 비교 기간이 뒤가 되면
+비교 기간은 바로 앞으로 옮겨집니다.
 오른쪽 위 달력 버튼에서 비교 기간만 따로 고를 수도 있습니다.
 칸을 누르면 두 기간의 값과 표본 수를 볼 수 있습니다.`}
               </MethodSection>

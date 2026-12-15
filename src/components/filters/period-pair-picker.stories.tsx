@@ -84,7 +84,7 @@ export const Default: Story = {
     // another pair); it says when B moves there.
     await expect(
       within(canvasElement).getByText(
-        /조회 기간을 바꿔 겹치거나 길이가 달라지면 직전 7일로 바뀝니다/,
+        /조회 기간을 바꿔 겹치거나, 길이가 달라지거나, 비교 기간이 뒤가 되면\s+직전 7일로 바뀝니다/,
       ),
     ).toBeVisible();
   },

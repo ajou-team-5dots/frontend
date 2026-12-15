@@ -210,7 +210,7 @@ export function PeriodPairPicker({
 
       <div className="flex w-full items-center gap-ak-16">
         <p className="min-w-0 flex-1 text-ak-caption whitespace-pre-line text-ak-text-secondary">
-          {`비교 기간은 조회 기간과 같은 일수이고 겹칠 수 없습니다.\n조회 기간을 바꿔 겹치거나 길이가 달라지면 직전 ${days ?? countDays(defaultValue.view)}일로 바뀝니다.\n메인 · 던전 · 몬스터 화면에 함께 적용합니다`}
+          {`비교 기간은 조회 기간과 같은 일수이고 겹칠 수 없습니다.\n조회 기간을 바꿔 겹치거나, 길이가 달라지거나, 비교 기간이 뒤가 되면\n직전 ${days ?? countDays(defaultValue.view)}일로 바뀝니다.\n메인 · 던전 · 몬스터 화면에 함께 적용합니다`}
         </p>
         <div className="flex shrink-0 items-center gap-ak-8">
           <Button variant="secondary" onClick={onCancel}>
