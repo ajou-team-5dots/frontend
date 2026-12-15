@@ -574,6 +574,8 @@ export function BarLineChart({
               {...NO_ANIMATION}
             />
             <ChartTooltip
+              // Each metric A then B (B's line is drawn first, under A's).
+              rowOrder="config"
               cursor={false}
               defaultIndex={defaultTooltipIndex}
               formatTitle={(date) => {

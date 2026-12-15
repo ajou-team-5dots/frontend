@@ -83,6 +83,13 @@ export function ChartTooltipContent({ title, rows, className, ref }: ChartToolti
   );
 }
 
+/**
+ * Order of the tooltip rows. 'series' (default): as recharts lists the series, the order they are
+ * drawn in. 'config': the ChartContainer config's order, for charts that draw B under A (B first)
+ * but list each metric A then B (막대+선: 교전 수 A · B, 사망 A · B).
+ */
+export type ChartTooltipRowOrder = 'series' | 'config';
+
 interface TooltipFormatters {
   /** Title from the x value (category or date). Default: the value as is. */
   formatTitle?: (label: unknown) => ReactNode;
@@ -130,7 +137,7 @@ function placeTooltip(
 }
 
 type ChartTooltipAdapterProps = TooltipFormatters &
-  Partial<TooltipContentProps> & { placement?: TooltipPlacement };
+  Partial<TooltipContentProps> & { placement?: TooltipPlacement; rowOrder?: ChartTooltipRowOrder };
 
 // recharts clones this element with active, payload, label and coordinate.
 function ChartTooltipAdapter({
@@ -141,6 +148,7 @@ function ChartTooltipAdapter({
   placement,
   formatTitle = (value) => (value == null ? null : String(value)),
   formatValue = formatCount,
+  rowOrder = 'series',
 }: ChartTooltipAdapterProps) {
   const config = useChartConfig();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -185,11 +193,23 @@ function ChartTooltipAdapter({
       },
     ];
   });
+  // One row per data key: a hidden carrier of a key already listed (e.g. the single-period value
+  // line kept for its labels) does not repeat it.
+  const unique = rows.filter((row, i) => rows.findIndex((other) => other.key === row.key) === i);
+  if (rowOrder === 'config') {
+    // Keys missing from the config keep their place after the configured ones (stable sort).
+    const order = Object.keys(config);
+    const rank = (key: string) => {
+      const index = order.indexOf(key);
+      return index < 0 ? order.length : index;
+    };
+    unique.sort((p, q) => rank(p.key) - rank(q.key));
+  }
   return (
     <ChartTooltipContent
       ref={contentRef}
       title={formatTitle(label)}
-      rows={rows}
+      rows={unique}
       className={
         placement ? 'translate-x-(--ak-tooltip-x) translate-y-(--ak-tooltip-y)' : undefined
       }
@@ -300,6 +320,8 @@ const CURSOR = {
 type ChartTooltipProps = TooltipFormatters &
   Omit<TooltipProps, 'content' | 'ref' | 'cursor'> & {
     cursor?: ChartTooltipCursor | false;
+    /** Row order (default 'series'); 'config' lists each metric A then B. */
+    rowOrder?: ChartTooltipRowOrder;
   };
 
 /** Top of the plot area in svg pixels (inside the chart margin). */
@@ -321,6 +343,7 @@ export function ChartTooltip({
   formatTitle,
   formatValue,
   cursor = 'line',
+  rowOrder,
   ...props
 }: ChartTooltipProps) {
   const layer = useChartTooltipLayer();
@@ -341,6 +364,7 @@ export function ChartTooltip({
             formatTitle={formatTitle}
             formatValue={formatValue}
             placement={placement}
+            rowOrder={rowOrder}
           />
         }
         {...props}

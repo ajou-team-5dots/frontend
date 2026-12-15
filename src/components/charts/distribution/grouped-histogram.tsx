@@ -267,7 +267,11 @@ export function GroupedHistogram({
                     />
                   </Bar>
                 )}
-                <ChartTooltip cursor={false} formatValue={(value) => `${formatFixed(value, 1)}%`} />
+                <ChartTooltip
+                  cursor={false}
+                  rowOrder="config"
+                  formatValue={(value) => `${formatFixed(value, 1)}%`}
+                />
                 {rowIndex === 0 && <ChartPlotWidth onChange={setPlotWidth} />}
               </BarChart>
             </ChartContainer>

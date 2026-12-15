@@ -548,6 +548,8 @@ export function DotLineChart({
             />
           </Line>
           <ChartTooltip
+            // A then B (B's line is drawn first, under A's).
+            rowOrder="config"
             cursor={false}
             defaultIndex={defaultTooltipIndex}
             formatTitle={(stage) => String(stage)}

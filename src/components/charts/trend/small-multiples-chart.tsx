@@ -299,6 +299,8 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
           {...NO_ANIMATION}
         />
         <ChartTooltip
+          // A then B (B's line is drawn first, under A's).
+          rowOrder="config"
           formatTitle={(date) => {
             const row = rows.find((item) => item.date === date);
             return row?.compareDate ? `${String(date)} · ${row.compareDate}` : String(date);
