@@ -251,3 +251,78 @@ export const DetailLayout: Story = {
     });
   },
 };
+
+// Figma Chart / 기간 비교 / 날짜별 선 그래프 (1451:11026): 교전 수 of 숲, A 11/23–11/29 (the real
+// answer) over B 11/16–11/22 (read off the Figma markers), B's 11/17 patch. A 11/29 has no
+// encounter, so its point is faded (Marker Fill=Faded).
+const B_DATES = ['11/16', '11/17', '11/18', '11/19', '11/20', '11/21', '11/22'];
+const A_ENC = [1451, 603, 1531, 359, 66, 306, 0];
+const B_ENC = [980, 1620, 1240, 860, 540, 420, 690];
+
+export const TwoPeriods: Story = {
+  args: {
+    layout: 'detail',
+    lowSampleLabel: '표본 부족(그날 교전 30회 미만)',
+    compare: { dates: B_DATES, patches: [{ date: '11/17', label: '패치 11/17' }] },
+    legendAside: '조회 기간 중 패치 없음 · 비교 기간 11/17 패치: 레벨 상한 500',
+    panels: [
+      {
+        key: 'enc',
+        title: '교전 수 · 회',
+        subtitle: '던전 교전 · 날짜별(가로축 위 조회 A · 아래 비교 B)',
+        values: A_ENC,
+        samples: A_ENC,
+        compareValues: B_ENC,
+        compareSamples: B_ENC,
+      },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 518.
+      <div className="w-129.5">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11026` } },
+  play: async ({ canvas, canvasElement }) => {
+    const svg = await waitFor(() => {
+      const found = canvasElement.querySelector('svg.recharts-surface');
+      if (!found) throw new Error('no chart yet');
+      return found;
+    });
+    // Plot 224 (Figma 1451:10996).
+    await expect(svg.getBoundingClientRect().height).toBe(224);
+    // Shared axis 0–2,000 in 5 ticks (both periods under 2,000).
+    ['0', '500', '1,000', '1,500', '2,000'].forEach((tick) =>
+      expect(canvas.getByText(tick)).toBeInTheDocument(),
+    );
+    // A: 2.5 solid viz/period/current; B: 2 dashed 6/4 compare-ink.
+    const curves = [...svg.querySelectorAll('path.recharts-line-curve')];
+    const b = curves.find(
+      (path) => path.getAttribute('stroke') === 'var(--ak-viz-period-compare-ink)',
+    );
+    const a = curves.find((path) => path.getAttribute('stroke') === 'var(--ak-viz-period-current)');
+    await expect(a?.getAttribute('stroke-width')).toBe('2.5');
+    await expect(a?.getAttribute('stroke-dasharray')).toBeNull();
+    await expect(b?.getAttribute('stroke-width')).toBe('2');
+    await expect(b?.getAttribute('stroke-dasharray')).toBe('6 4');
+    // 7 B points hollow, 6 A points solid and 11/29 faded.
+    await expect(svg.querySelectorAll('[data-fill="hollow"]')).toHaveLength(7);
+    await expect(svg.querySelectorAll('[data-fill="solid"]')).toHaveLength(6);
+    await expect(svg.querySelectorAll('[data-fill="faded"]')).toHaveLength(1);
+    // Two-line x labels: A axis label, B compare-text #6d6964.
+    const labels = [...svg.querySelectorAll('[data-part="x-label"]')];
+    await expect(labels).toHaveLength(7);
+    const [top, bottom] = labels[0].querySelectorAll('text');
+    await expect(top.textContent).toBe('11/23');
+    await expect(bottom.textContent).toBe('11/16');
+    await expect(getComputedStyle(bottom).fill).toBe('rgb(109, 105, 100)');
+    // B's patch at Day 2, named for its period.
+    await expect(canvas.getByText('비교 B · 11/17 패치')).toBeInTheDocument();
+    // Legend row: the faded low-sample item left, the patch note right.
+    await expect(canvas.getByText('표본 부족(그날 교전 30회 미만)')).toBeVisible();
+    await expect(canvas.queryByText('일별 값')).not.toBeInTheDocument();
+  },
+};

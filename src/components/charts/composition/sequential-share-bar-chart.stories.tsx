@@ -234,3 +234,110 @@ export const DetailLayout: Story = {
     await expect(named.length).toBeGreaterThan(0);
   },
 };
+
+// Figma Chart / 기간 비교 / 100% 누적 가로 막대 (1451:11206), 입장 시 레벨 with its sample values:
+// per stage the A bar (24, seq-teal) and 8 under it the B bar (18, the same steps in seq-gray, a
+// 1px compare-ink outline), A · B Period Chips, a compare-ink line between the same boundaries,
+// runs per day of each period on the right.
+const twoPeriodRow = (
+  key: string,
+  label: string,
+  a: number[],
+  b: number[],
+  perDay: [number, number],
+  low: [boolean, boolean],
+): SequentialShareRow => ({
+  key,
+  label,
+  values: Object.fromEntries(a.map((share, i) => [`b${String(i + 1)}`, share])),
+  perDay: perDay[0],
+  lowSample: low[0],
+  compare: {
+    values: Object.fromEntries(b.map((share, i) => [`b${String(i + 1)}`, share])),
+    perDay: perDay[1],
+    lowSample: low[1],
+  },
+});
+
+const TWO_PERIOD_ROWS = [
+  twoPeriodRow('0', '전체', [4, 0, 0, 0, 96], [6, 5, 2, 11, 76], [7.1, 8.9], [false, false]),
+  twoPeriodRow('2', '2단계', [67, 0, 0, 0, 33], [50, 12.5, 0, 12.5, 25], [0.4, 1.1], [true, true]),
+  twoPeriodRow('3', '3단계', [0, 0, 0, 0, 100], [0, 6, 3, 9, 82], [4.3, 4.6], [false, false]),
+  twoPeriodRow('4', '4단계', [0, 0, 0, 0, 100], [0, 0, 0, 17, 83], [1.3, 1.7], [true, true]),
+  twoPeriodRow('5', '5단계', [0, 0, 0, 0, 100], [0, 0, 0, 10, 90], [1.1, 1.4], [true, true]),
+];
+
+export const TwoPeriods: Story = {
+  args: {
+    title: undefined,
+    layout: 'detail',
+    rows: TWO_PERIOD_ROWS,
+    formatShare: (value: number) => `${String(Math.round(value))}%`,
+    lowSampleLabel: '표본 부족(30런 미만)',
+    columnHead: { title: '런 수', unit: '런/일' },
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 789.
+      <div className="w-197.25">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11206` } },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvasElement.querySelector('table[data-layout="compare"]');
+    const left = table?.getBoundingClientRect().left ?? 0;
+    const svgs = [...canvasElement.querySelectorAll('tbody svg')];
+    // Bars from 64 to 700 of 789.
+    const first = svgs[0].getBoundingClientRect();
+    await expect(first.left - left).toBe(64);
+    await expect(first.width).toBe(636);
+    // A 24, 8, B 18 (Figma 0–24, 32–50).
+    await expect(first.height).toBe(50);
+    const aBar = svgs[0].querySelector('[data-period="A"] [data-part="segment"]');
+    await expect(aBar?.getAttribute('height')).toBe('24');
+    const outline = svgs[0].querySelector('[data-part="compare-outline"]');
+    await expect(outline?.getAttribute('stroke')).toBe('var(--ak-viz-period-compare-ink)');
+    await expect(outline?.getAttribute('stroke-width')).toBe('1');
+    await expect(outline?.getAttribute('height')).toBe('17');
+    // B in the same steps of seq-gray (2–6); 전체's first segment 6% − the 1px gap = 37.16.
+    const bFirst = svgs[0].querySelector('[data-period="B"] [data-part="segment"]');
+    await expect(bFirst?.getAttribute('fill')).toBe('var(--ak-viz-seq-gray-2)');
+    await expect(Number(bFirst?.getAttribute('width'))).toBeCloseTo(37.16, 2);
+    // 전체: four boundaries from A 4% (25.44) to B 6 · 11 · 13 · 24% (Figma 1451:11122–11125).
+    const lines = [...svgs[0].querySelectorAll('[data-part="boundary"]')];
+    await expect(lines.map((line) => Number(line.getAttribute('x2')).toFixed(2))).toEqual([
+      '38.16',
+      '69.96',
+      '82.68',
+      '152.64',
+    ]);
+    lines.forEach((line) => expect(Number(line.getAttribute('x1')).toFixed(2)).toBe('25.44'));
+    await expect(lines[0].getAttribute('stroke')).toBe('var(--ak-viz-period-compare-ink)');
+    // Chips: five A and five B, 16 square.
+    const chips = canvasElement.querySelectorAll('[data-slot="period-chip"]');
+    await expect(chips).toHaveLength(10);
+    await expect(chips[0].getBoundingClientRect().width).toBe(16);
+    // Runs per day: A 7.1 (bold), B 8.9 in compare-text #6d6964.
+    await expect(getComputedStyle(canvas.getByText('8.9')).color).toBe('rgb(109, 105, 100)');
+    await expect(getComputedStyle(canvas.getByText('7.1')).fontWeight).toBe('700');
+    // Stage rows 18 apart; five rows end 322 under the top (Figma Plot 324 with 2 under it).
+    await expect(table?.getBoundingClientRect().height).toBe(322);
+    // Low-sample bars hatch with chips; 4단계 B 83% sits in a chip.
+    await expect(canvas.getAllByText('83%')).toHaveLength(1);
+  },
+};
+
+// B empty (no whole compare period before the view): the one-period chart, no chips.
+export const TwoPeriodsWithoutB: Story = {
+  ...TwoPeriods,
+  args: {
+    ...TwoPeriods.args,
+    rows: TWO_PERIOD_ROWS.map(({ compare: _compare, ...rest }) => rest),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('table[data-layout="compare"]')).toBeNull();
+    await expect(canvasElement.querySelectorAll('[data-slot="period-chip"]')).toHaveLength(0);
+  },
+};

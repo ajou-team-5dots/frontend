@@ -4,7 +4,16 @@ import { useState } from 'react';
 import { LabelList, Line, LineChart, ReferenceArea, XAxis, type DotItemDotProps } from 'recharts';
 
 import { cn } from '@/lib/utils';
-import { DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import {
+  BORDER_WIDTH,
+  COLOR,
+  DATAVIZ,
+  OPACITY,
+  RADIUS,
+  SPACE,
+  STROKE,
+  TYPOGRAPHY,
+} from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -50,11 +59,19 @@ const formatRateDefault = (value: number) => `${value.toFixed(1)}%`;
  * A stage's rate, null without runs (total 0): no point, no value label and no line segment to
  * it, only the stage and "0/0런" under the axis (analysis dungeon.js deathLine: rate == null).
  */
-type ChartRow = StageRateDatum & { rate: number | null };
+type ChartRow = StageRateDatum & {
+  rate: number | null;
+  /** The same stage over the compare period B (with `compareData`). */
+  compare?: StageRateDatum;
+  compareRate?: number | null;
+};
 
 interface StageTickProps {
   rows: readonly ChartRow[];
   unit: string;
+  highlightStage?: string;
+  /** The two-period labels (Figma 1451:11967) instead of one denominator. */
+  twoPeriods?: boolean;
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
@@ -65,10 +82,57 @@ interface StageTickProps {
  * Two-line x label: the stage (AK/Caption axis label) and "count/total unit" below it. Line
  * boxes are centered like the parts' ChartAxisTick (captionHalfLine).
  */
-function StageTick({ rows, unit, x, y, index = 0 }: StageTickProps) {
+function StageTick({ rows, unit, x, y, index = 0, highlightStage, twoPeriods }: StageTickProps) {
   const row = rows[index];
   if (x == null || y == null || !row) return null;
   const top = Number(y) + CHART_GEOMETRY.captionHalfLine;
+  if (twoPeriods) {
+    // Figma 1451:11967: the stage (AK/Body/S axis label, AK/Label/S-Strong text/primary for the
+    // map's stage) 8 under the axis, then "A 1/3런" (text/primary) and "B 2/8런" (compare-text).
+    const picked = row.stage === highlightStage;
+    const stageY = Number(y) + TYPOGRAPHY.body.s.lineHeight / 2;
+    const aY =
+      Number(y) + TYPOGRAPHY.body.s.lineHeight + SPACE['2'] + CHART_GEOMETRY.captionHalfLine;
+    const count = (datum: StageRateDatum) =>
+      `${datum.count.toLocaleString('ko-KR')}/${datum.total.toLocaleString('ko-KR')}${unit}`;
+    return (
+      <g data-part="stage-tick">
+        <text
+          x={x}
+          y={stageY}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className={
+            picked
+              ? 'fill-ak-text-primary text-ak-label-s-strong'
+              : 'fill-ak-viz-axis-label text-ak-body-s'
+          }
+        >
+          {row.stage}
+        </text>
+        <text
+          x={x}
+          y={aY}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="fill-ak-text-primary text-ak-caption"
+        >
+          {`A ${count(row)}`}
+        </text>
+        {row.compare ? (
+          <text
+            x={x}
+            y={aY + TYPOGRAPHY.caption.lineHeight + SPACE['2']}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-ak-viz-period-compare-text text-ak-caption"
+          >
+            {`B ${count(row.compare)}`}
+          </text>
+        ) : null}
+      </g>
+    );
+  }
   return (
     <g>
       <text
@@ -125,6 +189,129 @@ function ValueLabel({ x, y, index = 0, rows, formatRate }: ValueLabelProps) {
   );
 }
 
+interface PeriodValueLabelProps {
+  rows: readonly ChartRow[];
+  period: 'A' | 'B';
+  formatRate: (value: number) => string;
+  /** A rate this close to 0 (share of the axis top) puts a lower label right of its point. */
+  nearZero: number;
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+}
+
+/** Label 21 under a point (Figma 9.4%: point 365, label 386) or 18 right of it near the axis. */
+const UNDER_OFFSET = SPACE['20'] + 1;
+const RIGHT_OFFSET = SPACE['16'] + SPACE['2'];
+
+/**
+ * Value of each period at its point (Figma 1451:11967): A in AK/Label/S-Strong
+ * viz/period/current, B in AK/Caption compare-text. The higher of the two points has its label
+ * above it, the lower one under it, or right of it when it sits on the axis (0.0%).
+ */
+function PeriodValueLabel({
+  rows,
+  period,
+  formatRate,
+  nearZero,
+  x,
+  y,
+  index = 0,
+}: PeriodValueLabelProps) {
+  const row = rows[index];
+  if (x == null || y == null || !row) return null;
+  const own = period === 'A' ? row.rate : (row.compareRate ?? null);
+  const other = period === 'A' ? (row.compareRate ?? null) : row.rate;
+  if (own == null) return null;
+  const above = other == null || own > other || (own === other && period === 'A');
+  const right = !above && own <= nearZero;
+  let labelX = Number(x);
+  let labelY = Number(y) - VALUE_LABEL_OFFSET;
+  if (right) {
+    labelX += RIGHT_OFFSET;
+    labelY = Number(y) - SPACE['8'] - 1;
+  } else if (!above) labelY = Number(y) + UNDER_OFFSET;
+  return (
+    <text
+      x={labelX}
+      y={labelY}
+      textAnchor={right ? 'start' : 'middle'}
+      dominantBaseline="central"
+      data-period={period}
+      className={
+        period === 'A'
+          ? 'fill-ak-viz-period-current text-ak-label-s-strong'
+          : 'fill-ak-viz-period-compare-text text-ak-caption'
+      }
+    >
+      {formatRate(own)}
+    </text>
+  );
+}
+
+/**
+ * Two-period geometry (Figma 1451:11967 Plot 560): stage, A and B lines under the axis (20 + 18
+ * + 18 with 2 between, 8 under the axis), the band 72 wide with radius/sm reaching 4 under B.
+ */
+const COMPARE_X_AXIS_HEIGHT = 560 - 470;
+/** The band reaches 4 under the B line (Figma 548): 78 under the axis. */
+const COMPARE_BAND_BELOW = COMPARE_X_AXIS_HEIGHT - SPACE['12'];
+const COMPARE_BAND_WIDTH = SPACE['64'] + SPACE['8'];
+/** B's line: 2 wide (Figma, no stroke token; border-width/thick), dashed 6/4. */
+const COMPARE_LINE_WIDTH = BORDER_WIDTH.thick;
+const COMPARE_DASH = '6 4';
+
+interface PeriodPointProps {
+  cx?: number;
+  cy?: number;
+  color: string;
+  hollow: boolean;
+  faded: boolean;
+}
+
+/** Marker Fill=Solid (A) · Hollow (B), Faded under 30 runs (a 60% bg/surface hole). */
+function PeriodPoint({ cx, cy, color, hollow, faded }: PeriodPointProps) {
+  if (cx == null || cy == null) return null;
+  let fill = 'solid';
+  if (faded) fill = 'faded';
+  else if (hollow) fill = 'hollow';
+  return (
+    <g data-part="dot" data-fill={fill}>
+      <circle cx={cx} cy={cy} r={4} fill={color} />
+      {fill === 'solid' ? null : (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={2.5}
+          fill={COLOR.bg.surface}
+          fillOpacity={faded ? 1 - OPACITY.lowSample : 1}
+        />
+      )}
+    </g>
+  );
+}
+
+/** recharts `dot` for one period's points (rate and sample size from the row). */
+function periodDot(period: 'A' | 'B') {
+  function renderDot({ cx, cy, payload, index }: DotItemDotProps) {
+    const rate = readNumber(payload, period === 'A' ? 'rate' : 'compareRate');
+    const total = readNumber(payload, period === 'A' ? 'total' : 'compareTotal');
+    return rate == null ? (
+      <g key={index} />
+    ) : (
+      <PeriodPoint
+        key={index}
+        cx={cx}
+        cy={cy}
+        color={period === 'A' ? DATAVIZ.period.current : DATAVIZ.period.compareInk}
+        hollow={period === 'B'}
+        faded={isLowSample(total)}
+      />
+    );
+  }
+  return renderDot;
+}
+
 interface DotLineChartProps {
   /** Accessible name of the chart, e.g. "단계별 사망 경험 비율". */
   label: string;
@@ -146,28 +333,41 @@ interface DotLineChartProps {
    * (309:101 Plot 313:441, beside the maps).
    */
   plotHeight?: number;
+  /**
+   * The same stages over the compare period B (Figma 1451:11967), in the order of `data`: a
+   * dashed compare-ink line with hollow points, each period's value at its point and "A 1/3런 ·
+   * B 2/8런" under each stage. Omit (B empty) for the one-period chart.
+   */
+  compareData?: readonly StageRateDatum[];
 }
 
 /** Figma 1043:15862: 64 wide, from the top grid line to the baseline. */
 const HIGHLIGHT_WIDTH = SPACE['64'];
 
 interface StageBandProps {
+  twoPeriods?: boolean;
   x?: number | string;
   y?: number | string;
   width?: number | string;
   height?: number | string;
 }
 
-/** The band centered in its stage's slot (ReferenceArea gives the whole slot). */
-function StageBand({ x = 0, y = 0, width = 0, height = 0 }: StageBandProps) {
+/**
+ * The band centered in its stage's slot (ReferenceArea gives the whole slot). Two periods
+ * (Figma 1451:11936): 72 wide, radius/sm, down to 4 under the B line.
+ */
+function StageBand({ x = 0, y = 0, width = 0, height = 0, twoPeriods }: StageBandProps) {
   const center = Number(x) + Number(width) / 2;
+  const bandWidth = twoPeriods ? COMPARE_BAND_WIDTH : HIGHLIGHT_WIDTH;
   return (
     <rect
-      x={center - HIGHLIGHT_WIDTH / 2}
+      x={center - bandWidth / 2}
       y={Number(y)}
-      width={HIGHLIGHT_WIDTH}
-      height={Number(height)}
+      width={bandWidth}
+      height={Number(height) + (twoPeriods ? COMPARE_BAND_BELOW : 0)}
+      rx={twoPeriods ? RADIUS.sm : 0}
       fill={DATAVIZ.emphasis.selection}
+      data-part="stage-band"
     />
   );
 }
@@ -188,15 +388,25 @@ export function DotLineChart({
   defaultTooltipIndex,
   highlightStage,
   plotHeight = PLOT_HEIGHT,
+  compareData,
 }: DotLineChartProps) {
   const [announcement, setAnnouncement] = useState('');
-  const rows: ChartRow[] = data.map((datum) => ({
-    ...datum,
-    rate: datum.total > 0 ? (datum.count / datum.total) * 100 : null,
-  }));
+  const rateOf = (datum: StageRateDatum) =>
+    datum.total > 0 ? (datum.count / datum.total) * 100 : null;
+  const twoPeriods = compareData !== undefined;
+  const rows: ChartRow[] = data.map((datum) => {
+    const compare = compareData?.find((item) => item.stage === datum.stage);
+    return {
+      ...datum,
+      rate: rateOf(datum),
+      ...(compare ? { compare, compareRate: rateOf(compare) } : {}),
+    };
+  });
   // A fixed `max` keeps the 5% step; otherwise the hub's scale (rateScale: max × 1.15 rounded
-  // to a nice top, at most 100%).
-  const scale = rateScale(Math.max(0, ...rows.map((row) => row.rate ?? 0)));
+  // to a nice top, at most 100%), over both periods.
+  const scale = rateScale(
+    Math.max(0, ...rows.flatMap((row) => [row.rate ?? 0, row.compareRate ?? 0])),
+  );
   const top = max ?? scale.top;
   const ticks =
     max === undefined
@@ -220,6 +430,7 @@ export function DotLineChart({
   // so the faded overlays are not drawn over it.
   const chartRows = rows.map((row, i) => ({
     ...row,
+    compareTotal: row.compare?.total,
     solid: row.rate == null || isLowSample(row.total) ? null : row.rate,
     ...Object.fromEntries(
       lowSegments.flatMap((end) => (i === end || i === end - 1 ? [[`low${end}`, row.rate]] : [])),
@@ -228,8 +439,20 @@ export function DotLineChart({
   const config: ChartConfig = {
     rate: { label: metricLabel, color: DATAVIZ.period.current, marker: 'circle' },
   };
-  const describeRow = (row: ChartRow) =>
-    `${row.stage} ${metricLabel} ${row.rate == null ? MISSING : formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
+  const describeRow = (row: ChartRow) => {
+    const a = `${row.rate == null ? MISSING : formatRateDefault(row.rate)} · ${row.count}/${row.total}${unit}`;
+    if (!row.compare) return `${row.stage} ${metricLabel} ${a}`;
+    const b = `${row.compareRate == null ? MISSING : formatRateDefault(row.compareRate)} · ${row.compare.count}/${row.compare.total}${unit}`;
+    return `${row.stage} ${metricLabel} 조회 A ${a} · 비교 B ${b}`;
+  };
+  if (twoPeriods) {
+    config.compareRate = {
+      label: `${metricLabel} · 비교 B`,
+      color: DATAVIZ.period.compareInk,
+      marker: 'circle',
+    };
+    config.rate = { ...config.rate, label: `${metricLabel} · 조회 A` };
+  }
   const renderDot = ({ cx, cy, payload, index }: DotItemDotProps) =>
     readNumber(payload, 'rate') == null ? (
       <g key={index} />
@@ -253,13 +476,20 @@ export function DotLineChart({
           <XAxis
             dataKey="stage"
             scale="band"
-            height={X_AXIS_HEIGHT}
+            height={twoPeriods ? COMPARE_X_AXIS_HEIGHT : X_AXIS_HEIGHT}
             axisLine={false}
             tickLine={false}
             tickSize={0}
             tickMargin={CHART_GEOMETRY.tickGap}
             interval={0}
-            tick={<StageTick rows={rows} unit={unit} />}
+            tick={
+              <StageTick
+                rows={rows}
+                unit={unit}
+                highlightStage={highlightStage}
+                twoPeriods={twoPeriods}
+              />
+            }
           />
           {highlightStage !== undefined && rows.some((row) => row.stage === highlightStage) ? (
             <ReferenceArea
@@ -267,11 +497,60 @@ export function DotLineChart({
               x2={highlightStage}
               y1={0}
               y2={top}
-              shape={<StageBand />}
-              ifOverflow="hidden"
+              shape={<StageBand twoPeriods={twoPeriods} />}
+              ifOverflow={twoPeriods ? 'visible' : 'hidden'}
             />
           ) : null}
+          {twoPeriods ? (
+            <Line
+              dataKey="compareRate"
+              stroke={DATAVIZ.period.compareInk}
+              strokeWidth={COMPARE_LINE_WIDTH}
+              strokeDasharray={COMPARE_DASH}
+              strokeLinejoin="round"
+              dot={periodDot('B')}
+              activeDot={false}
+              {...NO_ANIMATION}
+            >
+              <LabelList
+                dataKey="compareRate"
+                content={
+                  <PeriodValueLabel
+                    rows={rows}
+                    period="B"
+                    formatRate={formatRateDefault}
+                    nearZero={top * 0.06}
+                  />
+                }
+              />
+            </Line>
+          ) : null}
+          {twoPeriods ? (
+            <Line
+              dataKey="rate"
+              stroke={DATAVIZ.period.current}
+              strokeWidth={STROKE.chartLine}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              dot={periodDot('A')}
+              activeDot={false}
+              {...NO_ANIMATION}
+            >
+              <LabelList
+                dataKey="rate"
+                content={
+                  <PeriodValueLabel
+                    rows={rows}
+                    period="A"
+                    formatRate={formatRateDefault}
+                    nearZero={top * 0.06}
+                  />
+                }
+              />
+            </Line>
+          ) : null}
           <Line
+            hide={twoPeriods}
             dataKey="solid"
             stroke={DATAVIZ.period.current}
             strokeWidth={STROKE.chartLine}
@@ -282,7 +561,7 @@ export function DotLineChart({
             tooltipType="none"
             {...NO_ANIMATION}
           />
-          {lowSegments.map((end) => (
+          {(twoPeriods ? [] : lowSegments).map((end) => (
             <Line
               key={end}
               dataKey={`low${end}`}
@@ -298,7 +577,14 @@ export function DotLineChart({
             />
           ))}
           {/* Dots and value labels on top of the dimmed segments; carries the tooltip row. */}
-          <Line dataKey="rate" stroke="none" dot={renderDot} activeDot={false} {...NO_ANIMATION}>
+          <Line
+            hide={twoPeriods}
+            dataKey="rate"
+            stroke="none"
+            dot={renderDot}
+            activeDot={false}
+            {...NO_ANIMATION}
+          >
             <LabelList
               dataKey="rate"
               content={<ValueLabel rows={rows} formatRate={formatRateDefault} />}
@@ -308,9 +594,14 @@ export function DotLineChart({
             cursor={false}
             defaultIndex={defaultTooltipIndex}
             formatTitle={(stage) => String(stage)}
-            formatValue={(value, _key, datum) =>
-              `${formatRateDefault(value)} · ${readNumber(datum, 'count') ?? 0}/${readNumber(datum, 'total') ?? 0}${unit}`
-            }
+            formatValue={(value, key, datum) => {
+              const compare = key === 'compareRate';
+              const count = compare
+                ? (datum as ChartRow).compare?.count
+                : readNumber(datum, 'count');
+              const total = readNumber(datum, compare ? 'compareTotal' : 'total');
+              return `${formatRateDefault(value)} · ${count ?? 0}/${total ?? 0}${unit}`;
+            }}
           />
           <ChartAnnouncer
             describe={(stage) => {

@@ -89,7 +89,7 @@ interface SegmentLabelProps {
 }
 
 /** Inside label, centered on (x, y); on a low-sample segment it sits in a bg/surface chip. */
-function SegmentLabel({ x, y, text, className, chip, lineHeight }: SegmentLabelProps) {
+export function SegmentLabel({ x, y, text, className, chip, lineHeight }: SegmentLabelProps) {
   const ref = useRef<SVGTextElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {

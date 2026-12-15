@@ -156,3 +156,72 @@ export const FullRate: Story = {
     );
   },
 };
+
+// Figma Chart / 기간 비교 / 단계별 점 선 그래프 (1451:11967), 숲 11/23–11/29 against 11/16–11/22:
+// A solid with filled points, B dashed with hollow points, each value at its point, "A 1/3런 ·
+// B 2/8런" under each stage, the map's 3단계 banded. Points under 30 runs are faded.
+const A_STAGES: StageRateDatum[] = [
+  { stage: '2단계', count: 1, total: 3 },
+  { stage: '3단계', count: 0, total: 30 },
+  { stage: '4단계', count: 2, total: 9 },
+  { stage: '5단계', count: 0, total: 8 },
+];
+const B_STAGES: StageRateDatum[] = [
+  { stage: '2단계', count: 2, total: 8 },
+  { stage: '3단계', count: 3, total: 32 },
+  { stage: '4단계', count: 1, total: 12 },
+  { stage: '5단계', count: 1, total: 10 },
+];
+
+export const TwoPeriods: Story = {
+  args: {
+    data: A_STAGES,
+    compareData: B_STAGES,
+    highlightStage: '3단계',
+    plotHeight: 560,
+  },
+  decorators: [
+    (Story) => (
+      // Figma chart width 520.
+      <div className="w-130">
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-11967` } },
+  play: async ({ canvas, canvasElement }) => {
+    const svg = await waitFor(() => {
+      const found = canvasElement.querySelector('svg.recharts-surface');
+      if (!found) throw new Error('no chart yet');
+      return found;
+    });
+    await expect(svg.getBoundingClientRect().height).toBe(560);
+    // Axis 0–40% by 10 (Figma).
+    await expect(canvas.getByText('40%')).toBeInTheDocument();
+    const curves = [...svg.querySelectorAll('path.recharts-line-curve')];
+    const b = curves.find(
+      (path) => path.getAttribute('stroke') === 'var(--ak-viz-period-compare-ink)',
+    );
+    const a = curves.find((path) => path.getAttribute('stroke') === 'var(--ak-viz-period-current)');
+    await expect(a?.getAttribute('stroke-width')).toBe('2.5');
+    await expect(b?.getAttribute('stroke-width')).toBe('2');
+    await expect(b?.getAttribute('stroke-dasharray')).toBe('6 4');
+    // A: 3단계 (30 runs) solid, the others faded; B: 3단계 (32) hollow, the others faded.
+    await expect(svg.querySelectorAll('[data-fill="solid"]')).toHaveLength(1);
+    await expect(svg.querySelectorAll('[data-fill="hollow"]')).toHaveLength(1);
+    await expect(svg.querySelectorAll('[data-fill="faded"]')).toHaveLength(6);
+    // Values: A bold period/current, B caption compare-text.
+    const a2 = canvas.getByText('33.3%');
+    await expect(getComputedStyle(a2).fill).toBe('rgb(3, 121, 122)');
+    await expect(getComputedStyle(a2).fontWeight).toBe('700');
+    await expect(getComputedStyle(canvas.getByText('25.0%')).fill).toBe('rgb(109, 105, 100)');
+    // Denominators under each stage.
+    await expect(canvas.getByText('A 1/3런')).toBeInTheDocument();
+    await expect(canvas.getByText('B 3/32런')).toBeInTheDocument();
+    // The map's stage: 72 wide band, radius/sm 4.
+    const band = svg.querySelector('[data-part="stage-band"]');
+    await expect(band?.getAttribute('width')).toBe('72');
+    await expect(band?.getAttribute('rx')).toBe('4');
+    await expect(getComputedStyle(canvas.getByText('3단계')).fontWeight).toBe('700');
+  },
+};

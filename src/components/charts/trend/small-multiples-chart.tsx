@@ -1,14 +1,28 @@
 'use client';
 
-import { useState } from 'react';
-import { Line, LineChart, ReferenceArea, XAxis } from 'recharts';
+import { useState, type ReactNode } from 'react';
+import {
+  Line,
+  LineChart,
+  ReferenceArea,
+  ReferenceLine,
+  XAxis,
+  type DotItemDotProps,
+} from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
-import { CHART_GEOMETRY, NO_ANIMATION, formatCount, readNumber } from '../parts/chart-config';
+import {
+  CHART_GEOMETRY,
+  DASH_PATTERN,
+  NO_ANIMATION,
+  formatCount,
+  isLowSample,
+  readNumber,
+} from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
 import { chartActiveDot, chartDot } from '../parts/chart-dot';
@@ -41,6 +55,18 @@ export interface SmallMultiplePanel {
    * panels leave it out and keep filled points (analysis dungeon.js: low only on the rate).
    */
   samples?: readonly (number | null)[];
+  /** The same metric over the compare period B, Day N at index N − 1 (with `compare`). */
+  compareValues?: readonly (number | null)[];
+  /** B's samples for a rate panel (faded B points under 30). */
+  compareSamples?: readonly (number | null)[];
+}
+
+/** The compare period B of the chart (Figma 1451:11026): its own dates, Day N under Day N. */
+export interface SmallMultiplesCompare {
+  /** B's dates (MM/DD), the second line of each x label. */
+  dates: readonly string[];
+  /** Patches inside B at B's dates, drawn at the same Day N as "비교 B · 11/17 패치". */
+  patches?: readonly ChartPatch[];
 }
 
 /**
@@ -70,6 +96,268 @@ const DETAIL = {
 
 export type SmallMultiplesLayout = 'compact' | 'detail';
 
+// ---------- two periods (Figma Chart / 기간 비교 / 날짜별 선 그래프 1451:11026) ----------
+
+/**
+ * Figma 1451:11026 Plot 224: top grid at 32 (patch labels above it at 8), baseline at 176, the two
+ * date lines 8 under it (184–220); 5 value ticks.
+ */
+const COMPARE = {
+  plotHeight: 224,
+  top: SPACE['32'],
+  xAxisHeight: 224 - 176,
+  xLabelGap: SPACE['8'],
+  /** Patch lines start 14 over the top grid (Figma 18), their label 6 right of the line at 8. */
+  patchOverTop: SPACE['12'] + SPACE['2'],
+  patchLabelX: SPACE['6'],
+} as const;
+
+/**
+ * B's line: 2 wide (Figma, no stroke token; border-width/thick has the value), dashed 6 on 4
+ * off (the Figma 1451:11009 dashes, unbound).
+ */
+const COMPARE_LINE_WIDTH = BORDER_WIDTH.thick;
+const COMPARE_DASH = '6 4';
+/** Marker hole: radius 2.5 in the 4 dot (Marker Fill=Hollow 1.5 ring). */
+const HOLE_RADIUS = 2.5;
+
+interface PeriodDotProps {
+  cx?: number;
+  cy?: number;
+  color: string;
+  /** A filled, B hollow (Marker Fill=Solid · Hollow). */
+  hollow: boolean;
+  /** Under 30 encounters: Marker Fill=Faded (a 60% bg/surface hole on the color). */
+  faded: boolean;
+}
+
+const fillOf = (faded: boolean, hollow: boolean) => {
+  if (faded) return 'faded';
+  return hollow ? 'hollow' : 'solid';
+};
+
+/** A point as Figma's Marker: solid (A) or hollow (B), faded when low-sample. */
+function PeriodDot({ cx, cy, color, hollow, faded }: PeriodDotProps) {
+  if (cx == null || cy == null) return null;
+  return (
+    <g data-part="dot" data-fill={fillOf(faded, hollow)}>
+      <circle cx={cx} cy={cy} r={4} fill={color} />
+      {faded || hollow ? (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={HOLE_RADIUS}
+          fill={COLOR.bg.surface}
+          fillOpacity={faded ? 1 - OPACITY.lowSample : 1}
+        />
+      ) : null}
+    </g>
+  );
+}
+
+function periodDot(color: string, hollow: boolean, sampleKey: string) {
+  function renderDot({ cx, cy, payload, index, value }: DotItemDotProps) {
+    return value == null ? (
+      <g key={index} />
+    ) : (
+      <PeriodDot
+        key={index}
+        cx={cx}
+        cy={cy}
+        color={color}
+        hollow={hollow}
+        faded={isLowSample(readNumber(payload, sampleKey))}
+      />
+    );
+  }
+  return renderDot;
+}
+
+interface TwoLineTickProps {
+  compareDates: readonly string[];
+  dates: readonly string[];
+  // Filled in by recharts when it clones the tick element.
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+}
+
+/** x label: the view's date over B's date (AK/Caption, axis label · compare-text). */
+function TwoLineTick({ compareDates, dates, x, y, index = 0 }: TwoLineTickProps) {
+  if (x == null || y == null) return null;
+  const top = Number(y) + CHART_GEOMETRY.captionHalfLine;
+  return (
+    <g data-part="x-label">
+      <text
+        x={x}
+        y={top}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-viz-axis-label text-ak-caption"
+      >
+        {dates[index]}
+      </text>
+      <text
+        x={x}
+        y={top + TYPOGRAPHY.caption.lineHeight}
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-ak-viz-period-compare-text text-ak-caption"
+      >
+        {compareDates[index] ?? ''}
+      </text>
+    </g>
+  );
+}
+
+interface PatchMarkLabelProps {
+  text: string;
+  period: 'A' | 'B';
+  viewBox?: { x?: number; y?: number };
+}
+
+function PatchMarkLabel({ text, period, viewBox }: PatchMarkLabelProps) {
+  if (viewBox?.x == null || viewBox.y == null) return null;
+  return (
+    <text
+      x={viewBox.x + COMPARE.patchLabelX}
+      y={viewBox.y - COMPARE.patchOverTop + CHART_GEOMETRY.captionHalfLine - SPACE['4']}
+      dominantBaseline="central"
+      className={cn(
+        'text-ak-caption',
+        period === 'B' ? 'fill-ak-viz-period-compare-text' : 'fill-ak-text-secondary',
+      )}
+    >
+      {text}
+    </text>
+  );
+}
+
+interface ComparePanelProps {
+  panel: SmallMultiplePanel;
+  dates: readonly string[];
+  compare: SmallMultiplesCompare;
+  patches: readonly ChartPatch[];
+  onAnnounce: (text: string) => void;
+}
+
+/**
+ * One metric over both periods: B's dashed line and hollow points under A's solid line and
+ * points, one value axis for both (0 up to the larger of the two), Day N at the same x.
+ */
+function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePanelProps) {
+  const format = panel.formatValue ?? formatCount;
+  const all = [...panel.values, ...(panel.compareValues ?? [])];
+  const dataMax = Math.max(0, ...all.map((value) => value ?? 0));
+  const valueTicks = axisTicks(panel.max, dataMax, DETAIL.tickSegments);
+  const top = valueTicks[valueTicks.length - 1] ?? 0;
+  const rows = dates.map((date, i) => ({
+    date,
+    compareDate: compare.dates[i] ?? null,
+    value: panel.values[i],
+    compare: panel.compareValues?.[i] ?? null,
+    n: panel.samples?.[i] ?? undefined,
+    bn: panel.compareSamples?.[i] ?? undefined,
+  }));
+  // A patch line runs from 14 over the top grid to the baseline (Figma 18–176).
+  const over = top > 0 ? (top * COMPARE.patchOverTop) / (176 - COMPARE.top) : 0;
+  const patchLines = [
+    ...patches.map((patch) => ({ x: patch.date, period: 'A' as const, date: patch.date })),
+    ...(compare.patches ?? []).flatMap((patch) => {
+      const day = compare.dates.indexOf(patch.date);
+      return day >= 0 && day < dates.length
+        ? [{ x: dates[day], period: 'B' as const, date: patch.date }]
+        : [];
+    }),
+  ];
+  return (
+    <ChartContainer
+      label={panel.title}
+      config={{
+        value: { label: '조회 A', color: DATAVIZ.period.current, marker: 'line' },
+        compare: { label: '비교 B', color: DATAVIZ.period.compareInk, marker: 'dash' },
+      }}
+    >
+      <LineChart
+        responsive
+        width="100%"
+        height={COMPARE.plotHeight}
+        data={rows}
+        margin={{ ...CHART_GEOMETRY.margin, top: COMPARE.top, bottom: 0 }}
+      >
+        <ChartYAxis tickCount={valueTicks.length} ticks={valueTicks} formatValue={format} />
+        <XAxis
+          dataKey="date"
+          height={COMPARE.xAxisHeight}
+          scale="band"
+          axisLine={false}
+          tickLine={false}
+          tickSize={0}
+          tickMargin={COMPARE.xLabelGap}
+          interval={0}
+          tick={<TwoLineTick dates={dates} compareDates={compare.dates} />}
+        />
+        {patchLines.map((patch) => (
+          <ReferenceLine
+            key={`${patch.period}-${patch.date}`}
+            segment={[
+              { x: patch.x, y: 0 },
+              { x: patch.x, y: top + over },
+            ]}
+            ifOverflow="visible"
+            stroke={patch.period === 'B' ? DATAVIZ.period.compareInk : DATAVIZ.annotation.patch}
+            strokeWidth={BORDER_WIDTH.thin}
+            strokeDasharray={DASH_PATTERN}
+            data-period={patch.period}
+            label={
+              <PatchMarkLabel
+                period={patch.period}
+                text={`${patch.period === 'B' ? '비교 B' : '조회 A'} · ${patch.date} 패치`}
+              />
+            }
+          />
+        ))}
+        <Line
+          dataKey="compare"
+          stroke={DATAVIZ.period.compareInk}
+          strokeWidth={COMPARE_LINE_WIDTH}
+          strokeDasharray={COMPARE_DASH}
+          strokeLinejoin="round"
+          dot={periodDot(DATAVIZ.period.compareInk, true, 'bn')}
+          activeDot={chartActiveDot()}
+          {...NO_ANIMATION}
+        />
+        <Line
+          dataKey="value"
+          stroke={DATAVIZ.period.current}
+          strokeWidth={STROKE.chartLine}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          dot={periodDot(DATAVIZ.period.current, false, 'n')}
+          activeDot={chartActiveDot()}
+          {...NO_ANIMATION}
+        />
+        <ChartTooltip
+          formatTitle={(date) => {
+            const row = rows.find((item) => item.date === date);
+            return row?.compareDate ? `${String(date)} · ${row.compareDate}` : String(date);
+          }}
+          formatValue={(value) => format(value)}
+        />
+        <ChartAnnouncer
+          describe={(date, points) => {
+            const a = readNumber(points[0], 'value');
+            const b = readNumber(points[0], 'compare');
+            const row = rows.find((item) => item.date === date);
+            return `${panel.title} · 조회 A ${String(date)} ${a == null ? MISSING : format(a)} · 비교 B ${row?.compareDate ?? ''} ${b == null ? MISSING : format(b)}`;
+          }}
+          onAnnounce={onAnnounce}
+        />
+      </LineChart>
+    </ChartContainer>
+  );
+}
+
 interface SmallMultiplesChartProps {
   /** Accessible name of the whole figure, e.g. "던전의 최근 변화". */
   label: string;
@@ -89,6 +377,14 @@ interface SmallMultiplesChartProps {
    * panel Chart headers, Plot 170, 5 ticks, every date labeled, a circle legend marker.
    */
   layout?: SmallMultiplesLayout;
+  /**
+   * The compare period B (with layout "detail"): each panel draws its `compareValues` as B
+   * (Figma 1451:11026), the x labels get B's dates under the view's, and the legend keeps only
+   * the low-sample item. Omit (B empty) for the one-period chart.
+   */
+  compare?: SmallMultiplesCompare;
+  /** Right end of the legend row (Figma 1436:8948: the patch note), with `compare`. */
+  legendAside?: ReactNode;
 }
 
 /**
@@ -109,6 +405,8 @@ export function SmallMultiplesChart({
   showPatches = true,
   highlight,
   layout = 'compact',
+  compare,
+  legendAside,
 }: SmallMultiplesChartProps) {
   const [announcement, setAnnouncement] = useState('');
   const detail = layout === 'detail';
@@ -121,24 +419,43 @@ export function SmallMultiplesChart({
       aria-label={label}
       className={cn('flex flex-col', detail ? 'gap-ak-20' : 'gap-ak-16')}
     >
-      <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
-        <LegendItem
-          label="일별 값"
-          shape={detail ? 'circle' : 'line'}
-          markerClassName="text-ak-viz-period-current"
-        />
-        {shownPatches.length > 0 && (
-          <LegendItem label="패치" shape="dash" markerClassName="text-ak-viz-annotation-patch" />
-        )}
-        {lowSampleLabel && (
+      {compare ? (
+        // Figma 1436:8948: the low-sample item on the left, the patch note on the right.
+        <div className="flex items-center justify-between gap-ak-16">
+          {lowSampleLabel ? (
+            <LegendItem
+              label={lowSampleLabel}
+              shape="circle"
+              fill="faded"
+              markerClassName="text-ak-viz-period-current"
+            />
+          ) : (
+            <span />
+          )}
+          {legendAside ? (
+            <span className="text-ak-body-s text-ak-text-secondary">{legendAside}</span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
           <LegendItem
-            label={lowSampleLabel}
-            shape="circle"
-            fill="hollow"
-            markerClassName="text-ak-viz-axis-label"
+            label="일별 값"
+            shape={detail ? 'circle' : 'line'}
+            markerClassName="text-ak-viz-period-current"
           />
-        )}
-      </div>
+          {shownPatches.length > 0 && (
+            <LegendItem label="패치" shape="dash" markerClassName="text-ak-viz-annotation-patch" />
+          )}
+          {lowSampleLabel && (
+            <LegendItem
+              label={lowSampleLabel}
+              shape="circle"
+              fill="hollow"
+              markerClassName="text-ak-viz-axis-label"
+            />
+          )}
+        </div>
+      )}
       {dates.length === 0 ? (
         <EmptyState height={plotHeight} />
       ) : (
@@ -174,87 +491,97 @@ export function SmallMultiplesChart({
                 {!detail && !panel.subtitle ? (
                   <p className="text-ak-label-s-strong text-ak-text-primary">{panel.title}</p>
                 ) : null}
-                <ChartContainer
-                  label={panel.title}
-                  config={{
-                    value: { label: panel.title, color: DATAVIZ.period.current, marker: 'line' },
-                  }}
-                >
-                  <LineChart
-                    responsive
-                    width="100%"
-                    height={plotHeight}
-                    data={rows}
-                    margin={{
-                      ...CHART_GEOMETRY.margin,
-                      top: detail ? DETAIL.top : CHART_GEOMETRY.margin.top,
-                      bottom: 0,
+                {compare ? (
+                  <ComparePanel
+                    panel={panel}
+                    dates={dates}
+                    compare={compare}
+                    patches={shownPatches}
+                    onAnnounce={setAnnouncement}
+                  />
+                ) : (
+                  <ChartContainer
+                    label={panel.title}
+                    config={{
+                      value: { label: panel.title, color: DATAVIZ.period.current, marker: 'line' },
                     }}
                   >
-                    <ChartYAxis
-                      tickCount={valueTicks.length}
-                      ticks={valueTicks}
-                      formatValue={format}
-                    />
-                    <XAxis
-                      dataKey="date"
-                      ticks={ticks}
-                      height={detail ? DETAIL.xAxisHeight : X_AXIS_HEIGHT}
-                      // Detail: points in the middle of equal day cells (Figma X Axis Labels: one
-                      // equal cell per day, the label centered under its point).
-                      scale={detail ? 'band' : undefined}
-                      padding={
-                        detail
-                          ? undefined
-                          : {
-                              left: CHART_GEOMETRY.smallMultiplePointInset,
-                              right: CHART_GEOMETRY.smallMultiplePointInset,
-                            }
-                      }
-                      axisLine={false}
-                      tickLine={false}
-                      tickSize={0}
-                      tickMargin={detail ? DETAIL.xLabelGap : X_LABEL_GAP}
-                      interval={0}
-                      tick={<ChartAxisTick axis="x" />}
-                    />
-                    {highlight && (
-                      <ReferenceArea
-                        x1={highlight.from}
-                        x2={highlight.to}
-                        fill={DATAVIZ.emphasis.selection}
-                        fillOpacity={1}
-                        stroke="none"
-                      />
-                    )}
-                    {shownPatches.map((patch) => (
-                      <ChartPatchLine key={patch.date} x={patch.date} />
-                    ))}
-                    <Line
-                      dataKey="value"
-                      stroke={DATAVIZ.period.current}
-                      // Figma 1.5 (unbound); stroke/chart-reference has the same value.
-                      strokeWidth={STROKE.chartReference}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      dot={chartDot({ sampleKey: 'n' })}
-                      activeDot={chartActiveDot()}
-                      {...NO_ANIMATION}
-                    />
-                    <ChartTooltip
-                      formatTitle={(date) => String(date)}
-                      formatValue={(value) => format(value)}
-                    />
-                    <ChartAnnouncer
-                      describe={(date, points) => {
-                        const value = readNumber(points[0], 'value');
-                        const text = value == null ? MISSING : format(value);
-                        return `${String(date)} · ${panel.title} ${text}`;
+                    <LineChart
+                      responsive
+                      width="100%"
+                      height={plotHeight}
+                      data={rows}
+                      margin={{
+                        ...CHART_GEOMETRY.margin,
+                        top: detail ? DETAIL.top : CHART_GEOMETRY.margin.top,
+                        bottom: 0,
                       }}
-                      onAnnounce={setAnnouncement}
-                    />
-                  </LineChart>
-                </ChartContainer>
+                    >
+                      <ChartYAxis
+                        tickCount={valueTicks.length}
+                        ticks={valueTicks}
+                        formatValue={format}
+                      />
+                      <XAxis
+                        dataKey="date"
+                        ticks={ticks}
+                        height={detail ? DETAIL.xAxisHeight : X_AXIS_HEIGHT}
+                        // Detail: points in the middle of equal day cells (Figma X Axis Labels: one
+                        // equal cell per day, the label centered under its point).
+                        scale={detail ? 'band' : undefined}
+                        padding={
+                          detail
+                            ? undefined
+                            : {
+                                left: CHART_GEOMETRY.smallMultiplePointInset,
+                                right: CHART_GEOMETRY.smallMultiplePointInset,
+                              }
+                        }
+                        axisLine={false}
+                        tickLine={false}
+                        tickSize={0}
+                        tickMargin={detail ? DETAIL.xLabelGap : X_LABEL_GAP}
+                        interval={0}
+                        tick={<ChartAxisTick axis="x" />}
+                      />
+                      {highlight && (
+                        <ReferenceArea
+                          x1={highlight.from}
+                          x2={highlight.to}
+                          fill={DATAVIZ.emphasis.selection}
+                          fillOpacity={1}
+                          stroke="none"
+                        />
+                      )}
+                      {shownPatches.map((patch) => (
+                        <ChartPatchLine key={patch.date} x={patch.date} />
+                      ))}
+                      <Line
+                        dataKey="value"
+                        stroke={DATAVIZ.period.current}
+                        // Figma 1.5 (unbound); stroke/chart-reference has the same value.
+                        strokeWidth={STROKE.chartReference}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        dot={chartDot({ sampleKey: 'n' })}
+                        activeDot={chartActiveDot()}
+                        {...NO_ANIMATION}
+                      />
+                      <ChartTooltip
+                        formatTitle={(date) => String(date)}
+                        formatValue={(value) => format(value)}
+                      />
+                      <ChartAnnouncer
+                        describe={(date, points) => {
+                          const value = readNumber(points[0], 'value');
+                          const text = value == null ? MISSING : format(value);
+                          return `${String(date)} · ${panel.title} ${text}`;
+                        }}
+                        onAnnounce={setAnnouncement}
+                      />
+                    </LineChart>
+                  </ChartContainer>
+                )}
               </div>
             );
           })}
