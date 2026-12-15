@@ -174,14 +174,16 @@ export function probePointerTooltip(root: Element): PointerTooltipProbe | null {
   );
   const box =
     layer?.querySelector('[data-slot="chart-pointer-tooltip"]') ??
-    layer?.querySelector('.rounded-md');
+    layer?.querySelector('[data-slot="chart-tooltip"]');
   const card = layer?.parentElement;
   if (!box || !card) return null;
   return {
     box: box.getBoundingClientRect(),
     card: card.getBoundingClientRect(),
     pointerEvents: getComputedStyle(box).pointerEvents,
-    rows: [...box.querySelectorAll('.flex-1')].map((row) => row.textContent ?? ''),
+    rows: [...box.querySelectorAll('[data-slot="chart-tooltip-label"]')].map(
+      (row) => row.textContent ?? '',
+    ),
   };
 }
 

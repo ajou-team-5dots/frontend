@@ -28,6 +28,7 @@ export function ChartValueTooltipContent({
     <div
       ref={ref}
       role="presentation"
+      data-slot="chart-tooltip"
       className={cn(
         'pointer-events-none flex w-fit items-center justify-center rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-12 py-ak-6 text-ak-label-m-strong whitespace-nowrap text-ak-text-primary shadow-ak-elevation-1',
         className,

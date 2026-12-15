@@ -397,7 +397,7 @@ export const TwoPeriodsTooltip: Story = {
       rows: ['조회 A', '비교 B'],
     });
     const box = canvasElement
-      .querySelector('[data-slot="chart-tooltip-layer"] .rounded-md')
+      .querySelector('[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]')
       ?.getBoundingClientRect();
     // Past the first panel's right edge, over the next panel.
     await expect(box?.right).toBeGreaterThan(panels[0].getBoundingClientRect().right);

@@ -50,6 +50,7 @@ export function ChartTooltipContent({ title, rows, className, ref }: ChartToolti
   return (
     <div
       ref={ref}
+      data-slot="chart-tooltip"
       className={cn(
         'pointer-events-none flex w-fit flex-col gap-ak-8 rounded-md border border-ak-border-subtle bg-ak-bg-surface px-ak-16 py-ak-12 shadow-ak-elevation-1',
         className,
@@ -59,12 +60,19 @@ export function ChartTooltipContent({ title, rows, className, ref }: ChartToolti
         <p className="text-ak-label-s-strong whitespace-nowrap text-ak-text-secondary">{title}</p>
       )}
       {rows.map((row) => (
-        <div key={row.key} className="flex h-ak-20 min-w-45 items-center gap-ak-6">
+        <div
+          key={row.key}
+          data-slot="chart-tooltip-row"
+          className="flex h-ak-20 min-w-45 items-center gap-ak-6"
+        >
           <Marker
             shape={row.marker ?? 'circle'}
             className={row.color ? vizTextClass(row.color) : undefined}
           />
-          <span className="flex-1 text-ak-body-s whitespace-nowrap text-ak-text-secondary">
+          <span
+            data-slot="chart-tooltip-label"
+            className="flex-1 text-ak-body-s whitespace-nowrap text-ak-text-secondary"
+          >
             {row.label}
           </span>
           <span className="text-right text-ak-label-s-strong whitespace-nowrap text-ak-text-primary">
