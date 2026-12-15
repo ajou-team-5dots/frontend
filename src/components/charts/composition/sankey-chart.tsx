@@ -58,12 +58,21 @@ const START_LABEL_GAP = SPACE['8'] + SPACE['2'];
 const INSIDE_LABEL_X = SPACE['20'];
 const INSIDE_LABEL_Y = SPACE['16'];
 const UNDER_LABEL_Y = SPACE['4'];
+/** Name (AK/Label/M-Strong) + share line (AK/Label/S) inside a flow, and room under them. */
+const INSIDE_LABEL_HEIGHT = TYPOGRAPHY.label.mStrong.lineHeight + TYPOGRAPHY.label.s.lineHeight;
+const INSIDE_LABEL_ROOM = SPACE['4'];
 const HUB_LABEL_X = SPACE['8'];
 const HUB_LABEL_Y = SPACE['6'];
 const END_LABEL_GAP = SPACE['8'] + SPACE['2'];
 /** %p column: 20 after the widest last-column label (Figma 1481 = 1373 + 87 + 21). */
 const POINTS_GAP = SPACE['20'];
 const NOTICE = '비교할 이전 기간의 기록이 없습니다.';
+/** Tooltip marker of the %p row by its sign. */
+const CHANGE_COLOR: Record<number, string> = {
+  1: DATAVIZ.change.increase3,
+  0: DATAVIZ.diverging.neutralInk,
+  [-1]: DATAVIZ.change.decrease3,
+};
 
 /** Width of the chart's box, measured after mount (0 before: the plot waits, its box holds). */
 function useWidth() {
@@ -193,6 +202,8 @@ interface NodeLabelProps {
   unit: string;
   entryB?: number;
   pointsX: number;
+  /** Teal thickness of the node's first flow out (where the inside label sits). */
+  insideRoom?: number;
 }
 
 /**
@@ -204,7 +215,15 @@ interface NodeLabelProps {
  * "name A%" (AK/Label/S) 10 right of the node, %p in its own column. %p only where it rounds to
  * non-zero; text in text/* tokens, only %p in its change color.
  */
-function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX }: NodeLabelProps) {
+function NodeLabel({
+  node,
+  maxDepth,
+  compare,
+  unit,
+  entryB,
+  pointsX,
+  insideRoom = 0,
+}: NodeLabelProps) {
   const right = node.x + FLOW_GEOMETRY.nodeWidth;
   const points = changePoints(node.aShare, node.bShare);
   const cy = node.y + node.height / 2;
@@ -281,6 +300,9 @@ function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX }: NodeLabel
       </text>
     );
   }
+  // A flow too thin for the two lines (teal under 16 + 40 + 4): no label, or it would sit on the
+  // A−B edge; its name, shares and %p are in the flow's tooltip.
+  if (insideRoom < INSIDE_LABEL_Y + INSIDE_LABEL_HEIGHT + INSIDE_LABEL_ROOM) return null;
   const nameY = node.y + INSIDE_LABEL_Y;
   return (
     <g data-flow-label={node.key} className="pointer-events-none">
@@ -318,12 +340,22 @@ interface FlowTooltipProps {
   compareDays?: number;
 }
 
-/** Hover a flow: "출발 → 도착", each period's runs and daily average. */
+/**
+ * Hover a flow: "출발 → 도착", each period's share of its entry runs, runs and daily average,
+ * and the %p of A − B (also 0%p: a state like 무교전 퇴장 shows its change only here).
+ */
 function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps) {
-  const value = (runs: number, n?: number) =>
-    n
-      ? `${formatCount(runs)}${unit} · 일평균 ${(runs / n).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}${unit}`
-      : `${formatCount(runs)}${unit}`;
+  const value = (share: number, runs: number, n?: number) =>
+    [
+      percent(share),
+      `${formatCount(runs)}${unit}`,
+      n
+        ? `일평균 ${(runs / n).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}${unit}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const points = link.bShare == null ? null : Math.round(link.aShare - link.bShare);
   return (
     <foreignObject
       x={(link.x0 + link.x1) / 2}
@@ -338,7 +370,7 @@ function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps)
           {
             key: 'a',
             label: '조회 A',
-            value: value(link.a, days),
+            value: value(link.aShare, link.a, days),
             color: DATAVIZ.period.current,
             marker: 'bar',
           },
@@ -347,8 +379,19 @@ function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps)
                 {
                   key: 'b',
                   label: '비교 B',
-                  value: value(link.b, compareDays),
+                  value: value(link.bShare ?? 0, link.b, compareDays),
                   color: DATAVIZ.period.compareInk,
+                  marker: 'bar' as const,
+                },
+              ]
+            : []),
+          ...(points != null
+            ? [
+                {
+                  key: 'change',
+                  label: '증감 A − B',
+                  value: points === 0 ? '0%p' : formatPoints(points),
+                  color: CHANGE_COLOR[Math.sign(points)],
                   marker: 'bar' as const,
                 },
               ]
@@ -516,6 +559,7 @@ export function SankeyChart({
                       unit={unit}
                       entryB={entryB}
                       pointsX={pointsX}
+                      insideRoom={layout.links.find((link) => link.source === node.key)?.base}
                     />
                   ))}
                   {/* Hidden copies of the last column's labels, measured for the %p column. */}

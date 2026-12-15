@@ -92,6 +92,23 @@ const RGB = {
   fallInk: 'rgb(36, 87, 166)',
 };
 
+/** Do two boxes overlap (touching edges do not count)? */
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** Labels drawn inside flows (first-fight-before states) never sit on an A−B edge. */
+const expectInsideLabelsClear = (root: Element, keys: readonly string[]) => {
+  const edges = [...root.querySelectorAll('[data-flow-edge]')].map((edge) =>
+    edge.getBoundingClientRect(),
+  );
+  keys.forEach((key) => {
+    const label = root.querySelector(`[data-flow-label="${key}"]`);
+    if (!label) return;
+    const box = label.getBoundingClientRect();
+    edges.forEach((edge) => expect(overlaps(box, edge)).toBe(false));
+  });
+};
+
 const find = (root: Element, selector: string) => {
   const element = root.querySelector(selector);
   if (!element) throw new Error(`${selector} not found`);
@@ -175,11 +192,24 @@ export const Default: Story = {
     const hub = find(canvasElement, '[data-flow-label="first"]');
     await expect(hub.getAttribute('text-anchor')).toBe('end');
     await expect(Number(node('first').getAttribute('x')) - Number(hub.getAttribute('x'))).toBe(8);
-    // Hover a flow: both periods' runs and daily averages.
+    // Inside labels are clear of the A−B edges.
+    expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
+    // Hover a flow: each period's share, runs and daily average, and the %p.
     await userEvent.hover(find(band, '[data-flow-part="base"]'));
     await expect(await canvas.findByText('입장 → 채굴 없이 교전')).toBeInTheDocument();
-    await expect(canvas.getByText('130런 · 일평균 18.6런')).toBeInTheDocument();
-    await expect(canvas.getByText('51런 · 일평균 7.3런')).toBeInTheDocument();
+    const tooltip = () => within(find(canvasElement, 'foreignObject') as HTMLElement);
+    await expect(tooltip().getByText('65% · 130런 · 일평균 18.6런')).toBeInTheDocument();
+    await expect(tooltip().getByText('51% · 51런 · 일평균 7.3런')).toBeInTheDocument();
+    await expect(tooltip().getByText('+14%p')).toBeInTheDocument();
+    // 무교전 퇴장 writes only "name A%" under its node; its change is in the tooltip (here 0%p).
+    await userEvent.unhover(find(band, '[data-flow-part="base"]'));
+    await userEvent.hover(
+      find(canvasElement, '[data-flow-band="entry-leftEarly"] [data-flow-part="base"]'),
+    );
+    await expect(await canvas.findByText('입장 → 무교전 퇴장')).toBeInTheDocument();
+    await expect(tooltip().getByText('6% · 12런 · 일평균 1.7런')).toBeInTheDocument();
+    await expect(tooltip().getByText('6% · 6런 · 일평균 0.9런')).toBeInTheDocument();
+    await expect(tooltip().getByText('0%p')).toBeInTheDocument();
   },
 };
 
@@ -220,6 +250,18 @@ export const SmallSample: Story = {
     await expect(death.querySelector('[data-flow-part="base"]')).toBeNull();
     await expect(death.querySelector('[data-flow-part="fall"]')).not.toBeNull();
     await expect(canvasElement.querySelector('[data-flow-node="left"]')).toBeNull();
+    // Flows too thin for the inside label: no label on the A−B edge; the tooltip has it.
+    await expect(canvasElement.querySelector('[data-flow-label="noMining"]')).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-label="mined"]')).toBeNull();
+    expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
+    await userEvent.hover(
+      find(canvasElement, '[data-flow-band="mined-first"] [data-flow-part="fall"]'),
+    );
+    await expect(await canvas.findByText('채굴 후 교전 → 첫 교전')).toBeInTheDocument();
+    const tooltip = within(find(canvasElement, 'foreignObject') as HTMLElement);
+    await expect(tooltip.getByText('17% · 1런 · 일평균 0.1런')).toBeInTheDocument();
+    await expect(tooltip.getByText('75% · 3런 · 일평균 0.4런')).toBeInTheDocument();
+    await expect(tooltip.getByText('−58%p')).toBeInTheDocument();
     // Every node stays inside the plot (16 … 327).
     [...canvasElement.querySelectorAll('[data-flow-node]')].forEach((rect) => {
       const y = Number(rect.getAttribute('y'));
