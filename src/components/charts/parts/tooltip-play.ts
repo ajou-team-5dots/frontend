@@ -190,3 +190,66 @@ export const columnTooltipCheck =
       }
     });
   };
+
+/** The open tooltip box in the chart's tooltip layer. */
+function tooltipBox(canvasElement: HTMLElement) {
+  return canvasElement.querySelector<HTMLElement>(
+    '[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]',
+  );
+}
+
+/**
+ * Returns the check that a pinned tooltip hides once its column scrolls out of sight (a still
+ * pointer, a trackpad scroll): call it with the tooltip open on a date near the start.
+ */
+export const columnHiddenCheck =
+  ({ expect, waitFor }: PlayTools) =>
+  async (canvasElement: HTMLElement) => {
+    await waitFor(() => expect(tooltipBox(canvasElement)).not.toBeNull());
+    scrollChart(canvasElement, 99999);
+    await waitFor(() => {
+      const box = tooltipBox(canvasElement);
+      expect(box && getComputedStyle(box).visibility).toBe('hidden');
+    });
+  };
+
+interface ColumnKeyboardCheck {
+  /** Box titles, date by date from the first: focus opens the first, → steps to the next. */
+  titles: readonly string[];
+  /** The i-th column's middle on screen, read off the drawn marks. */
+  middle: (index: number) => number;
+}
+
+/**
+ * Returns the keyboard check of a pinned tooltip: focuses the chart (recharts opens the first
+ * date), steps → through `titles`, and at every date checks the box is visible, 8 beside the
+ * column's middle, and the column inside the scroll region (scrolled into view when needed).
+ */
+export const columnKeyboardCheck =
+  ({ expect, waitFor, fireEvent }: ColumnPlayTools) =>
+  async (canvasElement: HTMLElement, { titles, middle }: ColumnKeyboardCheck) => {
+    const svg = canvasElement.querySelector<SVGSVGElement>('svg.recharts-surface');
+    if (!svg) throw new Error('chart not rendered');
+    const region = canvasElement.querySelector<HTMLElement>('[role="region"]');
+    svg.focus();
+    // recharts applies one key a frame, so each step waits for its date before the next key.
+    await titles.reduce(async (previous, title, i) => {
+      await previous;
+      if (i > 0) fireEvent.keyDown(svg, { key: 'ArrowRight' });
+      await waitFor(() => {
+        const box = tooltipBox(canvasElement);
+        if (!box) throw new Error('tooltip not open');
+        expect(box.querySelector('p')?.textContent).toBe(title);
+        expect(getComputedStyle(box).visibility).toBe('visible');
+        const b = box.getBoundingClientRect();
+        const m = middle(i);
+        const gap = b.left > m ? b.left - m : m - b.right;
+        expect(Math.abs(gap - COLUMN_GAP), `${title}: gap`).toBeLessThanOrEqual(0.5);
+        if (region) {
+          const view = region.getBoundingClientRect();
+          expect(m).toBeGreaterThanOrEqual(view.left);
+          expect(m).toBeLessThanOrEqual(view.right);
+        }
+      });
+    }, Promise.resolve());
+  };

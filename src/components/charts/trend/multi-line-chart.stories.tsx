@@ -3,13 +3,20 @@ import { expect, fireEvent, waitFor } from 'storybook/test';
 
 import { formatCount } from '../parts/chart-config';
 import { probeTooltip, probeXLabelRows } from '../parts/chart-probes';
-import { columnTooltipCheck, scrollChart } from '../parts/tooltip-play';
+import {
+  columnHiddenCheck,
+  columnKeyboardCheck,
+  columnTooltipCheck,
+  scrollChart,
+} from '../parts/tooltip-play';
 import { MultiLineChart, type DungeonTrendDatum } from './multi-line-chart';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
 const expectColumnTooltip = columnTooltipCheck({ expect, waitFor, fireEvent });
+const expectHiddenOffscreen = columnHiddenCheck({ expect, waitFor });
+const expectKeyboardSteps = columnKeyboardCheck({ expect, waitFor, fireEvent });
 
 // Figma 326:842 example (read off the markers; 11/25 carries the Data tooltip example values).
 const WEEK: DungeonTrendDatum[] = [
@@ -337,6 +344,31 @@ export const TooltipColumn49Days: Story = {
     await expectDateTooltip(canvasElement, data, 22);
     scrollChart(canvasElement, 99999);
     await expectDateTooltip(canvasElement, data, 48, 'left');
+  },
+};
+
+// A still pointer while the plot scrolls (trackpad, shift + wheel): the hovered date leaves the
+// view, and the box hides rather than stick to the card's edge with that date's values.
+export const TooltipColumnHiddenOffscreen: Story = {
+  args: { data: daysOf(12) },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1048-4673` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    await expectDateTooltip(canvasElement, data, 0);
+    await expectHiddenOffscreen(canvasElement);
+  },
+};
+
+// Keyboard: focus opens the first date, → walks every date; a date past the view scrolls in,
+// and the box stays pinned 8 beside it.
+export const TooltipColumnKeyboard: Story = {
+  args: { data: daysOf(12) },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1048-4673` } },
+  play: async ({ canvasElement }) => {
+    await expectKeyboardSteps(canvasElement, {
+      titles: daysOf(12).map((datum) => `${datum.date} · 교전 수`),
+      middle: (index) => pointMiddle(canvasElement, index),
+    });
   },
 };
 

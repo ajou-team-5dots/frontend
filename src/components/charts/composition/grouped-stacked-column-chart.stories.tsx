@@ -3,6 +3,8 @@ import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
 
 import { probeTooltip, probeYTicks } from '../parts/chart-probes';
 import {
+  columnHiddenCheck,
+  columnKeyboardCheck,
   columnMiddle,
   columnTooltipCheck,
   pointerTooltipCheck,
@@ -16,6 +18,8 @@ const FIGMA =
 
 const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 const expectColumnTooltip = columnTooltipCheck({ expect, waitFor, fireEvent });
+const expectHiddenOffscreen = columnHiddenCheck({ expect, waitFor });
+const expectKeyboardSteps = columnKeyboardCheck({ expect, waitFor, fireEvent });
 
 // Figma 326:1165 example (segment heights read back to counts, ±10).
 const WEEK: GroupedStackDatum[] = [
@@ -323,5 +327,30 @@ export const CardTooltip49Days: Story = {
     await expectCardTooltip(canvasElement, data[22]);
     scrollChart(canvasElement, 99999);
     await expectCardTooltip(canvasElement, data[48], 'left');
+  },
+};
+
+// A still pointer while the plot scrolls: the hovered date leaves the view and the box hides.
+export const CardTooltipHiddenOffscreen: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    await expectCardTooltip(canvasElement, daysOf(12)[0]);
+    await expectHiddenOffscreen(canvasElement);
+  },
+};
+
+// Keyboard: focus opens the first date, → walks every date, scrolling a hidden one into view.
+export const CardTooltipKeyboard: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    await expectKeyboardSteps(canvasElement, {
+      titles: data.map((datum) => `${datum.date} 처치 · 채집`),
+      middle: (index) => columnMiddle(canvasElement, data[index].date),
+    });
   },
 };

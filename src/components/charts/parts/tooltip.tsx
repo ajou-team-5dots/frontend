@@ -124,6 +124,18 @@ const COLUMN_GAP = SPACE['8'];
 /** Shown for a missing value: no data is not 0. */
 export const MISSING = '–';
 
+/** The chart's scroll region (ChartScroll), if it scrolls sideways. */
+const scrollRegionOf = (svg: Element) => svg.closest<HTMLElement>('[role="region"]');
+
+/** Visible x span of the plot in layer pixels: the scroll region's box within the layer. */
+function visibleSpan(svg: Element, box: DOMRect) {
+  const region = scrollRegionOf(svg)?.getBoundingClientRect();
+  return {
+    left: Math.max(0, (region?.left ?? box.left) - box.left),
+    right: Math.min(box.width, (region?.right ?? box.right) - box.left),
+  };
+}
+
 /**
  * Puts the tooltip inside the tooltip layer (the whole ChartContainer) with the shared rule
  * (placeTooltipBox): 12 right of and above the pointer, flipped at the container's edges. With
@@ -135,7 +147,7 @@ function placeTooltip(
   { layer, anchor, plotTop, mode }: TooltipPlacement,
   coordinate: { x: number },
   pointer: TooltipPoint | null,
-): TooltipPoint | undefined {
+): (TooltipPoint & { hidden?: boolean }) | undefined {
   // The chart's svg: the anchor's own, or the chart surface in the container, so the box never
   // stays unplaced at the layer's top left.
   const svg =
@@ -153,9 +165,13 @@ function placeTooltip(
     const x = right + width > box.width ? middle - COLUMN_GAP - width : right;
     const y = plot.top - box.top + plotTop;
     const clamp = (value: number, room: number) => Math.max(0, Math.min(value, room));
+    // A column scrolled out of sight (pointer held still, or the keyboard) hides the box rather
+    // than pin it to the card's edge with a date nobody sees.
+    const view = visibleSpan(svg, box);
     return {
       x: clamp(x, box.width - width),
       y: clamp(y, box.height - content.offsetHeight),
+      hidden: middle < view.left || middle > view.right,
     };
   }
   const point = pointer ?? {
@@ -167,6 +183,21 @@ function placeTooltip(
     { width: content.offsetWidth, height: content.offsetHeight },
     { width: box.width, height: box.height },
   );
+}
+
+/**
+ * Keyboard moves between dates (recharts focuses the svg): scrolls the region so an active
+ * column out of sight comes to its middle. A pointer never scrolls it; its column is visible.
+ */
+function revealColumn(placement: TooltipPlacement, x: number) {
+  const svg = placement.anchor.current?.ownerSVGElement;
+  if (!svg || document.activeElement !== svg) return;
+  const region = scrollRegionOf(svg);
+  if (!region) return;
+  const view = region.getBoundingClientRect();
+  const middle = svg.getBoundingClientRect().left + x;
+  if (middle >= view.left && middle <= view.right) return;
+  region.scrollLeft += middle - (view.left + view.width / 2);
 }
 
 type ChartTooltipAdapterProps = TooltipFormatters &
@@ -190,16 +221,22 @@ function ChartTooltipAdapter({
   // tooltip subscribes to pointer moves to place itself again. A closed one (an inactive small
   // multiple) does not subscribe.
   const tracker = useChartContainerPointer();
+  const revealed = useRef<number | undefined>(undefined);
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
+    if (placement.mode === 'column' && revealed.current !== x) {
+      revealed.current = x;
+      revealColumn(placement, x);
+    }
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      // Hidden while stale (the page scrolled or resized under a still pointer).
-      content.style.visibility =
-        placement.mode === 'pointer' && tracker?.stale.current ? 'hidden' : '';
       const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
+      // Hidden while stale (the page scrolled or resized under a still pointer), or while the
+      // pinned column is out of sight.
+      content.style.visibility =
+        (placement.mode === 'pointer' && tracker?.stale.current) || offset?.hidden ? 'hidden' : '';
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
