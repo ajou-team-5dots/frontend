@@ -233,8 +233,17 @@ export const Compare: Story = {
     // B patch: 1px compare-ink dashed 2/3, its label in compare-text.
     const patchLabel = canvas.getByText('비교 B · 11/17 패치');
     await expect(getComputedStyle(patchLabel).fill).toBe('rgb(109, 105, 100)');
-    const patchLine = canvasElement.querySelector('.recharts-reference-line-line');
+    const patchLine = canvasElement.querySelector<SVGLineElement>('[data-part="compare-patch"]');
     await expect(patchLine).toHaveAttribute('stroke-dasharray', '2 3');
+    // It starts 8 above the top grid line (Figma y 24, grid 32).
+    const gridTop = Math.min(
+      ...[...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(
+        (line) => line.getBoundingClientRect().top,
+      ),
+    );
+    const overhang = gridTop - (patchLine?.getBoundingClientRect().top ?? 0);
+    await expect(overhang).toBeGreaterThanOrEqual(8);
+    await expect(overhang).toBeLessThanOrEqual(8.5);
   },
 };
 

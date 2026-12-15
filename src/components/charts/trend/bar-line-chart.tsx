@@ -75,6 +75,8 @@ const HOLE_RADIUS = 2.5;
 const COINCIDE_RING_RADIUS = 6.25;
 /** B patch line: 1px compare-ink dashed 2/3 (Figma "patch line · 비교 11.17"). */
 const COMPARE_PATCH_DASH = '2 3';
+/** The B patch line starts 8 above the top grid line (Figma: y 24, top grid 32). */
+const COMPARE_PATCH_OVERHANG = SPACE['8'];
 /** x label row with two date lines: tickGap 8 + two AK/Caption lines. */
 const TWO_LINE_AXIS_HEIGHT = CHART_GEOMETRY.tickGap + TYPOGRAPHY.caption.lineHeight * 2;
 /** Bars 24 wide (Figma 23.94 at an 87.4 pitch), at most 60% of a date when dates crowd. */
@@ -266,6 +268,31 @@ function DateTick({ compareDates, x, y, payload }: DateTickProps) {
         </text>
       )}
     </g>
+  );
+}
+
+interface ComparePatchShapeProps {
+  // Filled in by recharts (ReferenceLine shape): the line's ends and its stroke props.
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+}
+
+/** B's patch line from 8 above the plot top down to the baseline. */
+function ComparePatchShape({ x1, y1, x2, y2 }: ComparePatchShapeProps) {
+  if (x1 == null || y1 == null || x2 == null || y2 == null) return <g />;
+  return (
+    <line
+      x1={x1}
+      x2={x2}
+      y1={Math.min(y1, y2) - COMPARE_PATCH_OVERHANG}
+      y2={Math.max(y1, y2)}
+      stroke={DATAVIZ.period.compareInk}
+      strokeWidth={BORDER_WIDTH.thin}
+      strokeDasharray={COMPARE_PATCH_DASH}
+      data-part="compare-patch"
+    />
   );
 }
 
@@ -541,9 +568,7 @@ export function BarLineChart({
                 key={`B-${patch.date}`}
                 yAxisId="left"
                 x={patch.date}
-                stroke={DATAVIZ.period.compareInk}
-                strokeWidth={BORDER_WIDTH.thin}
-                strokeDasharray={COMPARE_PATCH_DASH}
+                shape={<ComparePatchShape />}
                 label={patch.label ? <ComparePatchLabel text={patch.label} /> : undefined}
               />
             ))}
