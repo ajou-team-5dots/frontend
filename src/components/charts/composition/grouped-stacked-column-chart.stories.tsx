@@ -224,3 +224,167 @@ export const TooltipLargeValues: Story = {
     });
   },
 };
+
+// ---------- 대시보드 카드 툴팁 (Figma Hover · 11/23 1045:15933, issue #101) ----------
+
+/** `days` dates ending 11/29, the week's values repeated. */
+const daysOf = (days: number): GroupedStackDatum[] =>
+  Array.from({ length: days }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 10, 29 - (days - 1 - i)));
+    return {
+      date: `${String(date.getUTCMonth() + 1).padStart(2, '0')}/${String(date.getUTCDate()).padStart(2, '0')}`,
+      values: WEEK[i % WEEK.length].values,
+    };
+  });
+
+/** Sum of a stack's bins, as the tooltip writes it ("4,708회"). */
+const totalOf = (datum: GroupedStackDatum, key: string) =>
+  `${(datum.values[key] ?? []).reduce((sum, value) => sum + value, 0).toLocaleString('ko-KR')}회`;
+
+/** The open tooltip box, its card and the first element between them that clips. */
+function openTooltip(canvasElement: HTMLElement) {
+  const layer = canvasElement.querySelector('[data-slot="chart-tooltip-layer"]');
+  const box = layer?.querySelector<HTMLElement>('[data-slot="chart-tooltip"]');
+  const card = layer?.parentElement;
+  if (!box || !card) return null;
+  let clippedBy: Element | null = null;
+  for (let el = box.parentElement; el && el !== card; el = el.parentElement) {
+    if (getComputedStyle(el).overflowX !== 'visible') clippedBy = el;
+  }
+  return { box, card, clippedBy };
+}
+
+/** Middle of a date's column: the center of its x label. */
+function columnMiddle(canvasElement: HTMLElement, date: string) {
+  const label = [...canvasElement.querySelectorAll('svg.recharts-surface text')].find(
+    (text) => text.textContent === date,
+  );
+  if (!label) throw new Error(`${date} label not found`);
+  const box = label.getBoundingClientRect();
+  return box.left + box.width / 2;
+}
+
+/**
+ * Points at a date's column and checks the card tooltip: "MM/DD 처치 · 채집" with the two totals,
+ * the box 8 right of the column's middle (Column right) or 8 left of it (Column left), its top at
+ * the plot top (the top grid line), inside the card, unclipped, pointer-events none.
+ */
+async function expectColumnTooltip(
+  canvasElement: HTMLElement,
+  datum: GroupedStackDatum,
+  side: 'right' | 'left',
+) {
+  const svg = canvasElement.querySelector('svg.recharts-surface');
+  if (!svg) throw new Error('chart not rendered');
+  const middle = columnMiddle(canvasElement, datum.date);
+  const plot = svg.getBoundingClientRect();
+  fireEvent.pointerMove(svg, { clientX: middle, clientY: plot.top + plot.height / 2 });
+  fireEvent.mouseMove(svg, { clientX: middle, clientY: plot.top + plot.height / 2 });
+  await waitFor(() => {
+    const open = openTooltip(canvasElement);
+    if (!open) throw new Error('tooltip not open');
+    const { box, card, clippedBy } = open;
+    expect(box.querySelector('p')?.textContent).toBe(`${datum.date} 처치 · 채집`);
+    const rows = [...box.querySelectorAll('[data-slot="chart-tooltip-row"]')];
+    expect(
+      rows.map((row) => row.querySelector('[data-slot="chart-tooltip-label"]')?.textContent),
+    ).toEqual(['몬스터 처치', '재료 채집']);
+    expect(rows.map((row) => row.lastElementChild?.textContent)).toEqual([
+      totalOf(datum, 'kill'),
+      totalOf(datum, 'gather'),
+    ]);
+    const b = box.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    const now = columnMiddle(canvasElement, datum.date);
+    if (side === 'right') expect(b.left - now).toBeCloseTo(8, 0);
+    else expect(now - b.right).toBeCloseTo(8, 0);
+    const gridTop = Math.min(
+      ...[...canvasElement.querySelectorAll('[data-chart-line="grid"]')].map(
+        (line) => line.getBoundingClientRect().top,
+      ),
+    );
+    expect(Math.abs(b.top - gridTop)).toBeLessThanOrEqual(1);
+    expect(b.left).toBeGreaterThanOrEqual(c.left - 0.5);
+    expect(b.right).toBeLessThanOrEqual(c.right + 0.5);
+    expect(clippedBy).toBeNull();
+    expect(getComputedStyle(box).pointerEvents).toBe('none');
+  });
+}
+
+/** The card on the 1512 screen: its chart box is 570 wide (Tailwind w-142.5). */
+const cardFrame: Story['decorators'] = [
+  (Story) => (
+    <div className="w-142.5">
+      <Story />
+    </div>
+  ),
+];
+
+const CARD_ARGS = { tooltip: 'totals', legend: 'titled', plotHeight: 202 } as const;
+
+// 7 days (no scroll): Column right in the middle, Column left on the last date.
+export const CardTooltip7Days: Story = {
+  args: { ...CARD_ARGS, data: daysOf(7) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(7);
+    await expectColumnTooltip(canvasElement, data[0], 'right');
+    await expectColumnTooltip(canvasElement, data[3], 'right');
+    await expectColumnTooltip(canvasElement, data[6], 'left');
+  },
+};
+
+/** Scroll the region, then check the active column's tooltip followed it. */
+async function expectAfterScroll(canvasElement: HTMLElement, datum: GroupedStackDatum) {
+  const region = canvasElement.querySelector<HTMLElement>('[role="region"]');
+  if (!region) throw new Error('scroll region not found');
+  await expectColumnTooltip(canvasElement, datum, 'right');
+  const before = columnMiddle(canvasElement, datum.date);
+  region.scrollLeft = 120;
+  region.dispatchEvent(new Event('scroll'));
+  await waitFor(() => {
+    const open = openTooltip(canvasElement);
+    const b = open?.box.getBoundingClientRect();
+    const now = columnMiddle(canvasElement, datum.date);
+    expect(now).toBeLessThan(before);
+    expect((b?.left ?? 0) - now).toBeCloseTo(8, 0);
+  });
+}
+
+// 12 days (the default pair): the region scrolls; the tooltip leaves the region (not clipped),
+// follows its column after a scroll and flips at the card's right edge, not the chart's end.
+export const CardTooltip12Days: Story = {
+  args: { ...CARD_ARGS, data: daysOf(12) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(12);
+    await expectAfterScroll(canvasElement, data[2]);
+    // The last date visible at the card's right edge flips left.
+    const region = canvasElement.querySelector<HTMLElement>('[role="region"]');
+    if (!region) throw new Error('scroll region not found');
+    region.scrollLeft = region.scrollWidth;
+    region.dispatchEvent(new Event('scroll'));
+    await expectColumnTooltip(canvasElement, data[11], 'left');
+  },
+};
+
+// 49 days: the same rules far into a long scroll.
+export const CardTooltip49Days: Story = {
+  args: { ...CARD_ARGS, data: daysOf(49) },
+  decorators: cardFrame,
+  parameters: { design: { type: 'figma', url: `${FIGMA}1045-15933` } },
+  play: async ({ canvasElement }) => {
+    const data = daysOf(49);
+    await expectAfterScroll(canvasElement, data[1]);
+    const region = canvasElement.querySelector<HTMLElement>('[role="region"]');
+    if (!region) throw new Error('scroll region not found');
+    region.scrollLeft = 92 * 20;
+    region.dispatchEvent(new Event('scroll'));
+    await expectColumnTooltip(canvasElement, data[22], 'right');
+    region.scrollLeft = region.scrollWidth;
+    region.dispatchEvent(new Event('scroll'));
+    await expectColumnTooltip(canvasElement, data[48], 'left');
+  },
+};

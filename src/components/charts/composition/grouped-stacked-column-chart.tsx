@@ -106,6 +106,13 @@ interface GroupedStackedColumnChartProps {
   max?: number;
   formatValue?: (value: number) => string;
   defaultTooltipIndex?: number;
+  /**
+   * 'bins' (default, component 326:1165): every bin and each column's total, by the pointer.
+   * 'totals' (dashboard card, Figma Hover · 11/23 1045:15933): "11/23 처치 · 채집" with the two
+   * column totals only, pinned to the date's column (Hover Target Kind=Column right, left at the
+   * card's right edge; no guide).
+   */
+  tooltip?: 'bins' | 'totals';
 }
 
 /**
@@ -127,7 +134,9 @@ export function GroupedStackedColumnChart({
   max,
   formatValue = (value) => `${formatCount(value)}회`,
   defaultTooltipIndex,
+  tooltip = 'bins',
 }: GroupedStackedColumnChartProps) {
+  const totalsOnly = tooltip === 'totals';
   const [announcement, setAnnouncement] = useState('');
   const [plotWidth, setPlotWidth] = useState<number>();
   const seriesByStack = stacks.map((stack) => {
@@ -141,7 +150,9 @@ export function GroupedStackedColumnChart({
     ...seriesByStack.flat(),
     ...stacks.map((stack): [string, ChartSeries] => [
       totalKey(stack),
-      { label: `${stack.label} 합계`, color: DATAVIZ.axis.label, marker: 'dash' },
+      totalsOnly && stack.total
+        ? { label: stack.total.label, color: stack.total.color, marker: 'bar' }
+        : { label: `${stack.label} 합계`, color: DATAVIZ.axis.label, marker: 'dash' },
     ]),
   ]);
   const rows = data.map((datum) => {
@@ -240,6 +251,8 @@ export function GroupedStackedColumnChart({
                     stackId={stack.key}
                     fill={config[binKey(stack, i)].color}
                     shape={<SegmentShape stack={stack} index={i} />}
+                    // The card's tooltip lists the totals only.
+                    tooltipType={totalsOnly ? 'none' : undefined}
                     {...NO_ANIMATION}
                   />
                 )),
@@ -253,11 +266,16 @@ export function GroupedStackedColumnChart({
                   {...NO_ANIMATION}
                 />,
               ])}
-              {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip by the pointer. */}
+              {/* Bar chart: no guide (Figma Hover Target Show guide off). */}
               <ChartTooltip
                 cursor={false}
+                anchorTo={totalsOnly ? 'column' : 'pointer'}
                 defaultIndex={defaultTooltipIndex}
-                formatTitle={(date) => String(date)}
+                formatTitle={(date) =>
+                  totalsOnly
+                    ? `${String(date)} ${stacks.map((stack) => stack.label).join(' · ')}`
+                    : String(date)
+                }
                 formatValue={(value) => formatValue(value)}
               />
               <ChartPlotWidth onChange={setPlotWidth} />
