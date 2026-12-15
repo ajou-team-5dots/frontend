@@ -28,7 +28,7 @@ import { ChartBar } from '../parts/bar';
 import { ChartContainer } from '../parts/chart-container';
 import { chartActiveDot } from '../parts/chart-dot';
 import { ChartPatchLine } from '../parts/patch-line';
-import { periodBarShape } from '../parts/period-bar';
+import { PeriodBarRect, periodBarShape } from '../parts/period-bar';
 import type { ChartLineViewBox } from '../parts/reference-line';
 import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
@@ -191,6 +191,33 @@ function CompareDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'pa
       stroke={DATAVIZ.period.compareInk}
       strokeWidth={STROKE.icon}
       data-period="B"
+    />
+  );
+}
+
+interface ViewBarShapeProps {
+  // Filled in by recharts when it clones the shape element.
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  payload?: unknown;
+}
+
+/**
+ * A's bar. recharts keeps B's slot on every date, so on a date without B (padded days before
+ * the view, days past B's end) A's bar moves half a slot right and sits centered on the date.
+ */
+function ViewBarShape({ x = 0, y = 0, width = 0, height = 0, payload }: ViewBarShapeProps) {
+  const alone =
+    typeof payload === 'object' && payload !== null && !Reflect.get(payload, 'compareDate');
+  return (
+    <PeriodBarRect
+      period="A"
+      x={alone ? x + (width + PAIR_GAP) / 2 : x}
+      y={y}
+      width={width}
+      height={height}
     />
   );
 }
@@ -484,7 +511,7 @@ export function BarLineChart({
                 yAxisId="left"
                 dataKey="count"
                 fill={DATAVIZ.period.current}
-                shape={periodBarShape('A')}
+                shape={<ViewBarShape />}
                 {...NO_ANIMATION}
               />
             ) : (

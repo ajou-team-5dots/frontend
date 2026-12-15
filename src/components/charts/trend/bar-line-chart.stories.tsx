@@ -277,6 +277,15 @@ export const CompareShorter: Story = {
     await expect(canvas.getByText('11/19')).toBeInTheDocument();
     await expect(canvas.queryByText('11/20')).toBeNull();
     await expect(canvasElement.querySelectorAll('circle[data-period="B"]')).toHaveLength(4);
+    // A day without B: A's bar centered on its date (not left of an empty B slot).
+    const tick = canvas.getByText('11/27');
+    const bars = [...canvasElement.querySelectorAll<SVGRectElement>('[data-period="A"] > rect')];
+    const lastBar = bars[bars.length - 1].getBoundingClientRect();
+    const lastTick = canvas.getByText('11/29').getBoundingClientRect();
+    await expect(
+      Math.abs(lastBar.left + lastBar.width / 2 - (lastTick.left + lastTick.width / 2)),
+    ).toBeLessThan(0.5);
+    await expect(tick).toBeInTheDocument();
   },
 };
 
