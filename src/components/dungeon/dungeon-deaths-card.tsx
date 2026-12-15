@@ -126,7 +126,9 @@ export function DungeonDeathsCard({ data, stage }: DungeonDeathsCardProps) {
               </p>
             ) : null}
             <RadialHeatmap
-              label="입구 기준 이동·교전·사망 위치"
+              // The maps' stage in the name (figure and table caption), as the screen shows it
+              // only by the rate chart's band.
+              label={`입구 기준 이동·교전·사망 위치 · ${stageLabel(shown)}`}
               maps={data.maps}
               layout="detail"
               scopeText={`${stageLabel(shown)} · 조회 기간 ${data.period.days}일 합계`}

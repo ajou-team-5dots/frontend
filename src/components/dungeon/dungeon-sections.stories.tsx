@@ -539,6 +539,8 @@ export const DeathsTwoPeriods: Story = {
     await expect(canvas.getByText('B 2/8런')).toBeVisible();
     await expect(canvas.getByText('전체 −1,270건', { exact: false })).toBeVisible();
     await expect(canvas.getByText(/384블록 이상은 두 기간 모두 0건/)).toBeVisible();
+    // The maps' stage is in their accessible name (every stage: the backend's, 3단계 here).
+    await expect(canvas.getByRole('figure', { name: /3단계$/ })).toBeInTheDocument();
   },
 };
 
