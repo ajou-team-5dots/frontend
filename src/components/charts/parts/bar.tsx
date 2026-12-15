@@ -29,8 +29,8 @@ export const CHART_BAR_TYPES = [
 
 export type ChartBarType = (typeof CHART_BAR_TYPES)[number];
 
-// Figma 327:985. Muted and Low-sample share #becad5 in Figma (kept as is); the label color tells
-// them apart.
+// Figma 327:985. Muted and Low-sample share ash/300 #d2cdc7 in Figma (kept as is); the label color
+// tells them apart.
 const BAR_FILL: Record<ChartBarType, string> = {
   value: DATAVIZ.emphasis.value,
   muted: DATAVIZ.emphasis.muted,
