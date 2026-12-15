@@ -113,4 +113,13 @@
 | `--ak-viz-axis-label` | `#456565` | 차트 축 라벨 (Figma 값 그대로) |
 | `--ak-viz-track` | `#f1efec` | 막대 트랙 바탕 (Figma 값 그대로) |
 | `--ak-viz-low-sample` | `#d2cdc7` | 표본 부족(30회 미만) 표시 (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-gather` | `#91c867` | 생키 임시 예전 색: 채굴 있음 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-sankey-legacy-combat` | `#de866b` | 생키 임시 예전 색: 다음 전투 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-sankey-legacy-muted` | `#becad5` | 생키 임시 예전 색: 채굴 없이 교전 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-unresolved` | `#475c77` | 생키 임시 예전 색: 퇴장 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-death` | `#be4028` | 생키 임시 예전 색: 사망 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-baseline` | `#a1b1bd` | 생키 임시 예전 색: 기둥·띠 바탕 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-text-primary` | `#192d3a` | 생키 임시 예전 색: 안 글자(기본) (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-text-secondary` | `#4c6271` | 생키 임시 예전 색: 안 글자(보조) (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
+| `--ak-viz-sankey-legacy-text-tertiary` | `#6a808f` | 생키 임시 예전 색: 안 글자(0런) (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
 

@@ -8,7 +8,7 @@
 
 | 파일                    | 역할                                                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/styles/tokens.css` | `:root`의 `--ak-*` CSS 변수 315개 (별칭은 `var()` 유지)                                                                                                                 |
+| `src/styles/tokens.css` | `:root`의 `--ak-*` CSS 변수 324개 (별칭은 `var()` 유지)                                                                                                                 |
 | `src/styles/theme.css`  | Tailwind `@theme inline` 유틸리티 매핑                                                                                                                                  |
 | `src/styles/tokens.ts`  | 차트·SVG용 TypeScript 상수 (`COLOR`, `DATAVIZ`, `SPACE`, `RADIUS`, `BORDER_WIDTH`, `SIZE`, `STROKE`, `LAYOUT`, `OPACITY`, `FONT`, `TYPOGRAPHY`, `SHADOW`, `TOKEN_LIST`) |
 
@@ -73,13 +73,13 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 
 ## 4. 대비·색약 검사와 `hold`
 
-**색은 Figma 값 그대로 두고, 대비 기준에 못 미치는 항목은 값을 바꾸지 않고 `hold`로 기록만 남긴다.** (`pnpm tokens:contrast` 결과: 77 통과, 17 보류, 0 색약 경고, 0 실패)
+**색은 Figma 값 그대로 두고, 대비 기준에 못 미치는 항목은 값을 바꾸지 않고 `hold`로 기록만 남긴다.** (`pnpm tokens:contrast` 결과: 81 통과, 20 보류, 0 색약 경고, 0 실패)
 
 - **글자 4.5:1**: `text/*`, `status/*` on `bg/canvas`·`bg/surface`, `text/on-action` on `action/primary*`, `diverging/*-ink` on 짝 fill, `neutral-ink`·`axis/label`·`period/compare-text`·`change/*-3` on `bg/surface`.
 - **아이콘·테두리·차트 3:1**: `icon/*`, `border/control·strong·focus`, `dungeon`·`activity`·`activity-compare`·`role`·`outcome`·`period/current·compare-ink`·`attack/*`·`emphasis/value·reference`·`annotation/patch` on `bg/surface`.
 - **색약 거리(경고만)**: `dungeon`·`activity`·`activity-compare`·`role`·`outcome`에 OKLab 0.1 / 색약 시뮬레이션 0.05 경고(12-15 색에서 경고 없음).
 
-### 보류 (`hold`) 목록 (12개)
+### 보류 (`hold`) 목록 (15개)
 
 | 규칙                                                        | 값        | 대비        | 비고                                                                         |
 | ----------------------------------------------------------- | --------- | ----------- | ---------------------------------------------------------------------------- |
@@ -95,6 +95,9 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `diverging/increase-ink` on `diverging/increase-fill` (4.5) | `#af2b25` | 4.48        | Figma 값 그대로 유지(대비 미달 기록만) · 12-15 새 색(배지 바탕 위 글자)      |
 | `diverging/decrease-ink` on `diverging/decrease-fill` (4.5) | `#2457a6` | 4.03        | Figma 값 그대로 유지(대비 미달 기록만) · 12-15 새 색(배지 바탕 위 글자)      |
 | `attack/usage` on `bg/surface` (3.0)                        | `#3aaaa6` | 2.81        | Figma 값 그대로 유지(대비 미달 기록만)                                       |
+| `sankey-legacy/gather` on `bg/surface` (3.0)                | `#91c867` | 1.97        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
+| `sankey-legacy/combat` on `bg/surface` (3.0)                | `#de866b` | 2.72        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
+| `sankey-legacy/text-tertiary` on `bg/surface` (4.5)         | `#6a808f` | 4.12        | 예전 값 그대로 유지(대비 미달 기록만) · 생키 디자인 수정 전까지 임시         |
 
 ## 5. 전체 토큰 표
 
@@ -161,75 +164,84 @@ pnpm tokens:doc        # docs/COLOR_RATIONALE.md의 토큰 이름·hex 일치 �
 | `--ak-status-info`              | `*-ak-status-info`              | `var(--ak-jade-550)`    | `#00686a`   |
 | `--ak-overlay-scrim`            | `*-ak-overlay-scrim`            | `var(--ak-alpha-scrim)` | `#132f2f52` |
 
-### AK · 03 Data Viz (61)
+### AK · 03 Data Viz (70)
 
 - `diverging`은 `increase`(↑ 커짐, 빨강) / `decrease`(↓ 작아짐, 파랑) / `neutral`이다(Figma 이름 그대로).
 - `period`는 조회 기간 A(`current`)와 비교 기간 B(`compare-*`), `seq-teal`·`seq-gray`는 A·B의 순서 구간, `change`는 조회 − 비교 증감의 세기다(12-15 색 정의, Figma 1556:10502).
-- Figma의 `viz/flow/*`(생키 전용)는 아직 넣지 않았다. 생키는 지금 색 그대로다.
+- Figma의 `viz/flow/*`(생키 전용)는 아직 넣지 않았다. 생키는 디자인 수정이 끝날 때까지 12-15 이전 색을 `sankey-legacy`(Figma 변수 아님, 임시)로 유지한다.
 
-| CSS 변수                           | Tailwind                           | 별칭                    | 값          |
-| ---------------------------------- | ---------------------------------- | ----------------------- | ----------- |
-| `--ak-viz-dungeon-forest`          | `*-ak-viz-dungeon-forest`          | `var(--ak-green-600)`   | `#2c640f`   |
-| `--ak-viz-dungeon-rock`            | `*-ak-viz-dungeon-rock`            | `var(--ak-ash-625)`     | `#6f6c69`   |
-| `--ak-viz-dungeon-mine`            | `*-ak-viz-dungeon-mine`            | `var(--ak-amber-500)`   | `#b57a12`   |
-| `--ak-viz-dungeon-nether`          | `*-ak-viz-dungeon-nether`          | `var(--ak-plum-400)`    | `#8d58b7`   |
-| `--ak-viz-activity-gather`         | `*-ak-viz-activity-gather`         | `var(--ak-amber-300)`   | `#dfad40`   |
-| `--ak-viz-activity-mixed`          | `*-ak-viz-activity-mixed`          | `var(--ak-amber-100)`   | `#eeddb9`   |
-| `--ak-viz-activity-combat`         | `*-ak-viz-activity-combat`         | `var(--ak-plum-700)`    | `#4c3148`   |
-| `--ak-viz-activity-compare-gather` | `*-ak-viz-activity-compare-gather` | `var(--ak-sand-400)`    | `#bda36b`   |
-| `--ak-viz-activity-compare-mixed`  | `*-ak-viz-activity-compare-mixed`  | `var(--ak-sand-100)`    | `#e6dece`   |
-| `--ak-viz-activity-compare-combat` | `*-ak-viz-activity-compare-combat` | `var(--ak-plum-450)`    | `#806a7c`   |
-| `--ak-viz-role-normal`             | `*-ak-viz-role-normal`             | `var(--ak-ash-500)`     | `#99948d`   |
-| `--ak-viz-role-mid`                | `*-ak-viz-role-mid`                | `var(--ak-ash-600)`     | `#726e69`   |
-| `--ak-viz-role-boss`               | `*-ak-viz-role-boss`               | `var(--ak-ash-800)`     | `#39363a`   |
-| `--ak-viz-outcome-kill`            | `*-ak-viz-outcome-kill`            | `var(--ak-jade-500)`    | `#03797a`   |
-| `--ak-viz-outcome-death`           | `*-ak-viz-outcome-death`           | `var(--ak-plum-600)`    | `#7c2767`   |
-| `--ak-viz-outcome-unresolved`      | `*-ak-viz-outcome-unresolved`      | `var(--ak-ash-500)`     | `#99948d`   |
-| `--ak-viz-period-current`          | `*-ak-viz-period-current`          | `var(--ak-jade-500)`    | `#03797a`   |
-| `--ak-viz-period-compare-fill`     | `*-ak-viz-period-compare-fill`     | `var(--ak-ash-150)`     | `#ebe7e1`   |
-| `--ak-viz-period-compare-ink`      | `*-ak-viz-period-compare-ink`      | `var(--ak-ash-550)`     | `#97918b`   |
-| `--ak-viz-period-compare-text`     | `*-ak-viz-period-compare-text`     | `var(--ak-ash-650)`     | `#6d6964`   |
-| `--ak-viz-seq-teal-1`              | `*-ak-viz-seq-teal-1`              | `var(--ak-jade-100)`    | `#bce6e2`   |
-| `--ak-viz-seq-teal-2`              | `*-ak-viz-seq-teal-2`              | `var(--ak-jade-200)`    | `#8ad2cd`   |
-| `--ak-viz-seq-teal-3`              | `*-ak-viz-seq-teal-3`              | `var(--ak-jade-300)`    | `#58bcb8`   |
-| `--ak-viz-seq-teal-4`              | `*-ak-viz-seq-teal-4`              | `var(--ak-jade-400)`    | `#26a3a0`   |
-| `--ak-viz-seq-teal-5`              | `*-ak-viz-seq-teal-5`              | `var(--ak-jade-500)`    | `#03797a`   |
-| `--ak-viz-seq-teal-6`              | `*-ak-viz-seq-teal-6`              | `var(--ak-jade-600)`    | `#00524f`   |
-| `--ak-viz-seq-gray-1`              | `*-ak-viz-seq-gray-1`              | `var(--ak-ash-50)`      | `#f5f3ef`   |
-| `--ak-viz-seq-gray-2`              | `*-ak-viz-seq-gray-2`              | `var(--ak-ash-200)`     | `#e5e1db`   |
-| `--ak-viz-seq-gray-3`              | `*-ak-viz-seq-gray-3`              | `var(--ak-ash-300)`     | `#d2cdc7`   |
-| `--ak-viz-seq-gray-4`              | `*-ak-viz-seq-gray-4`              | `var(--ak-ash-400)`     | `#bcb6af`   |
-| `--ak-viz-seq-gray-5`              | `*-ak-viz-seq-gray-5`              | `var(--ak-ash-500)`     | `#99948d`   |
-| `--ak-viz-seq-gray-6`              | `*-ak-viz-seq-gray-6`              | `var(--ak-ash-600)`     | `#726e69`   |
-| `--ak-viz-seq-gold-1`              | `*-ak-viz-seq-gold-1`              | `var(--ak-amber-50)`    | `#f6e5b9`   |
-| `--ak-viz-seq-gold-2`              | `*-ak-viz-seq-gold-2`              | `var(--ak-amber-200)`   | `#e8c673`   |
-| `--ak-viz-seq-gold-3`              | `*-ak-viz-seq-gold-3`              | `var(--ak-amber-400)`   | `#be8a2e`   |
-| `--ak-viz-seq-gold-4`              | `*-ak-viz-seq-gold-4`              | `var(--ak-amber-600)`   | `#946327`   |
-| `--ak-viz-diverging-increase-fill` | `*-ak-viz-diverging-increase-fill` | `var(--ak-red-50)`      | `#fdc9c1`   |
-| `--ak-viz-diverging-increase-ink`  | `*-ak-viz-diverging-increase-ink`  | `var(--ak-red-650)`     | `#af2b25`   |
-| `--ak-viz-diverging-decrease-fill` | `*-ak-viz-diverging-decrease-fill` | `var(--ak-blue-200)`    | `#9dc7fe`   |
-| `--ak-viz-diverging-decrease-ink`  | `*-ak-viz-diverging-decrease-ink`  | `var(--ak-blue-700)`    | `#2457a6`   |
-| `--ak-viz-diverging-neutral-ink`   | `*-ak-viz-diverging-neutral-ink`   | `var(--ak-neutral-600)` | `#456565`   |
-| `--ak-viz-change-increase-1`       | `*-ak-viz-change-increase-1`       | `var(--ak-red-50)`      | `#fdc9c1`   |
-| `--ak-viz-change-increase-2`       | `*-ak-viz-change-increase-2`       | `var(--ak-red-300)`     | `#e97368`   |
-| `--ak-viz-change-increase-3`       | `*-ak-viz-change-increase-3`       | `var(--ak-red-650)`     | `#af2b25`   |
-| `--ak-viz-change-decrease-1`       | `*-ak-viz-change-decrease-1`       | `var(--ak-blue-200)`    | `#9dc7fe`   |
-| `--ak-viz-change-decrease-2`       | `*-ak-viz-change-decrease-2`       | `var(--ak-blue-400)`    | `#6e9edb`   |
-| `--ak-viz-change-decrease-3`       | `*-ak-viz-change-decrease-3`       | `var(--ak-blue-700)`    | `#2457a6`   |
-| `--ak-viz-change-none`             | `*-ak-viz-change-none`             | `var(--ak-ash-100)`     | `#f1efec`   |
-| `--ak-viz-emphasis-value`          | `*-ak-viz-emphasis-value`          | `var(--ak-jade-500)`    | `#03797a`   |
-| `--ak-viz-emphasis-reference`      | `*-ak-viz-emphasis-reference`      | `var(--ak-ash-800)`     | `#39363a`   |
-| `--ak-viz-emphasis-band`           | `*-ak-viz-emphasis-band`           | `var(--ak-sand-200)`    | `#e6d8bc`   |
-| `--ak-viz-emphasis-muted`          | `*-ak-viz-emphasis-muted`          | `var(--ak-ash-300)`     | `#d2cdc7`   |
-| `--ak-viz-emphasis-selection`      | `*-ak-viz-emphasis-selection`      | `var(--ak-alpha-band)`  | `#03797a14` |
-| `--ak-viz-attack-usage`            | `*-ak-viz-attack-usage`            | `var(--ak-jade-350)`    | `#3aaaa6`   |
-| `--ak-viz-attack-damage`           | `*-ak-viz-attack-damage`           | `var(--ak-plum-600)`    | `#7c2767`   |
-| `--ak-viz-annotation-patch`        | `*-ak-viz-annotation-patch`        | `var(--ak-ash-575)`     | `#8d8780`   |
-| `--ak-viz-axis-grid`               | `*-ak-viz-axis-grid`               | `var(--ak-neutral-100)` | `#d8e6e6`   |
-| `--ak-viz-axis-baseline`           | `*-ak-viz-axis-baseline`           | `var(--ak-neutral-300)` | `#9db3b3`   |
-| `--ak-viz-axis-label`              | `*-ak-viz-axis-label`              | `var(--ak-neutral-600)` | `#456565`   |
-| `--ak-viz-track`                   | `*-ak-viz-track`                   | `var(--ak-ash-100)`     | `#f1efec`   |
-| `--ak-viz-low-sample`              | `*-ak-viz-low-sample`              | `var(--ak-ash-300)`     | `#d2cdc7`   |
+| CSS 변수                                | Tailwind                                | 별칭                    | 값          |
+| --------------------------------------- | --------------------------------------- | ----------------------- | ----------- |
+| `--ak-viz-dungeon-forest`               | `*-ak-viz-dungeon-forest`               | `var(--ak-green-600)`   | `#2c640f`   |
+| `--ak-viz-dungeon-rock`                 | `*-ak-viz-dungeon-rock`                 | `var(--ak-ash-625)`     | `#6f6c69`   |
+| `--ak-viz-dungeon-mine`                 | `*-ak-viz-dungeon-mine`                 | `var(--ak-amber-500)`   | `#b57a12`   |
+| `--ak-viz-dungeon-nether`               | `*-ak-viz-dungeon-nether`               | `var(--ak-plum-400)`    | `#8d58b7`   |
+| `--ak-viz-activity-gather`              | `*-ak-viz-activity-gather`              | `var(--ak-amber-300)`   | `#dfad40`   |
+| `--ak-viz-activity-mixed`               | `*-ak-viz-activity-mixed`               | `var(--ak-amber-100)`   | `#eeddb9`   |
+| `--ak-viz-activity-combat`              | `*-ak-viz-activity-combat`              | `var(--ak-plum-700)`    | `#4c3148`   |
+| `--ak-viz-activity-compare-gather`      | `*-ak-viz-activity-compare-gather`      | `var(--ak-sand-400)`    | `#bda36b`   |
+| `--ak-viz-activity-compare-mixed`       | `*-ak-viz-activity-compare-mixed`       | `var(--ak-sand-100)`    | `#e6dece`   |
+| `--ak-viz-activity-compare-combat`      | `*-ak-viz-activity-compare-combat`      | `var(--ak-plum-450)`    | `#806a7c`   |
+| `--ak-viz-role-normal`                  | `*-ak-viz-role-normal`                  | `var(--ak-ash-500)`     | `#99948d`   |
+| `--ak-viz-role-mid`                     | `*-ak-viz-role-mid`                     | `var(--ak-ash-600)`     | `#726e69`   |
+| `--ak-viz-role-boss`                    | `*-ak-viz-role-boss`                    | `var(--ak-ash-800)`     | `#39363a`   |
+| `--ak-viz-outcome-kill`                 | `*-ak-viz-outcome-kill`                 | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-outcome-death`                | `*-ak-viz-outcome-death`                | `var(--ak-plum-600)`    | `#7c2767`   |
+| `--ak-viz-outcome-unresolved`           | `*-ak-viz-outcome-unresolved`           | `var(--ak-ash-500)`     | `#99948d`   |
+| `--ak-viz-period-current`               | `*-ak-viz-period-current`               | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-period-compare-fill`          | `*-ak-viz-period-compare-fill`          | `var(--ak-ash-150)`     | `#ebe7e1`   |
+| `--ak-viz-period-compare-ink`           | `*-ak-viz-period-compare-ink`           | `var(--ak-ash-550)`     | `#97918b`   |
+| `--ak-viz-period-compare-text`          | `*-ak-viz-period-compare-text`          | `var(--ak-ash-650)`     | `#6d6964`   |
+| `--ak-viz-seq-teal-1`                   | `*-ak-viz-seq-teal-1`                   | `var(--ak-jade-100)`    | `#bce6e2`   |
+| `--ak-viz-seq-teal-2`                   | `*-ak-viz-seq-teal-2`                   | `var(--ak-jade-200)`    | `#8ad2cd`   |
+| `--ak-viz-seq-teal-3`                   | `*-ak-viz-seq-teal-3`                   | `var(--ak-jade-300)`    | `#58bcb8`   |
+| `--ak-viz-seq-teal-4`                   | `*-ak-viz-seq-teal-4`                   | `var(--ak-jade-400)`    | `#26a3a0`   |
+| `--ak-viz-seq-teal-5`                   | `*-ak-viz-seq-teal-5`                   | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-seq-teal-6`                   | `*-ak-viz-seq-teal-6`                   | `var(--ak-jade-600)`    | `#00524f`   |
+| `--ak-viz-seq-gray-1`                   | `*-ak-viz-seq-gray-1`                   | `var(--ak-ash-50)`      | `#f5f3ef`   |
+| `--ak-viz-seq-gray-2`                   | `*-ak-viz-seq-gray-2`                   | `var(--ak-ash-200)`     | `#e5e1db`   |
+| `--ak-viz-seq-gray-3`                   | `*-ak-viz-seq-gray-3`                   | `var(--ak-ash-300)`     | `#d2cdc7`   |
+| `--ak-viz-seq-gray-4`                   | `*-ak-viz-seq-gray-4`                   | `var(--ak-ash-400)`     | `#bcb6af`   |
+| `--ak-viz-seq-gray-5`                   | `*-ak-viz-seq-gray-5`                   | `var(--ak-ash-500)`     | `#99948d`   |
+| `--ak-viz-seq-gray-6`                   | `*-ak-viz-seq-gray-6`                   | `var(--ak-ash-600)`     | `#726e69`   |
+| `--ak-viz-seq-gold-1`                   | `*-ak-viz-seq-gold-1`                   | `var(--ak-amber-50)`    | `#f6e5b9`   |
+| `--ak-viz-seq-gold-2`                   | `*-ak-viz-seq-gold-2`                   | `var(--ak-amber-200)`   | `#e8c673`   |
+| `--ak-viz-seq-gold-3`                   | `*-ak-viz-seq-gold-3`                   | `var(--ak-amber-400)`   | `#be8a2e`   |
+| `--ak-viz-seq-gold-4`                   | `*-ak-viz-seq-gold-4`                   | `var(--ak-amber-600)`   | `#946327`   |
+| `--ak-viz-diverging-increase-fill`      | `*-ak-viz-diverging-increase-fill`      | `var(--ak-red-50)`      | `#fdc9c1`   |
+| `--ak-viz-diverging-increase-ink`       | `*-ak-viz-diverging-increase-ink`       | `var(--ak-red-650)`     | `#af2b25`   |
+| `--ak-viz-diverging-decrease-fill`      | `*-ak-viz-diverging-decrease-fill`      | `var(--ak-blue-200)`    | `#9dc7fe`   |
+| `--ak-viz-diverging-decrease-ink`       | `*-ak-viz-diverging-decrease-ink`       | `var(--ak-blue-700)`    | `#2457a6`   |
+| `--ak-viz-diverging-neutral-ink`        | `*-ak-viz-diverging-neutral-ink`        | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-viz-change-increase-1`            | `*-ak-viz-change-increase-1`            | `var(--ak-red-50)`      | `#fdc9c1`   |
+| `--ak-viz-change-increase-2`            | `*-ak-viz-change-increase-2`            | `var(--ak-red-300)`     | `#e97368`   |
+| `--ak-viz-change-increase-3`            | `*-ak-viz-change-increase-3`            | `var(--ak-red-650)`     | `#af2b25`   |
+| `--ak-viz-change-decrease-1`            | `*-ak-viz-change-decrease-1`            | `var(--ak-blue-200)`    | `#9dc7fe`   |
+| `--ak-viz-change-decrease-2`            | `*-ak-viz-change-decrease-2`            | `var(--ak-blue-400)`    | `#6e9edb`   |
+| `--ak-viz-change-decrease-3`            | `*-ak-viz-change-decrease-3`            | `var(--ak-blue-700)`    | `#2457a6`   |
+| `--ak-viz-change-none`                  | `*-ak-viz-change-none`                  | `var(--ak-ash-100)`     | `#f1efec`   |
+| `--ak-viz-emphasis-value`               | `*-ak-viz-emphasis-value`               | `var(--ak-jade-500)`    | `#03797a`   |
+| `--ak-viz-emphasis-reference`           | `*-ak-viz-emphasis-reference`           | `var(--ak-ash-800)`     | `#39363a`   |
+| `--ak-viz-emphasis-band`                | `*-ak-viz-emphasis-band`                | `var(--ak-sand-200)`    | `#e6d8bc`   |
+| `--ak-viz-emphasis-muted`               | `*-ak-viz-emphasis-muted`               | `var(--ak-ash-300)`     | `#d2cdc7`   |
+| `--ak-viz-emphasis-selection`           | `*-ak-viz-emphasis-selection`           | `var(--ak-alpha-band)`  | `#03797a14` |
+| `--ak-viz-attack-usage`                 | `*-ak-viz-attack-usage`                 | `var(--ak-jade-350)`    | `#3aaaa6`   |
+| `--ak-viz-attack-damage`                | `*-ak-viz-attack-damage`                | `var(--ak-plum-600)`    | `#7c2767`   |
+| `--ak-viz-annotation-patch`             | `*-ak-viz-annotation-patch`             | `var(--ak-ash-575)`     | `#8d8780`   |
+| `--ak-viz-axis-grid`                    | `*-ak-viz-axis-grid`                    | `var(--ak-neutral-100)` | `#d8e6e6`   |
+| `--ak-viz-axis-baseline`                | `*-ak-viz-axis-baseline`                | `var(--ak-neutral-300)` | `#9db3b3`   |
+| `--ak-viz-axis-label`                   | `*-ak-viz-axis-label`                   | `var(--ak-neutral-600)` | `#456565`   |
+| `--ak-viz-track`                        | `*-ak-viz-track`                        | `var(--ak-ash-100)`     | `#f1efec`   |
+| `--ak-viz-low-sample`                   | `*-ak-viz-low-sample`                   | `var(--ak-ash-300)`     | `#d2cdc7`   |
+| `--ak-viz-sankey-legacy-gather`         | `*-ak-viz-sankey-legacy-gather`         | —                       | `#91c867`   |
+| `--ak-viz-sankey-legacy-combat`         | `*-ak-viz-sankey-legacy-combat`         | —                       | `#de866b`   |
+| `--ak-viz-sankey-legacy-muted`          | `*-ak-viz-sankey-legacy-muted`          | —                       | `#becad5`   |
+| `--ak-viz-sankey-legacy-unresolved`     | `*-ak-viz-sankey-legacy-unresolved`     | —                       | `#475c77`   |
+| `--ak-viz-sankey-legacy-death`          | `*-ak-viz-sankey-legacy-death`          | —                       | `#be4028`   |
+| `--ak-viz-sankey-legacy-baseline`       | `*-ak-viz-sankey-legacy-baseline`       | —                       | `#a1b1bd`   |
+| `--ak-viz-sankey-legacy-text-primary`   | `*-ak-viz-sankey-legacy-text-primary`   | —                       | `#192d3a`   |
+| `--ak-viz-sankey-legacy-text-secondary` | `*-ak-viz-sankey-legacy-text-secondary` | —                       | `#4c6271`   |
+| `--ak-viz-sankey-legacy-text-tertiary`  | `*-ak-viz-sankey-legacy-text-tertiary`  | —                       | `#6a808f`   |
 
 ### AK · 04 Dimension (45)
 

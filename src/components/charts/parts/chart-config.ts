@@ -201,6 +201,15 @@ const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-axis-label)': 'text-ak-viz-axis-label',
   'var(--ak-viz-track)': 'text-ak-viz-track',
   'var(--ak-viz-low-sample)': 'text-ak-viz-low-sample',
+  'var(--ak-viz-sankey-legacy-gather)': 'text-ak-viz-sankey-legacy-gather',
+  'var(--ak-viz-sankey-legacy-combat)': 'text-ak-viz-sankey-legacy-combat',
+  'var(--ak-viz-sankey-legacy-muted)': 'text-ak-viz-sankey-legacy-muted',
+  'var(--ak-viz-sankey-legacy-unresolved)': 'text-ak-viz-sankey-legacy-unresolved',
+  'var(--ak-viz-sankey-legacy-death)': 'text-ak-viz-sankey-legacy-death',
+  'var(--ak-viz-sankey-legacy-baseline)': 'text-ak-viz-sankey-legacy-baseline',
+  'var(--ak-viz-sankey-legacy-text-primary)': 'text-ak-viz-sankey-legacy-text-primary',
+  'var(--ak-viz-sankey-legacy-text-secondary)': 'text-ak-viz-sankey-legacy-text-secondary',
+  'var(--ak-viz-sankey-legacy-text-tertiary)': 'text-ak-viz-sankey-legacy-text-tertiary',
 };
 
 function isDataVizColor(color: string): color is DataVizColor {

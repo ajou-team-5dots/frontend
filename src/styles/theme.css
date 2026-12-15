@@ -101,6 +101,15 @@
   --color-ak-viz-axis-label: var(--ak-viz-axis-label);
   --color-ak-viz-track: var(--ak-viz-track);
   --color-ak-viz-low-sample: var(--ak-viz-low-sample);
+  --color-ak-viz-sankey-legacy-gather: var(--ak-viz-sankey-legacy-gather);
+  --color-ak-viz-sankey-legacy-combat: var(--ak-viz-sankey-legacy-combat);
+  --color-ak-viz-sankey-legacy-muted: var(--ak-viz-sankey-legacy-muted);
+  --color-ak-viz-sankey-legacy-unresolved: var(--ak-viz-sankey-legacy-unresolved);
+  --color-ak-viz-sankey-legacy-death: var(--ak-viz-sankey-legacy-death);
+  --color-ak-viz-sankey-legacy-baseline: var(--ak-viz-sankey-legacy-baseline);
+  --color-ak-viz-sankey-legacy-text-primary: var(--ak-viz-sankey-legacy-text-primary);
+  --color-ak-viz-sankey-legacy-text-secondary: var(--ak-viz-sankey-legacy-text-secondary);
+  --color-ak-viz-sankey-legacy-text-tertiary: var(--ak-viz-sankey-legacy-text-tertiary);
   --text-ak-headline-page: var(--ak-typography-headline-page-font-size);
   --text-ak-headline-page--line-height: var(--ak-typography-headline-page-line-height);
   --text-ak-headline-page--font-weight: var(--ak-typography-headline-page-font-weight);

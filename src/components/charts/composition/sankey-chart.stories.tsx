@@ -11,14 +11,14 @@ const FIGMA =
 // Figma 326:1505: entry → before the first fight → first fight → after it (50 runs, 7 days).
 const NODES: FlowNode[] = [
   { key: 'entry', label: '입장', strong: true },
-  { key: 'noMining', label: '채굴 없이', color: DATAVIZ.emphasis.muted },
-  { key: 'mined', label: '채굴 후', color: DATAVIZ.activity.gather },
-  { key: 'leftEarly', label: '무교전 퇴장', color: DATAVIZ.outcome.unresolved },
+  { key: 'noMining', label: '채굴 없이', color: DATAVIZ.sankeyLegacy.muted },
+  { key: 'mined', label: '채굴 후', color: DATAVIZ.sankeyLegacy.gather },
+  { key: 'leftEarly', label: '무교전 퇴장', color: DATAVIZ.sankeyLegacy.unresolved },
   { key: 'first', label: '첫 교전', strong: true },
-  { key: 'mining', label: '채굴', color: DATAVIZ.activity.gather },
-  { key: 'next', label: '다음 전투', color: DATAVIZ.activity.combat },
-  { key: 'death', label: '사망', color: DATAVIZ.outcome.death },
-  { key: 'left', label: '퇴장', color: DATAVIZ.outcome.unresolved },
+  { key: 'mining', label: '채굴', color: DATAVIZ.sankeyLegacy.gather },
+  { key: 'next', label: '다음 전투', color: DATAVIZ.sankeyLegacy.combat },
+  { key: 'death', label: '사망', color: DATAVIZ.sankeyLegacy.death },
+  { key: 'left', label: '퇴장', color: DATAVIZ.sankeyLegacy.unresolved },
 ];
 
 // The Figma example: no early exits, no deaths and no exits after the first fight.
@@ -48,11 +48,11 @@ const BUSY: FlowLink[] = [
 ];
 
 const LEGEND = [
-  { label: '채굴 있음', color: DATAVIZ.activity.gather, marker: 'bar' },
-  { label: '채굴 없이 교전', color: DATAVIZ.emphasis.muted, marker: 'bar' },
-  { label: '다음 전투', color: DATAVIZ.activity.combat, marker: 'bar' },
-  { label: '사망', color: DATAVIZ.outcome.death, marker: 'bar' },
-  { label: '퇴장', color: DATAVIZ.outcome.unresolved, marker: 'bar' },
+  { label: '채굴 있음', color: DATAVIZ.sankeyLegacy.gather, marker: 'bar' },
+  { label: '채굴 없이 교전', color: DATAVIZ.sankeyLegacy.muted, marker: 'bar' },
+  { label: '다음 전투', color: DATAVIZ.sankeyLegacy.combat, marker: 'bar' },
+  { label: '사망', color: DATAVIZ.sankeyLegacy.death, marker: 'bar' },
+  { label: '퇴장', color: DATAVIZ.sankeyLegacy.unresolved, marker: 'bar' },
 ] as const;
 
 const meta = {
@@ -86,7 +86,8 @@ export const Default: Story = {
     await expect(await canvas.findByText('입장 50런')).toBeInTheDocument();
     await expect(canvas.getByText('첫 교전 50런')).toBeInTheDocument();
     await expect(canvas.getByText('채굴 없이 11런')).toBeInTheDocument();
-    // Figma 326:1505 columns at 700 wide: 73 · 277 · 447 · 577, nodes 6 wide viz/axis/baseline.
+    // Figma 326:1505 columns at 700 wide: 73 · 277 · 447 · 577, nodes 6 wide in
+    // viz/sankey-legacy/baseline.
     const node = (key: string) => canvasElement.querySelector(`[data-sankey-node="${key}"]`);
     const nodeX = (key: string) => Number(node(key)?.getAttribute('x'));
     await expect(nodeX('entry')).toBeCloseTo(73, 0);
@@ -94,7 +95,7 @@ export const Default: Story = {
     await expect(nodeX('first')).toBeCloseTo(447, 0);
     await expect(nodeX('mining')).toBeCloseTo(577, 0);
     await expect(node('first')).toHaveAttribute('width', '6');
-    await expect(node('first')).toHaveAttribute('fill', 'var(--ak-viz-axis-baseline)');
+    await expect(node('first')).toHaveAttribute('fill', 'var(--ak-viz-sankey-legacy-baseline)');
     // Column heads left-aligned on their nodes; the summary under the hub head.
     const head = canvas.getByText('첫 교전 후 첫 행동');
     await expect(Number(head.getAttribute('x'))).toBeCloseTo(577, 0);
@@ -109,15 +110,40 @@ export const Default: Story = {
     );
     await expect(Number(canvas.getByText('입장 50런').getAttribute('x'))).toBeCloseTo(73 - 8, 0);
     await expect(getComputedStyle(canvas.getByText('채굴 42런')).fontWeight).toBe('500');
-    // Zero results under the last column (text/tertiary), so every legend item shows up.
+    // Zero results under the last column (viz/sankey-legacy/text-tertiary, the old text/tertiary),
+    // so every legend item shows up.
     const zero = canvas.getByText('사망 0런 · 퇴장 0런', { selector: 'text' });
-    await expect(getComputedStyle(zero).fill).toBe('rgb(99, 131, 131)');
+    await expect(getComputedStyle(zero).fill).toBe('rgb(106, 128, 143)');
     // Flows: opaque gradient bands, baseline at the hub end, category 75% along.
     const flow = canvasElement.querySelector('[data-sankey-flow]');
     if (!flow) throw new Error('flow not found');
     await expect(flow.getAttribute('fill')).toMatch(/^url\(#/);
     const stops = [...canvasElement.querySelectorAll('linearGradient')[0].querySelectorAll('stop')];
     await expect(stops.map((stop) => stop.getAttribute('offset'))).toEqual(['0', '0.75']);
+    // Until the sankey is redesigned it keeps the colors from before the 12-15 palette
+    // (viz/sankey-legacy): nodes neutral-300 #a1b1bd, mining green-300 #91c867, no mining
+    // neutral-200 #becad5, next fight red-300 #de866b, death red-600, leave slate-600.
+    await expect(getComputedStyle(node('entry') as Element).fill).toBe('rgb(161, 177, 189)');
+    const stopColors = [...canvasElement.querySelectorAll('linearGradient stop')].map(
+      (stop) => getComputedStyle(stop).stopColor,
+    );
+    await expect([...new Set(stopColors)].sort()).toEqual(
+      [
+        'rgb(145, 200, 103)',
+        'rgb(161, 177, 189)',
+        'rgb(190, 202, 213)',
+        'rgb(222, 134, 107)',
+      ].sort(),
+    );
+    const legend = (label: string) =>
+      getComputedStyle(canvas.getByText(label).querySelector('svg') as Element).color;
+    await expect(['채굴 있음', '채굴 없이 교전', '다음 전투', '사망', '퇴장'].map(legend)).toEqual([
+      'rgb(145, 200, 103)',
+      'rgb(190, 202, 213)',
+      'rgb(222, 134, 107)',
+      'rgb(190, 64, 40)',
+      'rgb(71, 92, 119)',
+    ]);
     // Hover a flow: from → to, daily average and the period's runs.
     await userEvent.hover(flow);
     await expect(await canvas.findByText('입장 → 채굴 없이')).toBeInTheDocument();

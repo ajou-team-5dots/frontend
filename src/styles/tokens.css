@@ -262,6 +262,24 @@
   --ak-viz-axis-label: var(--ak-neutral-600);
   --ak-viz-track: var(--ak-ash-100);
   --ak-viz-low-sample: var(--ak-ash-300);
+  /* 채굴 있음 · 채굴 기둥 (이전 activity/gather, green/300) */
+  --ak-viz-sankey-legacy-gather: #91c867;
+  /* 다음 전투 기둥 (이전 activity/combat, red/300) */
+  --ak-viz-sankey-legacy-combat: #de866b;
+  /* 채굴 없이 교전 기둥 (이전 emphasis/muted, neutral/200) */
+  --ak-viz-sankey-legacy-muted: #becad5;
+  /* 퇴장 · 무교전 퇴장 기둥 (이전 outcome/unresolved, slate/600) */
+  --ak-viz-sankey-legacy-unresolved: #475c77;
+  /* 사망 기둥 (이전 outcome/death, red/600) */
+  --ak-viz-sankey-legacy-death: #be4028;
+  /* 기둥과 띠의 바탕(입장·허브 쪽) (이전 axis/baseline, neutral/300) */
+  --ak-viz-sankey-legacy-baseline: #a1b1bd;
+  /* 생키 안 글자: 기둥 이름·허브 비율 (이전 text/primary, neutral/900) */
+  --ak-viz-sankey-legacy-text-primary: #192d3a;
+  /* 생키 안 글자: 열 머리·요약 (이전 text/secondary, neutral/600) */
+  --ak-viz-sankey-legacy-text-secondary: #4c6271;
+  /* 생키 안 글자: 0런 결과 (이전 text/tertiary, neutral/500) */
+  --ak-viz-sankey-legacy-text-tertiary: #6a808f;
   --ak-space-0: 0px;
   --ak-space-2: 2px;
   --ak-space-4: 4px;
