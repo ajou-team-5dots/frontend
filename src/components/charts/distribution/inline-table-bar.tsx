@@ -1,8 +1,10 @@
 import { CHART_GEOMETRY, formatCount, isLowSample } from '@/components/charts/parts/chart-config';
+import { PeriodBarRect } from '@/components/charts/parts/period-bar';
+import { PeriodChip } from '@/components/charts/parts/period-chip';
 import { LegendItem } from '@/components/display/legend-item';
 import { Table, TableBody } from '@/components/display/table';
 import { cn } from '@/lib/utils';
-import { DATAVIZ } from '@/styles/tokens';
+import { COLOR, DATAVIZ } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import { formatFixed, niceTop } from './scale';
@@ -41,6 +43,12 @@ interface InlineTableBarProps {
   /** Accessible name of the chart (role="figure"), e.g. "공격 종류별 사용 · 피해 · 명중". */
   label: string;
   rows: readonly InlineTableBarRow[];
+  /**
+   * The same abilities over the compare period B, one per row in the same order (B's own
+   * medians). With it the table draws the period comparison (Figma 1451:12595): an A line and a
+   * B line per ability, each with its Period Chip.
+   */
+  compareRows?: readonly InlineTableBarRow[] | null;
   /** Right end of the hit-rate track. Default 100: a rate column runs 0–100% (monster.js m6). */
   hitRateMax?: number;
   /**
@@ -266,6 +274,347 @@ const WIDE_CELL = 'p-ak-0 pt-ak-16 pb-ak-8 align-top';
 const WIDE_NAME_CELL = 'p-ak-0 pt-ak-16 pb-ak-8 align-top';
 const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 
+// ---------- 기간 비교: 표 속 미니 막대 (Figma 1451:12595) ----------
+
+// Tracks 170 × 14 (viz/track, square), the median tick 2 × 22 with a 1px bg/surface edge; A's
+// line 30 under the row line, B's 32 under A's, the next row line 30 under B's. Hard values in
+// Figma (no token).
+const P_TRACK_WIDTH = 170;
+const P_BAR_HEIGHT = 14;
+const P_TICK_HEIGHT = 22;
+const P_TICK_EDGE = 1;
+
+/** A 170 track with the period's bar (and the median tick). */
+function PeriodTrack({
+  period,
+  value,
+  max,
+  color,
+  median,
+  column,
+}: {
+  period: 'A' | 'B';
+  value: number | null;
+  max: number;
+  color?: string;
+  median?: number | null;
+  column: string;
+}) {
+  const scale = (v: number) =>
+    max > 0 ? (Math.min(Math.max(v, 0), max) / max) * P_TRACK_WIDTH : 0;
+  // The svg is the bar's box; the tick runs 4 past it above and below (overflow visible), so the
+  // line's 20 text box sets the row height as in Figma.
+  const barTop = 0;
+  const tickTop = (P_BAR_HEIGHT - P_TICK_HEIGHT) / 2;
+  return (
+    <svg
+      width={P_TRACK_WIDTH}
+      height={P_BAR_HEIGHT}
+      data-column={column}
+      data-period={period}
+      aria-hidden
+      className="shrink-0 overflow-visible"
+    >
+      <rect
+        y={barTop}
+        width={P_TRACK_WIDTH}
+        height={P_BAR_HEIGHT}
+        fill={DATAVIZ.track}
+        data-part="track"
+      />
+      {value != null && (
+        <PeriodBarRect
+          period={period}
+          y={barTop}
+          width={scale(value)}
+          height={P_BAR_HEIGHT}
+          color={color}
+        />
+      )}
+      {median != null && (
+        <g data-part="tick">
+          <rect
+            x={scale(median) - TICK_WIDTH / 2 - P_TICK_EDGE}
+            y={tickTop - P_TICK_EDGE}
+            width={TICK_WIDTH + P_TICK_EDGE * 2}
+            height={P_TICK_HEIGHT + P_TICK_EDGE * 2}
+            fill={COLOR.bg.surface}
+          />
+          <rect
+            x={scale(median) - TICK_WIDTH / 2}
+            y={tickTop}
+            width={TICK_WIDTH}
+            height={P_TICK_HEIGHT}
+            fill={DATAVIZ.emphasis.reference}
+          />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** A value: A AK/Label/S-Strong text/primary, B AK/Body/S compare-text; a note in text/secondary. */
+function PeriodValue({
+  period,
+  text,
+  note = false,
+  className,
+}: {
+  period: 'A' | 'B';
+  text: string;
+  note?: boolean;
+  className?: string;
+}) {
+  let tone = 'text-ak-body-s text-ak-viz-period-compare-text';
+  if (note) tone = 'text-ak-caption text-ak-text-secondary';
+  else if (period === 'A') tone = 'text-ak-label-s-strong text-ak-text-primary';
+  return <span className={cn('shrink-0 whitespace-nowrap', tone, className)}>{text}</span>;
+}
+
+function PeriodShare({
+  period,
+  share,
+  color,
+}: {
+  period: 'A' | 'B';
+  share: number;
+  color: string;
+}) {
+  return (
+    // Figma: track, 8, the value in a 60 box; the damage track starts 260 after the use track.
+    <div className="flex w-65 items-center gap-ak-8">
+      <PeriodTrack
+        period={period}
+        value={share}
+        max={100}
+        color={period === 'A' ? color : undefined}
+        column="share"
+      />
+      <PeriodValue period={period} text={`${formatFixed(share, 1)}%`} />
+    </div>
+  );
+}
+
+function PeriodRate({
+  period,
+  column,
+  value,
+  note,
+  median,
+  allKinds,
+  max,
+}: {
+  period: 'A' | 'B';
+  column: 'hit-rate' | 'damage-per-hit';
+  value: number | null;
+  note: string | null;
+  median: number | null;
+  allKinds: boolean;
+  max: number;
+}) {
+  const shown = note == null ? value : null;
+  let medianText = '비교 대상 없음';
+  if (median != null)
+    medianText = `중앙값 ${formatFixed(median, 1)}%${allKinds ? ' · 모든 기술' : ''}`;
+  return (
+    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%".
+    <div className="flex items-center gap-ak-8">
+      <PeriodTrack
+        period={period}
+        value={shown}
+        max={max}
+        median={median}
+        color={DATAVIZ.period.current}
+        column={column}
+      />
+      <span className="flex items-center gap-ak-4">
+        <PeriodValue
+          period={period}
+          note={note != null}
+          text={note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
+          className="min-w-12"
+        />
+        <span className="text-ak-caption whitespace-nowrap text-ak-text-secondary">
+          {medianText}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+const P_LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
+
+/** One period's line of an ability: casts, shares, hit rate, damage per hit. */
+function PeriodLine({
+  period,
+  row,
+  damageTop,
+  hitTop,
+  name,
+  last,
+  withChip,
+}: {
+  period: 'A' | 'B';
+  row: InlineTableBarRow;
+  damageTop: number;
+  hitTop: number;
+  /** The ability name cell (A's line only), spanning both lines. */
+  name?: { label: string; rowSpan: number };
+  /** The last line of the ability: the row line goes under it. */
+  last: boolean;
+  withChip: boolean;
+}) {
+  // A's 20 line box 19 under the row line (bars centered 29 under it), B's 12 under A's, the next
+  // row line 20 under the last (Figma 92 between row lines). 19 has no token: Tailwind 4.75.
+  const pad = cn(period === 'A' ? 'pt-4.75' : 'pt-ak-12', last ? 'pb-ak-20' : 'pb-ak-0');
+  const cell = cn('p-ak-0 align-middle', pad);
+  return (
+    <tr className={last ? P_LINE : undefined} data-period={period}>
+      {name && (
+        <th
+          scope="row"
+          rowSpan={name.rowSpan}
+          className={cn('p-ak-0 text-left align-middle font-normal', P_LINE)}
+        >
+          <span className="text-ak-label-m-strong text-ak-text-primary">{name.label}</span>
+        </th>
+      )}
+      <td className={cell}>
+        <span className="flex items-center gap-ak-4">
+          {withChip && <PeriodChip period={period} />}
+          <span
+            className={cn(
+              'text-ak-body-s whitespace-nowrap',
+              period === 'A' ? 'text-ak-text-primary' : 'text-ak-viz-period-compare-text',
+            )}
+          >
+            시전 {formatCount(row.casts)}회
+          </span>
+        </span>
+      </td>
+      <td className={cell}>
+        <div className="flex items-center">
+          <PeriodShare period={period} share={row.useShare} color={DATAVIZ.attack.usage} />
+          <PeriodShare period={period} share={row.damageShare} color={DATAVIZ.attack.damage} />
+        </div>
+      </td>
+      <td className={cell}>
+        <PeriodRate
+          period={period}
+          column="hit-rate"
+          value={row.hitRate}
+          note={hitRateNote(row)}
+          median={row.hitRateNormal}
+          allKinds={row.normalFromAllKinds ?? false}
+          max={hitTop}
+        />
+      </td>
+      <td className={cell}>
+        <PeriodRate
+          period={period}
+          column="damage-per-hit"
+          value={row.damagePerHit}
+          note={damageNote(row)}
+          median={row.damagePerHitNormal}
+          allKinds={row.normalFromAllKinds ?? false}
+          max={damageTop}
+        />
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * Figma Chart / 기간 비교 / 표 속 미니 막대 (1451:12595): per ability an A line and a B line
+ * (Period Chip), each with its casts, the shares of casts and damage on 170 tracks (100%), the
+ * hit rate (0–100%) and the damage of one hit (0–the column's top, "막대 끝 = n%") with that
+ * period's same-grade median as a tick and written beside. Rows from under 30 casts or hits read
+ * the note in place of the value (no bar), as the single-period table.
+ */
+function PeriodInlineTableBar({
+  label,
+  rows,
+  compareRows,
+  hitRateMax,
+  damagePerHitMax,
+  className,
+}: Omit<InlineTableBarProps, 'layout' | 'compareRows'> & {
+  compareRows: readonly InlineTableBarRow[];
+}) {
+  const hitTop = hitRateMax ?? 100;
+  const damages = [...rows, ...compareRows].flatMap((row) =>
+    [row.damagePerHit, row.damagePerHitNormal].filter((v): v is number => v != null),
+  );
+  const damageTop =
+    damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
+  return (
+    <div role="figure" aria-label={label} className={cn('flex flex-col gap-ak-12', className)}>
+      <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
+        <LegendItem label="사용 비중" markerClassName="text-ak-viz-attack-usage" />
+        <LegendItem label="피해 비중" markerClassName="text-ak-viz-attack-damage" />
+        <LegendItem label="동등급 중앙값" shape="tick" />
+        <span className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
+          적음 = 시전·명중 30회 미만
+        </span>
+      </div>
+      <Table className="table-fixed">
+        {/* Figma at 1602: name 190 (chip at 190), casts 163 (to 353), shares 547 (to 900),
+            hit rate 353 (to 1253), damage the rest; as shares for the wide columns. */}
+        <colgroup>
+          <col className="w-47.5" />
+          <col className="w-40.75" />
+          <col className="w-17/50" />
+          <col className="w-2/9" />
+          <col />
+        </colgroup>
+        <thead className={P_LINE}>
+          <tr>
+            <HeadCell label="공격 종류" sub="시전 횟수" wide />
+            <th aria-hidden className="p-ak-0" />
+            <HeadCell label="사용 · 피해 비중" sub="이 몬스터 전체 = 100%" wide />
+            <HeadCell label="명중률" sub="맞힌 시전 ÷ 시전" wide />
+            <HeadCell
+              label="맞은 한 번의 피해"
+              sub={`플레이어 최대 HP 중 % · 막대 끝 = ${formatFixed(damageTop, 0)}%`}
+              wide
+            />
+          </tr>
+        </thead>
+        <TableBody>
+          {rows.flatMap((row, i) => {
+            const compare = compareRows[i];
+            return [
+              <PeriodLine
+                key={`${row.key}-A`}
+                period="A"
+                row={row}
+                damageTop={damageTop}
+                hitTop={hitTop}
+                name={{ label: row.label, rowSpan: compare ? 2 : 1 }}
+                last={!compare}
+                withChip={compare != null}
+              />,
+              ...(compare
+                ? [
+                    <PeriodLine
+                      key={`${row.key}-B`}
+                      period="B"
+                      row={compare}
+                      damageTop={damageTop}
+                      hitTop={hitTop}
+                      last
+                      withChip
+                    />,
+                  ]
+                : []),
+            ];
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 /**
  * Figma Chart / 분포와 비교 / 표 속 미니 막대 (326:1832): per attack type, the share of casts
  * and of damage as a bar pair on a 120 track (100%), then hit rate and damage per hit on an 80
@@ -278,11 +627,24 @@ const LINE = 'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid';
 export function InlineTableBar({
   label,
   rows,
+  compareRows,
   hitRateMax,
   damagePerHitMax,
   layout = 'compact',
   className,
 }: InlineTableBarProps) {
+  if (compareRows && rows.length > 0) {
+    return (
+      <PeriodInlineTableBar
+        label={label}
+        rows={rows}
+        compareRows={compareRows}
+        hitRateMax={hitRateMax}
+        damagePerHitMax={damagePerHitMax}
+        className={className}
+      />
+    );
+  }
   const wide = layout === 'wide';
   const geometry = GEOMETRY[layout];
   const cell = wide ? WIDE_CELL : CELL;

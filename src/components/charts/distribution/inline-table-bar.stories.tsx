@@ -171,3 +171,91 @@ export const Wide: Story = {
     );
   },
 };
+
+// Figma 1451:12595 (Chart / 기간 비교 / 표 속 미니 막대): A 11/23–11/29 and B 11/16–11/22, each
+// with its own same-grade medians. Hit counts are not drawn: enough in both periods.
+const ability = (
+  key: string,
+  label: string,
+  [
+    casts,
+    useShare,
+    damageShare,
+    hitRate,
+    hitRateNormal,
+    damagePerHit,
+    damagePerHitNormal,
+  ]: number[],
+): InlineTableBarRow => ({
+  key,
+  label,
+  casts,
+  hits: 300,
+  useShare,
+  damageShare,
+  hitRate,
+  hitRateNormal,
+  damagePerHit,
+  damagePerHitNormal,
+});
+const PERIOD_A: InlineTableBarRow[] = [
+  ability('melee', '근접 공격', [1539, 49.3, 91.3, 28.7, 28.9, 6.6, 7.4]),
+  ability('blink', '순간이동 공격', [1581, 50.7, 8.7, 3.4, 28.9, 4.9, 7.4]),
+];
+const PERIOD_B: InlineTableBarRow[] = [
+  ability('melee', '근접 공격', [1204, 46.8, 88.4, 31.2, 30.4, 7.1, 7.8]),
+  ability('blink', '순간이동 공격', [1368, 53.2, 11.6, 4.1, 30.4, 5.3, 7.8]),
+];
+
+export const Compare: Story = {
+  args: { rows: PERIOD_A, compareRows: PERIOD_B, hitRateMax: undefined },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-12595` } },
+  decorators: [
+    (Story) => (
+      // Figma frame 1602 wide; w-400 (1600) is the nearest width.
+      <div className="w-400">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText('동등급 중앙값')).toBeInTheDocument();
+    await expect(canvas.getByText('플레이어 최대 HP 중 % · 막대 끝 = 10%')).toBeInTheDocument();
+    // A and B lines with their chips; the name spans both.
+    await expect(canvas.getAllByText('A')).toHaveLength(2);
+    await expect(canvas.getAllByText('B')).toHaveLength(2);
+    const melee = canvas.getByText('근접 공격').closest('th');
+    await expect(melee).toHaveAttribute('rowspan', '2');
+    // Row: A line 30 under the row line, B 32 under A, the next line 30 under B (92).
+    const lines = [...canvasElement.querySelectorAll('tbody tr')];
+    const rowHeight =
+      lines[1].getBoundingClientRect().bottom - lines[0].getBoundingClientRect().top;
+    await expect(rowHeight).toBe(92);
+    // Tracks 170 × 14; A use 49.3% → 83.81; B compare-fill with a compare-ink border.
+    const aUse = lines[0].querySelector('svg[data-column="share"] [data-part="bar"]');
+    const bUse = lines[1].querySelector<SVGRectElement>(
+      'svg[data-column="share"] [data-part="bar"]',
+    );
+    if (!(aUse instanceof SVGRectElement) || !bUse) throw new Error('share bars not found');
+    await expect(aUse.getBBox().width).toBeCloseTo(83.81, 2);
+    await expect(aUse.getBBox().height).toBe(14);
+    await expect(getComputedStyle(aUse).fill).toBe('rgb(58, 170, 166)');
+    await expect(getComputedStyle(bUse).fill).toBe('rgb(235, 231, 225)');
+    await expect(getComputedStyle(bUse).stroke).toBe('rgb(151, 145, 139)');
+    // Values: A Label/S-Strong text/primary 13, B Body/S compare-text 14.
+    const a = canvas.getByText('49.3%');
+    const b = canvas.getByText('46.8%');
+    await expect(getComputedStyle(a).fontSize).toBe('13px');
+    await expect(getComputedStyle(a).fontWeight).toBe('700');
+    await expect(getComputedStyle(b).fontSize).toBe('14px');
+    await expect(getComputedStyle(b).color).toBe('rgb(109, 105, 100)');
+    // Median tick 2 × 22 at 28.9% of 170 (Figma left edge 48.13), the value 8 right of the track.
+    const hit = lines[0].querySelector('svg[data-column="hit-rate"]');
+    const tick = hit?.querySelectorAll('[data-part="tick"] rect')[1];
+    if (!(tick instanceof SVGRectElement)) throw new Error('tick not found');
+    await expect(tick.getBBox().x).toBeCloseTo(48.13, 2);
+    await expect(tick.getBBox().height).toBe(22);
+    await expect(canvas.getAllByText('중앙값 28.9%')).toHaveLength(2);
+    await expect(canvas.getAllByText('중앙값 30.4%')).toHaveLength(2);
+  },
+};
