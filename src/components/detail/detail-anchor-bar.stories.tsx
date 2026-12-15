@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import { PeriodLegend } from '@/components/display/period-legend';
+import { PageHeader } from '@/components/layout/page-header';
+
 import { DetailAnchorBar } from './detail-anchor-bar';
+import { DetailTopBar } from './detail-top-bar';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -14,8 +18,8 @@ const ITEMS = [
   { id: 'story-monsters', label: '몬스터별 점검' },
 ];
 
-// Anchor bar of the detail pages (Figma 309:134 on 던전 상세). Tall sections under it so the
-// page scrolls in the story.
+// Anchor bar of the detail pages (Figma 309:134 on 던전 상세), in the pinned top area under the
+// Page Header (Figma 1433:10865) as on the page. Tall sections under it so the page scrolls.
 const meta = {
   title: 'Detail/Detail Anchor Bar',
   component: DetailAnchorBar,
@@ -24,7 +28,21 @@ const meta = {
   decorators: [
     (Story) => (
       <div className="flex flex-col gap-ak-24 bg-ak-bg-canvas px-ak-16">
-        <Story />
+        <DetailTopBar
+          header={
+            <PageHeader
+              title="숲 던전"
+              breadcrumb={[{ label: '메인', href: '#' }, { label: '던전' }, { label: '숲' }]}
+              filters={
+                <PeriodLegend
+                  view={{ from: '2026-11-23', to: '2026-11-29', days: 7 }}
+                  compare={{ from: '2026-11-16', to: '2026-11-22', days: 7 }}
+                />
+              }
+            />
+          }
+          anchorBar={<Story />}
+        />
         {ITEMS.map((item) => (
           <section
             key={item.id}
@@ -48,26 +66,30 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const bar = canvasElement.querySelector<HTMLElement>('[data-slot="detail-anchor-bar"]');
-    if (!bar) throw new Error('Anchor bar not found');
-    // Figma 309:134: 42 tabs + 1 line, on bg/canvas so the sections do not show through.
-    await expect(bar.getBoundingClientRect().height).toBe(43);
-    await expect(getComputedStyle(bar).backgroundColor).toBe('rgb(251, 251, 251)');
+    const top = canvasElement.querySelector<HTMLElement>('[data-slot="detail-top"]');
+    if (!bar || !top) throw new Error('Anchor bar not found');
+    // Figma 309:134: a 52 row (tabs 42 at its bottom); 1433:10865: the pinned area 159 high
+    // (20 + header 78 + 8 + 52 + 1 line), on bg/canvas so the sections do not show through.
+    await expect(bar.getBoundingClientRect().height).toBe(52);
+    await expect(top.getBoundingClientRect().height).toBe(159);
+    await expect(getComputedStyle(top).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
     await expect(canvas.getByRole('link', { name: '던전의 최근 변화' })).toHaveAttribute(
       'aria-current',
       'location',
     );
     const { hash } = window.location;
     await userEvent.click(canvas.getByRole('link', { name: '사망이 집중된 조건과 공간' }));
-    // Scrolls without a #hash entry; the bar stays at the top and the tab becomes active.
+    // Scrolls without a #hash entry to 12 under the pinned area; the area stays at the top and
+    // the tab becomes active.
     await expect(window.location.hash).toBe(hash);
     await waitFor(
       async () => {
         const head = document.getElementById('story-deaths')?.getBoundingClientRect().top;
-        await expect(Math.round(head ?? 0)).toBe(43 + 12);
+        await expect(Math.round(head ?? 0)).toBe(159 + 12);
       },
       { timeout: 3000 },
     );
-    await expect(Math.round(bar.getBoundingClientRect().top)).toBe(0);
+    await expect(Math.round(top.getBoundingClientRect().top)).toBe(0);
     await expect(canvas.getByRole('link', { name: '사망이 집중된 조건과 공간' })).toHaveAttribute(
       'aria-current',
       'location',
@@ -123,7 +145,7 @@ export const WithHiddenEarlierPage: Story = {
     );
     await waitFor(
       async () => {
-        await expect(Math.round(visible?.getBoundingClientRect().top ?? 0)).toBe(43 + 12);
+        await expect(Math.round(visible?.getBoundingClientRect().top ?? 0)).toBe(159 + 12);
       },
       { timeout: 3000 },
     );

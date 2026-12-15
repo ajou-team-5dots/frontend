@@ -10,7 +10,7 @@ const figma = (nodeId: string) => ({
 });
 
 // One story per Figma variant: Type=Default|Hover|Today|Outside|Disabled|In-range|Range-start|
-// Range-end|Single|Blocked (Day "10"). Hover is forced with storybook-addon-pseudo-states. Outside
+// Range-end|Single|Blocked|Compare-start|Compare-in|Compare-end (Day "10"). Hover is forced with storybook-addon-pseudo-states. Outside
 // and Blocked days are not selectable in the picker, so those stories disable the button too.
 const meta = {
   title: 'Filters/Calendar Day',
@@ -98,6 +98,66 @@ export const Blocked: Story = {
     await expect({ band, strike }).toEqual({
       band: { x: 0, y: 2, width: 40, height: 32 },
       strike: { x: 11, y: 18, width: 18, height: 1 },
+    });
+  },
+};
+
+/** Band and dot boxes relative to the cell (x, y, width, height). */
+function boxesOf(canvasElement: HTMLElement) {
+  const cell = within(canvasElement).getByRole('button');
+  const origin = cell.getBoundingClientRect();
+  return Array.from(cell.children).map((node) => {
+    const r = node.getBoundingClientRect();
+    return { x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height };
+  });
+}
+
+export const CompareStart: Story = {
+  name: 'Compare-start',
+  args: { selection: 'compare-start' },
+  parameters: figma('1432-9123'),
+  play: async ({ canvasElement }) => {
+    // Figma 1432:9123: band 20×32 at (20, 2), dot 32 at (4, 2) with a 1.5 ring, bold 13 day.
+    const [band, dot] = boxesOf(canvasElement);
+    await expect({ band, dot }).toEqual({
+      band: { x: 20, y: 2, width: 20, height: 32 },
+      dot: { x: 4, y: 2, width: 32, height: 32 },
+    });
+    const cell = within(canvasElement).getByRole('button');
+    const ring = getComputedStyle(cell.children[1]);
+    const text = getComputedStyle(cell.children[2]);
+    await expect({
+      ring: ring.borderTopWidth,
+      size: text.fontSize,
+      weight: text.fontWeight,
+    }).toEqual({ ring: '1.5px', size: '13px', weight: '700' });
+  },
+};
+
+export const CompareIn: Story = {
+  name: 'Compare-in',
+  args: { selection: 'compare-in' },
+  parameters: figma('1432-9127'),
+  play: async ({ canvasElement }) => {
+    // Figma 1432:9127: band 40×32 at (0, 2), no ring, AK/Label/S (14 medium).
+    const [band] = boxesOf(canvasElement);
+    await expect(band).toEqual({ x: 0, y: 2, width: 40, height: 32 });
+    const cell = within(canvasElement).getByRole('button');
+    await expect(getComputedStyle(cell.children[1]).borderTopWidth).toBe('0px');
+    await expect(getComputedStyle(cell.children[2]).fontSize).toBe('14px');
+  },
+};
+
+export const CompareEnd: Story = {
+  name: 'Compare-end',
+  args: { selection: 'compare-end' },
+  parameters: figma('1432-9130'),
+  play: async ({ canvasElement }) => {
+    // Figma 1432:9130: band 20×32 at (0, 2).
+    const [band, dot] = boxesOf(canvasElement);
+    await expect({ band, dot }).toEqual({
+      band: { x: 0, y: 2, width: 20, height: 32 },
+      dot: { x: 4, y: 2, width: 32, height: 32 },
     });
   },
 };
