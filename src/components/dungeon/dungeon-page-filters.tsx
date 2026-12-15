@@ -10,7 +10,7 @@ import { Select } from '@/components/filters/select';
 import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 
 import { DUNGEON_STAGES, stageLabel } from './dungeon-bins';
-import { DUNGEON_PAGE_PARAMS } from './dungeon-layout';
+import { DUNGEON_PAGE_PARAMS, OLD_SCOPE_PARAMS } from './dungeon-layout';
 
 const ALL_STAGES = 'all';
 
@@ -48,10 +48,11 @@ export function DungeonPageFilters({ stage }: DungeonPageFiltersProps) {
       { stage: value === ALL_STAGES ? undefined : value, mapStage: undefined },
       () => setShownStage(value === ALL_STAGES ? undefined : Number(value)),
     );
-  // Every page condition goes; the two periods stay.
+  // Every page condition goes, and an old URL's section scopes with them; the two periods stay.
   const reset = () =>
     update(
-      (params) => DUNGEON_PAGE_PARAMS.forEach((name) => params.delete(name)),
+      (params) =>
+        [...DUNGEON_PAGE_PARAMS, ...OLD_SCOPE_PARAMS].forEach((name) => params.delete(name)),
       () => setShownStage(undefined),
     );
 

@@ -514,6 +514,41 @@ export const PageFilters: Story = {
   },
 };
 
+/**
+ * 조건 초기화 clears the page's values and an old URL's section scopes, and keeps both periods.
+ */
+export const PageFiltersReset: Story = {
+  render: () => <DungeonPageFilters stage={3} />,
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}1433-9478` },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: '/dungeons/forest',
+        query: {
+          to: '2026-11-29',
+          days: '7',
+          compareTo: '2026-11-08',
+          compareDays: '7',
+          stage: '3',
+          playersScope: 'all',
+          monstersScope: 'all',
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { replace } = getRouter();
+    replace.mockClear();
+    resetRequests();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '조건 초기화' }));
+    await expect(replace).toHaveBeenCalledTimes(1);
+    const params = new URLSearchParams(String(replace.mock.lastCall?.[0] ?? '').split('?')[1]);
+    await expect(params.toString()).toBe('to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7');
+    resetRequests();
+  },
+};
+
 /** A role and a grade the filters do not offer (a shared URL) read as 전체. */
 export const MonstersUnknownFilter: Story = {
   render: () => <DungeonMonstersCard data={MONSTERS} dungeon="forest" />,
