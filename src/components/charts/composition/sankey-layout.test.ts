@@ -4,6 +4,7 @@ import {
   changePoints,
   formatPoints,
   layoutFlow,
+  roundPoints,
   spreadLabels,
   type FlowLayoutLink,
 } from './sankey-layout';
@@ -150,5 +151,16 @@ describe('a compare period without entered runs', () => {
     expect(layout.entryB).toBeUndefined();
     expect(layout.links.every((l) => l.extra === undefined && l.b === undefined)).toBe(true);
     expect(layout.nodes.every((n) => n.bShare === undefined)).toBe(true);
+  });
+});
+
+describe('roundPoints', () => {
+  it('rounds halves away from 0 on both sides', () => {
+    expect(roundPoints(10.5, 10)).toBe(1);
+    expect(roundPoints(10, 10.5)).toBe(-1);
+    expect(roundPoints(10.4, 10)).toBe(0);
+    expect(Object.is(roundPoints(10, 10.4), 0)).toBe(true);
+    expect(roundPoints(10, undefined)).toBeNull();
+    expect(formatPoints(roundPoints(10, 10.4) ?? 1)).toBe('0%p');
   });
 });

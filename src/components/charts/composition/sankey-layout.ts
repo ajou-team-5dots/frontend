@@ -330,10 +330,11 @@ export function edgePath(x0: number, y0: number, x1: number, y1: number, t: numb
   ].join('');
 }
 
-/** %p of A − B, rounded; null without B. */
+/** %p of A − B, rounded half away from 0 (−0.5 → −1 as 0.5 → +1); null without B. */
 export function roundPoints(aShare: number, bShare: number | undefined): number | null {
   if (bShare == null) return null;
-  return Math.round(aShare - bShare);
+  const diff = aShare - bShare;
+  return Math.sign(diff) * Math.round(Math.abs(diff)) || 0;
 }
 
 /** %p of A − B, rounded; null when it rounds to 0 (Figma: 증감이 0인 단계는 %p를 쓰지 않음). */
