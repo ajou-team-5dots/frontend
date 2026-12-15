@@ -311,8 +311,8 @@ export const Empty: Story = {
   },
 };
 
-// Hover Target Kind=Column with Show guide off (a bar chart): no guide, the Data tooltip 8 beside
-// the hovered date's band (so it never covers the bar) with its top at the plot top.
+// Hover Target Kind=Column with Show guide off (a bar chart): no guide; opened without a pointer
+// the Data tooltip sits by the active date (issue #91 rule, see TooltipFollowsPointer).
 export const Tooltip: Story = {
   args: { defaultTooltipIndex: 2 },
   parameters: { design: { type: 'figma', url: `${FIGMA}1043-13815` } },

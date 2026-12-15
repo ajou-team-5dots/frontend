@@ -253,7 +253,7 @@ export function GroupedStackedColumnChart({
                   {...NO_ANIMATION}
                 />,
               ])}
-              {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip beside the date. */}
+              {/* Bar chart: no guide (Figma Hover Target Show guide off); tooltip by the pointer. */}
               <ChartTooltip
                 cursor={false}
                 defaultIndex={defaultTooltipIndex}
