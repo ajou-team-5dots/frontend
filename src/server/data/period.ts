@@ -63,8 +63,9 @@ export interface DayRange {
 export interface OverviewPeriodState {
   view: DayRange;
   /**
-   * The compare period picked in the URL, or null for the default. Only this goes to
-   * /overview/difficulty (null = the backend's own default, the days right before the view).
+   * The compare period picked in the URL, or the demo pair's B when the URL has no period value,
+   * or null for the default. Only this goes to the cards' requests (null = the backend's own
+   * default, the days right before the view).
    */
   compare: DayRange | null;
   /**
