@@ -11,6 +11,8 @@ import {
 } from './screen-links';
 
 const PERIOD = { to: '2026-11-15', days: '7' };
+const PAIR = { ...PERIOD, compareTo: '2026-11-01', compareDays: '7' };
+const PAIR_QUERY = 'to=2026-11-15&days=7&compareTo=2026-11-01&compareDays=7';
 
 describe('periodParams', () => {
   it('reads to and days from URLSearchParams and drops the other values', () => {
@@ -24,8 +26,14 @@ describe('periodParams', () => {
     );
   });
 
-  it('leaves a missing period undefined', () => {
-    expect(periodParams({})).toEqual({ to: undefined, days: undefined });
+  it('leaves a missing period out', () => {
+    expect(periodParams({})).toStrictEqual({});
+  });
+
+  it('reads the compare period too, and nothing else', () => {
+    const search = new URLSearchParams(`${PAIR_QUERY}&stage=3&playersScope=all&monstersQ=x`);
+    expect(periodParams(search)).toStrictEqual(PAIR);
+    expect(periodParams({ ...PAIR, flowScope: 'all' })).toStrictEqual(PAIR);
   });
 });
 
@@ -48,6 +56,15 @@ describe('screen hrefs', () => {
     expect(dungeonMonsterHref('forest', '../x', {})).toBe('/dungeons/forest/monsters/..%2Fx');
   });
 
+  it('keep the compare period on every screen (sidebar, breadcrumb, table rows)', () => {
+    expect(homeHref(PAIR)).toBe(`/?${PAIR_QUERY}`);
+    expect(dungeonHref('forest', PAIR, 3)).toBe(`/dungeons/forest?${PAIR_QUERY}&stage=3`);
+    expect(monsterHref('small_zombie', PAIR)).toBe(`/monsters/small_zombie?${PAIR_QUERY}`);
+    expect(dungeonMonsterHref('forest', 'small_zombie', PAIR, 4)).toBe(
+      `/dungeons/forest/monsters/small_zombie?${PAIR_QUERY}&stage=4`,
+    );
+  });
+
   it('give a bare path without a period', () => {
     expect(homeHref({})).toBe('/');
     expect(dungeonHref('nether', {})).toBe('/dungeons/nether');
@@ -63,6 +80,13 @@ describe('isDungeonId', () => {
 });
 
 describe('dungeonTrail', () => {
+  it('keeps both periods on every link', () => {
+    const forest = { id: 'forest', name: '숲' } as const;
+    const trail = dungeonTrail(forest, PAIR, { back: { stage: 3 } });
+    expect(trail[0].href).toBe(`/?${PAIR_QUERY}`);
+    expect(trail[2].href).toBe(`/dungeons/forest?${PAIR_QUERY}&stage=3`);
+  });
+
   const forest = { id: 'forest', name: '숲' } as const;
 
   it('is 메인 › 던전 › 숲 with only 메인 linked on the dungeon page', () => {

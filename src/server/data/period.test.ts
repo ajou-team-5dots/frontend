@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogResponse } from '@/types/screen-api';
 
 import catalogFixture from './__fixtures__/catalog.json';
-import { difficultyQuerySchema, periodQuerySchema, resolveOverviewPeriod } from './period';
+import {
+  defaultCompare,
+  difficultyQuerySchema,
+  periodQuerySchema,
+  resolveOverviewPeriod,
+} from './period';
 
 const catalog = catalogFixture as CatalogResponse;
 const { dates } = catalog;
@@ -13,6 +18,7 @@ describe('resolveOverviewPeriod', () => {
     expect(resolveOverviewPeriod({}, dates)).toEqual({
       view: { from: '2026-11-23', to: '2026-11-29', days: 7 },
       compare: null,
+      compareShown: { from: '2026-11-16', to: '2026-11-22', days: 7 },
     });
   });
 
@@ -59,24 +65,98 @@ describe('resolveOverviewPeriod', () => {
   });
 
   it('falls back to the default compare period instead of moving compareTo', () => {
-    // Not a day (2026-11-00) or past the data (2026-12-15): moving it to the last day would
-    // compare the view with itself (every cell 0.0%).
+    // Not a day (2026-11-00), in the future (past the data, 2026-12-15) or before the data: moving
+    // it to the edge would compare other days than the ones asked for.
     ['2026-11-00', '2026-12-15', '2026-10-01'].forEach((compareTo) => {
-      expect(resolveOverviewPeriod({ compareTo, compareDays: '7' }, dates).compare).toBeNull();
+      const state = resolveOverviewPeriod({ compareTo, compareDays: '7' }, dates);
+      expect(state.compare).toBeNull();
+      expect(state.compareShown).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
     });
   });
 
-  it('drops a compare period that overlaps the view', () => {
+  it('needs the same number of days as the view', () => {
     const view = { to: '2026-11-29', days: '7' };
     expect(
-      resolveOverviewPeriod({ ...view, compareTo: '2026-11-25', compareDays: '3' }, dates).compare,
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-15', compareDays: '3' }, dates).compare,
     ).toBeNull();
     expect(
-      resolveOverviewPeriod({ ...view, compareTo: '2026-11-23', compareDays: '7' }, dates).compare,
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-15', compareDays: '14' }, dates).compare,
+    ).toBeNull();
+    // Cut at the first day (2026-10-12): 4 days, not 7.
+    expect(
+      resolveOverviewPeriod({ ...view, compareTo: '2026-10-15', compareDays: '7' }, dates).compare,
     ).toBeNull();
     expect(
-      resolveOverviewPeriod({ ...view, compareTo: '2026-11-22', compareDays: '7' }, dates).compare,
-    ).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
+      resolveOverviewPeriod({ ...view, compareTo: '2026-10-18', compareDays: '7' }, dates).compare,
+    ).toEqual({ from: '2026-10-12', to: '2026-10-18', days: 7 });
+  });
+
+  it('drops a compare period that overlaps the view or comes after it', () => {
+    const view = { to: '2026-11-22', days: '7' };
+    // Overlap at the end or at the start of the view.
+    expect(
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-18', compareDays: '7' }, dates).compare,
+    ).toBeNull();
+    expect(
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-25', compareDays: '7' }, dates).compare,
+    ).toBeNull();
+    // After the view, inside the data: not before A, so the default (the backend rule).
+    expect(
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-29', compareDays: '7' }, dates).compare,
+    ).toBeNull();
+    // Ends on the view's first day.
+    expect(
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-16', compareDays: '7' }, dates).compare,
+    ).toBeNull();
+    // Ends the day before the view starts.
+    expect(
+      resolveOverviewPeriod({ ...view, compareTo: '2026-11-15', compareDays: '7' }, dates).compare,
+    ).toEqual({ from: '2026-11-09', to: '2026-11-15', days: 7 });
+  });
+
+  it('goes back to the days right before the view when a new view breaks the compare period', () => {
+    const compare = { compareTo: '2026-11-15', compareDays: '7' };
+    // A moved back over B: overlap, so B becomes the 7 days before the new A.
+    expect(resolveOverviewPeriod({ to: '2026-11-17', days: '7', ...compare }, dates)).toEqual({
+      view: { from: '2026-11-11', to: '2026-11-17', days: 7 },
+      compare: null,
+      compareShown: { from: '2026-11-04', to: '2026-11-10', days: 7 },
+    });
+    // A made longer: B no longer has A's days.
+    expect(
+      resolveOverviewPeriod({ to: '2026-11-29', days: '14', ...compare }, dates).compareShown,
+    ).toEqual({ from: '2026-11-02', to: '2026-11-15', days: 14 });
+  });
+});
+
+describe('defaultCompare', () => {
+  it('is the same number of days right before the view', () => {
+    const view = { from: '2026-11-23', to: '2026-11-29', days: 7 };
+    expect(defaultCompare(view, dates)).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
+    // Exactly 7 days of data before 10-19.
+    expect(defaultCompare({ from: '2026-10-19', to: '2026-10-25', days: 7 }, dates)).toEqual({
+      from: '2026-10-12',
+      to: '2026-10-18',
+      days: 7,
+    });
+  });
+
+  it('is null (비교 기간 없음) when those days do not all have data, never cut shorter', () => {
+    expect(defaultCompare({ from: '2026-10-15', to: '2026-10-21', days: 7 }, dates)).toBeNull();
+    expect(defaultCompare({ from: '2026-10-12', to: '2026-10-18', days: 7 }, dates)).toBeNull();
+    expect(resolveOverviewPeriod({ to: '2026-10-13', days: '30' }, dates).compareShown).toBeNull();
+  });
+
+  it('is what a broken URL compare period falls back to, or null when that is not possible', () => {
+    const state = resolveOverviewPeriod(
+      { to: '2026-10-21', days: '7', compareTo: '2026-11-01', compareDays: '7' },
+      dates,
+    );
+    expect(state).toEqual({
+      view: { from: '2026-10-15', to: '2026-10-21', days: 7 },
+      compare: null,
+      compareShown: null,
+    });
   });
 });
 

@@ -4,8 +4,8 @@ import { z } from 'zod';
 
 import type { CatalogDates } from '@/types/screen-api';
 
-// Period state of the overview lives in the page URL (to, days, compareTo, compareDays) so a
-// view can be shared. A shared URL can hold anything, so it is parsed here and fitted into the
+// The view (A) and compare (B) periods live in the page URL (to, days, compareTo, compareDays) so a
+// view can be shared, and every screen link carries them (screen-links.ts). A shared URL can hold anything, so it is parsed here and fitted into the
 // catalog's date range before any card is called (SCREEN_API_GUIDE.md 5장 「경계 경우」).
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,8 +53,17 @@ export interface DayRange {
 
 export interface OverviewPeriodState {
   view: DayRange;
-  /** null = the default compare period (the same length right before the view). */
+  /**
+   * The compare period picked in the URL, or null for the default. Only this goes to
+   * /overview/difficulty (null = the backend's own default, the days right before the view).
+   */
   compare: DayRange | null;
+  /**
+   * The compare period the screens show (Period Legend, the picker): the picked one, or the
+   * default. null when the view's number of days before it do not all have data ("비교 기간
+   * 없음"; the backend answers `compare: null` then).
+   */
+  compareShown: DayRange | null;
 }
 
 export type SearchParamValue = string | string[] | undefined;
@@ -84,11 +93,23 @@ function rangeEndingOn(to: string, days: number, dates: CatalogDates): DayRange 
 }
 
 /**
- * The compare period from the URL, or null (the default: the days right before the view). Unlike
- * the view it is not moved into the data: a compareTo that is not a day with data (2026-11-00,
- * outside the range) would otherwise land on the last day, compare the view with itself and turn
- * every cell into 0.0%. A range that overlaps the view is dropped for the same reason (the picker
- * blocks those days too).
+ * The default compare period: the same number of days right before the view. null when those days
+ * do not all have data (the backend rule: a compare period is never cut shorter than the view).
+ */
+export function defaultCompare(view: DayRange, dates: CatalogDates): DayRange | null {
+  const start = dates.list.indexOf(view.from);
+  if (start - view.days < 0) return null;
+  return rangeEndingOn(dates.list[start - 1], view.days, dates);
+}
+
+/**
+ * The compare period from the URL, or null (the default). Kept only when the backend would accept
+ * it (it answers 400 otherwise): compareTo and compareDays both there, compareTo a day with data
+ * (so nothing in the future), compareDays the view's days, the start not before the first day with
+ * data, and the end before the view's first day (the two never overlap). It is not moved into the data like the view: a compareTo
+ * past the data would otherwise land on the last day and compare the view with itself. A rule
+ * broken by a new view (a longer view, a view moved back over it) falls back to the default, the
+ * same days right before the new view.
  */
 function pickedCompare(
   params: Readonly<Record<string, SearchParamValue>>,
@@ -98,18 +119,18 @@ function pickedCompare(
   const compareTo = parseWith(isoDate, params.compareTo);
   const compareDays = parseWith(dayCount, params.compareDays);
   if (compareTo === undefined || compareDays === undefined) return null;
-  if (!dates.list.includes(compareTo)) return null;
+  if (!dates.list.includes(compareTo) || compareDays !== view.days) return null;
   const compare = rangeEndingOn(compareTo, compareDays, dates);
-  const overlaps = compare.from <= view.to && view.from <= compare.to;
-  return overlaps ? null : compare;
+  if (compare.days !== view.days) return null;
+  return compare.to < view.from ? compare : null;
 }
 
 /**
- * Reads the overview period from the page searchParams. Missing or malformed values fall back
- * to the last `DEFAULT_DAYS` days; dates outside the data are moved to its edge, and a range that
- * starts before the first day is cut there. The compare period is kept only when both
- * compareTo and compareDays are valid, compareTo is a day with data and the range does not
- * overlap the view.
+ * Reads the two periods from the page searchParams; 메인, 던전 and 몬스터 all use it, so every
+ * screen shows the same periods for the same URL. Missing or malformed view values fall back to
+ * the last `DEFAULT_DAYS` days; dates outside the data are moved to its edge, and a range that
+ * starts before the first day is cut there. The compare period follows pickedCompare's rules, or
+ * is the default.
  */
 export function resolveOverviewPeriod(
   params: Readonly<Record<string, SearchParamValue>>,
@@ -118,5 +139,6 @@ export function resolveOverviewPeriod(
   const to = clampDate(parseWith(isoDate, params.to), dates, dates.to);
   const days = parseWith(dayCount, params.days) ?? DEFAULT_DAYS;
   const view = rangeEndingOn(to, days, dates);
-  return { view, compare: pickedCompare(params, dates, view) };
+  const compare = pickedCompare(params, dates, view);
+  return { view, compare, compareShown: compare ?? defaultCompare(view, dates) };
 }
