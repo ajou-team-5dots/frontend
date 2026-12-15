@@ -485,8 +485,8 @@ export function ReferenceColumn({
                 );
               }),
             ),
-            { gap: PAIR_LABEL_CLEAR, minTop: 0 },
-          )
+            { gap: PAIR_LABEL_CLEAR, minTop: 0, maxBottom: PLOT_TOP + plotHeight },
+          ).shifts
         : [];
     const pairConfig: ChartConfig = {
       value: { label: `${seriesLabel} · 조회 A`, color: DATAVIZ.period.current, marker: 'bar' },

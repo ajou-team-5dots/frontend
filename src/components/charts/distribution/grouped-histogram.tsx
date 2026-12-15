@@ -293,8 +293,8 @@ export function GroupedHistogram({
                   );
                 }),
               ),
-              { gap: PAIR_LABEL_CLEAR, minTop: 0 },
-            )
+              { gap: PAIR_LABEL_CLEAR, minTop: 0, maxBottom: ROW_TEXT_GAP + ROW_PLOT_HEIGHT },
+            ).shifts
           : [];
         const config: ChartConfig = {
           a: { label: `${row.label} · 조회 A`, color: DATAVIZ.period.current, marker: 'bar' },

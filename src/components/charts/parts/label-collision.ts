@@ -66,41 +66,66 @@ export function shiftRight(box: LabelBox, fixed: LabelBox, gap = 0): number {
   return boxesOverlap(box, fixed, gap) ? Math.max(0, fixed.right + gap - box.left) : 0;
 }
 
+/** What stackLabels did: each label's vertical shift, and the labels it could not clear. */
+export interface StackedLabels {
+  shifts: number[];
+  /**
+   * Indices of labels with no clear place between `minTop` and `maxBottom` (too many labels for
+   * the height): they stay where they were (shift 0), drawn over the others, for the caller to
+   * keep or mark.
+   */
+  unresolved: number[];
+}
+
 /**
  * Vertical shifts that keep value labels over bars apart (every label of a chart, so a pair and
  * its neighbours alike). From the lowest label up, each rises `gap` clear of every label already
  * placed; one that would rise above `minTop` (the top of the chart) drops under them instead,
- * onto its bar (labels there sit on a backing). Labels that do not collide stay (shift 0), so
- * where nothing collides every label keeps its Figma place. null entries (no label) stay null.
+ * onto its bar (labels there sit on a backing), but not past `maxBottom` (the baseline). A label
+ * that fits neither way, or still overlaps after its tries, stays (unresolved). Labels that do
+ * not collide stay (shift 0), so where nothing collides every label keeps its Figma place. null
+ * entries (no label) stay.
  */
 export function stackLabels(
   boxes: readonly (LabelBox | null)[],
-  { gap = 0, minTop = Number.NEGATIVE_INFINITY }: { gap?: number; minTop?: number } = {},
-): number[] {
+  {
+    gap = 0,
+    minTop = Number.NEGATIVE_INFINITY,
+    maxBottom = Number.POSITIVE_INFINITY,
+  }: { gap?: number; minTop?: number; maxBottom?: number } = {},
+): StackedLabels {
   const shifts = boxes.map(() => 0);
+  const unresolved: number[] = [];
   const placed: LabelBox[] = [];
   const order = boxes
     .map((box, i) => ({ box, i }))
     .filter((item): item is { box: LabelBox; i: number } => item.box != null)
     .sort((p, q) => q.box.top - p.box.top || p.i - q.i);
+  const firstHit = (moving: LabelBox) => placed.find((other) => boxesOverlap(moving, other, gap));
+  // Each step clears one placed label, so twice their count is room for every one.
+  const settle = (box: LabelBox, shift: (moving: LabelBox, fixed: LabelBox) => number) => {
+    let current = box;
+    for (let round = 0; round <= placed.length * 2; round += 1) {
+      const hit = firstHit(current);
+      if (!hit) return current;
+      current = moveBox(current, 0, shift(current, hit));
+    }
+    return firstHit(current) ? null : current;
+  };
+  const inside = (moved: LabelBox | null) =>
+    moved != null && moved.top >= minTop && moved.bottom <= maxBottom;
   order.forEach(({ box, i }) => {
-    const settle = (shift: (moving: LabelBox, fixed: LabelBox) => number) => {
-      const firstHit = (moving: LabelBox) =>
-        placed.find((other) => boxesOverlap(moving, other, gap));
-      let current = box;
-      for (let round = 0; round <= placed.length; round += 1) {
-        const hit = firstHit(current);
-        if (!hit) break;
-        current = moveBox(current, 0, shift(current, hit));
-      }
-      return current;
-    };
-    let moved = settle((moving, fixed) => shiftUp(moving, fixed, gap));
-    if (moved.top < minTop) moved = settle((moving, fixed) => shiftDown(moving, fixed, gap));
-    shifts[i] = moved.top - box.top;
-    placed.push(moved);
+    const up = settle(box, (moving, fixed) => shiftUp(moving, fixed, gap));
+    const down = inside(up) ? up : settle(box, (moving, fixed) => shiftDown(moving, fixed, gap));
+    if (down && inside(down)) {
+      shifts[i] = down.top - box.top;
+      placed.push(down);
+    } else {
+      unresolved.push(i);
+      placed.push(box);
+    }
   });
-  return shifts;
+  return { shifts, unresolved: unresolved.sort((a, b) => a - b) };
 }
 
 /**

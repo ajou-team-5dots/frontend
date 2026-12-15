@@ -50,14 +50,14 @@ describe('stackLabels', () => {
   const b = labelBox(136, 46, 38, 18);
 
   it('raises the higher label clear of the lower one', () => {
-    const [up, stay] = stackLabels([a, b], { gap: 2 });
+    const [up, stay] = stackLabels([a, b], { gap: 2 }).shifts;
     expect(stay).toBe(0);
     expect(boxesOverlap(moveBox(a, 0, up), b, 2)).toBe(false);
   });
 
   it('drops a label under the others when the rise would leave the chart', () => {
     // A would rise past 30: it drops under B instead (onto its own, higher bar).
-    const [down, stay] = stackLabels([a, b], { gap: 2, minTop: 30 });
+    const [down, stay] = stackLabels([a, b], { gap: 2, minTop: 30 }).shifts;
     expect(stay).toBe(0);
     expect(down).toBeGreaterThan(0);
     expect(boxesOverlap(moveBox(a, 0, down), b, 2)).toBe(false);
@@ -66,7 +66,8 @@ describe('stackLabels', () => {
   it('clears a neighbour pair too, and leaves apart labels and gaps alone', () => {
     // Groups 45 apart (1280): B of one group runs into A of the next.
     const boxes = [a, b, labelBox(160, 44, 40, 18), null, labelBox(400, 40, 40, 18)];
-    const shifts = stackLabels(boxes, { gap: 2 });
+    const { shifts, unresolved } = stackLabels(boxes, { gap: 2 });
+    expect(unresolved).toEqual([]);
     const moved = boxes.map((box, i) => (box ? moveBox(box, 0, shifts[i]) : null));
     moved.forEach((one, i) =>
       moved.slice(i + 1).forEach((other) => {
@@ -81,6 +82,34 @@ describe('spreadLabels', () => {
   it('pushes labels down from the top and back up from the foot', () => {
     expect(spreadLabels([10, 15, 50], 20, 342)).toEqual([10, 30, 50]);
     expect(spreadLabels([300, 330, 335], 20, 342)).toEqual([300, 322, 342]);
+  });
+});
+
+describe('stackLabels within the chart', () => {
+  it('keeps a dropped label above the baseline (maxBottom)', () => {
+    const a = labelBox(100, 40, 42, 18);
+    const b = labelBox(136, 46, 38, 18);
+    const { shifts, unresolved } = stackLabels([a, b], { gap: 2, minTop: 30, maxBottom: 80 });
+    expect(unresolved).toEqual([]);
+    expect(moveBox(a, 0, shifts[0]).bottom).toBeLessThanOrEqual(80);
+  });
+
+  it('leaves a label with no clear place where it was and reports it (too many for the height)', () => {
+    // Three labels on one spot in a 55-high plot: one stays, one rises above it, the third has
+    // no room above (0) or under (55).
+    const boxes = [labelBox(100, 30, 40, 18), labelBox(100, 30, 40, 18), labelBox(100, 30, 40, 18)];
+    const { shifts, unresolved } = stackLabels(boxes, { gap: 2, minTop: 0, maxBottom: 55 });
+    expect(unresolved).toHaveLength(1);
+    expect(shifts[unresolved[0]]).toBe(0);
+    const resolved = boxes
+      .map((box, i) => (unresolved.includes(i) ? null : moveBox(box, 0, shifts[i])))
+      .filter((box): box is NonNullable<typeof box> => box != null);
+    expect(resolved).toHaveLength(2);
+    expect(boxesOverlap(resolved[0], resolved[1], 2)).toBe(false);
+    resolved.forEach((box) => {
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(55);
+    });
   });
 });
 
