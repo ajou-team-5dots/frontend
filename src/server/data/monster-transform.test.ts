@@ -473,7 +473,7 @@ describe('toAbilitiesCard', () => {
       hits: 0,
       useShare: 0,
       damageShare: 0,
-      hitRate: 0,
+      hitRate: null,
       hitRateNormal: 30.4,
       damagePerHit: null,
       damagePerHitNormal: 7.8,

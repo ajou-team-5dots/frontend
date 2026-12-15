@@ -22,10 +22,11 @@ export interface InlineTableBarRow {
    */
   hits: number;
   /** Share of all casts of this monster. */
-  useShare: number;
+  useShare: number | null;
   /** Share of all damage this monster dealt. */
-  damageShare: number;
-  hitRate: number;
+  damageShare: number | null;
+  /** null without casts (an ability not used in the compare period): "–", no bar. */
+  hitRate: number | null;
   /** Median hit rate of the comparison group; null when there is none ("비교 대상 없음"). */
   hitRateNormal: number | null;
   /** Damage per hit, % of the player's max HP. null without hits ("–"). */
@@ -138,12 +139,12 @@ function PairBar({
   fill,
   geometry,
 }: {
-  share: number;
+  share: number | null;
   fill: string;
   geometry: LayoutGeometry;
 }) {
   const { pairWidth, barHeight } = geometry;
-  const width = (Math.min(Math.max(share, 0), 100) / 100) * pairWidth;
+  const width = share == null ? 0 : (Math.min(Math.max(share, 0), 100) / 100) * pairWidth;
   return (
     <svg width={pairWidth} height={barHeight} aria-hidden className="shrink-0">
       <Track width={pairWidth} height={barHeight} />
@@ -165,8 +166,9 @@ interface TrackValueProps {
   layout: InlineTableBarLayout;
 }
 
-/** Hit-rate note as monster.js m6: no hits first, then under 30 casts. */
+/** Hit-rate note as monster.js m6: no casts "–", no hits, then under 30 casts. */
 function hitRateNote(row: InlineTableBarRow): string | null {
+  if (row.casts === 0) return '–';
   if (row.hits === 0) return '맞힌 기록 없음';
   return isLowSample(row.casts) ? `시전 적음(${formatCount(row.casts)}번)` : null;
 }
@@ -377,7 +379,8 @@ function PeriodShare({
   color,
 }: {
   period: 'A' | 'B';
-  share: number;
+  /** null: no share (no bar, "–"). */
+  share: number | null;
   color: string;
 }) {
   return (
@@ -390,7 +393,7 @@ function PeriodShare({
         color={period === 'A' ? color : undefined}
         column="share"
       />
-      <PeriodValue period={period} text={`${formatFixed(share, 1)}%`} />
+      <PeriodValue period={period} text={share == null ? '–' : `${formatFixed(share, 1)}%`} />
     </div>
   );
 }
@@ -725,7 +728,7 @@ export function InlineTableBar({
                   <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
                     <PairBar share={row.useShare} fill={DATAVIZ.attack.usage} geometry={geometry} />
                     <span className="text-ak-caption text-ak-text-primary">
-                      사용 {formatFixed(row.useShare, 1)}%
+                      사용 {row.useShare == null ? '–' : `${formatFixed(row.useShare, 1)}%`}
                     </span>
                   </div>
                   <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
@@ -735,7 +738,7 @@ export function InlineTableBar({
                       geometry={geometry}
                     />
                     <span className="text-ak-label-s-strong text-ak-text-primary">
-                      피해 {formatFixed(row.damageShare, 1)}%
+                      피해 {row.damageShare == null ? '–' : `${formatFixed(row.damageShare, 1)}%`}
                     </span>
                   </div>
                 </div>

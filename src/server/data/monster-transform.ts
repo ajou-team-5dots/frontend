@@ -589,9 +589,10 @@ const toAbilityRow = (row: MonsterAbilityRow): InlineTableBarRow => ({
   label: row.name,
   casts: row.use,
   hits: row.hit,
-  useShare: row.useShare ?? 0,
-  damageShare: row.dmgShare ?? 0,
-  hitRate: row.hitRate ?? 0,
+  // null stays null (SCREEN_API_GUIDE.md: an ability not used in B has null rates): "–", no bar.
+  useShare: row.useShare,
+  damageShare: row.dmgShare,
+  hitRate: row.hitRate,
   hitRateNormal: row.bench.hitRate,
   damagePerHit: row.pct,
   damagePerHitNormal: row.bench.pct,

@@ -259,3 +259,36 @@ export const Compare: Story = {
     await expect(canvas.getAllByText('중앙값 30.4%')).toHaveLength(2);
   },
 };
+
+// An ability not used in B (SCREEN_API_GUIDE.md: use 0, hit 0, null rates and B shares that may
+// be 0 or null): its B line reads "–" with no bar where there is no value.
+export const CompareUnused: Story = {
+  args: {
+    rows: PERIOD_A,
+    compareRows: [
+      {
+        ...PERIOD_B[0],
+        casts: 0,
+        hits: 0,
+        useShare: null,
+        damageShare: 0,
+        hitRate: null,
+        damagePerHit: null,
+      },
+      PERIOD_B[1],
+    ],
+    hitRateMax: undefined,
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1451-12595` } },
+  decorators: Compare.decorators,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText('시전 0회')).toBeInTheDocument();
+    const unused = canvasElement.querySelectorAll('tbody tr')[1];
+    // Use share null, hit rate null, damage per hit null: three "–", no bars there.
+    await expect(
+      [...unused.querySelectorAll('span')].filter((span) => span.textContent === '–'),
+    ).toHaveLength(3);
+    await expect(unused.querySelector('svg[data-column="hit-rate"] [data-part="bar"]')).toBeNull();
+    await expect(unused.querySelector('svg[data-column="share"] [data-part="bar"]')).toBeNull();
+  },
+};
