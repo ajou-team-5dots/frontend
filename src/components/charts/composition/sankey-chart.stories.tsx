@@ -261,6 +261,9 @@ export const Default: Story = {
     await expect(tooltip().getByText('6% · 12런 · 일평균 1.7런')).toBeInTheDocument();
     await expect(tooltip().getByText('6% · 6런 · 일평균 0.9런')).toBeInTheDocument();
     await expect(tooltip().getByText('0%p')).toBeInTheDocument();
+    await expect(find(canvasElement, '[data-flow-describe="entry-leftEarly"]').textContent).toBe(
+      '입장 → 무교전 퇴장 조회 6% (12런) · 비교 6% (6런) · 0%p',
+    );
   },
 };
 
@@ -281,6 +284,9 @@ export const WithoutCompare: Story = {
     ).toBeNull();
     await expect(canvasElement.querySelector('[data-flow-points]')).toBeNull();
     await expect(find(canvasElement, '[data-flow-summary]').textContent).toBe('조회 188 / 200런');
+    await expect(find(canvasElement, '[data-flow-describe="entry-noMining"]').textContent).toBe(
+      '입장 → 채굴 없이 교전 조회 65% (130런)',
+    );
     // Without B each band is A's share: 65% → 162.5.
     await expect(
       Number(find(canvasElement, '[data-flow-node="noMining"]').getAttribute('height')),
@@ -314,6 +320,9 @@ export const SmallSample: Story = {
     await expect(labelBox.bottom).toBeLessThan(riseBox.bottom);
     await expect(stepOf(canvasElement, 'mined')).toBeNull();
     await expect(canvasElement.querySelector('[data-flow-label-full="mined"]')).toBeNull();
+    await expect(find(canvasElement, '[data-flow-describe="mined-first"]').textContent).toBe(
+      '채굴 후 교전 → 첫 교전 조회 10% (1런) · 비교 80% (8런) · −70%p',
+    );
     await document.fonts.ready;
     expectInsideLabelsClear(canvasElement, ['noMining', 'mined']);
     await userEvent.hover(
@@ -350,6 +359,18 @@ export const LabelSteps: Story = {
     await expect(noMining.getAttribute('aria-hidden')).toBe('true');
     await expect(find(canvasElement, '[data-flow-label-full="noMining"]').textContent).toBe(
       '채굴 없이 교전 22% / −28%p',
+    );
+    // The screen-reader list: every flow with both shares, runs and the %p (0%p written too).
+    const spoken = (key: string) =>
+      find(canvasElement, `[data-flow-describe="${key}"]`).textContent;
+    await expect(spoken('noMining-first')).toBe(
+      '채굴 없이 교전 → 첫 교전 조회 22% (11런) · 비교 50% (31런) · −28%p',
+    );
+    await expect(spoken('entry-leftEarly')).toBe(
+      '입장 → 무교전 퇴장 조회 0% (0런) · 비교 6% (4런) · −6%p',
+    );
+    await expect(spoken('first-mining')).toBe(
+      '첫 교전 → 채굴 조회 84% (42런) · 비교 48% (30런) · +36%p',
     );
     // Two lines stay as they are, without a list copy.
     const mined = find(canvasElement, '[data-flow-label="mined"]');

@@ -295,12 +295,18 @@ export function edgePath(x0: number, y0: number, x1: number, y1: number, t: numb
   ].join('');
 }
 
+/** %p of A − B, rounded; null without B. */
+export function roundPoints(aShare: number, bShare: number | undefined): number | null {
+  if (bShare == null) return null;
+  return Math.round(aShare - bShare);
+}
+
 /** %p of A − B, rounded; null when it rounds to 0 (Figma: 증감이 0인 단계는 %p를 쓰지 않음). */
 export function changePoints(aShare: number, bShare: number | undefined): number | null {
-  if (bShare == null) return null;
-  const points = Math.round(aShare - bShare);
+  const points = roundPoints(aShare, bShare);
   return points === 0 ? null : points;
 }
 
-/** "+14%p" / "−14%p" (minus sign). */
-export const formatPoints = (points: number) => `${points > 0 ? '+' : '−'}${Math.abs(points)}%p`;
+/** "+14%p" / "−14%p" (minus sign); 0 as "0%p" (the tooltip and the screen-reader list). */
+export const formatPoints = (points: number) =>
+  points === 0 ? '0%p' : `${points > 0 ? '+' : '−'}${Math.abs(points)}%p`;

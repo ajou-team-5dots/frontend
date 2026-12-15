@@ -16,6 +16,7 @@ import {
   FLOW_GEOMETRY,
   formatPoints,
   layoutFlow,
+  roundPoints,
   type LaidLink,
   type LaidNode,
 } from './sankey-layout';
@@ -406,7 +407,7 @@ function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps)
     ]
       .filter(Boolean)
       .join(' · ');
-  const points = link.bShare == null ? null : Math.round(link.aShare - link.bShare);
+  const points = roundPoints(link.aShare, link.bShare);
   return (
     <foreignObject
       x={(link.x0 + link.x1) / 2}
@@ -441,7 +442,7 @@ function FlowTooltip({ link, title, unit, days, compareDays }: FlowTooltipProps)
                 {
                   key: 'change',
                   label: '증감 A − B',
-                  value: points === 0 ? '0%p' : formatPoints(points),
+                  value: formatPoints(points),
                   color: CHANGE_COLOR[Math.sign(points)],
                   marker: 'bar' as const,
                 },
@@ -536,10 +537,15 @@ export function SankeyChart({
       node.hasOut &&
       insidePlace(outOf(node.key)).step === 'one',
   );
-  const describe = (link: LaidLink) =>
-    `${nameOf(link.source)} → ${nameOf(link.target)} 조회 ${formatCount(link.a)}${unit}${
-      link.b != null ? ` · 비교 ${formatCount(link.b)}${unit}` : ''
-    }`;
+  // Every flow for screen readers (also those without a label): both shares, runs and the %p.
+  const describe = (link: LaidLink) => {
+    const points = roundPoints(link.aShare, link.bShare);
+    const b =
+      link.b != null && points != null
+        ? ` · 비교 ${percent(link.bShare ?? 0)} (${formatCount(link.b)}${unit}) · ${formatPoints(points)}`
+        : '';
+    return `${nameOf(link.source)} → ${nameOf(link.target)} 조회 ${percent(link.aShare)} (${formatCount(link.a)}${unit})${b}`;
+  };
   const shown = layout.links.find((link) => `${link.source}-${link.target}` === hovered);
   return (
     <ChartContainer config={{}} label={label} className="flex flex-col gap-ak-12">
@@ -664,7 +670,12 @@ export function SankeyChart({
           );
         })}
         {layout.links.map((link) => (
-          <li key={`${link.source}-${link.target}`}>{describe(link)}</li>
+          <li
+            key={`${link.source}-${link.target}`}
+            data-flow-describe={`${link.source}-${link.target}`}
+          >
+            {describe(link)}
+          </li>
         ))}
       </ul>
     </ChartContainer>
