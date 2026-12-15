@@ -34,7 +34,9 @@ export function TableRow({
       data-low-sample={lowSample ? '' : undefined}
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'group/table-row relative border-b-(length:--ak-border-width-thin) border-ak-border-subtle transition-colors duration-150 ease-out',
+        // The line on the cells (not the <tr>), so it also shows in a separate-borders table
+        // (the 몬스터 점검 table: 48 cells + 1 line = Figma 49 rows).
+        'group/table-row relative transition-colors duration-150 ease-out *:border-b-(length:--ak-border-width-thin) *:border-ak-border-subtle',
         selected ? 'bg-ak-bg-selected' : 'hover:bg-ak-bg-surface-subtle',
         className,
       )}

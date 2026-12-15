@@ -52,7 +52,8 @@ interface TableCellPlainProps extends TableCellBaseProps {
 type TableCellProps = TableCellLinkProps | TableCellPlainProps;
 
 /**
- * Figma Table Cell (292:370): body cell, height 48, 12 sides (0 for action), 8 inside.
+ * Figma Table Cell (292:370): body cell, height 48 (49 with the row's line), 12 sides (0 for
+ * action), 8 inside.
  * Background and lines come from the row.
  */
 export function TableCell({
@@ -66,7 +67,9 @@ export function TableCell({
   const isAction = type === 'action';
   return (
     <td
-      className={cn('h-ak-48 py-ak-8', isAction ? 'w-ak-40 px-ak-0' : 'px-ak-12', className)}
+      // Figma Table Row 49 = the 48 cell + its 1px line, which TableRow puts on the cells: the
+      // box is 49 with the line, 48 above it.
+      className={cn('h-12.25 py-ak-8', isAction ? 'w-ak-40 px-ak-0' : 'px-ak-12', className)}
       {...props}
     >
       <div className={cn('flex items-center gap-ak-8', CONTENT[type])}>
@@ -83,5 +86,60 @@ export function TableCell({
         {isAction ? null : children}
       </div>
     </td>
+  );
+}
+
+/** Direction of a change: A − B above 0 (increase-3), below 0 (decrease-3), 0 or unknown. */
+export type TableChangeTone = 'increase' | 'decrease' | 'none';
+
+const CHANGE_TONE: Record<TableChangeTone, string> = {
+  increase: 'text-ak-viz-change-increase-3',
+  decrease: 'text-ak-viz-change-decrease-3',
+  none: 'text-ak-text-secondary',
+};
+
+interface TableCellChangeProps extends Omit<ComponentProps<'span'>, 'children'> {
+  tone: TableChangeTone;
+  /** Signed text, e.g. "+24.6", "−0.22", "0.0" or "–". */
+  text: string;
+  /**
+   * The compare side has under 30 encounters (analysis period.js: low = nView < 30 || nCmp < 30):
+   * the change turns text/low-sample like a low-sample row, and says so to screen readers. The
+   * view side's low sample comes from the row (Table Row Sample=Low).
+   */
+  lowSample?: boolean;
+}
+
+/**
+ * Figma Table Cell Type=Number change (1441:8533): the change after a number cell's value, 8
+ * after it: AK/Caption in a 46 right-aligned box, increase-3 for +, decrease-3 for −,
+ * text/secondary for none. A low-sample row turns it text/low-sample like the rest (Table Row /
+ * 몬스터 점검 Sample=Low), and so does a low-sample compare side (`lowSample`). Put it in a
+ * TableCell type="number" after the value.
+ */
+export function TableCellChange({
+  tone,
+  text,
+  lowSample = false,
+  className,
+  ...props
+}: TableCellChangeProps) {
+  return (
+    <span
+      data-slot="table-cell-change"
+      data-tone={tone}
+      data-sample={lowSample ? 'low' : undefined}
+      className={cn(
+        'w-11.5 shrink-0 text-right text-ak-caption',
+        lowSample ? 'text-ak-text-low-sample' : CHANGE_TONE[tone],
+        LOW,
+        className,
+      )}
+      {...props}
+    >
+      {text}
+      <span className="sr-only"> 비교 B 대비</span>
+      {lowSample ? <span className="sr-only"> (비교 B 표본 부족)</span> : null}
+    </span>
   );
 }

@@ -82,6 +82,13 @@ interface ChartYAxisProps extends Omit<
   formatValue?: (value: number) => string;
   /** Horizontal grid lines at each tick (viz/axis/grid). Turn off for a second (right) axis. */
   grid?: boolean;
+  /**
+   * Narrowest label column (default CHART_GEOMETRY.yAxisWidth 48). The 03.8 날짜별 선 · 단계별 점
+   * 선 그래프 use 44 (labels end at 38, the plot 6 after them).
+   */
+  minWidth?: number;
+  /** Labels to plot (default CHART_GEOMETRY.tickGap 8; 6 in the 03.8 line charts). */
+  labelGap?: number;
 }
 
 /**
@@ -104,6 +111,8 @@ export function ChartYAxis({
   max,
   formatValue = formatCount,
   grid = true,
+  minWidth = CHART_GEOMETRY.yAxisWidth,
+  labelGap = CHART_GEOMETRY.tickGap,
   yAxisId,
   orientation,
   ...props
@@ -112,13 +121,16 @@ export function ChartYAxis({
   // the axis only when the column really changes. Every re-render hands recharts new axis
   // settings (domain, formatter), which redraws the bars and replaces their label nodes.
   const labelWidths = useRef(new Map<string, number>());
-  const [width, setWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
-  const reportLabelWidth = useCallback((id: string, labelWidth: number | undefined) => {
-    if (labelWidth == null) labelWidths.current.delete(id);
-    else labelWidths.current.set(id, labelWidth);
-    const longest = Math.max(0, ...labelWidths.current.values());
-    setWidth(Math.max(CHART_GEOMETRY.yAxisWidth, Math.ceil(longest) + CHART_GEOMETRY.tickGap));
-  }, []);
+  const [width, setWidth] = useState<number>(minWidth);
+  const reportLabelWidth = useCallback(
+    (id: string, labelWidth: number | undefined) => {
+      if (labelWidth == null) labelWidths.current.delete(id);
+      else labelWidths.current.set(id, labelWidth);
+      const longest = Math.max(0, ...labelWidths.current.values());
+      setWidth(Math.max(minWidth, Math.ceil(longest) + labelGap));
+    },
+    [minWidth, labelGap],
+  );
   // The left column's width goes up to the ChartContainer, for the x label row and ChartScroll.
   const { setWidth: setColumnWidth } = useChartYLabelColumn();
   const isLeft = orientation !== 'right';
@@ -148,7 +160,7 @@ export function ChartYAxis({
           axisLine={false}
           tickLine={false}
           tickSize={0}
-          tickMargin={CHART_GEOMETRY.tickGap}
+          tickMargin={labelGap}
           tick={tick ?? <ChartAxisTick axis="y" labelClassName={labelClassName} />}
           tickFormatter={(value: unknown) =>
             typeof value === 'number' ? formatValue(value) : String(value)

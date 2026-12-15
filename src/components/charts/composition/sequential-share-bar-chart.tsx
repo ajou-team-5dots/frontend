@@ -1,15 +1,26 @@
 'use client';
 
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BarChart, XAxis, YAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { DATAVIZ, SIZE } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, DATAVIZ, SIZE, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
-import { sequentialSeries, vizTextClass, type ChartConfig } from '../parts/chart-config';
+import {
+  CHART_GEOMETRY,
+  inkFor,
+  sequentialSeries,
+  vizTextClass,
+  type ChartConfig,
+} from '../parts/chart-config';
 import { ChartContainer } from '../parts/chart-container';
-import { ChartStackSegment } from '../parts/stack-segment';
+import { ChartHatch } from '../parts/hatch';
+import { ChartSegmentHoverTarget } from '../parts/hover-target';
+import { PeriodChip } from '../parts/period-chip';
+import type { ChartPeriod } from '../parts/period-bar';
+import { ChartStackSegment, SegmentLabel } from '../parts/stack-segment';
 import { MISSING } from '../parts/tooltip';
 
 /** An ordered bin (level range, armor slots, encounter count, time) or a non-ordered extra. */
@@ -29,6 +40,16 @@ export interface ShareColumnHead {
   unit: string;
 }
 
+/** The same row over the compare period B (Figma 1451:11206: the B bar under the A bar). */
+export interface SequentialShareCompare {
+  /** Percent per bin key over B (sums to 100). */
+  values: Readonly<Record<string, number>>;
+  /** Runs per day over B; null reads "–". */
+  perDay: number | null;
+  /** Under 30 runs over B: hatch + value chips. */
+  lowSample: boolean;
+}
+
 /** One stage (row): percent per bin key (sums to 100) and the runs behind it. */
 export interface SequentialShareRow {
   key: string;
@@ -42,6 +63,11 @@ export interface SequentialShareRow {
    * period): hatch + value chips, name in text/tertiary.
    */
   lowSample: boolean;
+  /**
+   * The row over the compare period B. When any row has it the chart draws the two-period layout
+   * (Figma 1451:11206); a row without it then shows its A bar only.
+   */
+  compare?: SequentialShareCompare;
 }
 
 const formatPerDay = (value: number | null) =>
@@ -106,6 +132,423 @@ function ShareBar({ row, lowSample, config, formatShare, detail, labelBins }: Sh
         />
       ))}
     </BarChart>
+  );
+}
+
+// ---------- two periods (Figma Chart / 기간 비교 / 100% 누적 가로 막대 1451:11206) ----------
+
+/**
+ * Figma 1451:11206 geometry: per stage the A bar (24) and 8 under it the B bar (18, its 1px
+ * compare-ink outline); segments 1 apart (the bg/surface gap ends each one but the last); stages
+ * 18 apart, the overall row's divider 10 under its B bar and 7 over the next stage.
+ */
+const COMPARE_GEOMETRY = {
+  aHeight: SIZE.target.min,
+  gap: 8,
+  bHeight: TYPOGRAPHY.caption.lineHeight,
+  segmentGap: BORDER_WIDTH.thin,
+} as const;
+/** Figma "Label chip" on a B bar: 14 high (no token: 12 + 2). */
+const B_CHIP_HEIGHT = SPACE['12'] + SPACE['2'];
+const COMPARE_ROW_HEIGHT =
+  COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap + COMPARE_GEOMETRY.bHeight;
+
+/** Fills on which a value label is text/on-action (contrast with text/primary under 4.5). */
+const LIGHT_B_FILLS: readonly string[] = [DATAVIZ.seqGray[5], DATAVIZ.activityCompare.combat];
+
+/** B's color for each A color: the same seq step in gray, the activity's compare color. */
+function compareColorOf(color: string): string {
+  const teal = DATAVIZ.seqTeal.indexOf(color as (typeof DATAVIZ.seqTeal)[number]);
+  if (teal >= 0) return DATAVIZ.seqGray[teal];
+  if (color === DATAVIZ.activity.gather) return DATAVIZ.activityCompare.gather;
+  if (color === DATAVIZ.activity.mixed) return DATAVIZ.activityCompare.mixed;
+  if (color === DATAVIZ.activity.combat) return DATAVIZ.activityCompare.combat;
+  return DATAVIZ.period.compareFill;
+}
+
+/** Width of an element, kept up to date (the bars are drawn in px for labels and lines). */
+function useWidth<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(element);
+    setWidth(element.getBoundingClientRect().width);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+interface CompareSegment {
+  key: string;
+  /** Left edge and width in px (the gap already taken off the width). */
+  x: number;
+  width: number;
+  share: number;
+  fill: string;
+  /** "다음 없음": bg/surface with a 1px outline (teal-4 for A, compare-ink for B). */
+  outline?: string;
+}
+
+/** Outline of a "다음 없음" segment (Figma 312:635): A seq-teal-4, B compare-ink. */
+const EXTRA_OUTLINE: Record<ChartPeriod, string> = {
+  A: DATAVIZ.seqTeal[3],
+  B: DATAVIZ.period.compareInk,
+};
+
+/** Segments of one bar (only bins over 0%), left to right, 1px apart. */
+function segmentsOf(
+  values: Readonly<Record<string, number>>,
+  bins: readonly CompareBin[],
+  width: number,
+  period: ChartPeriod,
+): CompareSegment[] {
+  const shown = bins.filter((bin) => (values[bin.key] ?? 0) > 0);
+  const total = shown.reduce((sum, bin) => sum + (values[bin.key] ?? 0), 0);
+  let start = 0;
+  return shown.map((bin, i) => {
+    const share = values[bin.key] ?? 0;
+    const x = total > 0 ? (start / total) * width : 0;
+    start += share;
+    const end = total > 0 ? (start / total) * width : 0;
+    const last = i === shown.length - 1;
+    return {
+      key: bin.key,
+      x,
+      width: Math.max(0, end - x - (last ? 0 : COMPARE_GEOMETRY.segmentGap)),
+      share,
+      fill: period === 'A' ? bin.color : bin.compareColor,
+      outline: bin.extra ? EXTRA_OUTLINE[period] : undefined,
+    };
+  });
+}
+
+/**
+ * x of each inner boundary (after bin 1 … n−1) of a bar, in px. The cumulative share of the bins
+ * so far, whether or not a bin has a segment, so boundary k is the same edge in A and B.
+ */
+function boundariesOf(
+  values: Readonly<Record<string, number>>,
+  bins: readonly CompareBin[],
+  width: number,
+): number[] {
+  const total = bins.reduce((sum, bin) => sum + (values[bin.key] ?? 0), 0);
+  let sum = 0;
+  return bins.slice(0, -1).map((bin) => {
+    sum += values[bin.key] ?? 0;
+    return total > 0 ? (sum / total) * width : 0;
+  });
+}
+
+interface CompareBin extends ShareBin {
+  color: string;
+  compareColor: string;
+  extra?: boolean;
+}
+
+interface CompareBarProps {
+  segments: readonly CompareSegment[];
+  y: number;
+  height: number;
+  period: ChartPeriod;
+  lowSample: boolean;
+  formatShare: (value: number) => string;
+  labelOf: (key: string) => string;
+  width: number;
+}
+
+/** One period's bar: segments, the hatch when low-sample, values inside, B's outline. */
+function CompareBar({
+  segments,
+  y,
+  height,
+  period,
+  lowSample,
+  formatShare,
+  labelOf,
+  width,
+}: CompareBarProps) {
+  const half = BORDER_WIDTH.thin / 2;
+  return (
+    <g data-period={period} data-sample={lowSample ? 'low' : undefined}>
+      {segments.map((segment) => (
+        <rect
+          key={segment.key}
+          x={segment.x + (segment.outline ? half : 0)}
+          y={y + (segment.outline ? half : 0)}
+          width={Math.max(0, segment.width - (segment.outline ? BORDER_WIDTH.thin : 0))}
+          height={height - (segment.outline ? BORDER_WIDTH.thin : 0)}
+          fill={segment.outline ? COLOR.bg.surface : segment.fill}
+          stroke={segment.outline}
+          strokeWidth={segment.outline ? BORDER_WIDTH.thin : undefined}
+          data-part="segment"
+        />
+      ))}
+      {lowSample ? <ChartHatch x={0} y={y} width={width} height={height} /> : null}
+      {period === 'B' ? (
+        <rect
+          x={half}
+          y={y + half}
+          width={Math.max(0, width - BORDER_WIDTH.thin)}
+          height={height - BORDER_WIDTH.thin}
+          fill="none"
+          stroke={DATAVIZ.period.compareInk}
+          strokeWidth={BORDER_WIDTH.thin}
+          data-part="compare-outline"
+        />
+      ) : null}
+      {segments.map((segment) => {
+        const fits =
+          segment.width >=
+          (lowSample ? CHART_GEOMETRY.stackChipMinWidth : CHART_GEOMETRY.stackLabelMinWidth);
+        if (!fits) return null;
+        const light =
+          !lowSample &&
+          !segment.outline &&
+          (period === 'A'
+            ? inkFor(segment.fill) === 'light'
+            : LIGHT_B_FILLS.includes(segment.fill));
+        return (
+          <SegmentLabel
+            key={segment.key}
+            x={segment.x + segment.width / 2}
+            y={y + height / 2}
+            text={formatShare(segment.share)}
+            className={cn(
+              'text-ak-label-s-strong',
+              light ? 'fill-ak-text-on-action' : 'fill-ak-text-primary',
+            )}
+            chip={lowSample}
+            lineHeight={TYPOGRAPHY.label.sStrong.lineHeight}
+            // Figma: B's chips 14 high on the 18 bar (2 under its top), A's the 18 line box.
+            chipHeight={period === 'B' ? B_CHIP_HEIGHT : undefined}
+          />
+        );
+      })}
+      {segments.map((segment) => (
+        <ChartSegmentHoverTarget
+          key={segment.key}
+          x={segment.x}
+          y={y}
+          width={segment.width}
+          height={height}
+          value={`${period === 'A' ? '조회 A' : '비교 B'} · ${labelOf(segment.key)} ${formatShare(segment.share)}`}
+        />
+      ))}
+    </g>
+  );
+}
+
+interface CompareRowBarsProps {
+  row: SequentialShareRow;
+  bins: readonly CompareBin[];
+  formatShare: (value: number) => string;
+  labelOf: (key: string) => string;
+}
+
+/**
+ * The A bar, the B bar 8 under it and, between them, a 1px compare-ink line from each inner
+ * boundary of A to the same boundary of B (Figma "boundary"), so a shift reads as a slope. A line
+ * whose two ends meet at the bar's start or end is left out, and so is a repeat; a period without
+ * runs in the stage (an empty bar) gets no lines.
+ */
+function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const { compare } = row;
+  const aY = 0;
+  const bY = COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap;
+  const total = (values: Readonly<Record<string, number>>) =>
+    bins.reduce((sum, bin) => sum + (values[bin.key] ?? 0), 0);
+  // A bar without runs (all 0) has no boundaries: every one would sit at 0 and fan out.
+  const lines =
+    compare && width > 0 && total(row.values) > 0 && total(compare.values) > 0
+      ? (() => {
+          const a = boundariesOf(row.values, bins, width);
+          const b = boundariesOf(compare.values, bins, width);
+          const seen = new Set<string>();
+          return a.flatMap((ax, i) => {
+            const bx = b[i];
+            const edge = (ax <= 0 && bx <= 0) || (ax >= width && bx >= width);
+            const id = `${ax.toFixed(1)}-${bx.toFixed(1)}`;
+            if (edge || seen.has(id)) return [];
+            seen.add(id);
+            return [{ id, ax, bx }];
+          });
+        })()
+      : [];
+  return (
+    <div ref={ref} className="w-full">
+      {width > 0 ? (
+        <svg
+          width={width}
+          height={compare ? COMPARE_ROW_HEIGHT : COMPARE_GEOMETRY.aHeight}
+          className="block overflow-visible"
+          aria-hidden
+        >
+          <CompareBar
+            segments={segmentsOf(row.values, bins, width, 'A')}
+            y={aY}
+            height={COMPARE_GEOMETRY.aHeight}
+            period="A"
+            lowSample={row.lowSample}
+            formatShare={formatShare}
+            labelOf={labelOf}
+            width={width}
+          />
+          {lines.map((line) => (
+            <line
+              key={line.id}
+              x1={line.ax}
+              y1={COMPARE_GEOMETRY.aHeight}
+              x2={line.bx}
+              y2={bY}
+              stroke={DATAVIZ.period.compareInk}
+              strokeWidth={BORDER_WIDTH.thin}
+              data-part="boundary"
+            />
+          ))}
+          {compare ? (
+            <CompareBar
+              segments={segmentsOf(compare.values, bins, width, 'B')}
+              y={bY}
+              height={COMPARE_GEOMETRY.bHeight}
+              period="B"
+              lowSample={compare.lowSample}
+              formatShare={formatShare}
+              labelOf={labelOf}
+              width={width}
+            />
+          ) : null}
+        </svg>
+      ) : null}
+    </div>
+  );
+}
+
+interface CompareShareTableProps {
+  label: string;
+  rows: readonly SequentialShareRow[];
+  bins: readonly CompareBin[];
+  formatShare: (value: number) => string;
+  selectedRowKey?: string;
+  describe: (values: Readonly<Record<string, number>>) => string;
+  unit?: string;
+}
+
+/**
+ * Figma 1451:11206 rows: the stage name (0–40), the A · B Period Chips (41, 16 each, at the
+ * middle of their bars), the bars from 64 to 89 before the right edge, runs per day per period
+ * right-aligned (A AK/Label/S-Strong, text/secondary when low-sample; B AK/Caption compare-text).
+ */
+function CompareShareTable({
+  label,
+  rows,
+  bins,
+  formatShare,
+  selectedRowKey,
+  describe,
+  unit,
+}: CompareShareTableProps) {
+  const labelOf = (key: string) => bins.find((bin) => bin.key === key)?.label ?? key;
+  return (
+    <table className="w-full border-collapse" data-layout="compare">
+      <caption className="sr-only">{label}</caption>
+      <tbody>
+        {rows.map((row, i) => {
+          const isTotal = i === 0;
+          const low = row.lowSample;
+          const { compare } = row;
+          // Figma: stages 18 apart; the overall row's divider 10 under its B bar, 7 over the next.
+          const cell = cn(
+            i === 1 ? 'pt-1.75' : i > 1 && 'pt-4.5',
+            // Figma Plot 324: 2 under the last B bar.
+            i === rows.length - 1 && 'pb-0.5',
+            isTotal &&
+              rows.length > 1 &&
+              'border-b-(length:--ak-border-width-thin) border-ak-viz-axis-grid pb-2.5',
+          );
+          const strong = isTotal || !low;
+          return (
+            <tr key={row.key}>
+              <th
+                scope="row"
+                data-low-sample={low || undefined}
+                className={cn(
+                  // Figma: names in a 40 column, the chips at 41.
+                  'w-10.25 min-w-10.25 pr-px text-left align-middle whitespace-nowrap',
+                  strong ? 'text-ak-label-s-strong' : 'text-ak-body-s',
+                  low ? 'text-ak-text-tertiary' : 'text-ak-text-primary',
+                  cell,
+                )}
+              >
+                {row.label}
+              </th>
+              <td className={cn('w-5.75 min-w-5.75 align-top', cell)}>
+                {/* Chips at the middle of their bars: A 4 down in its 24, B 1 down in its 18 (Figma
+                    4 and 33, so 13 apart: Tailwind 3.25, no token). */}
+                <div aria-hidden className="flex flex-col items-start gap-3.25 pt-ak-4">
+                  <PeriodChip period="A" />
+                  {compare ? <PeriodChip period="B" /> : null}
+                </div>
+              </td>
+              <td className={cn('w-full align-top', cell)}>
+                <div
+                  data-selected={row.key === selectedRowKey || undefined}
+                  className={cn(
+                    row.key === selectedRowKey &&
+                      'ring-(length:--ak-border-width-thick) ring-ak-border-selected',
+                  )}
+                >
+                  <CompareRowBars
+                    row={row}
+                    bins={bins}
+                    formatShare={formatShare}
+                    labelOf={labelOf}
+                  />
+                </div>
+                <span className="sr-only">
+                  {`조회 A ${describe(row.values)}${low ? ', 표본 부족' : ''}`}
+                  {compare
+                    ? ` · 비교 B ${describe(compare.values)}${compare.lowSample ? ', 표본 부족' : ''}`
+                    : ''}
+                  {row.key === selectedRowKey ? ', 선택한 단계' : ''}
+                </span>
+              </td>
+              <td
+                className={cn(
+                  // Figma: the bars end 89 before the right edge.
+                  'w-22.25 min-w-22.25 text-right align-top text-ak-caption whitespace-nowrap',
+                  cell,
+                )}
+              >
+                {/* Values centered on their bars (Figma 12 and 41): 3 down, then 11 apart. The
+                    3 is on the column, so each value's own box is its 18 line, centered. */}
+                <div className="flex flex-col items-end gap-2.75 pt-0.75">
+                  <span
+                    data-period="A"
+                    className={cn(
+                      'text-ak-label-s-strong',
+                      low ? 'text-ak-text-secondary' : 'text-ak-text-primary',
+                    )}
+                  >
+                    {row.perDay == null ? MISSING : formatPerDay(row.perDay)}
+                    <span className="sr-only">{` ${unit ?? ''} 조회 A`}</span>
+                  </span>
+                  {compare ? (
+                    <span data-period="B" className="text-ak-viz-period-compare-text">
+                      {compare.perDay == null ? MISSING : formatPerDay(compare.perDay)}
+                      <span className="sr-only">{` ${unit ?? ''} 비교 B`}</span>
+                    </span>
+                  ) : null}
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -182,10 +625,26 @@ export function SequentialShareBarChart({
       ]),
     ),
   };
-  const describe = (row: SequentialShareRow) =>
+  const describeValues = (values: Readonly<Record<string, number>>) =>
     Object.entries(config)
-      .map(([key, item]) => `${item.label} ${formatShare(row.values[key] ?? 0)}`)
+      .map(([key, item]) => `${item.label} ${formatShare(values[key] ?? 0)}`)
       .join(', ');
+  const describe = (row: SequentialShareRow) => describeValues(row.values);
+  // Two periods when any row has its B bar (Figma 1451:11206); otherwise the one-period chart.
+  const twoPeriods = rows.some((row) => row.compare);
+  const compareBins: CompareBin[] = [
+    ...bins.map((bin) => {
+      const { color } = config[bin.key];
+      return { ...bin, color, compareColor: compareColorOf(color) };
+    }),
+    ...extraBins.map((bin) => ({
+      ...bin,
+      color: COLOR.bg.surface,
+      compareColor: COLOR.bg.surface,
+      extra: true,
+    })),
+  ];
+  const extraKeys = new Set(extraBins.map((bin) => bin.key));
   return (
     <ChartContainer
       config={config}
@@ -194,20 +653,36 @@ export function SequentialShareBarChart({
     >
       <div className="flex items-end justify-between gap-ak-16">
         <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
-          {Object.entries(config).map(([key, item]) => (
-            <LegendItem
-              key={key}
-              label={item.label}
-              shape="bar"
-              markerClassName={vizTextClass(item.color)}
-            />
-          ))}
+          {Object.entries(config).map(([key, item]) =>
+            twoPeriods && extraKeys.has(key) ? (
+              // Figma 312:635 다음 없음: bg/surface with a 1px seq-teal-4 outline (no Marker fill
+              // for it), 10 square in the 12 marker frame like Marker Shape=Bar.
+              <span
+                key={key}
+                className="inline-flex items-center gap-ak-6 text-ak-body-s whitespace-nowrap text-ak-text-secondary"
+              >
+                <span aria-hidden className="flex size-ak-12 items-center justify-center">
+                  <span className="size-2.5 rounded-xs border-(length:--ak-border-width-thin) border-ak-viz-seq-teal-4 bg-ak-bg-surface" />
+                </span>
+                {item.label}
+              </span>
+            ) : (
+              <LegendItem
+                key={key}
+                label={item.label}
+                shape="bar"
+                markerClassName={vizTextClass(item.color)}
+              />
+            ),
+          )}
           {lowSampleLabel ? (
             <LegendItem
               label={lowSampleLabel}
               shape="bar"
               fill="hatch"
-              markerClassName="text-ak-viz-period-current"
+              // Figma 1451:11100 · 310:421: the swatch in viz/axis/label (#456565), not a series
+              // color, as on the 몬스터 준비 상태 legend (#85).
+              markerClassName="text-ak-viz-axis-label"
             />
           ) : null}
         </div>
@@ -222,9 +697,19 @@ export function SequentialShareBarChart({
         ) : null}
       </div>
       {title && <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>}
-      {rows.length === 0 ? (
-        <EmptyState height={BAR_HEIGHT * 5} />
-      ) : (
+      {rows.length === 0 ? <EmptyState height={BAR_HEIGHT * 5} /> : null}
+      {rows.length > 0 && twoPeriods ? (
+        <CompareShareTable
+          label={label}
+          rows={rows}
+          bins={compareBins}
+          formatShare={formatShare}
+          selectedRowKey={selectedRowKey}
+          describe={describeValues}
+          unit={columnHead?.unit ?? unit}
+        />
+      ) : null}
+      {rows.length === 0 || twoPeriods ? null : (
         <table className="w-full border-collapse">
           <caption className="sr-only">{label}</caption>
           <tbody>

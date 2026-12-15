@@ -13,7 +13,7 @@ import {
 
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
-import { BORDER_WIDTH, COLOR, DATAVIZ, OPACITY, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
+import { BORDER_WIDTH, COLOR, DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
 import {
@@ -23,11 +23,13 @@ import {
   isLowSample,
   readNumber,
   type ChartConfig,
+  COMPARE_LINE,
+  COMPARE_PATCH_DASH,
 } from '../parts/chart-config';
 import { ChartAxisTick, useReportTickWidth } from '../parts/chart-axis-tick';
 import { ChartBar } from '../parts/bar';
 import { ChartContainer } from '../parts/chart-container';
-import { chartActiveDot } from '../parts/chart-dot';
+import { chartActiveDot, PeriodPoint, periodPointFill } from '../parts/chart-dot';
 import { ChartPatchLine } from '../parts/patch-line';
 import { PeriodBarRect, periodBarShape } from '../parts/period-bar';
 import type { ChartLineViewBox } from '../parts/reference-line';
@@ -63,19 +65,12 @@ export interface BarLineDatum {
  */
 const SVG_HEIGHT = 247;
 // Figma 1451:11475 (기간 비교): A and B bars 32 wide, 4 apart, the pair centered on the day; two
-// date lines under the baseline (A over B, 8 below it); B's line 2 wide in compare-ink, dashed 6/4
-// over a 5 wide bg/surface halo; B's points hollow (compare-ink ring 1.5 around a 2.5 hole); a B
-// point on A's point rings it (r 7 with a 5.6 hole). Hard values in Figma (no token).
+// date lines under the baseline (A over B, 8 below it); B's line COMPARE_LINE (2 wide, dashed 6/4)
+// in compare-ink over a 5 wide bg/surface halo; points are PeriodPoint (parts/chart-dot: B a hollow
+// compare-ink ring, a wider ring on A's point). Hard values in Figma (no token).
 const PAIR_BAR_WIDTH = SPACE['32'];
 const PAIR_GAP = SPACE['4'];
-const COMPARE_LINE_WIDTH = 2;
-const COMPARE_LINE_DASH = '6 4';
 const COMPARE_HALO_WIDTH = 5;
-const POINT_RADIUS = 4;
-const HOLE_RADIUS = 2.5;
-const COINCIDE_RING_RADIUS = 6.25;
-/** B patch line: 1px compare-ink dashed 2/3 (Figma "patch line · 비교 11.17"). */
-const COMPARE_PATCH_DASH = '2 3';
 /** The B patch line starts 8 above the top grid line (Figma: y 24, top grid 32). */
 const COMPARE_PATCH_OVERHANG = SPACE['8'];
 /** x label row with two date lines: tickGap 8 + two AK/Caption lines. */
@@ -130,21 +125,14 @@ function RateTick({ x, y, payload, formatRate }: RateTickProps) {
  * bg/surface hole at 60% over the point), Figma "Marker A 11/27 (교전 30회 미만)".
  */
 function ViewDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'payload'>) {
-  if (cx == null || cy == null) return null;
-  const faded = isLowSample(readNumber(payload, 'count'));
   return (
-    <g data-period="A" data-sample={faded ? 'low' : undefined}>
-      <circle cx={cx} cy={cy} r={POINT_RADIUS} fill={DATAVIZ.outcome.death} />
-      {faded && (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={HOLE_RADIUS}
-          fill={COLOR.bg.surface}
-          fillOpacity={1 - OPACITY.lowSample}
-        />
-      )}
-    </g>
+    <PeriodPoint
+      cx={cx}
+      cy={cy}
+      period="A"
+      color={DATAVIZ.outcome.death}
+      fill={periodPointFill('A', isLowSample(readNumber(payload, 'count')))}
+    />
   );
 }
 
@@ -154,47 +142,15 @@ function ViewDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'paylo
  * low-sample point): compare-ink with a bg/surface hole at 60%.
  */
 function CompareDot({ cx, cy, payload }: Pick<DotItemDotProps, 'cx' | 'cy' | 'payload'>) {
-  if (cx == null || cy == null) return null;
   const rate = readNumber(payload, 'rate');
-  const onView = rate != null && rate === readNumber(payload, 'compareRate');
-  if (onView) {
-    return (
-      <circle
-        cx={cx}
-        cy={cy}
-        r={COINCIDE_RING_RADIUS}
-        // Filled bg/surface like Figma's hole, so a white gap rings A's point drawn over it.
-        fill={COLOR.bg.surface}
-        stroke={DATAVIZ.period.compareInk}
-        strokeWidth={STROKE.icon}
-        data-period="B"
-        data-on-view
-      />
-    );
-  }
-  if (isLowSample(readNumber(payload, 'compareCount'))) {
-    return (
-      <g data-period="B" data-sample="low">
-        <circle cx={cx} cy={cy} r={POINT_RADIUS} fill={DATAVIZ.period.compareInk} />
-        <circle
-          cx={cx}
-          cy={cy}
-          r={HOLE_RADIUS}
-          fill={COLOR.bg.surface}
-          fillOpacity={1 - OPACITY.lowSample}
-        />
-      </g>
-    );
-  }
   return (
-    <circle
+    <PeriodPoint
       cx={cx}
       cy={cy}
-      r={POINT_RADIUS - STROKE.icon / 2}
-      fill={COLOR.bg.surface}
-      stroke={DATAVIZ.period.compareInk}
-      strokeWidth={STROKE.icon}
-      data-period="B"
+      period="B"
+      color={DATAVIZ.period.compareInk}
+      fill={periodPointFill('B', isLowSample(readNumber(payload, 'compareCount')))}
+      onView={rate != null && rate === readNumber(payload, 'compareRate')}
     />
   );
 }
@@ -598,8 +554,8 @@ export function BarLineChart({
                 yAxisId="right"
                 dataKey="compareRate"
                 stroke={DATAVIZ.period.compareInk}
-                strokeWidth={COMPARE_LINE_WIDTH}
-                strokeDasharray={COMPARE_LINE_DASH}
+                strokeWidth={COMPARE_LINE.width}
+                strokeDasharray={COMPARE_LINE.dash}
                 strokeLinejoin="round"
                 dot={compareDot}
                 activeDot={chartActiveDot()}

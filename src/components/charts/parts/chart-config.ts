@@ -1,5 +1,5 @@
 import type { MarkerShape } from '@/components/foundation/marker';
-import { DATAVIZ, RADIUS, SPACE, TYPOGRAPHY } from '@/styles/tokens';
+import { BORDER_WIDTH, DATAVIZ, RADIUS, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
 /** One series (or category) in a chart: legend/tooltip label, fill/stroke color, legend marker. */
 export interface ChartSeries {
@@ -286,6 +286,20 @@ export const CHART_GEOMETRY = {
 
 /** Reference and patch lines are dashed 4/3 (Figma 298:561). */
 export const DASH_PATTERN = '4 3';
+
+/**
+ * The compare period B's line in every 03.8 기간 비교 chart (Figma 1451:11026 · 1451:11475 ·
+ * 1451:11967): 2 wide, dashed 6 on 4 off, in viz/period/compare-ink. Hard values in Figma (no
+ * stroke token); border-width/thick has the 2.
+ */
+export const COMPARE_LINE = { width: BORDER_WIDTH.thick, dash: '6 4' } as const;
+
+/**
+ * B's patch line in the 03.8 charts: 1px compare-ink dashed 2/3 (Figma 1451:11007 · 1451:11436
+ * "patch line · 비교 11.17"), finer than Chart Part / Patch Line's 4/3 (DASH_PATTERN) that A's
+ * patches keep.
+ */
+export const COMPARE_PATCH_DASH = '2 3';
 
 /** Charts never animate on update (issue #11 common rule). Spread into every recharts series. */
 export const NO_ANIMATION = { isAnimationActive: false } as const;
