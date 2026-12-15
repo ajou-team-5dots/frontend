@@ -440,6 +440,19 @@ describe('toReadinessCard with the compare period B', () => {
     ).toBe(true);
   });
 
+  it('maps a B band without encounters and a B band with hidden players like A', () => {
+    const b = toReadinessCard(
+      readinessAEmptyFixture as unknown as MonsterReadinessResponse,
+    ).compareCharts;
+    // B 맨손: no encounters → 0 per day, "–" for the rates, 0 players (not "<5명").
+    expect(b?.encPerDay[0]).toEqual({ group: '맨손', value: 0, players: 0, encounters: 0 });
+    expect(b?.death100[0].value).toBeNull();
+    expect(b?.killRate[0].value).toBeNull();
+    expect(b?.dur[0].value).toBeNull();
+    // B 철: 445 encounters but the API hides players under 5 (null → "<5명").
+    expect(b?.killRate[3]).toEqual({ group: '철', value: 96.1798, players: null, encounters: 445 });
+  });
+
   it('has no B charts without B', () => {
     expect(toReadinessCard(readiness).compareCharts).toBeNull();
   });
