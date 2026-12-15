@@ -326,3 +326,20 @@ export const TwoPeriods: Story = {
     await expect(canvas.queryByText('일별 값')).not.toBeInTheDocument();
   },
 };
+
+// A patch in each period on the same Day N (A 11/24, B 11/17): two lines at that x, B's name one
+// line under A's so they do not overlap.
+export const TwoPeriodsSameDayPatches: Story = {
+  ...TwoPeriods,
+  args: {
+    ...TwoPeriods.args,
+    patches: [{ date: '11/24', label: '패치 11/24' }],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const a = await canvas.findByText('조회 A · 11/24 패치');
+    const b = canvas.getByText('비교 B · 11/17 패치');
+    await expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBe(18);
+    await expect(Number(b.getAttribute('x'))).toBe(Number(a.getAttribute('x')));
+    await expect(canvasElement.querySelectorAll('[data-part="patch-label"]')).toHaveLength(2);
+  },
+};

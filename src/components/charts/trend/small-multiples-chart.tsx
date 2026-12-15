@@ -208,15 +208,24 @@ function TwoLineTick({ compareDates, dates, x, y, index = 0 }: TwoLineTickProps)
 interface PatchMarkLabelProps {
   text: string;
   period: 'A' | 'B';
+  /** Lines down from the usual place: 1 for B's label when A has a patch on the same Day N. */
+  line?: number;
   viewBox?: { x?: number; y?: number };
 }
 
-function PatchMarkLabel({ text, period, viewBox }: PatchMarkLabelProps) {
+function PatchMarkLabel({ text, period, line = 0, viewBox }: PatchMarkLabelProps) {
   if (viewBox?.x == null || viewBox.y == null) return null;
   return (
     <text
       x={viewBox.x + COMPARE.patchLabelX}
-      y={viewBox.y - COMPARE.patchOverTop + CHART_GEOMETRY.captionHalfLine - SPACE['4']}
+      y={
+        viewBox.y -
+        COMPARE.patchOverTop +
+        CHART_GEOMETRY.captionHalfLine -
+        SPACE['4'] +
+        line * TYPOGRAPHY.caption.lineHeight
+      }
+      data-part="patch-label"
       dominantBaseline="central"
       className={cn(
         'text-ak-caption',
@@ -307,6 +316,13 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
             label={
               <PatchMarkLabel
                 period={patch.period}
+                // Both periods patched on this Day N: B's name one line under A's.
+                line={
+                  patch.period === 'B' &&
+                  patchLines.some((other) => other.period === 'A' && other.x === patch.x)
+                    ? 1
+                    : 0
+                }
                 text={`${patch.period === 'B' ? '비교 B' : '조회 A'} · ${patch.date} 패치`}
               />
             }
