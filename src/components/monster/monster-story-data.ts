@@ -589,7 +589,6 @@ export const STORY_READINESS: MonsterReadinessData = {
   },
   empty: false,
   compareCharts: null,
-  comparePeriod: null,
 };
 
 export const STORY_ABILITIES: MonsterAbilitiesData = {
@@ -628,7 +627,6 @@ export const STORY_ABILITIES: MonsterAbilitiesData = {
     },
   ],
   compareRows: null,
-  comparePeriod: null,
 };
 
 // ---------- 비교 기간 B (Figma 309:209, 12-15) ----------
@@ -703,7 +701,6 @@ const compareColumn = (metric: keyof MonsterReadinessData['charts']) =>
 
 export const STORY_READINESS_COMPARE: MonsterReadinessData = {
   ...STORY_READINESS,
-  comparePeriod: COMPARE_PERIOD,
   compareCharts: {
     encPerDay: compareColumn('encPerDay'),
     death100: compareColumn('death100'),
@@ -715,7 +712,6 @@ export const STORY_READINESS_COMPARE: MonsterReadinessData = {
 /** Figma 1451:12595 B lines (B's own same-grade medians 30.4% and 7.8%). */
 export const STORY_ABILITIES_COMPARE: MonsterAbilitiesData = {
   ...STORY_ABILITIES,
-  comparePeriod: COMPARE_PERIOD,
   compareRows: [
     {
       ...STORY_ABILITIES.rows[0],

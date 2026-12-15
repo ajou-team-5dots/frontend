@@ -416,7 +416,6 @@ describe('toReadinessCard with the compare period B', () => {
       compare: { bands: readiness.bands },
     });
     expect(data.compareCharts).toEqual(data.charts);
-    expect(data.comparePeriod).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
     expect(data.overall).toEqual(readiness.overall);
   });
 

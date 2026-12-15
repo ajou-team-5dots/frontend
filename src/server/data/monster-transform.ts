@@ -540,7 +540,6 @@ export interface MonsterReadinessData {
   charts: Record<ReadinessMetric, ReferenceColumnDatum[]>;
   /** The same bands over B (null without B); the reference line stays A's `overall`. */
   compareCharts: Record<ReadinessMetric, ReferenceColumnDatum[]> | null;
-  comparePeriod: Period | null;
   overall: MonsterReadinessResponse['overall'];
   /** No encounter in any band of A, nor of B when there is one. */
   empty: boolean;
@@ -573,7 +572,6 @@ export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterRea
     definition: axis.definition,
     charts: chartsOf(readiness.bands),
     compareCharts: compare ? chartsOf(compare.bands) : null,
-    comparePeriod: readiness.comparePeriod ?? null,
     overall: readiness.overall,
     // Empty only when neither period has an encounter (as outcomes): B alone still draws.
     empty:
@@ -590,7 +588,6 @@ export interface MonsterAbilitiesData {
   rows: InlineTableBarRow[];
   /** B's values for each row, same order, with B's own medians; null without B. */
   compareRows: InlineTableBarRow[] | null;
-  comparePeriod: Period | null;
 }
 
 const toAbilityRow = (row: MonsterAbilityRow): InlineTableBarRow => ({
@@ -614,6 +611,5 @@ export function toAbilitiesCard(abilities: MonsterAbilitiesResponse): MonsterAbi
     scopeNote: scopeNote(abilities.period),
     rows: abilities.rows.map(toAbilityRow),
     compareRows: abilities.compare ? abilities.compare.rows.map(toAbilityRow) : null,
-    comparePeriod: abilities.comparePeriod ?? null,
   };
 }
