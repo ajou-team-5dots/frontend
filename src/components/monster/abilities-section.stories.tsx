@@ -10,6 +10,11 @@ import { STORY_ABILITIES, STORY_ABILITIES_COMPARE } from './monster-story-data';
 
 import { MONSTER_SECTIONS } from './monster-layout';
 
+/** Figma 309:313 Card Footnote, and with its last clause (some median of every kind). */
+const FOOTNOTE =
+  '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
+const FOOTNOTE_ALL_KINDS = `${FOOTNOTE} · 같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀`;
+
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
@@ -46,21 +51,21 @@ export const Default: Story = {
     await expect(canvas.getByText('46.8%')).toBeInTheDocument();
     await expect(canvas.getByText('시전 1,204회')).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
-    // These medians are of every kind: " · 모든 기술" goes under "중앙값 n%" and the tracks keep
-    // Figma's 170 (#97), so the section is taller than Figma's (FigmaExample keeps its height).
+    // These medians are of every kind: the cells read "중앙값 n%" only (Figma 309:313) and the
+    // footnote says so; the tracks keep Figma's 170 and the section Figma's 494.
     const hit = canvasElement.querySelector('svg[data-column="hit-rate"]');
     await expect(hit?.getAttribute('width')).toBe('170');
-    const allKinds = canvas.getAllByText('· 모든 기술')[0].getBoundingClientRect();
-    const median = canvas.getAllByText(/^중앙값 /)[0].getBoundingClientRect();
-    await expect(allKinds.top).toBeGreaterThanOrEqual(median.bottom - 1);
-    await expect(
-      canvasElement.querySelector('section')?.getBoundingClientRect().height,
-    ).toBeGreaterThan(MONSTER_SECTIONS.abilities.height);
+    await expect(canvas.queryByText(/모든 기술$/)).toBeNull();
+    await expect(canvas.getAllByText(/^중앙값 \d+\.\d%$/).length).toBeGreaterThan(0);
+    await expect(canvas.getByText(FOOTNOTE_ALL_KINDS)).toBeInTheDocument();
+    await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
+      MONSTER_SECTIONS.abilities.height,
+    );
   },
 };
 
-// Figma 1451:12595's B lines: medians of the same kind (no " · 모든 기술"), every value on one
-// line, so the section is Figma's height, the one its loading and error boxes keep.
+// Figma 1451:12595's B lines: medians of the same kind, so the footnote has no last clause; the
+// section is Figma's height, the one its loading and error boxes keep.
 const SAME_KIND = (rows: MonsterAbilitiesData['rows']) =>
   rows.map((row) => ({ ...row, normalFromAllKinds: false }));
 
@@ -73,7 +78,7 @@ export const FigmaExample: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.queryByText('· 모든 기술')).toBeNull();
+    await expect(canvas.getByText(FOOTNOTE)).toBeInTheDocument();
     await expect(canvasElement.querySelector('section')?.getBoundingClientRect().height).toBe(
       MONSTER_SECTIONS.abilities.height,
     );
@@ -99,11 +104,13 @@ export const NoAttacks: Story = {
   args: { data: { ...STORY_ABILITIES_COMPARE, rows: [], compareRows: [] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('이 기간에 공격 기록이 없습니다')).toBeInTheDocument();
+    // No median shown, so no "모든 기술" clause either.
+    await expect(canvas.getByText(FOOTNOTE)).toBeInTheDocument();
   },
 };
 
 // Production's rift_stalker_strong (12-15): B's 순간이동 공격 with 25 hits reads "명중 적음(25번)"
-// beside "중앙값 7.4% · 모든 기술", the longest text of a rate column.
+// beside "중앙값 7.4%", the longest text of a rate column.
 const LOW_HITS_COMPARE: MonsterAbilitiesData = {
   ...STORY_ABILITIES_COMPARE,
   compareRows:

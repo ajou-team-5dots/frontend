@@ -39,7 +39,8 @@ export interface InlineTableBarRow {
   damagePerHitNormal: number | null;
   /**
    * The medians come from every attack kind, since fewer than 3 of the same kind were left to
-   * compare: the median line adds "· 모든 기술" (Figma 326:1832; monster.js m6 writes "(전체)").
+   * compare. The one-period table adds "· 모든 기술" to its median line (Figma 326:1832); the
+   * period table (Figma 309:313) writes "중앙값 n%" only and the section's footnote says it.
    */
   normalFromAllKinds?: boolean;
 }
@@ -343,11 +344,9 @@ const P_BAR_HEIGHT = 14;
 const P_TICK_HEIGHT = 22;
 const P_TICK_EDGE = 1;
 
-/** "중앙값 n%" (with " · 모든 기술" when the median is of every kind), or "비교 대상 없음". */
-const medianText = (median: number | null, allKinds: boolean) =>
-  median == null
-    ? '비교 대상 없음'
-    : `중앙값 ${formatFixed(median, 1)}%${allKinds ? ' · 모든 기술' : ''}`;
+/** "중앙값 n%" (Figma 309:313), or "비교 대상 없음". */
+const medianText = (median: number | null) =>
+  median == null ? '비교 대상 없음' : `중앙값 ${formatFixed(median, 1)}%`;
 
 /** A 170 track with the period's bar (and the median tick). */
 function PeriodTrack({
@@ -471,7 +470,6 @@ function PeriodRate({
   value,
   note,
   median,
-  allKinds,
   max,
   trackWidth,
 }: {
@@ -480,14 +478,13 @@ function PeriodRate({
   value: number | null;
   note: string | null;
   median: number | null;
-  allKinds: boolean;
   max: number;
   trackWidth: number;
 }) {
   const shown = note == null ? value : null;
   return (
-    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%". The median wraps (" · 모든 기술"
-    // first, then at its space) rather than run past a narrow column.
+    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%". The median wraps at its space
+    // rather than run past a narrow column.
     <div className="flex items-center gap-ak-8">
       <PeriodTrack
         period={period}
@@ -505,16 +502,7 @@ function PeriodRate({
           text={note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
           className="min-w-12"
         />
-        <span className="flex min-w-0 flex-wrap gap-x-ak-4 text-ak-caption text-ak-text-secondary">
-          {median == null ? (
-            <span>{medianText(median, allKinds)}</span>
-          ) : (
-            <>
-              <span>{medianText(median, false)}</span>
-              {allKinds && <span>· 모든 기술</span>}
-            </>
-          )}
-        </span>
+        <span className="min-w-0 text-ak-caption text-ak-text-secondary">{medianText(median)}</span>
       </span>
     </div>
   );
@@ -532,8 +520,7 @@ const P_TRACK_MIN = SPACE['40'];
 /**
  * Room a rate column's text needs beside its track: 8, the widest value (at least the 48 box; a
  * note like "명중 적음(25번)" by its widest word, it wraps at its space), 4 and the widest
- * "중앙값 n%" (estimated, a little over the real width). " · 모든 기술" is not counted: it goes
- * under the median when the line is full, so it never takes the track's room (#97).
+ * "중앙값 n%" (estimated, a little over the real width).
  */
 function rateTextRoom(
   rows: readonly InlineTableBarRow[],
@@ -554,7 +541,7 @@ function rateTextRoom(
           );
     return {
       value: valueWidth,
-      median: estimateLabelWidth(medianText(median, false), TYPOGRAPHY.caption.fontSize),
+      median: estimateLabelWidth(medianText(median), TYPOGRAPHY.caption.fontSize),
     };
   });
   const value = Math.max(SPACE['48'], ...widths.map((w) => w.value));
@@ -574,9 +561,8 @@ interface PeriodColumns {
  * Column widths and track widths for the table's width. At Figma's 1602 the columns are 547 /
  * 353 / rest and every track 170; narrower, the data columns keep their ratio of what the name
  * and casts leave and each track takes what its column leaves beside its text (rateTextRoom;
- * 170 at most, so Figma's 170 at 1602 also with " · 모든 기술", which wraps; 40 at least: under
- * that the median wraps too). One width per column (A and B and every ability), so the bars stay
- * comparable.
+ * 170 at most; 40 at least: under that the median wraps). One width per column (A and B and
+ * every ability), so the bars stay comparable.
  */
 export function periodTracks(
   tableWidth: number,
@@ -687,7 +673,6 @@ function PeriodLine({
           value={row.hitRate}
           note={hitRateNote(row)}
           median={row.hitRateNormal}
-          allKinds={row.normalFromAllKinds ?? false}
           max={hitTop}
           trackWidth={tracks.hitTrack}
         />
@@ -699,7 +684,6 @@ function PeriodLine({
           value={row.damagePerHit}
           note={damageNote(row)}
           median={row.damagePerHitNormal}
-          allKinds={row.normalFromAllKinds ?? false}
           max={damageTop}
           trackWidth={tracks.damageTrack}
         />

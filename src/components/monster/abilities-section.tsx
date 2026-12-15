@@ -15,6 +15,24 @@ const { id, title, subtitle } = MONSTER_SECTIONS.abilities;
 const PLOT_HEIGHT = 200;
 
 /**
+ * Figma 309:313 Card Footnote. "맞힌 시전 한 번" is one hit: the damage over hits (a cast × each
+ * player it hit), as the backend's `pct` (pctSum ÷ hit) and the analysis (period.py m6).
+ */
+const FOOTNOTE =
+  '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
+/** Figma's last clause, only when some median shown comes from every kind. */
+const ALL_KINDS_NOTE = '같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀';
+
+/** Some row (A or B) shows a median taken from every kind. */
+function usesAllKinds({ rows, compareRows }: MonsterAbilitiesData): boolean {
+  return [...rows, ...(compareRows ?? [])].some(
+    (row) =>
+      row.normalFromAllKinds === true &&
+      (row.hitRateNormal != null || row.damagePerHitNormal != null),
+  );
+}
+
+/**
  * Figma Section · 공격 패턴별 부담 (309:313): per ability, its share of casts and damage, its hit
  * rate and the damage of one hit against the same-grade median, an A line and a B line (each
  * with that period's median). Without B (no record) A only, under the No-record notice.
@@ -26,7 +44,7 @@ export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
       title={title}
       subtitle={subtitle}
       notice={data.compareRows ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
-      footnote="명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균 · 같은 종류 기술이 3개 미만이면 모든 기술의 중앙값과 비교('모든 기술')"
+      footnote={usesAllKinds(data) ? `${FOOTNOTE} · ${ALL_KINDS_NOTE}` : FOOTNOTE}
     >
       <ChartBlock
         title="공격 종류별 사용 · 피해 · 명중"
