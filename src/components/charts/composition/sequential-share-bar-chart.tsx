@@ -1,9 +1,9 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
 import { BarChart, XAxis, YAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
+import { useElementWidth } from '@/hooks/use-element-width';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, SIZE, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -164,21 +164,6 @@ function compareColorOf(color: string): string {
   if (color === DATAVIZ.activity.mixed) return DATAVIZ.activityCompare.mixed;
   if (color === DATAVIZ.activity.combat) return DATAVIZ.activityCompare.combat;
   return DATAVIZ.period.compareFill;
-}
-
-/** Width of an element, kept up to date (the bars are drawn in px for labels and lines). */
-function useWidth<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return undefined;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(element);
-    setWidth(element.getBoundingClientRect().width);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
 }
 
 interface CompareSegment {
@@ -355,7 +340,8 @@ interface CompareRowBarsProps {
  * runs in the stage (an empty bar) gets no lines.
  */
 function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  // The bars are drawn in px (labels, the hatch, the lines between A and B), from the cell's width.
+  const [ref, width] = useElementWidth<HTMLDivElement>();
   const { compare } = row;
   const aY = 0;
   const bY = COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap;
@@ -379,10 +365,13 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
         })()
       : [];
   return (
-    <div ref={ref} className="w-full">
+    <div ref={ref} className="w-full min-w-0">
       {width > 0 ? (
         <svg
-          width={width}
+          // 100%, not the measured px: a px width would hold the cell at its last width, so the
+          // table could not narrow when the window does (it ran past the section, the page
+          // scrolled sideways) and the bars stayed at the old width.
+          width="100%"
           height={compare ? COMPARE_ROW_HEIGHT : COMPARE_GEOMETRY.aHeight}
           className="block overflow-visible"
           aria-hidden

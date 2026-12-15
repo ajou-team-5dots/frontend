@@ -411,3 +411,52 @@ export const TwoPeriodsSegmentHover: Story = {
     });
   },
 };
+
+// The chart narrowing and widening in place (a window resize, #115): the bars follow the cell,
+// 64 in from the left with the 89 runs-per-day column on the right, and the lines between A and B
+// are drawn again for the new width. Before, the bars kept the px width they were first drawn
+// at, so the table could not narrow: it ran past the card and the page scrolled sideways.
+export const TwoPeriodsResize: Story = {
+  ...TwoPeriods,
+  decorators: [
+    (Story) => (
+      <div data-frame className="w-197.25">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>('[data-frame]');
+    if (!frame) throw new Error('no frame');
+    const bars = () => [
+      ...canvasElement.querySelectorAll('table[data-layout="compare"] tbody svg'),
+    ];
+    const check = async (width: number) => {
+      frame.style.width = `${String(width)}px`;
+      await waitFor(() => {
+        const table = canvasElement.querySelector('table[data-layout="compare"]');
+        const box = table?.getBoundingClientRect();
+        expect(box?.width).toBe(width);
+        bars().forEach((svg) => {
+          const r = svg.getBoundingClientRect();
+          expect(r.left - (box?.left ?? 0)).toBe(64);
+          expect(r.width).toBe(width - 64 - 89);
+          // Every line between A and B ends inside the bars.
+          svg.querySelectorAll('[data-part="boundary"]').forEach((line) => {
+            [line.getAttribute('x1'), line.getAttribute('x2')].forEach((x) => {
+              expect(Number(x)).toBeGreaterThanOrEqual(0);
+              expect(Number(x)).toBeLessThanOrEqual(width - 64 - 89);
+            });
+          });
+        });
+        // Nothing runs past the frame.
+        expect(table?.scrollWidth).toBeLessThanOrEqual(width);
+      });
+    };
+    await check(789);
+    // 1280 (the card's two charts in a 1004 section) and back up to 2560 (2284).
+    await check(469);
+    await check(1109);
+    await check(585);
+  },
+};
