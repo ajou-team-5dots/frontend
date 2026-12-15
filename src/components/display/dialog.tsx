@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ComponentProps, type ReactNode } from 'react';
+import { useId, useRef, type ComponentProps, type ReactNode } from 'react';
 
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 
@@ -37,7 +37,8 @@ interface DialogContentProps extends Omit<DialogPrimitive.Popup.Props, 'title' |
 /**
  * Figma Dialog (292:312): criteria and cell-detail modal. Width 520 (max 600), radius/xl,
  * 1px border/subtle, padding 20/24/24/24, Elevation/2 over overlay/scrim. Header = overline +
- * title (gap 4) and close (Icon Button Tonal look, top-aligned), 12 below; then the body
+ * title (gap 4) and close (Icon Button Tonal look), 12 below: top-aligned with an overline
+ * (1061:7649), centered on the 36 close without one (1061:7652 · 7655, 1043:15765); then the body
  * (DialogDescription, DialogRow …, DialogFooter) with no gap: rows carry their own lines.
  * Opens in 200ms ease-out. Focus goes to the close button; its ring shows only when the dialog
  * was opened from the keyboard (the Figma frame has no ring). Pass initialFocus to override.
@@ -52,12 +53,17 @@ export function DialogContent({
   ...props
 }: DialogContentProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  // The overline describes the dialog (e.g. which table the cell is from).
+  const overlineId = useId();
+  const described = overline ? { 'aria-describedby': overlineId } : {};
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ak-overlay-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
       <DialogPrimitive.Popup
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
+          // A dialog taller than the window scrolls inside itself, never the page, and keeps
+          // space/24 to the window's top and bottom (--dialog-max-height in globals.css).
+          'fixed top-1/2 left-1/2 z-50 flex max-h-(--dialog-max-height) w-130 max-w-150 -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-xl border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface px-ak-24 pt-ak-20 pb-ak-24 text-ak-text-primary shadow-ak-elevation-2 outline-hidden transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0',
           className,
         )}
         initialFocus={
@@ -73,11 +79,16 @@ export function DialogContent({
             return false;
           })
         }
+        {...described}
         {...props}
       >
-        <div className="flex items-start gap-ak-16 pb-ak-12">
+        <div className={cn('flex gap-ak-16 pb-ak-12', overline ? 'items-start' : 'items-center')}>
           <div className="flex min-w-0 flex-1 flex-col items-start gap-ak-4">
-            {overline ? <p className="text-ak-caption text-ak-text-secondary">{overline}</p> : null}
+            {overline ? (
+              <p id={overlineId} className="text-ak-caption text-ak-text-secondary">
+                {overline}
+              </p>
+            ) : null}
             <DialogPrimitive.Title className="w-full text-ak-title-dialog text-ak-text-primary">
               {title}
             </DialogPrimitive.Title>

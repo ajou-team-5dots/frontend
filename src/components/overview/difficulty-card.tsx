@@ -10,10 +10,12 @@ import {
   type ChangeHeatmapColumn,
   type ChangeHeatmapRow,
 } from '@/components/charts/matrix/change-heatmap-table';
+import { ChangeBadge } from '@/components/display/change-badge';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogRow,
   DialogTrigger,
 } from '@/components/display/dialog';
@@ -44,27 +46,28 @@ function fixed(value: number, digits: number) {
 /** Column order and value text of each metric (home.js DIFF). */
 const METRICS: Record<
   DifficultyMetric,
-  { label: string; format: (value: number) => string; definition: string }
+  { label: string; format: (value: number) => string; sample: string }
 > = {
   death: {
     label: '사망률',
     format: (value) => `${fixed(value, 2)}회`,
-    definition: '교전 100번당 사망 = 사망 합 ÷ 교전 합 × 100',
+    sample: '교전',
   },
   kill: {
     label: '처치율',
     format: (value) => `${fixed(value, 1)}%`,
-    definition: '처치 = 몬스터가 죽어서 끝난 교전, 처치 합 ÷ 교전 합 × 100',
+    sample: '교전',
   },
   ttk: {
     label: '처치 시간',
     format: (value) => `${fixed(value, 1)}초`,
-    definition: '혼자 싸워 잡은 교전의 첫 타격~몬스터 사망 시간, 기간 전체의 중앙값',
+    // The kill time's sample is the encounters killed alone (its median's sample).
+    sample: '혼자 처치한 교전',
   },
   hp: {
     label: 'HP 소모',
     format: (value) => `${fixed(value, 2)}%`,
-    definition: '교전 한 번에 잃은 HP ÷ 최대 HP의 평균',
+    sample: '교전',
   },
 };
 
@@ -87,11 +90,16 @@ function isDefaultCompare(period: Period, compare: Period) {
   return compare.days === period.days && compare.to === dayBefore;
 }
 
-const changeText = (cell: ChangeCell) => {
-  if (cell.direction === 'empty') return '–';
-  if (cell.direction === 'zero') return cell.value;
-  return `${cell.direction === 'up' ? '↑' : '↓'} ${cell.value}`;
-};
+/** The cell's Change Badge in the cell detail (Figma 1043:13976: colored, 12 on the left only). */
+// Always Sample=Default here: the end badge has no right padding, so a dashed Low border would
+// touch the value; the rows above already give both samples as numbers.
+function ChangeValue({ cell }: { cell: ChangeCell }) {
+  return cell.direction === 'empty' ? (
+    <ChangeBadge direction="empty" density="end" />
+  ) : (
+    <ChangeBadge direction={cell.direction} value={cell.value} density="end" />
+  );
+}
 
 interface SelectedCell {
   row: string;
@@ -220,27 +228,32 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
       )}
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         {selectedRow && selectedCell && selectedMetric ? (
-          <DialogContent title="난이도 지표">
-            <DialogDescription>{`${selectedRow.label} / ${selectedMetric.label}`}</DialogDescription>
+          // Figma 셀 상세 (1061:7649): overline = the card, title = place · metric; the compare
+          // period, then the view (each value over its sample), the change, the dungeon link.
+          // 516 wide (w-129), as the Figma frame.
+          <DialogContent
+            overline={TITLE}
+            title={`${selectedRow.label} · ${selectedMetric.label}`}
+            className="w-129"
+          >
             <DialogRow
-              label={`조회 기간 값 (${span(period)})`}
-              value={selectedCell.view == null ? '–' : selectedMetric.format(selectedCell.view)}
-            />
-            <DialogRow
-              label={`비교 기간 값 (${compare ? span(compare) : '없음'})`}
+              label={`비교 기간 (${compare ? span(compare) : '없음'})`}
               value={selectedCell.cmp == null ? '–' : selectedMetric.format(selectedCell.cmp)}
+              sample={`${selectedMetric.sample} ${formatCount(selectedCell.nCmp)}회`}
             />
-            <DialogRow label="차이" value={changeText(selectedCell.change)} />
             <DialogRow
-              label={`표본 수 (조회 / 비교, ${selected?.metric === 'ttk' ? '혼자 처치한 교전' : '교전'})`}
-              value={`${formatCount(selectedCell.nView)} / ${formatCount(selectedCell.nCmp)}`}
+              label={`조회 기간 (${span(period)})`}
+              value={selectedCell.view == null ? '–' : selectedMetric.format(selectedCell.view)}
+              sample={`${selectedMetric.sample} ${formatCount(selectedCell.nView)}회`}
             />
-            <p className="text-ak-caption text-ak-text-secondary">{selectedMetric.definition}</p>
+            <DialogRow label="변화" value={<ChangeValue cell={selectedCell.change} />} />
             {selectedRow.key === 'all' ? null : (
-              <TextLink
-                label={`${selectedRow.label} 상세 보기`}
-                href={dungeonHref(selectedRow.key, linkPeriod)}
-              />
+              <DialogFooter>
+                <TextLink
+                  label={`${selectedRow.label} 상세 보기`}
+                  href={dungeonHref(selectedRow.key, linkPeriod)}
+                />
+              </DialogFooter>
             )}
           </DialogContent>
         ) : null}
