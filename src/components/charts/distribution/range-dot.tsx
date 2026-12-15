@@ -100,7 +100,7 @@ export function scaleLabelShifts(
   const maxBox = labelBox(maxX, 0, estimateLabelWidth(maxText, size), height, 'end');
   const left = shiftLeft(minBox, maxBox, SCALE_LABEL_CLEAR);
   if (left === 0 || plotWidth <= 0) return { min: 0, max: 0 };
-  const min = Math.max(left, -minBox.left);
+  const min = Math.max(left, -minBox.left) || 0;
   const moved = { ...minBox, left: minBox.left + min, right: minBox.right + min };
   return { min, max: shiftRight(maxBox, moved, SCALE_LABEL_CLEAR) };
 }

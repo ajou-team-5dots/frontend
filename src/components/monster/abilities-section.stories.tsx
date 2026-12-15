@@ -148,5 +148,20 @@ export const Widths: Story = {
         issues: [],
       });
     });
+    // 1920 (the 1602 table, A and B): Figma's columns at x 353 · 900 · 1253 and 170 tracks.
+    const wide = canvasElement.querySelector('[data-screen="1920"]');
+    const table = wide?.querySelector('table');
+    if (!table) throw new Error('1920 table not found');
+    await expect(table.getBoundingClientRect().width).toBe(1602);
+    const { left } = table.getBoundingClientRect();
+    const heads = [...table.querySelectorAll('thead th')].map((th) =>
+      Math.round(th.getBoundingClientRect().left - left),
+    );
+    await expect(heads.slice(2)).toEqual([353, 900, 1253]);
+    await expect(
+      ['share', 'hit-rate', 'damage-per-hit'].map((column) =>
+        Number(table.querySelector(`svg[data-column="${column}"]`)?.getAttribute('width')),
+      ),
+    ).toEqual([170, 170, 170]);
   },
 };
