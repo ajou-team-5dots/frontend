@@ -302,7 +302,7 @@ describe('toDungeonPlayersCard with a compare period', () => {
 });
 
 describe('toDungeonFlowCard with a compare period', () => {
-  it('adds B to the four share charts and leaves the sankey as the view', () => {
+  it('adds B to the four share charts', () => {
     const card = toDungeonFlowCard({
       ...flow,
       comparePeriod: B_PERIOD,
@@ -320,7 +320,37 @@ describe('toDungeonFlowCard with a compare period', () => {
       lowSample: false,
     });
     expect(card.toNext[0].compare?.values).toEqual(card.toNext[0].values);
+    // B's sankey has no runs here: the flows stay the view's alone.
     expect(card.sankey).toEqual(toSankey(flow.sankey));
+  });
+
+  it("gives each sankey flow B's runs", () => {
+    const b = { ...flow.sankey, entry: 62, pre: [31, 27, 4], post: [30, 20, 2, 6] };
+    const sankey = toSankey(flow.sankey, b);
+    expect(
+      sankey?.links.map((link) => [link.source, link.target, link.value, link.compareValue]),
+    ).toEqual([
+      ['entry', 'noMining', 11, 31],
+      ['entry', 'mined', 39, 27],
+      ['entry', 'leftEarly', 0, 4],
+      ['noMining', 'first', 11, 31],
+      ['mined', 'first', 39, 27],
+      ['first', 'mining', 42, 30],
+      ['first', 'next', 8, 20],
+      ['first', 'death', 0, 6],
+      ['first', 'left', 0, 2],
+    ]);
+    expect(sankey?.nodes.map((node) => node.label)).toEqual([
+      '입장',
+      '채굴 없이 교전',
+      '채굴 후 교전',
+      '무교전 퇴장',
+      '첫 교전',
+      '채굴',
+      '다음 전투',
+      '사망',
+      '퇴장',
+    ]);
   });
 });
 
