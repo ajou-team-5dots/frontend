@@ -1089,6 +1089,83 @@ export const MonstersUnknownFilter: Story = {
 };
 
 /**
+ * The bars were drawn again for the svg's current width (#116): B's outline is that width less its
+ * 1px line, and A's last segment ends at it (half a pixel in for an outlined "다음 없음").
+ */
+const drawnFor = (svg: Element, width: number) => {
+  const outline = svg.querySelector('[data-part="compare-outline"]');
+  if (outline) expect(Number(outline.getAttribute('width'))).toBeCloseTo(width - 1, 3);
+  const aSegments = [...svg.querySelectorAll('[data-period="A"] [data-part="segment"]')];
+  const last = aSegments.at(-1);
+  if (last) {
+    const end = Number(last.getAttribute('x')) + Number(last.getAttribute('width'));
+    expect(Math.abs(end - width)).toBeLessThanOrEqual(0.5);
+  }
+};
+
+/**
+ * 입장한 플레이어 and 활동과 전투 흐름 (two-period 100% bars, Figma 1451:11206) on the 1280 · 1512 ·
+ * 1536 · 1920 · 2560 screens (sections 1004 · 1236 · 1260 · 1644 · 2284, #115): in every chart the
+ * bars start 64 in, the 89 runs-per-day column ends at the chart's right edge and the bars fill the
+ * rest (1920: 64–700 of 789, as Figma); the lines between A and B end inside the bars; nothing
+ * runs past the section, is cut or overlaps.
+ */
+export const ShareBarsWidths: Story = {
+  name: '100% 막대 폭별(1280 · 1512 · 1536 · 1920 · 2560)',
+  parameters: { a11y: WIDTHS_A11Y, design: { type: 'figma', url: `${FIGMA}1451-11206` } },
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {[...SECTION_WIDTHS, { screen: 2560, className: 'w-571' }].map(
+        ({ screen: width, className }) => (
+          <div key={width} className="flex flex-col gap-ak-24">
+            <div data-screen={`${width} players`} className={className}>
+              <DungeonPlayersCard data={PLAYERS_B} />
+            </div>
+            <div data-screen={`${width} flow`} className={className}>
+              <DungeonFlowCard data={FLOW_B} />
+            </div>
+          </div>
+        ),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    await waitFor(() => {
+      const frames = probeFrames(canvasElement);
+      expect(frames).toHaveLength(10);
+      expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
+      canvasElement.querySelectorAll('table[data-layout="compare"]').forEach((table) => {
+        const box = table.getBoundingClientRect();
+        const value = table.querySelector('td:last-child span[data-period="A"]');
+        expect(Math.round((value?.getBoundingClientRect().right ?? 0) - box.right)).toBe(0);
+        table.querySelectorAll('tbody svg').forEach((svg) => {
+          const bar = svg.getBoundingClientRect();
+          expect(bar.left - box.left).toBe(64);
+          expect(bar.width).toBe(box.width - 64 - 89);
+          drawnFor(svg, bar.width);
+          svg.querySelectorAll('[data-part="boundary"]').forEach((line) => {
+            expect(Number(line.getAttribute('x2'))).toBeLessThanOrEqual(bar.width);
+          });
+        });
+      });
+    });
+    // 2560: the section 2284, each chart (2284 − 42 − 24) / 2 = 1109, the bars 956.
+    const wide = canvasElement.querySelector('[data-screen="2560 players"]');
+    await expect(wide?.querySelector('section')?.getBoundingClientRect().width).toBe(2284);
+    await expect(
+      wide?.querySelector('table[data-layout="compare"] tbody svg')?.getBoundingClientRect().width,
+    ).toBe(956);
+    // 1920: Figma 1451:11206, the chart 789 with the bars 636.
+    const figma = canvasElement.querySelector(
+      '[data-screen="1920 players"] table[data-layout="compare"]',
+    );
+    await expect(figma?.getBoundingClientRect().width).toBe(789);
+    await expect(figma?.querySelector('tbody svg')?.getBoundingClientRect().width).toBe(636);
+  },
+};
+
+/**
  * Every section with B on the 1280, 1512, 1536 and 1920 screens (sections 1004 · 1236 · 1260 ·
  * 1644; the story's viewport is under 2xl, so 사망 stacks as on 1280 and 1512, its 2xl layout is
  * DeathsTwoPeriodsWidths): nothing runs past its section, is cut, overlaps or scrolls (#89).
