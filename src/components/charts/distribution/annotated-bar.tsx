@@ -268,6 +268,15 @@ function PeriodAnnotatedBar({
             <li key={row.key} className="flex h-15 flex-col gap-ak-2 pt-ak-4 pr-ak-8">
               <span className="text-ak-label-s-strong text-ak-text-primary">{row.label}</span>
               <span className="text-ak-caption text-ak-text-secondary">{row.description}</span>
+              {/* The values live in the aria-hidden plot; screen readers get them here. */}
+              <span className="sr-only">
+                {[
+                  `조회 A ${valueText(row.share, row.count, countUnit)}`,
+                  ...(row.compare
+                    ? [`비교 B ${valueText(row.compare.share, row.compare.count, countUnit)}`]
+                    : []),
+                ].join(', ')}
+              </span>
             </li>
           ))}
         </ul>

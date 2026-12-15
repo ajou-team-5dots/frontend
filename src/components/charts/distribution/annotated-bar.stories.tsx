@@ -182,6 +182,10 @@ export const Compare: Story = {
       'stroke',
       'var(--ak-viz-axis-baseline)',
     );
+    // The plot is aria-hidden: each row says its values to screen readers.
+    const srOnly = canvas.getByText('조회 A 67.3% · 35회, 비교 B 55.4% · 36회');
+    await expect(srOnly).toHaveClass('sr-only');
+    await expect(srOnly.closest('li')).not.toBeNull();
     // Two 0.0% · 0회 for A (사망, 위치 기록 없음) next to the 0 line.
     await expect(await canvas.findAllByText('0.0% · 0회')).toHaveLength(2);
   },
