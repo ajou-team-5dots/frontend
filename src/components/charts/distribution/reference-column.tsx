@@ -26,7 +26,7 @@ import { COLOR, DATAVIZ, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { useElementWidth } from '@/hooks/use-element-width';
 
-import { formatFixed, formatPercent, niceMax, ticksTo } from './scale';
+import { formatFixed, formatPercent, niceMaxIn, ticksTo } from './scale';
 
 /** One ordered group (level band, armor or weapon tier). */
 export interface ReferenceColumnDatum {
@@ -289,7 +289,8 @@ function PeriodGroupTick({ players, stacked = false, x, y, payload }: PeriodGrou
 function tickFormat(ticks: readonly number[], valueSuffix: string, decimals: number) {
   if (valueSuffix === '%') return formatPercent;
   if (ticks.every((tick) => Number.isInteger(tick))) return formatCount;
-  return (value: number) => formatFixed(value, Math.max(1, decimals));
+  // The axis top comes from niceMaxIn, so every tick is exact in the values' digits.
+  return (value: number) => formatFixed(value, decimals);
 }
 
 /** Value labels this close (px) count as colliding (#89). */
@@ -460,7 +461,7 @@ export function ReferenceColumn({
   }
   const values = data.map((datum) => datum.value);
   const largest = Math.max(0, reference?.value ?? 0, ...values.map((value) => value ?? 0));
-  const top = max ?? niceMax(largest);
+  const top = max ?? niceMaxIn(largest, decimals);
   const config: ChartConfig = {
     value: { label: seriesLabel, color: DATAVIZ.period.current, marker: 'bar' },
   };
@@ -475,7 +476,8 @@ export function ReferenceColumn({
       compare[i]?.group === datum.group ? compare[i] : undefined,
     );
     const compareValues = paired.map((datum) => datum?.value ?? null);
-    const pairTop = max ?? niceMax(Math.max(largest, ...compareValues.map((value) => value ?? 0)));
+    const pairTop =
+      max ?? niceMaxIn(Math.max(largest, ...compareValues.map((value) => value ?? 0)), decimals);
     const pairs = data.map((datum, i) => ({
       group: datum.group,
       value: datum.value ?? 0,

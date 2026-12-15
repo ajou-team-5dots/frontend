@@ -13,6 +13,23 @@ export function niceMax(value: number, intervals = 2): number {
   return Number((step * magnitude * intervals).toPrecision(12));
 }
 
+/**
+ * niceMax for an axis written with the values' own `decimals` digits: a top whose steps need a
+ * finer digit (0.3 → 0.15 with 1 digit, 0.03 → 0.015 with 2) moves up to the next nice top
+ * (0.4 → 0.2, 0.04 → 0.02), so every tick is exact in those digits and reads like the value
+ * labels (#110 review). niceMax itself is unchanged for the other charts.
+ */
+export function niceMaxIn(value: number, decimals: number, intervals = 2): number {
+  const unit = 10 ** -decimals;
+  const exact = (n: number) => Math.abs(Math.round(n / unit) * unit - n) < unit * 1e-6;
+  let top = niceMax(value, intervals);
+  // NICE_STEPS reaches an exact step within a few tries (every power of ten is exact).
+  for (let i = 0; i < NICE_STEPS.length && !exact(top / intervals); i += 1) {
+    top = niceMax(top * (1 + 1e-9), intervals);
+  }
+  return top;
+}
+
 /** Evenly spaced ticks from 0 to max: ticksTo(80) → [0, 40, 80]. */
 export function ticksTo(max: number, intervals = 2): number[] {
   return Array.from({ length: intervals + 1 }, (_, i) =>
