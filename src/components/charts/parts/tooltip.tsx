@@ -188,9 +188,6 @@ function ChartTooltipAdapter({
       },
     ];
   });
-  // One row per data key: a hidden carrier of a key already listed (e.g. the single-period value
-  // line kept for its labels) does not repeat it.
-  const unique = rows.filter((row, i) => rows.findIndex((other) => other.key === row.key) === i);
   if (rowOrder === 'config') {
     // Keys missing from the config keep their place after the configured ones (stable sort).
     const order = Object.keys(config);
@@ -198,13 +195,13 @@ function ChartTooltipAdapter({
       const index = order.indexOf(key);
       return index < 0 ? order.length : index;
     };
-    unique.sort((p, q) => rank(p.key) - rank(q.key));
+    rows.sort((p, q) => rank(p.key) - rank(q.key));
   }
   return (
     <ChartTooltipContent
       ref={contentRef}
       title={formatTitle(label)}
-      rows={unique}
+      rows={rows}
       className={
         placement ? 'translate-x-(--ak-tooltip-x) translate-y-(--ak-tooltip-y)' : undefined
       }
