@@ -266,23 +266,42 @@ function TrackValue({
   );
 }
 
-/** Beside the wide pair track: 12 and "피해 100.0%" (AK/Label/S-Strong, about 72). */
-const WIDE_PAIR_TEXT = SPACE['12'] + 72;
-/** Beside a wide rate track: 12 and "100.0%" (AK/Label/M-Strong, about 52). */
-const WIDE_RATE_TEXT = SPACE['12'] + 52;
+/** The wide columns as shares of the table (Figma 315:768): name 2/9, pair 17/50, hit rate 2/9. */
+const WIDE_PAIR_SHARE = 17 / 50;
+const WIDE_HIT_SHARE = 2 / 9;
+/** The damage column is the rest after name, pair and hit rate (about 0.2156). */
+const WIDE_DAMAGE_SHARE = 1 - WIDE_HIT_SHARE - WIDE_PAIR_SHARE - WIDE_HIT_SHARE;
 
 /**
- * Wide tracks for the table's width: Figma's 353 pair and 192 rate tracks while the columns (2/9,
- * 17/50, 2/9, rest) have room beside the text, shorter in a narrower section (at least 40).
+ * Wide tracks for the table's width: Figma's 353 pair and 192 rate tracks while the columns have
+ * room beside their text, shorter in a narrower section (at least 40). The rate track is one
+ * width for both rate columns, so it fits the narrower one (damage, the rest). The text beside a
+ * track is estimated from the rows: "사용 · 피해 n%" (AK/Label/S-Strong) after the pair track,
+ * the value or note (AK/Label/M-Strong) after a rate track, each 12 away.
  */
-export function wideTracks(tableWidth: number) {
+export function wideTracks(tableWidth: number, rows: readonly InlineTableBarRow[] = []) {
   const { pairWidth, trackWidth } = GEOMETRY.wide;
   if (tableWidth <= 0) return { pair: pairWidth, rate: trackWidth };
   const fit = (room: number, most: number) =>
     Math.round(Math.min(most, Math.max(SPACE['40'], room)));
+  const widest = (texts: readonly string[], size: number) =>
+    Math.max(0, ...texts.map((text) => estimateLabelWidth(text, size)));
+  const share = (value: number | null) => (value == null ? '–' : `${formatFixed(value, 1)}%`);
+  const pairText = widest(
+    rows.flatMap((row) => [`사용 ${share(row.useShare)}`, `피해 ${share(row.damageShare)}`]),
+    TYPOGRAPHY.label.sStrong.fontSize,
+  );
+  const rateText = widest(
+    rows.flatMap((row) => [
+      hitRateNote(row) ?? share(row.hitRate),
+      damageNote(row) ?? share(row.damagePerHit),
+    ]),
+    TYPOGRAPHY.label.mStrong.fontSize,
+  );
+  const rateColumn = tableWidth * Math.min(WIDE_HIT_SHARE, WIDE_DAMAGE_SHARE);
   return {
-    pair: fit((tableWidth * 17) / 50 - WIDE_PAIR_TEXT, pairWidth),
-    rate: fit((tableWidth * 2) / 9 - WIDE_RATE_TEXT, trackWidth),
+    pair: fit(tableWidth * WIDE_PAIR_SHARE - SPACE['12'] - pairText, pairWidth),
+    rate: fit(rateColumn - SPACE['12'] - rateText, trackWidth),
   };
 }
 
@@ -824,7 +843,7 @@ export function InlineTableBar({
   const wide = layout === 'wide';
   const geometry = GEOMETRY[layout];
   const cell = wide ? WIDE_CELL : CELL;
-  const tracks = wide ? wideTracks(figureWidth) : undefined;
+  const tracks = wide ? wideTracks(figureWidth, rows) : undefined;
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
