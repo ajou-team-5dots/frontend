@@ -23,7 +23,7 @@ export type SearchParamsLike =
 /**
  * The two periods as written in the URL. Not checked here: each page fits them into the data range
  * when it reads them (period.ts), and a link only carries them on. All missing = the demo pair
- * (lib/default-period.ts: 11/18 – 11/29 against 11/05 – 11/16); a view without a compare period =
+ * (lib/default-period.ts: 11/18 – 11/24 against 11/10 – 11/16); a view without a compare period =
  * the same number of days right before the view.
  */
 export interface PeriodParams {

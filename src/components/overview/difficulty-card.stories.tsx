@@ -237,18 +237,18 @@ export const Subtitle: Story = {
   },
 };
 
-/** The demo pair (11/18–29 against 11/05–16, 11/17 between them). */
+/** The demo pair (11/18–24 against 11/10–16, 11/17 between them). */
 export const DemoPairSubtitle: Story = {
   args: {
     data: {
       ...DATA,
-      period: { from: '2026-11-18', to: '2026-11-29', days: 12 },
-      comparePeriod: { from: '2026-11-05', to: '2026-11-16', days: 12 },
+      period: { from: '2026-11-18', to: '2026-11-24', days: 7 },
+      comparePeriod: { from: '2026-11-10', to: '2026-11-16', days: 7 },
     },
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText('비교 기간(11.05 – 11.16) 대비 어떤 지표가 달라졌나?'),
+      within(canvasElement).getByText('비교 기간(11.10 – 11.16) 대비 어떤 지표가 달라졌나?'),
     ).toBeVisible();
   },
 };
@@ -321,7 +321,7 @@ export const Method: Story = {
     // 두 기간 names the demo pair the screens open on, not "직전 7일".
     await expect(
       within(sections[2]).getByText(
-        /11\/17 패치 전후 12일씩을 비교합니다\s+\(조회 11\.18 – 11\.29, 비교 11\.05 – 11\.16\)/,
+        /11\/17 패치 전후 7일씩을 비교합니다\s+\(조회 11\.18 – 11\.24, 비교 11\.10 – 11\.16\)/,
       ),
     ).toBeVisible();
     await expect(within(sections[2]).queryByText(/직전 7일/)).toBeNull();
