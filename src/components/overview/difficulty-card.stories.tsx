@@ -122,6 +122,9 @@ export const CellDetail: Story = {
     await expect({ width: box.width, height: box.height }).toEqual({ width: 516, height: 329 });
     const d = within(dialog);
     await expect(d.getByText('특정 기간과 달라진 난이도')).toBeVisible();
+    // The cell says it opens a dialog; the overline describes the dialog.
+    await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(dialog).toHaveAccessibleDescription('특정 기간과 달라진 난이도');
     // The compare period first, then the view, each value over its sample.
     const labels = d.getAllByText(/^(비교|조회) 기간 \(/).map((node) => node.textContent);
     await expect(labels).toEqual(['비교 기간 (11.16 – 11.22)', '조회 기간 (11.23 – 11.29)']);

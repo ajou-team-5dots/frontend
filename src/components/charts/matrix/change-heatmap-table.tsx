@@ -277,6 +277,7 @@ export function ChangeHeatmapTable({
                       // so a click beside the badge or on it does the same.
                       <button
                         type="button"
+                        aria-haspopup="dialog"
                         onClick={() => onCellClick(row.key, column.key)}
                         className={cn(
                           // group/cell: hovering anywhere in the cell shows the badge's hover.

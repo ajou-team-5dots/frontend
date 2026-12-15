@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ComponentProps, type ReactNode } from 'react';
+import { useId, useRef, type ComponentProps, type ReactNode } from 'react';
 
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 
@@ -53,6 +53,9 @@ export function DialogContent({
   ...props
 }: DialogContentProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  // The overline describes the dialog (e.g. which table the cell is from).
+  const overlineId = useId();
+  const described = overline ? { 'aria-describedby': overlineId } : {};
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ak-overlay-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -76,11 +79,16 @@ export function DialogContent({
             return false;
           })
         }
+        {...described}
         {...props}
       >
         <div className={cn('flex gap-ak-16 pb-ak-12', overline ? 'items-start' : 'items-center')}>
           <div className="flex min-w-0 flex-1 flex-col items-start gap-ak-4">
-            {overline ? <p className="text-ak-caption text-ak-text-secondary">{overline}</p> : null}
+            {overline ? (
+              <p id={overlineId} className="text-ak-caption text-ak-text-secondary">
+                {overline}
+              </p>
+            ) : null}
             <DialogPrimitive.Title className="w-full text-ak-title-dialog text-ak-text-primary">
               {title}
             </DialogPrimitive.Title>
