@@ -3,6 +3,8 @@
 import { useState } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
+import { thinLabels } from '@/components/charts/parts/label-collision';
+import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
 import { ChartPointerTooltip, ChartTooltipContent } from '@/components/charts/parts/tooltip';
 import {
   useChartPointerTracker,
@@ -11,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
+import { useElementWidth } from '@/hooks/use-element-width';
 
 import { countLevel, countScale, diffLevel, diffScale, type ScaleSpec } from './radial-scale';
 
@@ -335,7 +338,10 @@ const COMPARE_SIZE = 168;
 /** Scale swatches 35 × 10, 1 apart (Figma scale 1–7), the end ones radius/xs. */
 const SWATCH_WIDTH = 35;
 const SWATCH_HEIGHT = 10;
-const SWATCH_PITCH = SWATCH_WIDTH + BORDER_WIDTH.thin;
+/** Narrowest swatch when a map column is too narrow for Figma's 35 (#89). */
+const SWATCH_MIN_WIDTH = SPACE['12'];
+/** Least space between two scale labels (#89). */
+const SCALE_LABEL_CLEAR = SPACE['4'];
 /** Scale labels: AK/Caption, their 18 line box 3 under the swatches (Figma 246 → 259). */
 const SCALE_LABEL_TOP = SWATCH_HEIGHT + 3;
 const SCALE_HEIGHT = SCALE_LABEL_TOP + TYPOGRAPHY.caption.lineHeight;
@@ -362,6 +368,18 @@ interface ScaleDrawing {
   format: (value: number) => string;
 }
 
+/**
+ * Swatch width for a column `room` wide: Figma's 35 while the swatches and the half of each end
+ * label that runs past them fit; narrower (the 2xl 3×2 maps at 1536–1680), as wide as fits (at
+ * least 12), so the end labels stay inside their column and off the next map's scale. 35 before
+ * measuring. `endLabels`: the first and last labels' widths together.
+ */
+export function scaleSwatchWidth(room: number, swatches: number, endLabels: number): number {
+  if (room <= 0 || swatches === 0) return SWATCH_WIDTH;
+  const fit = (room - endLabels / 2 + BORDER_WIDTH.thin) / swatches - BORDER_WIDTH.thin;
+  return Math.min(SWATCH_WIDTH, Math.max(SWATCH_MIN_WIDTH, fit));
+}
+
 /** A w × h box with its left corners rounded by `left` and its right ones by `right`. */
 function swatchPath(x: number, y: number, w: number, h: number, left: number, right: number) {
   return [
@@ -384,54 +402,75 @@ function swatchPath(x: number, y: number, w: number, h: number, left: number, ri
  * it. Its name lists what each swatch covers, left to right ("0 · 1~16 · 17~33 …").
  */
 function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
-  const width = spec.levels.length * SWATCH_PITCH - BORDER_WIDTH.thin;
+  const [roomRef, room] = useElementWidth<HTMLDivElement>();
+  // Half of the first and the last label may run past the ends (labels centered on the edges).
+  const labelWidth = (value: number | undefined) =>
+    value == null ? 0 : estimateLabelWidth(format(value), TYPOGRAPHY.caption.fontSize);
+  const endLabels = labelWidth(spec.labels[0]?.value) + labelWidth(spec.labels.at(-1)?.value);
+  const swatchWidth = scaleSwatchWidth(room, spec.levels.length, endLabels);
+  const pitch = swatchWidth + BORDER_WIDTH.thin;
+  const width = spec.levels.length * pitch - BORDER_WIDTH.thin;
   const half = BORDER_WIDTH.thin / 2;
   const xOf = (index: number, edge: boolean) =>
-    edge ? index * SWATCH_PITCH - half : index * SWATCH_PITCH + SWATCH_WIDTH / 2;
+    edge ? index * pitch - half : index * pitch + swatchWidth / 2;
+  // On narrower swatches the inner labels give way so none touches the next (the ends stay).
+  const shown = new Set(
+    thinLabels(
+      spec.labels.map((item) => ({
+        x: xOf(item.index, item.edge),
+        width: labelWidth(item.value),
+      })),
+      SCALE_LABEL_CLEAR,
+    ),
+  );
   return (
-    <svg
-      width={width}
-      height={SCALE_HEIGHT}
-      className="overflow-visible"
-      role="img"
-      aria-label={`${label}: ${spec.ranges.map(([low, high]) => (low === high ? format(low) : `${format(low)}~${format(high)}`)).join(' · ')}`}
-      data-part="scale"
-    >
-      {spec.levels.map((level, i) => {
-        const outlined = level === 0;
-        const inset = outlined ? half : 0;
-        return (
-          <path
-            key={level}
-            // Figma: the end swatches round their outer corners only (radius/xs).
-            d={swatchPath(
-              i * SWATCH_PITCH + inset,
-              inset,
-              SWATCH_WIDTH - inset * 2,
-              SWATCH_HEIGHT - inset * 2,
-              i === 0 ? RADIUS.xs - inset : 0,
-              i === spec.levels.length - 1 ? RADIUS.xs - inset : 0,
-            )}
-            fill={colorOf(level)}
-            stroke={outlined ? COLOR.border.subtle : undefined}
-            strokeWidth={outlined ? BORDER_WIDTH.thin : undefined}
-            data-part="swatch"
-          />
-        );
-      })}
-      {spec.labels.map((item) => (
-        <text
-          key={`${String(item.index)}-${String(item.edge)}`}
-          x={xOf(item.index, item.edge)}
-          y={SCALE_LABEL_TOP + CHART_GEOMETRY.captionHalfLine}
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="fill-ak-text-secondary text-ak-caption"
-        >
-          {format(item.value)}
-        </text>
-      ))}
-    </svg>
+    <div ref={roomRef} className="flex w-full justify-center">
+      <svg
+        width={width}
+        height={SCALE_HEIGHT}
+        className="overflow-visible"
+        role="img"
+        aria-label={`${label}: ${spec.ranges.map(([low, high]) => (low === high ? format(low) : `${format(low)}~${format(high)}`)).join(' · ')}`}
+        data-part="scale"
+      >
+        {spec.levels.map((level, i) => {
+          const outlined = level === 0;
+          const inset = outlined ? half : 0;
+          return (
+            <path
+              key={level}
+              // Figma: the end swatches round their outer corners only (radius/xs).
+              d={swatchPath(
+                i * pitch + inset,
+                inset,
+                swatchWidth - inset * 2,
+                SWATCH_HEIGHT - inset * 2,
+                i === 0 ? RADIUS.xs - inset : 0,
+                i === spec.levels.length - 1 ? RADIUS.xs - inset : 0,
+              )}
+              fill={colorOf(level)}
+              stroke={outlined ? COLOR.border.subtle : undefined}
+              strokeWidth={outlined ? BORDER_WIDTH.thin : undefined}
+              data-part="swatch"
+            />
+          );
+        })}
+        {spec.labels
+          .filter((_, i) => shown.has(i))
+          .map((item) => (
+            <text
+              key={`${String(item.index)}-${String(item.edge)}`}
+              x={xOf(item.index, item.edge)}
+              y={SCALE_LABEL_TOP + CHART_GEOMETRY.captionHalfLine}
+              textAnchor="middle"
+              dominantBaseline="central"
+              className="fill-ak-text-secondary text-ak-caption"
+            >
+              {format(item.value)}
+            </text>
+          ))}
+      </svg>
+    </div>
   );
 }
 

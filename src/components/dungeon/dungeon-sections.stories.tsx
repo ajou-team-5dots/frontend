@@ -4,6 +4,7 @@ import { getRouter } from '@storybook/nextjs-vite/navigation.mock';
 import { resetRequests } from '@/lib/url-requests';
 import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { probeFrames, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
 import type {
   DungeonDeathsCardData,
   DungeonFlowCardData,
@@ -716,6 +717,51 @@ export const DeathsTwoPeriodsAt1536: Story = {
     const section = canvasElement.querySelector('section');
     await expect(section?.getBoundingClientRect().width).toBe(1260);
     await expect(overflowsRight(section)).toBe(false);
+  },
+};
+
+/**
+ * With B on the 2xl layout at 1536, 1680 and 1920 (sections 1260 · 1404 · 1644): the 3×2 maps'
+ * scales fit their columns (swatches under 35 where the column is narrower), so no scale label
+ * runs into the next map's or past the box (#89).
+ */
+export const DeathsTwoPeriodsWidths: Story = {
+  name: 'Deaths Two Periods 폭별(1536 · 1680 · 1920)',
+  render: () => (
+    <div className="flex flex-col gap-ak-24">
+      {[
+        { screen: '1536', className: 'w-315' },
+        { screen: '1680', className: 'w-351' },
+        { screen: '1920', className: 'w-411' },
+      ].map(({ screen: width, className }) => (
+        <div key={width} data-screen={width} className={className}>
+          <DungeonDeathsCard data={DEATHS_B} />
+        </div>
+      ))}
+    </div>
+  ),
+  // A 1920 viewport, so the 2xl layout (rate chart beside the maps) applies to every frame.
+  parameters: {
+    design: { type: 'figma', url: `${FIGMA}309-188` },
+    a11y: WIDTHS_A11Y,
+    viewport: {
+      options: { figma: { name: '1920 × 1080', styles: { width: '1920px', height: '1080px' } } },
+    },
+  },
+  globals: { viewport: { value: 'figma' } },
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBe(1920);
+    await waitFor(() => {
+      if (canvasElement.querySelectorAll('[data-part="scale"]').length < 18) {
+        throw new Error('no scales yet');
+      }
+    });
+    await document.fonts.ready;
+    const frames = probeFrames(canvasElement);
+    await expect(frames).toEqual(frames.map((frame) => ({ screen: frame.screen, issues: [] })));
+    // 1920 keeps Figma's 35 swatches (the first, outlined one is 34 inside its stroke).
+    const wide = canvasElement.querySelectorAll('[data-screen="1920"] [data-part="swatch"]')[1];
+    await expect(wide?.getBoundingClientRect().width).toBe(35);
   },
 };
 

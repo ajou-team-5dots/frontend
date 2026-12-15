@@ -117,3 +117,29 @@ export function spreadLabels(centers: readonly number[], gap: number, max: numbe
   }
   return out;
 }
+
+/** A label on a line: its center x and width. */
+export interface LineLabel {
+  x: number;
+  width: number;
+}
+
+/**
+ * Which labels of one line to draw so none comes closer than `gap` to the next: from the left,
+ * each that clears the last one kept; the last label is always kept (inner labels before it give
+ * way, never the first). Indices of the labels kept, in order. All of them when they fit.
+ */
+export function thinLabels(labels: readonly LineLabel[], gap = 0): number[] {
+  const clears = (a: LineLabel, b: LineLabel) => a.x + a.width / 2 + gap <= b.x - b.width / 2;
+  const kept: number[] = [];
+  labels.forEach((label, i) => {
+    const last = kept.at(-1);
+    if (last == null || clears(labels[last], label)) kept.push(i);
+  });
+  const end = labels.length - 1;
+  if (end > 0 && kept.at(-1) !== end) {
+    while (kept.length > 1 && !clears(labels[kept[kept.length - 1]], labels[end])) kept.pop();
+    kept.push(end);
+  }
+  return kept;
+}

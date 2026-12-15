@@ -10,6 +10,7 @@ import {
   shiftUp,
   spreadLabels,
   stackLabels,
+  thinLabels,
 } from './label-collision';
 
 describe('labelBox', () => {
@@ -79,5 +80,18 @@ describe('spreadLabels', () => {
   it('pushes labels down from the top and back up from the foot', () => {
     expect(spreadLabels([10, 15, 50], 20, 342)).toEqual([10, 30, 50]);
     expect(spreadLabels([300, 330, 335], 20, 342)).toEqual([300, 322, 342]);
+  });
+});
+
+describe('thinLabels', () => {
+  const line = (xs: readonly number[], width = 26) => xs.map((x) => ({ x, width }));
+
+  it('keeps every label that fits', () => {
+    expect(thinLabels(line([0, 60, 120, 180]), 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('drops inner labels that would touch, keeping both ends (a 1536 scale: −44 … +44)', () => {
+    expect(thinLabels(line([0, 29, 58, 87, 116]), 4)).toEqual([0, 2, 4]);
+    expect(thinLabels(line([0, 29, 58, 87]), 4)).toEqual([0, 3]);
   });
 });
