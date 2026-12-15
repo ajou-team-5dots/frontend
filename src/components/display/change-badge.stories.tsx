@@ -31,7 +31,7 @@ function badgeOf(canvasElement: HTMLElement) {
 // State=Default|Hover (value "0.3%p", as Figma). Hover is forced with pseudo-states.
 // 12-15 colors: the ↑/↓ badge text on its fill is Figma's increase 4.48:1 and decrease 4.03:1
 // (under 4.5:1). Kept as in Figma and recorded as a hold in tokens.json; the up/down badges skip
-// the color-contrast rule.
+// the color-contrast rule, except low-sample ones (data-sample="low"), which pass and stay checked.
 const meta = {
   title: 'Display/Change Badge',
   component: ChangeBadge,
@@ -43,7 +43,8 @@ const meta = {
         rules: [
           {
             id: 'color-contrast',
-            selector: '*:not([data-direction="up"]):not([data-direction="down"])',
+            selector:
+              '*:not([data-direction="up"]:not([data-sample="low"])):not([data-direction="down"]:not([data-sample="low"]))',
           },
         ],
       },
