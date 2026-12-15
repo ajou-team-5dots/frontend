@@ -411,3 +411,83 @@ export const TwoPeriodsSegmentHover: Story = {
     });
   },
 };
+
+/**
+ * The bars were drawn again for the svg's current width (#116): B's outline is that width less its
+ * 1px line, and A's last segment ends at it (half a pixel in for an outlined "다음 없음").
+ */
+const drawnFor = (svg: Element, width: number) => {
+  const outline = svg.querySelector('[data-part="compare-outline"]');
+  if (outline) expect(Number(outline.getAttribute('width'))).toBeCloseTo(width - 1, 3);
+  const aSegments = [...svg.querySelectorAll('[data-period="A"] [data-part="segment"]')];
+  const last = aSegments.at(-1);
+  if (last) {
+    const end = Number(last.getAttribute('x')) + Number(last.getAttribute('width'));
+    expect(Math.abs(end - width)).toBeLessThanOrEqual(0.5);
+  }
+};
+
+// The chart narrowing and widening in place (a window resize, #115): the bars follow the cell,
+// 64 in from the left with the 89 runs-per-day column on the right, and the lines between A and B
+// are drawn again for the new width. Before, the bars kept the px width they were first drawn
+// at, so the table could not narrow: it ran past the card and the page scrolled sideways.
+export const TwoPeriodsResize: Story = {
+  ...TwoPeriods,
+  decorators: [
+    (Story) => (
+      <div data-frame className="w-197.25">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>('[data-frame]');
+    if (!frame) throw new Error('no frame');
+    const bars = () => [
+      ...canvasElement.querySelectorAll('table[data-layout="compare"] tbody svg'),
+    ];
+    const check = async (width: number) => {
+      frame.style.width = `${String(width)}px`;
+      await waitFor(() => {
+        const table = canvasElement.querySelector('table[data-layout="compare"]');
+        const box = table?.getBoundingClientRect();
+        expect(box?.width).toBe(width);
+        bars().forEach((svg) => {
+          const r = svg.getBoundingClientRect();
+          expect(r.left - (box?.left ?? 0)).toBe(64);
+          expect(r.width).toBe(width - 64 - 89);
+          drawnFor(svg, r.width);
+          // Every line between A and B ends inside the bars.
+          svg.querySelectorAll('[data-part="boundary"]').forEach((line) => {
+            [line.getAttribute('x1'), line.getAttribute('x2')].forEach((x) => {
+              expect(Number(x)).toBeGreaterThanOrEqual(0);
+              expect(Number(x)).toBeLessThanOrEqual(width - 64 - 89);
+            });
+          });
+        });
+        // Nothing runs past the frame.
+        expect(table?.scrollWidth).toBeLessThanOrEqual(width);
+        // The bars and B's outline are clipped to the svg's box; the value labels, chips and the
+        // lines between A and B are outside the clipped layer, so nothing of them is cut.
+        bars().forEach((svg) => {
+          const clipped = [...svg.querySelectorAll('[data-part="bar-shapes"]')];
+          clipped.forEach((layer) => expect(layer.getAttribute('clip-path')).toMatch(/^url\(#/));
+          expect(svg.querySelectorAll('[data-part="segment"]').length).toBe(
+            clipped.reduce(
+              (n, layer) => n + layer.querySelectorAll('[data-part="segment"]').length,
+              0,
+            ),
+          );
+          svg
+            .querySelectorAll('text, [data-slot="value-chip"], [data-part="boundary"]')
+            .forEach((el) => expect(el.closest('[data-part="bar-shapes"]')).toBeNull());
+        });
+      });
+    };
+    await check(789);
+    // 1280 (the card's two charts in a 1004 section) and back up to 2560 (2284).
+    await check(469);
+    await check(1109);
+    await check(585);
+  },
+};
