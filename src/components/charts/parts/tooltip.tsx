@@ -407,10 +407,11 @@ export function ChartPointerTooltip({
       if (!content || !root) return;
       const box = root.getBoundingClientRect();
       const rect = target?.getBoundingClientRect();
-      const anchor =
-        tracker?.pointer.current ??
-        (rect ? { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top } : null);
-      if (!anchor) return;
+      // The pointer; without one (keyboard, touch before a move) the target's top center, then
+      // the last pointer position, then the middle of the box, so it never sits at 0,0.
+      const anchor = tracker?.pointer.current ??
+        (rect ? { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top } : null) ??
+        tracker?.last.current ?? { x: box.width / 2, y: box.height / 2 };
       const { x, y } = placeTooltipBox(
         anchor,
         { width: content.offsetWidth, height: content.offsetHeight },

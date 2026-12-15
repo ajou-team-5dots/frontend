@@ -58,21 +58,23 @@ export function placeTooltipBox(
 
 /**
  * The last pointer position over `root`, relative to its top left, or null when the pointer is
- * not over it or the last input was the keyboard (then the tooltip goes by the focused mark).
+ * not over it or the last input was the keyboard (a key or focus moving in; then the tooltip goes
+ * by the focused mark).
  * Kept in a ref: moving the pointer does not re-render; the tooltip reads it when it places
- * itself, and `onMove` (optional, keep it stable) asks it to place itself again.
+ * itself, and `onMove` (optional, keep it stable) gets each new point to place it again.
  */
 export function useChartPointer(
   element: HTMLElement | null,
-  onMove?: () => void,
+  onMove?: (point: TooltipPoint) => void,
 ): RefObject<TooltipPoint | null> {
   const pointer = useRef<TooltipPoint | null>(null);
   useEffect(() => {
     if (!element) return undefined;
     const onPointer = (event: PointerEvent) => {
       const box = element.getBoundingClientRect();
-      pointer.current = { x: event.clientX - box.left, y: event.clientY - box.top };
-      onMove?.();
+      const point = { x: event.clientX - box.left, y: event.clientY - box.top };
+      pointer.current = point;
+      onMove?.(point);
     };
     const clear = () => {
       pointer.current = null;
@@ -80,12 +82,15 @@ export function useChartPointer(
     element.addEventListener('pointermove', onPointer);
     element.addEventListener('pointerdown', onPointer);
     element.addEventListener('pointerleave', clear);
+    // Keyboard use (a key, or focus moving in by Tab): the tooltip goes by the focused mark.
     element.addEventListener('keydown', clear);
+    element.addEventListener('focusin', clear);
     return () => {
       element.removeEventListener('pointermove', onPointer);
       element.removeEventListener('pointerdown', onPointer);
       element.removeEventListener('pointerleave', clear);
       element.removeEventListener('keydown', clear);
+      element.removeEventListener('focusin', clear);
     };
   }, [element, onMove]);
   return pointer;
@@ -94,6 +99,11 @@ export function useChartPointer(
 /** One pointer tracker per chart box: its position and who to tell when it moves. */
 export interface ChartPointerTracker {
   pointer: RefObject<TooltipPoint | null>;
+  /**
+   * The last pointer position seen, kept after the pointer leaves or the keyboard takes over: the
+   * fallback anchor of a tooltip with nothing else to go by, so it never sits at 0,0.
+   */
+  last: RefObject<TooltipPoint | null>;
   /** Calls `listener` at most once a frame after the pointer moved; returns the unsubscribe. */
   subscribe: (listener: () => void) => () => void;
 }
@@ -106,7 +116,9 @@ export interface ChartPointerTracker {
 export function useChartPointerTracker(element: HTMLElement | null): ChartPointerTracker {
   const listeners = useRef(new Set<() => void>());
   const frame = useRef(0);
-  const notify = useCallback(() => {
+  const last = useRef<TooltipPoint | null>(null);
+  const notify = useCallback((point: TooltipPoint) => {
+    last.current = point;
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
@@ -121,5 +133,5 @@ export function useChartPointerTracker(element: HTMLElement | null): ChartPointe
       listeners.current.delete(listener);
     };
   }, []);
-  return useMemo(() => ({ pointer, subscribe }), [pointer, subscribe]);
+  return useMemo(() => ({ pointer, last, subscribe }), [pointer, subscribe]);
 }
