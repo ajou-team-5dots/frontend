@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { BarChart, XAxis, YAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
@@ -242,6 +243,8 @@ interface CompareBarProps {
   formatShare: (value: number) => string;
   labelOf: (key: string) => string;
   width: number;
+  /** clipPath around the bars' box (the svg): see CompareRowBars. */
+  clipId: string;
 }
 
 /** One period's bar: segments, the hatch when low-sample, values inside, B's outline. */
@@ -254,36 +257,40 @@ function CompareBar({
   formatShare,
   labelOf,
   width,
+  clipId,
 }: CompareBarProps) {
   const half = BORDER_WIDTH.thin / 2;
   return (
     <g data-period={period} data-sample={lowSample ? 'low' : undefined}>
-      {segments.map((segment) => (
-        <rect
-          key={segment.key}
-          x={segment.x + (segment.outline ? half : 0)}
-          y={y + (segment.outline ? half : 0)}
-          width={Math.max(0, segment.width - (segment.outline ? BORDER_WIDTH.thin : 0))}
-          height={height - (segment.outline ? BORDER_WIDTH.thin : 0)}
-          fill={segment.outline ? COLOR.bg.surface : segment.fill}
-          stroke={segment.outline}
-          strokeWidth={segment.outline ? BORDER_WIDTH.thin : undefined}
-          data-part="segment"
-        />
-      ))}
-      {lowSample ? <ChartHatch x={0} y={y} width={width} height={height} /> : null}
-      {period === 'B' ? (
-        <rect
-          x={half}
-          y={y + half}
-          width={Math.max(0, width - BORDER_WIDTH.thin)}
-          height={height - BORDER_WIDTH.thin}
-          fill="none"
-          stroke={DATAVIZ.period.compareInk}
-          strokeWidth={BORDER_WIDTH.thin}
-          data-part="compare-outline"
-        />
-      ) : null}
+      {/* The shapes only stay in the bars' box; the value labels and hover boxes do not. */}
+      <g clipPath={`url(#${clipId})`} data-part="bar-shapes">
+        {segments.map((segment) => (
+          <rect
+            key={segment.key}
+            x={segment.x + (segment.outline ? half : 0)}
+            y={y + (segment.outline ? half : 0)}
+            width={Math.max(0, segment.width - (segment.outline ? BORDER_WIDTH.thin : 0))}
+            height={height - (segment.outline ? BORDER_WIDTH.thin : 0)}
+            fill={segment.outline ? COLOR.bg.surface : segment.fill}
+            stroke={segment.outline}
+            strokeWidth={segment.outline ? BORDER_WIDTH.thin : undefined}
+            data-part="segment"
+          />
+        ))}
+        {lowSample ? <ChartHatch x={0} y={y} width={width} height={height} /> : null}
+        {period === 'B' ? (
+          <rect
+            x={half}
+            y={y + half}
+            width={Math.max(0, width - BORDER_WIDTH.thin)}
+            height={height - BORDER_WIDTH.thin}
+            fill="none"
+            stroke={DATAVIZ.period.compareInk}
+            strokeWidth={BORDER_WIDTH.thin}
+            data-part="compare-outline"
+          />
+        ) : null}
+      </g>
       {segments.map((segment) => {
         const fits =
           segment.width >=
@@ -342,6 +349,8 @@ interface CompareRowBarsProps {
 function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps) {
   // The bars are drawn in px (labels, the hatch, the lines between A and B), from the cell's width.
   const [ref, width] = useElementWidth<HTMLDivElement>();
+  // useId may hold characters url(#…) does not take.
+  const clipId = `ak-share-bars-${useId().replace(/[^\w-]/g, '')}`;
   const { compare } = row;
   const aY = 0;
   const bY = COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap;
@@ -376,6 +385,15 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
           className="block overflow-visible"
           aria-hidden
         >
+          {/* While the window is dragged narrower the svg shrinks at once but the shapes are
+              drawn again only after the next measure: the bars and B's outline are clipped to
+              the svg's box (100% wide), so for that moment they do not run over the runs-per-day
+              column. Labels, the lines between A and B and the chips are not clipped. */}
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={0} y={0} width="100%" height="100%" />
+            </clipPath>
+          </defs>
           <CompareBar
             segments={segmentsOf(row.values, bins, width, 'A')}
             y={aY}
@@ -385,6 +403,7 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
             formatShare={formatShare}
             labelOf={labelOf}
             width={width}
+            clipId={clipId}
           />
           {lines.map((line) => (
             <line
@@ -408,6 +427,7 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
               formatShare={formatShare}
               labelOf={labelOf}
               width={width}
+              clipId={clipId}
             />
           ) : null}
         </svg>

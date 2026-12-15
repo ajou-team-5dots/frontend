@@ -451,6 +451,21 @@ export const TwoPeriodsResize: Story = {
         });
         // Nothing runs past the frame.
         expect(table?.scrollWidth).toBeLessThanOrEqual(width);
+        // The bars and B's outline are clipped to the svg's box; the value labels, chips and the
+        // lines between A and B are outside the clipped layer, so nothing of them is cut.
+        bars().forEach((svg) => {
+          const clipped = [...svg.querySelectorAll('[data-part="bar-shapes"]')];
+          clipped.forEach((layer) => expect(layer.getAttribute('clip-path')).toMatch(/^url\(#/));
+          expect(svg.querySelectorAll('[data-part="segment"]').length).toBe(
+            clipped.reduce(
+              (n, layer) => n + layer.querySelectorAll('[data-part="segment"]').length,
+              0,
+            ),
+          );
+          svg
+            .querySelectorAll('text, [data-slot="value-chip"], [data-part="boundary"]')
+            .forEach((el) => expect(el.closest('[data-part="bar-shapes"]')).toBeNull());
+        });
       });
     };
     await check(789);
