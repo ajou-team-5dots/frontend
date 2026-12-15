@@ -178,6 +178,12 @@ export const Compare: Story = {
     const plot = aBar.ownerSVGElement;
     if (!plot) throw new Error('plot not found');
     await expect(aBox.width).toBeCloseTo((plot.getBoundingClientRect().width * 67.3) / 80, 1);
+    // Figma: the scale starts at 209 and 80% sits at 680 (117.75 per 20%) in the 789 frame; the
+    // story is 788 wide, so the plot is 470.
+    const frame = canvasElement.querySelector('[role="figure"]')?.getBoundingClientRect();
+    const box = plot.getBoundingClientRect();
+    await expect(box.left - (frame?.left ?? 0)).toBe(209);
+    await expect(box.width).toBe(470);
     await expect(plot.querySelector('line')).toHaveAttribute(
       'stroke',
       'var(--ak-viz-axis-baseline)',

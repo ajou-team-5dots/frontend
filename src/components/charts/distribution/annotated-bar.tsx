@@ -236,9 +236,10 @@ function PeriodAnnotatedBar({
       aria-label={label}
       className={cn('flex w-full flex-col font-sans', className)}
     >
-      <div className="flex gap-ak-8" aria-hidden>
-        {/* Figma label column 200, value room 108 right of the scale: no space token that large. */}
-        <div className="w-50 shrink-0" />
+      <div className="flex" aria-hidden>
+        {/* Figma: the scale from 209 (label column 200 + 9) to 80% at 680, 109 right of it for
+            the values (Tailwind w-52.25 · w-27.25: no space token that large). */}
+        <div className="w-52.25 shrink-0" />
         <svg height={TICK_ROW_HEIGHT} className="min-w-0 flex-1 overflow-visible">
           {ticks.map((tick) => (
             <text
@@ -260,10 +261,10 @@ function PeriodAnnotatedBar({
             baseline
           />
         </svg>
-        <div className="w-27 shrink-0" />
+        <div className="w-27.25 shrink-0" />
       </div>
-      <div className="flex gap-ak-8">
-        <ul className="w-50 shrink-0">
+      <div className="flex">
+        <ul className="w-52.25 shrink-0">
           {rows.map((row) => (
             <li key={row.key} className="flex h-15 flex-col gap-ak-2 pt-ak-4 pr-ak-8">
               <span className="text-ak-label-s-strong text-ak-text-primary">{row.label}</span>
@@ -323,7 +324,7 @@ function PeriodAnnotatedBar({
               );
             })}
         </svg>
-        <div className="w-27 shrink-0" />
+        <div className="w-27.25 shrink-0" />
       </div>
     </div>
   );
