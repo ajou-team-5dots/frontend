@@ -262,24 +262,52 @@
   --ak-viz-axis-label: var(--ak-neutral-600);
   --ak-viz-track: var(--ak-ash-100);
   --ak-viz-low-sample: var(--ak-ash-300);
-  /* 채굴 있음 · 채굴 기둥 (이전 activity/gather, green/300) */
-  --ak-viz-sankey-legacy-gather: #91c867;
-  /* 다음 전투 기둥 (이전 activity/combat, red/300) */
-  --ak-viz-sankey-legacy-combat: #de866b;
-  /* 채굴 없이 교전 기둥 (이전 emphasis/muted, neutral/200) */
-  --ak-viz-sankey-legacy-muted: #becad5;
-  /* 퇴장 · 무교전 퇴장 기둥 (이전 outcome/unresolved, slate/600) */
-  --ak-viz-sankey-legacy-unresolved: #475c77;
-  /* 사망 기둥 (이전 outcome/death, red/600) */
-  --ak-viz-sankey-legacy-death: #be4028;
-  /* 기둥과 띠의 바탕(입장·허브 쪽) (이전 axis/baseline, neutral/300) */
-  --ak-viz-sankey-legacy-baseline: #a1b1bd;
-  /* 생키 안 글자: 기둥 이름·허브 비율 (이전 text/primary, neutral/900) */
-  --ak-viz-sankey-legacy-text-primary: #192d3a;
-  /* 생키 안 글자: 열 머리·요약 (이전 text/secondary, neutral/600) */
-  --ak-viz-sankey-legacy-text-secondary: #4c6271;
-  /* 생키 안 글자: 0런 결과 (이전 text/tertiary, neutral/500) */
-  --ak-viz-sankey-legacy-text-tertiary: #6a808f;
+  /* 구성 생키 · 생키 기둥 · 입장. */
+  --ak-viz-flow-node-enter: var(--ak-jade-500);
+  /* 구성 생키 · 생키 기둥 · 채굴 없이 교전. */
+  --ak-viz-flow-node-direct: var(--ak-plum-350);
+  /* 구성 생키 · 생키 기둥 · 채굴(채굴 후 교전 포함). */
+  --ak-viz-flow-node-mine: var(--ak-amber-300);
+  /* 구성 생키 · 생키 기둥 · 전투(첫 교전 · 다음 전투). */
+  --ak-viz-flow-node-fight: var(--ak-plum-700);
+  /* 예비 · 현재 쓰는 곳 없음. 구성 생키에 사망 기둥이 그려지면 씁니다. */
+  --ak-viz-flow-node-death: var(--ak-plum-600);
+  /* 예비 · 현재 쓰는 곳 없음. 구성 생키에 퇴장 기둥이 그려지면 씁니다. */
+  --ak-viz-flow-node-exit: var(--ak-ash-500);
+  /* 구성 생키 · 띠 끝 색 · 입장 기둥 쪽. 띠는 출발 기둥의 link 색에서 도착 기둥의 link 색으로 이어집니다. */
+  --ak-viz-flow-link-enter: var(--ak-jade-200);
+  /* 구성 생키 · 띠 끝 색 · 채굴 없이 교전 기둥 쪽. */
+  --ak-viz-flow-link-direct: var(--ak-plum-100);
+  /* 구성 생키 · 띠 끝 색 · 채굴 기둥 쪽. */
+  --ak-viz-flow-link-mine: var(--ak-amber-150);
+  /* 구성 생키 · 띠 끝 색 · 전투 기둥 쪽. */
+  --ak-viz-flow-link-fight: var(--ak-plum-150);
+  /* 예비 · 현재 쓰는 곳 없음. 사망 기둥 쪽 띠 끝 색. */
+  --ak-viz-flow-link-death: var(--ak-plum-200);
+  /* 예비 · 현재 쓰는 곳 없음. 퇴장 기둥 쪽 띠 끝 색. */
+  --ak-viz-flow-link-exit: var(--ak-ash-300);
+  /* 예비 · 현재 쓰는 곳 없음(지금은 viz/flow/rise). */
+  --ak-viz-flow-rise-enter: var(--ak-jade-300);
+  /* 예비 · 현재 쓰는 곳 없음(지금은 viz/flow/rise). */
+  --ak-viz-flow-rise-direct: var(--ak-plum-250);
+  /* 예비 · 현재 쓰는 곳 없음(지금은 viz/flow/rise). */
+  --ak-viz-flow-rise-mine: var(--ak-amber-250);
+  /* 예비 · 현재 쓰는 곳 없음(지금은 viz/flow/rise). */
+  --ak-viz-flow-rise-fight: var(--ak-plum-300);
+  /* 예비 · 현재 쓰는 곳 없음(지금은 viz/flow/rise). */
+  --ak-viz-flow-rise-death: var(--ak-plum-325);
+  /* 예비 · 현재 쓰는 곳 없음(지금은 viz/flow/rise). */
+  --ak-viz-flow-rise-exit: var(--ak-ash-400);
+  /* 생키에서 비교 B보다 늘어난 몫의 띠 바탕. 띠 위아래 테두리는 change/increase-3 실선. */
+  --ak-viz-flow-rise: var(--ak-viz-change-increase-1);
+  /* 생키에서 비교 B보다 줄어든 몫의 띠 바탕. 띠 위아래 테두리는 change/decrease-3 점선. */
+  --ak-viz-flow-fall: var(--ak-viz-change-decrease-1);
+  /* 기간 비교 생키의 기둥 · 조회 A의 몫. 모든 기둥이 viz/period/current 하나입니다. */
+  --ak-viz-flow-a-node: var(--ak-viz-period-current);
+  /* 기간 비교 생키 띠(조회 A 흐름)의 출발 쪽 색. */
+  --ak-viz-flow-a-link-start: var(--ak-jade-25);
+  /* 기간 비교 생키 띠(조회 A 흐름)의 도착 쪽 색. */
+  --ak-viz-flow-a-link-end: var(--ak-jade-300);
   --ak-space-0: 0px;
   --ak-space-2: 2px;
   --ak-space-4: 4px;

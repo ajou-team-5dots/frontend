@@ -38,8 +38,8 @@ export const DUNGEON_SECTIONS: Record<DungeonSectionKey, DungeonSectionLayout> =
     id: 'flow',
     title: '활동과 전투 흐름',
     subtitle: '어떤 활동 중 전투를 만나며, 전투가 얼마나 반복되나?',
-    // Figma 1575 has the two-period sankey (its own work); the sankey drawn now keeps 1563.
-    height: 1563,
+    // With B, measured at 1920 (12-15): 1575, as Figma. Without B 1371 (no B bars, one notice).
+    height: 1575,
     skeleton: 'sankey',
   },
   deaths: {

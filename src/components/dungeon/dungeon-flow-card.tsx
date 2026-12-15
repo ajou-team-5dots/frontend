@@ -1,13 +1,12 @@
 'use client';
 
-import { SankeyChart, type FlowNode } from '@/components/charts/composition/sankey-chart';
+import { SankeyChart } from '@/components/charts/composition/sankey-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
 import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { RunTypeInfo } from '@/components/overview/run-type-info';
 import type { DungeonFlowCardData } from '@/server/data/dungeon-transform';
-import { DATAVIZ } from '@/styles/tokens';
 
 import {
   ENC_PER_RUN_BINS,
@@ -21,29 +20,13 @@ import { StageShare } from './stage-share';
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
 
-/**
- * Flow colors (Figma 326:1505 생키): mining green, no mining muted, next fight, death, leave. Until
- * the sankey is redesigned they stay the colors from before the 12-15 palette (viz/sankey-legacy).
- */
-const NODE_COLORS: Readonly<Record<string, string>> = {
-  noMining: DATAVIZ.sankeyLegacy.muted,
-  mined: DATAVIZ.sankeyLegacy.gather,
-  leftEarly: DATAVIZ.sankeyLegacy.unresolved,
-  mining: DATAVIZ.sankeyLegacy.gather,
-  next: DATAVIZ.sankeyLegacy.combat,
-  death: DATAVIZ.sankeyLegacy.death,
-  left: DATAVIZ.sankeyLegacy.unresolved,
-};
-
-const SANKEY_LEGEND = [
-  { label: '채굴 있음', color: DATAVIZ.sankeyLegacy.gather, marker: 'bar' },
-  { label: '채굴 없이 교전', color: DATAVIZ.sankeyLegacy.muted, marker: 'bar' },
-  { label: '다음 전투', color: DATAVIZ.sankeyLegacy.combat, marker: 'bar' },
-  { label: '사망', color: DATAVIZ.sankeyLegacy.death, marker: 'bar' },
-  { label: '퇴장', color: DATAVIZ.sankeyLegacy.unresolved, marker: 'bar' },
-] as const;
-
 const SANKEY_COLUMNS = ['입장', '첫 교전 전 행동', '첫 교전', '첫 교전 후 첫 행동'];
+
+/**
+ * A compare period whose sankey has no entered run (B had no run in the chosen stage): the
+ * sankey draws A alone and says so in its block (the section's own notice is for no B at all).
+ */
+const NO_STAGE_COMPARE_MESSAGE = '비교 기간(B)에 이 단계 기록이 없어 조회 기간(A)만 보여 줍니다.';
 
 interface DungeonFlowCardProps {
   data: DungeonFlowCardData;
@@ -54,13 +37,13 @@ interface DungeonFlowCardProps {
  * 활동과 전투 흐름 (Figma 309:167): run types and encounters per run by stage, the flow around
  * the first fight (the chosen stage, or every stage), then the time to the first fight and to the
  * next one, over the view period. With a compare period the four share charts add each stage's B
- * bar (03.8 100% 누적 가로 막대); the sankey stays the view's (its two-period design is its own
- * work).
+ * bar (03.8 100% 누적 가로 막대) and the sankey draws A's flow with the A − B change on it (03.8
+ * 생키(흐름) 증감, Figma 1451:11350). Without B the section's notice says only A is shown.
  */
 export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
   const scopeDays = `조회 기간 ${data.period.days}일`;
-  const nodes: FlowNode[] =
-    data.sankey?.nodes.map((node) => ({ ...node, color: NODE_COLORS[node.key] })) ?? [];
+  // The sankey compares only when B's flows came (B's sankey had entered runs).
+  const sankeyCompare = data.sankey?.links.some((link) => link.compareValue != null) ?? false;
   return (
     <DetailSection
       id={id}
@@ -99,21 +82,27 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
           </div>
           <ChartBlock
             title="첫 교전 전후의 플레이 흐름"
-            subtitle={`띠 굵기 = ${scopeDays} 합계 런 수 · 띠에 마우스를 올리면 일평균`}
+            subtitle={
+              sankeyCompare
+                ? '입장 런 = 100% · 변화 = 조회 − 비교(%p) · 띠에 마우스를 올리면 런 수와 일평균'
+                : '입장 런 = 100% · 띠에 마우스를 올리면 런 수와 일평균'
+            }
           >
+            {data.comparePeriod && data.sankey && !sankeyCompare && (
+              <NoRecordNotice message={NO_STAGE_COMPARE_MESSAGE} />
+            )}
             {data.sankey ? (
               <SankeyChart
                 label="첫 교전 전후의 플레이 흐름"
-                nodes={nodes}
+                nodes={data.sankey.nodes}
                 links={data.sankey.links}
-                legend={SANKEY_LEGEND}
                 columns={SANKEY_COLUMNS}
-                summaryLabel="교전 경험"
                 days={data.period.days}
-                layout="detail"
+                compareDays={sankeyCompare ? data.comparePeriod?.days : undefined}
               />
             ) : (
-              <EmptyState height={428} />
+              // The sankey's height: legend 20 + gap 12 + chart 408 (FLOW_GEOMETRY).
+              <EmptyState height={440} />
             )}
           </ChartBlock>
           <div className="flex gap-ak-24">

@@ -89,9 +89,9 @@
 | `--ak-viz-seq-gold-3` | `#be8a2e` | 순차 금색 3단계 (Figma 값 그대로) |
 | `--ak-viz-seq-gold-4` | `#946327` | 순차 금색 4단계 (Figma 값 그대로) |
 | `--ak-viz-diverging-increase-fill` | `#fdc9c1` | 발산: 증가(↑ 커짐) 배지 바탕 (Figma 값 그대로) |
-| `--ak-viz-diverging-increase-ink` | `#af2b25` | 발산: 증가(↑ 커짐) 글자·화살표. 배지는 바탕 없이 표 위(bg/surface 6.57:1) |
+| `--ak-viz-diverging-increase-ink` | `#af2b25` | 발산: 증가(↑ 커짐) 글자·화살표. 배지는 바탕 없이 표 위(bg/surface 6.57:1) (Figma 값 그대로) |
 | `--ak-viz-diverging-decrease-fill` | `#9dc7fe` | 발산: 감소(↓ 작아짐) 배지 바탕, 파랑 (Figma 값 그대로) |
-| `--ak-viz-diverging-decrease-ink` | `#2457a6` | 발산: 감소(↓ 작아짐) 글자·화살표, 파랑. 배지는 바탕 없이 표 위(bg/surface 7.03:1) |
+| `--ak-viz-diverging-decrease-ink` | `#2457a6` | 발산: 감소(↓ 작아짐) 글자·화살표, 파랑 (Figma 값 그대로) |
 | `--ak-viz-diverging-neutral-ink` | `#456565` | 발산: 변화 없음 글자 (Figma 값 그대로) |
 | `--ak-viz-change-increase-1` | `#fdc9c1` | 증감: 조회 − 비교가 늘어난 구간, 작은 차이 (Figma 값 그대로) |
 | `--ak-viz-change-increase-2` | `#e97368` | 증감: 조회 − 비교가 늘어난 구간, 중간 차이 (Figma 값 그대로) |
@@ -113,13 +113,27 @@
 | `--ak-viz-axis-label` | `#456565` | 차트 축 라벨 (Figma 값 그대로) |
 | `--ak-viz-track` | `#f1efec` | 막대 트랙 바탕 (Figma 값 그대로) |
 | `--ak-viz-low-sample` | `#d2cdc7` | 표본 부족(30회 미만) 표시 (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-gather` | `#91c867` | 생키 임시 예전 색: 채굴 있음 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-sankey-legacy-combat` | `#de866b` | 생키 임시 예전 색: 다음 전투 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-sankey-legacy-muted` | `#becad5` | 생키 임시 예전 색: 채굴 없이 교전 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-unresolved` | `#475c77` | 생키 임시 예전 색: 퇴장 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-death` | `#be4028` | 생키 임시 예전 색: 사망 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-baseline` | `#a1b1bd` | 생키 임시 예전 색: 기둥·띠 바탕 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-text-primary` | `#192d3a` | 생키 임시 예전 색: 안 글자(기본) (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-text-secondary` | `#4c6271` | 생키 임시 예전 색: 안 글자(보조) (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-text-tertiary` | `#6a808f` | 생키 임시 예전 색: 안 글자(0런) (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
+| `--ak-viz-flow-node-enter` | `#03797a` | 구성 생키 규격 node-enter (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-node-direct` | `#b583b3` | 구성 생키 규격 node-direct (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-node-mine` | `#dfad40` | 구성 생키 규격 node-mine (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-node-fight` | `#4c3148` | 구성 생키 규격 node-fight (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-node-death` | `#7c2767` | 구성 생키 규격 node-death (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-node-exit` | `#99948d` | 구성 생키 규격 node-exit (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-link-enter` | `#8ad2cd` | 구성 생키 규격 link-enter (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-link-direct` | `#ecd0e8` | 구성 생키 규격 link-direct (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-link-mine` | `#f8da8e` | 구성 생키 규격 link-mine (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-link-fight` | `#e0d4e2` | 구성 생키 규격 link-fight (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-link-death` | `#dcb3cd` | 구성 생키 규격 link-death (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-link-exit` | `#d2cdc7` | 구성 생키 규격 link-exit (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise-enter` | `#58bcb8` | 구성 생키 규격 rise-enter (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise-direct` | `#d9a9d4` | 구성 생키 규격 rise-direct (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise-mine` | `#efc255` | 구성 생키 규격 rise-mine (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise-fight` | `#bda9bd` | 구성 생키 규격 rise-fight (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise-death` | `#c98bb3` | 구성 생키 규격 rise-death (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise-exit` | `#bcb6af` | 구성 생키 규격 rise-exit (Figma 예비, 지금 화면에서 안 씀) (Figma 값 그대로) |
+| `--ak-viz-flow-rise` | `#fdc9c1` | 생키: B보다 늘어난 몫 바탕 (Figma 값 그대로) |
+| `--ak-viz-flow-fall` | `#9dc7fe` | 생키: B보다 줄어든 몫 바탕 (Figma 값 그대로) |
+| `--ak-viz-flow-a-node` | `#03797a` | 생키: 조회 A 기둥 (Figma 값 그대로) |
+| `--ak-viz-flow-a-link-start` | `#dcf3f1` | 생키: 조회 A 띠 출발 쪽 (Figma 값 그대로) |
+| `--ak-viz-flow-a-link-end` | `#58bcb8` | 생키: 조회 A 띠 도착 쪽 (Figma 값 그대로) |
 

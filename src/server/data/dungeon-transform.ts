@@ -242,41 +242,59 @@ function toRunTypeRows(
   return toStageRows(rows, RUN_TYPE_BINS, compare);
 }
 
-/** Sankey state keys; colors are the chart's (the card passes them with the legend). */
+/** Sankey states, named as Figma 1451:11350 writes them. */
 export const SANKEY_NODES = {
-  entry: { key: 'entry', label: '입장', strong: true },
-  noMining: { key: 'noMining', label: '채굴 없이' },
-  mined: { key: 'mined', label: '채굴 후' },
+  entry: { key: 'entry', label: '입장' },
+  noMining: { key: 'noMining', label: '채굴 없이 교전' },
+  mined: { key: 'mined', label: '채굴 후 교전' },
   leftEarly: { key: 'leftEarly', label: '무교전 퇴장' },
-  first: { key: 'first', label: '첫 교전', strong: true },
+  first: { key: 'first', label: '첫 교전' },
   mining: { key: 'mining', label: '채굴' },
   next: { key: 'next', label: '다음 전투' },
   death: { key: 'death', label: '사망' },
   left: { key: 'left', label: '퇴장' },
 } as const satisfies Record<string, FlowNode>;
 
-/**
- * flow.sankey → states and flows: 입장 → (채굴 없이 · 채굴 후 · 무교전 퇴장) → 첫 교전 → (채굴 ·
- * 다음 전투 · 사망 · 퇴장). pre = [fought straight away, fought after mining, never fought],
- * post = [mining, next fight, leave, death] (SCREEN_API_GUIDE.md 「배열 칸 순서」).
- */
-export function toSankey(sankey: DungeonFlowResponse['sankey']): DungeonSankeyData | null {
-  if (sankey.entry === 0) return null;
+type Sankey = DungeonFlowResponse['sankey'];
+
+/** Runs per flow in the order of SANKEY_FLOWS. */
+function flowRuns(sankey: Sankey): number[] {
   const [noMining = 0, mined = 0, leftEarly = 0] = sankey.pre;
   const [mining = 0, next = 0, left = 0, death = 0] = sankey.post;
+  return [noMining, mined, leftEarly, noMining, mined, mining, next, death, left];
+}
+
+const SANKEY_FLOWS = [
+  ['entry', 'noMining'],
+  ['entry', 'mined'],
+  ['entry', 'leftEarly'],
+  ['noMining', 'first'],
+  ['mined', 'first'],
+  ['first', 'mining'],
+  ['first', 'next'],
+  ['first', 'death'],
+  ['first', 'left'],
+] as const;
+
+/**
+ * flow.sankey → states and flows: 입장 → (채굴 없이 교전 · 채굴 후 교전 · 무교전 퇴장) → 첫 교전 →
+ * (채굴 · 다음 전투 · 사망 · 퇴장). pre = [fought straight away, fought after mining, never
+ * fought], post = [mining, next fight, leave, death] (SCREEN_API_GUIDE.md 「배열 칸 순서」). With
+ * the compare period's sankey (B) each flow also carries B's runs; a B without runs adds none.
+ * null when no run entered in the view (no flow to draw).
+ */
+export function toSankey(sankey: Sankey, compare?: Sankey | null): DungeonSankeyData | null {
+  if (sankey.entry === 0) return null;
+  const view = flowRuns(sankey);
+  const b = compare && compare.entry > 0 ? flowRuns(compare) : null;
   return {
     nodes: Object.values(SANKEY_NODES),
-    links: [
-      { source: 'entry', target: 'noMining', value: noMining },
-      { source: 'entry', target: 'mined', value: mined },
-      { source: 'entry', target: 'leftEarly', value: leftEarly },
-      { source: 'noMining', target: 'first', value: noMining },
-      { source: 'mined', target: 'first', value: mined },
-      { source: 'first', target: 'mining', value: mining },
-      { source: 'first', target: 'next', value: next },
-      { source: 'first', target: 'death', value: death },
-      { source: 'first', target: 'left', value: left },
-    ],
+    links: SANKEY_FLOWS.map(([source, target], i) => ({
+      source,
+      target,
+      value: view[i],
+      ...(b ? { compareValue: b[i] } : {}),
+    })),
   };
 }
 
@@ -288,7 +306,7 @@ export function toDungeonFlowCard(flow: DungeonFlowResponse): DungeonFlowCardDat
     encPerRun: toStageRows(flow.encPerRun, ENC_PER_RUN_BINS, flow.compare?.encPerRun),
     toFirst: toStageRows(flow.toFirst, TO_FIRST_BINS, flow.compare?.toFirst),
     toNext: toStageRows(flow.toNext, [...TO_NEXT_BINS, TO_NEXT_NONE], flow.compare?.toNext),
-    sankey: toSankey(flow.sankey),
+    sankey: toSankey(flow.sankey, flow.compare?.sankey),
     empty:
       flow.runType.every((row) => row.n === 0) &&
       (flow.compare?.runType.every((row) => row.n === 0) ?? true),

@@ -109,10 +109,10 @@ const FLOW: DungeonFlowCardData = {
   toNext: [],
   sankey: {
     nodes: [
-      { key: 'entry', label: '입장', strong: true },
-      { key: 'noMining', label: '채굴 없이' },
-      { key: 'mined', label: '채굴 후' },
-      { key: 'first', label: '첫 교전', strong: true },
+      { key: 'entry', label: '입장' },
+      { key: 'noMining', label: '채굴 없이 교전' },
+      { key: 'mined', label: '채굴 후 교전' },
+      { key: 'first', label: '첫 교전' },
       { key: 'mining', label: '채굴' },
       { key: 'next', label: '다음 전투' },
     ],
@@ -246,6 +246,14 @@ const PLAYERS_B: DungeonPlayersCardData = {
 const FLOW_B: DungeonFlowCardData = {
   ...FLOW,
   comparePeriod: B_PERIOD,
+  // B: 58 runs entered; each flow carries B's runs (compareValue).
+  sankey: FLOW.sankey && {
+    nodes: FLOW.sankey.nodes,
+    links: FLOW.sankey.links.map((link, i) => ({
+      ...link,
+      compareValue: [31, 27, 31, 27, 40, 18][i],
+    })),
+  },
   runType: withCompare(FLOW.runType, RUN_TYPE_BINS, [
     [24, 55, 21],
     [57, 29, 14],
@@ -390,7 +398,11 @@ export const Flow: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('교전 경험 100%')).toBeVisible();
+    // The sankey writes the share that fought on the hub (Figma 1451:11350 "첫 교전 94%").
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    // Without B: one notice for the section (not a second one in the sankey), A only.
+    await expect(canvasElement.querySelectorAll('[data-slot="no-record-notice"]')).toHaveLength(1);
+    await expect(canvasElement.querySelector('[data-flow-part="rise"]')).toBeNull();
     await expect(canvas.getByRole('button', { name: /런 분류 기준/ })).toBeVisible();
   },
 };
@@ -461,15 +473,48 @@ export const FlowTwoPeriods: Story = {
   parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The four share charts get B bars (activity-compare, seq-gray); the sankey stays as it is.
+    // The four share charts get B bars (activity-compare, seq-gray) and the sankey its A − B
+    // change: 채굴 없이 교전 A 22% · B 53% → −31%p as a fall, 채굴 후 교전 +31%p as a rise.
     await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(4);
     await expect(canvas.getByText('분류 런')).toBeVisible();
-    await expect(canvas.getByText('교전 경험 100%')).toBeVisible();
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    await expect(canvas.getByText('A 50런 · B 58런')).toBeVisible();
+    await expect(
+      canvasElement.querySelector('[data-flow-band="noMining-first"] [data-flow-part="fall"]'),
+    ).not.toBeNull();
+    await expect(
+      canvasElement.querySelector('[data-flow-band="mined-first"] [data-flow-part="rise"]'),
+    ).not.toBeNull();
+    await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
+    await expect(canvas.getByText(/변화 = 조회 − 비교\(%p\)/)).toBeVisible();
     await waitFor(() =>
       expect(
         canvasElement.querySelector('rect[fill="var(--ak-viz-activity-compare-mixed)"]'),
       ).not.toBeNull(),
     );
+  },
+};
+
+// B exists but had no run in the stage: the four share charts compare, the sankey is A's alone
+// and its block says so (the section has no notice: B exists).
+export const FlowTwoPeriodsNoStageB: Story = {
+  render: () => <DungeonFlowCard data={{ ...FLOW_B, sankey: FLOW.sankey }} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(4);
+    const notices = canvasElement.querySelectorAll('[data-slot="no-record-notice"]');
+    await expect(notices).toHaveLength(1);
+    await expect(notices[0].textContent).toBe(
+      '비교 기간(B)에 이 단계 기록이 없어 조회 기간(A)만 보여 줍니다.',
+    );
+    await expect(
+      canvas.getByText('입장 런 = 100% · 띠에 마우스를 올리면 런 수와 일평균'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/변화 = 조회 − 비교/)).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-part="rise"]')).toBeNull();
+    await expect(canvas.getByText('50런')).toBeVisible();
   },
 };
 
