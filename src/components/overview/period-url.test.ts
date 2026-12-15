@@ -1,53 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { shiftRange } from '@/components/filters/date-range';
+import { fromIsoDate, setPeriod, toDateRange, toIsoDate } from './period-url';
 
-import { fitRange, toDateRange, toIsoDate } from './period-url';
+describe('ISO dates', () => {
+  it('reads and writes a local calendar day', () => {
+    expect(toIsoDate(fromIsoDate('2026-11-02'))).toBe('2026-11-02');
+    expect(fromIsoDate('2026-11-02').getDate()).toBe(2);
+  });
+});
 
-const MIN = '2026-10-12';
-const MAX = '2026-11-29';
-
-const iso = (range: { start: Date; end: Date }) => [toIsoDate(range.start), toIsoDate(range.end)];
-
-describe('fitRange', () => {
-  it('keeps a range inside the data', () => {
-    expect(iso(fitRange(toDateRange('2026-11-16', '2026-11-29'), MIN, MAX))).toEqual([
-      '2026-11-16',
-      '2026-11-29',
-    ]);
+describe('setPeriod', () => {
+  it('writes to/days, or compareTo/compareDays, from a range', () => {
+    const params = new URLSearchParams('stage=3');
+    setPeriod(params, { to: 'to', days: 'days' }, toDateRange('2026-11-23', '2026-11-29'));
+    setPeriod(
+      params,
+      { to: 'compareTo', days: 'compareDays' },
+      toDateRange('2026-11-02', '2026-11-08'),
+    );
+    expect(params.toString()).toBe(
+      'stage=3&to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7',
+    );
   });
 
-  it('moves five "이전" steps of 7 days from the latest week, one after another', () => {
-    let range = toDateRange('2026-11-23', '2026-11-29');
-    Array.from({ length: 5 }).forEach(() => {
-      range = fitRange(shiftRange(range, -1), MIN, MAX);
-    });
-    expect(iso(range)).toEqual(['2026-10-19', '2026-10-25']);
-  });
-
-  it('steps 14 days back, forward and back from 11.16–11.29 to 11.02–11.15', () => {
-    let range = toDateRange('2026-11-16', '2026-11-29');
-    range = fitRange(shiftRange(range, -1), MIN, MAX);
-    range = fitRange(shiftRange(range, 1), MIN, MAX);
-    range = fitRange(shiftRange(range, -1), MIN, MAX);
-    expect(iso(range)).toEqual(['2026-11-02', '2026-11-15']);
-  });
-
-  it('stops at the data the way the page reads the URL', () => {
-    // Past the last day: the last 7 days.
-    expect(iso(fitRange(toDateRange('2026-11-30', '2026-12-06'), MIN, MAX))).toEqual([
-      '2026-11-23',
-      '2026-11-29',
-    ]);
-    // Before the first day: the end moves to the first day, the start is cut there.
-    expect(iso(fitRange(toDateRange('2026-10-05', '2026-10-11'), MIN, MAX))).toEqual([
-      '2026-10-12',
-      '2026-10-12',
-    ]);
-    // Over the first day: cut there.
-    expect(iso(fitRange(toDateRange('2026-10-09', '2026-10-15'), MIN, MAX))).toEqual([
-      '2026-10-12',
-      '2026-10-15',
-    ]);
+  it('removes them for no range (the default compare period)', () => {
+    const params = new URLSearchParams('to=2026-11-29&days=7&compareTo=2026-11-08&compareDays=7');
+    setPeriod(params, { to: 'compareTo', days: 'compareDays' }, null);
+    expect(params.toString()).toBe('to=2026-11-29&days=7');
   });
 });
