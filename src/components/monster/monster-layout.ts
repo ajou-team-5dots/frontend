@@ -48,7 +48,7 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
   comparison: {
     id: 'comparison',
     title: '다른 몬스터와의 차이',
-    subtitle: '선택한 비교 집단에서 이 몬스터는 어떤 전투 지표가 두드러지는가?',
+    subtitle: '선택한 비교 집단에서 이 몬스터는 어떤 전투 지표가 두드러지나?',
     // Measured with 비교 집단 in the header (#112; as a field row it was 783). Figma 309:284 is
     // 705: its RangeDot plot is 4 taller (column head 12 under the legend, rows 76; here 16, 72).
     height: 701,

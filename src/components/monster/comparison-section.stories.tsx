@@ -38,6 +38,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
+    // Figma 309:286 Card Header subtitle (#112).
+    await expect(
+      canvas.getByText('선택한 비교 집단에서 이 몬스터는 어떤 전투 지표가 두드러지나?'),
+    ).toBeInTheDocument();
     await expect(canvas.getByText('동등급(모든 던전·단계)')).toBeInTheDocument();
     await expect(canvas.getByText('같은 장소(숲 · 5단계)의 모든 몬스터')).toBeInTheDocument();
     await expect(canvas.getByText('이 몬스터 · 숲 5단계')).toBeInTheDocument();
