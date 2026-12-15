@@ -33,7 +33,7 @@ export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
         subtitle={
           data.compareRows
             ? '동등급 중앙값 = 같은 기간, 동등급 다른 몬스터의 같은 종류 기술 중앙값(다른 몬스터와의 차이의 비교 집단 선택과 별개)'
-            : `비교 중앙값 = 동등급 다른 몬스터의 같은 종류 기술 중앙값(위 비교 집단 선택과 별개) · ${data.scopeNote}`
+            : `비교 중앙값 = 동등급 다른 몬스터의 같은 종류 기술 중앙값(다른 몬스터와의 차이의 비교 집단 선택과 별개) · ${data.scopeNote}`
         }
       >
         {data.rows.length === 0 ? (

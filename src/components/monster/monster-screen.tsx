@@ -382,6 +382,13 @@ async function MonsterBody({
             <Suspense fallback={<SectionSkeleton section="outcomes" />}>
               <OutcomesSlot args={args} />
             </Suspense>
+            <Suspense fallback={<SectionSkeleton section="readiness" />}>
+              <ReadinessSlot args={args} controls={controls} label={label} />
+            </Suspense>
+            <Suspense fallback={<SectionSkeleton section="abilities" />}>
+              <AbilitiesSlot args={args} />
+            </Suspense>
+            {/* Page order of MONSTER_SECTION_KEYS (Figma 309:209). */}
             <Suspense fallback={<SectionSkeleton section="comparison" />}>
               <ComparisonSlot
                 args={args}
@@ -390,12 +397,6 @@ async function MonsterBody({
                 catalog={catalog}
                 defaultPeers={defaultPeers}
               />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton section="readiness" />}>
-              <ReadinessSlot args={args} controls={controls} label={label} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton section="abilities" />}>
-              <AbilitiesSlot args={args} />
             </Suspense>
           </>
         )}
