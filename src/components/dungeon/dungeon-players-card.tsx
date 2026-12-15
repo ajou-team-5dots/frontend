@@ -32,7 +32,7 @@ export function DungeonPlayersCard({ data, stage }: DungeonPlayersCardProps) {
       footnote={
         data.comparePeriod
           ? `각 막대는 그 단계의 런을 100%로 표시 · A와 B 사이 선 = 같은 구간의 경계 · 런 수 = 각 기간 ${data.period.days}일 일평균 · 101 이상은 11.17 패치(레벨 상한 500) 뒤에만 나옴 · 반올림해 합이 100%와 다를 수 있음`
-          : `각 막대는 그 단계의 런을 100%로 표시 · 런 수 = 조회 기간 ${data.period.days}일 일평균 · 101 이상은 11/17 패치(레벨 상한 500) 뒤에만 나옴`
+          : `각 막대는 그 단계의 런을 100%로 표시 · 런 수 = 조회 기간 ${data.period.days}일 일평균 · 101 이상은 11.17 패치(레벨 상한 500) 뒤에만 나옴`
       }
     >
       {data.empty ? (
