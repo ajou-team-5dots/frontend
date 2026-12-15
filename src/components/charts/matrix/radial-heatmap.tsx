@@ -607,8 +607,8 @@ interface CompareMapsProps {
 /**
  * Figma 1451:12441: a 1px border/subtle box (radius/md) of 3 columns (이동 · 교전 시작 · 사망)
  * and 2 rows. Top: the view's counts in seq-teal (scale per map). Bottom: A − B of each cell in
- * change/decrease · none · increase, the map's total change over it. Under the box: what the
- * two colors mean.
+ * change/decrease · none · increase, the map's total change over it. Over the box (던전 상세
+ * 313:475): what the two colors mean.
  */
 function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }: CompareMapsProps) {
   const pairs = maps.map((map, i) => ({ map, compare: compareMaps[i] }));
@@ -620,6 +620,29 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
       aria-label={label}
       className={cn('flex w-full flex-col gap-ak-12', className)}
     >
+      {/* Figma Scale note (던전 상세 313:608, over the maps): 20 high, swatches 12, radius/xs, 6 to
+          the label, items 16 apart. */}
+      <div
+        data-part="scale-note"
+        className="flex min-h-5 flex-wrap items-center gap-x-ak-16 gap-y-ak-8 text-ak-caption text-ak-text-secondary"
+      >
+        <span className="inline-flex items-center gap-ak-6">
+          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-increase-2" />
+          {'증가 A > B'}
+        </span>
+        <span className="inline-flex items-center gap-ak-6">
+          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-decrease-2" />
+          {'감소 A < B'}
+        </span>
+        <span className="inline-flex items-center gap-ak-6">
+          <span
+            aria-hidden
+            className="size-ak-12 rounded-xs border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-viz-change-none"
+          />
+          변화 없음
+        </span>
+        <span>색이 진할수록 차이가 큼</span>
+      </div>
       <div className="overflow-hidden rounded-md border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-bg-surface">
         {/* Separate borders: each line belongs to one cell, so the rows keep Figma's 292 · 274. */}
         {/* Fixed columns (Figma 140 · 305 × 3 inside the 1058 box): the maps sit at the same x
@@ -766,25 +789,6 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
             </tr>
           </tbody>
         </table>
-      </div>
-      {/* Figma Scale note 1451:12430: swatches 12, radius/xs, 6 to the label, items 16 apart. */}
-      <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8 text-ak-caption text-ak-text-secondary">
-        <span className="inline-flex items-center gap-ak-6">
-          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-increase-2" />
-          {'증가 A > B'}
-        </span>
-        <span className="inline-flex items-center gap-ak-6">
-          <span aria-hidden className="size-ak-12 rounded-xs bg-ak-viz-change-decrease-2" />
-          {'감소 A < B'}
-        </span>
-        <span className="inline-flex items-center gap-ak-6">
-          <span
-            aria-hidden
-            className="size-ak-12 rounded-xs border-(length:--ak-border-width-thin) border-ak-border-subtle bg-ak-viz-change-none"
-          />
-          변화 없음
-        </span>
-        <span>색이 진할수록 차이가 큼</span>
       </div>
       {/* Screen readers: each map's counts per cell, both periods (the svgs are hidden). */}
       <div className="sr-only">

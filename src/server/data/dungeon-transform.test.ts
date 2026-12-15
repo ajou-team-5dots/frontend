@@ -43,19 +43,19 @@ const compareTrend = compareTrendFixture as unknown as DungeonTrendResponse;
 const B_PERIOD = { from: '2026-11-16', to: '2026-11-22', days: 7 };
 
 describe('resolveDungeonState', () => {
-  it('defaults to every stage and no map stage', () => {
-    expect(resolveDungeonState({})).toEqual({ stage: undefined, mapStage: undefined });
+  it('defaults to every stage', () => {
+    expect(resolveDungeonState({})).toEqual({ stage: undefined });
   });
 
-  it('reads the stage and the map stage, and ignores the old section scopes', () => {
+  it("reads the stage and ignores an old URL's section scopes and map stage", () => {
     expect(
       resolveDungeonState({ stage: '3', flowScope: 'all', deathsScope: 'all', mapStage: '5' }),
-    ).toEqual({ stage: 3, mapStage: 5 });
+    ).toEqual({ stage: 3 });
   });
 
   it('drops values the backend would reject', () => {
     const state = resolveDungeonState({ stage: '1', mapStage: '6', playersScope: 'view' });
-    expect(state).toEqual({ stage: undefined, mapStage: undefined });
+    expect(state).toEqual({ stage: undefined });
     expect(resolveDungeonState({ stage: ['4', '2'] }).stage).toBe(4);
     expect(resolveDungeonState({ stage: '03' }).stage).toBeUndefined();
   });
