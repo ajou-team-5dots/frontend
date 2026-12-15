@@ -164,6 +164,8 @@ function ChartTooltipAdapter({
     if (!content || !placement || x == null) return undefined;
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
+      // Hidden while stale (the page scrolled or resized under a still pointer).
+      content.style.visibility = tracker?.stale.current ? 'hidden' : '';
       const offset = placeTooltip(content, placement, { x }, tracker?.pointer.current ?? null);
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
@@ -410,6 +412,8 @@ export function ChartPointerTooltip({
     const place = () => {
       const content = ref.current;
       if (!content || !root) return;
+      // Hidden while stale (the page scrolled or resized under a still pointer).
+      content.style.visibility = tracker?.stale.current ? 'hidden' : '';
       const box = root.getBoundingClientRect();
       const rect = target?.getBoundingClientRect();
       // The pointer; without one (keyboard, touch before a move) the target's top center, then

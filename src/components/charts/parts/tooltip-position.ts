@@ -104,6 +104,11 @@ export interface ChartPointerTracker {
    * fallback anchor of a tooltip with nothing else to go by, so it never sits at 0,0.
    */
   last: RefObject<TooltipPoint | null>;
+  /**
+   * The page scrolled or resized under a still pointer: the pointer-placed tooltip is hidden
+   * until the next pointer move (the mark under the pointer and the box's place are both stale).
+   */
+  stale: RefObject<boolean>;
   /** Calls `listener` at most once a frame after the pointer moved; returns the unsubscribe. */
   subscribe: (listener: () => void) => () => void;
 }
@@ -117,21 +122,45 @@ export function useChartPointerTracker(element: HTMLElement | null): ChartPointe
   const listeners = useRef(new Set<() => void>());
   const frame = useRef(0);
   const last = useRef<TooltipPoint | null>(null);
-  const notify = useCallback((point: TooltipPoint) => {
-    last.current = point;
+  const stale = useRef(false);
+  const schedule = useCallback(() => {
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       listeners.current.forEach((listener) => listener());
     });
   }, []);
+  const notify = useCallback(
+    (point: TooltipPoint) => {
+      last.current = point;
+      stale.current = false;
+      schedule();
+    },
+    [schedule],
+  );
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const pointer = useChartPointer(element, notify);
+  // Scrolling or resizing moves the chart under a still pointer. Hiding is simpler and truer than
+  // placing again: the stored point (and the hovered mark recharts keeps) no longer match the
+  // pointer, and the next move shows the right tooltip at once.
+  useEffect(() => {
+    const onShift = () => {
+      if (pointer.current == null || listeners.current.size === 0) return;
+      stale.current = true;
+      schedule();
+    };
+    window.addEventListener('scroll', onShift, { capture: true, passive: true });
+    window.addEventListener('resize', onShift, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onShift, { capture: true });
+      window.removeEventListener('resize', onShift);
+    };
+  }, [pointer, schedule]);
   const subscribe = useCallback((listener: () => void) => {
     listeners.current.add(listener);
     return () => {
       listeners.current.delete(listener);
     };
   }, []);
-  return useMemo(() => ({ pointer, last, subscribe }), [pointer, subscribe]);
+  return useMemo(() => ({ pointer, last, stale, subscribe }), [pointer, subscribe]);
 }

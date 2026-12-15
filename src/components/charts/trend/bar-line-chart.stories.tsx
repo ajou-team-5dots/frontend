@@ -355,6 +355,15 @@ export const TooltipFollowsPointer: Story = {
         '100교전당 사망 · 비교 B',
       ],
     });
+    // Scrolling (or resizing) under a still pointer hides it until the pointer moves again.
+    const box = () =>
+      canvasElement.querySelector<HTMLElement>(
+        '[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]',
+      );
+    window.dispatchEvent(new Event('scroll'));
+    await waitFor(() => expect(box()?.style.visibility).toBe('hidden'));
+    await expectPointerTooltip(canvasElement, svg, { fx: 0.4, fy: 0.75 });
+    await waitFor(() => expect(box()?.style.visibility).toBe(''));
   },
 };
 
