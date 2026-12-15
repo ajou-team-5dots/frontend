@@ -1,7 +1,8 @@
 import type { SkeletonChartKind } from '@/components/feedback/skeleton-chart-layouts';
 
-// Figma 몬스터 상세 (309:209) at 1920: the four sections in page order, their anchor ids, titles
-// and heights, and what stands in for each while it loads (Loading / 몬스터 상세 1104:7756).
+// Figma 몬스터 상세 (309:209) at 1920: the four sections in page order (MONSTER_SECTION_KEYS),
+// their anchor ids, titles and heights, and what stands in for each while it loads
+// (Loading / 몬스터 상세 1104:7756).
 // Plain module: the page (server) and the sections (client) share it.
 
 export type MonsterSectionKey = 'outcomes' | 'comparison' | 'readiness' | 'abilities';
@@ -28,13 +29,6 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     height: 1051,
     skeleton: 'bar-line',
   },
-  comparison: {
-    id: 'comparison',
-    title: '다른 몬스터와의 차이',
-    subtitle: '선택한 비교 집단에서 이 몬스터는 어떤 전투 지표가 두드러지는가?',
-    height: 783,
-    skeleton: 'range-dot',
-  },
   readiness: {
     id: 'readiness',
     title: '플레이어의 준비 상태와 전투 결과',
@@ -51,9 +45,21 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     height: 494,
     skeleton: 'inline-table-bar',
   },
+  comparison: {
+    id: 'comparison',
+    title: '다른 몬스터와의 차이',
+    subtitle: '선택한 비교 집단에서 이 몬스터는 어떤 전투 지표가 두드러지는가?',
+    height: 783,
+    skeleton: 'range-dot',
+  },
 };
 
-export const MONSTER_SECTION_KEYS = ['outcomes', 'comparison', 'readiness', 'abilities'] as const;
+/**
+ * Page order = Figma 몬스터 상세 (309:209): outcomes, readiness, abilities, then the comparison
+ * with other monsters (user decision 12/15, #106; the plan's order put the comparison second).
+ * The Anchor Tabs, the tab that lights up on scroll and the keyboard order all follow it.
+ */
+export const MONSTER_SECTION_KEYS = ['outcomes', 'readiness', 'abilities', 'comparison'] as const;
 
 /** Figma Monster info (309:244) and KPI Card (309:260) heights. */
 export const MONSTER_INFO_HEIGHT = 162;
