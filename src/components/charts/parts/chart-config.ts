@@ -294,5 +294,12 @@ export const DASH_PATTERN = '4 3';
  */
 export const COMPARE_LINE = { width: BORDER_WIDTH.thick, dash: '6 4' } as const;
 
+/**
+ * B's patch line in the 03.8 charts: 1px compare-ink dashed 2/3 (Figma 1451:11007 · 1451:11436
+ * "patch line · 비교 11.17"), finer than Chart Part / Patch Line's 4/3 (DASH_PATTERN) that A's
+ * patches keep.
+ */
+export const COMPARE_PATCH_DASH = '2 3';
+
 /** Charts never animate on update (issue #11 common rule). Spread into every recharts series. */
 export const NO_ANIMATION = { isAnimationActive: false } as const;

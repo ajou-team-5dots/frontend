@@ -335,6 +335,10 @@ export const TwoPeriods: Story = {
     // B's patch at Day 2, named for its period.
     // Its name centered at 17 (Figma 8–26), 6 right of the line.
     const patchLabel = canvas.getByText('비교 B · 11/17 패치');
+    // B's patch line 1px compare-ink dashed 2/3 (Figma 1451:11007).
+    const patchLine = svg.querySelector('line[stroke="var(--ak-viz-period-compare-ink)"]');
+    await expect(patchLine).toHaveAttribute('stroke-dasharray', '2 3');
+    await expect(patchLine).toHaveAttribute('stroke-width', '1');
     await expect(Number(patchLabel.getAttribute('y'))).toBeCloseTo(17, 5);
     // Legend row: the faded low-sample item left, the patch note right.
     await expect(canvas.getByText('표본 부족(그날 교전 30회 미만)')).toBeVisible();

@@ -24,6 +24,7 @@ import {
   readNumber,
   type ChartConfig,
   COMPARE_LINE,
+  COMPARE_PATCH_DASH,
 } from '../parts/chart-config';
 import { ChartAxisTick, useReportTickWidth } from '../parts/chart-axis-tick';
 import { ChartBar } from '../parts/bar';
@@ -70,8 +71,6 @@ const SVG_HEIGHT = 247;
 const PAIR_BAR_WIDTH = SPACE['32'];
 const PAIR_GAP = SPACE['4'];
 const COMPARE_HALO_WIDTH = 5;
-/** B patch line: 1px compare-ink dashed 2/3 (Figma "patch line · 비교 11.17"). */
-const COMPARE_PATCH_DASH = '2 3';
 /** The B patch line starts 8 above the top grid line (Figma: y 24, top grid 32). */
 const COMPARE_PATCH_OVERHANG = SPACE['8'];
 /** x label row with two date lines: tickGap 8 + two AK/Caption lines. */

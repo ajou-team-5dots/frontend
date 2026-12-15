@@ -15,6 +15,7 @@ import {
   formatCount,
   readNumber,
   COMPARE_LINE,
+  COMPARE_PATCH_DASH,
 } from '../parts/chart-config';
 import { ChartAxisTick } from '../parts/chart-axis-tick';
 import { ChartContainer } from '../parts/chart-container';
@@ -259,7 +260,8 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
             ifOverflow="visible"
             stroke={patch.period === 'B' ? DATAVIZ.period.compareInk : DATAVIZ.annotation.patch}
             strokeWidth={BORDER_WIDTH.thin}
-            strokeDasharray={DASH_PATTERN}
+            // B's patch line 2/3 (Figma 1451:11007), A's the Patch Line's 4/3.
+            strokeDasharray={patch.period === 'B' ? COMPARE_PATCH_DASH : DASH_PATTERN}
             data-period={patch.period}
             label={
               <PatchMarkLabel
