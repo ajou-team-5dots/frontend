@@ -186,7 +186,7 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
               <MethodSection title="색과 표시">
                 {`↑ 빨강 = 커짐, ↓ 파랑 = 작아짐.
 색은 방향만 뜻하고 좋고 나쁨을 뜻하지 않습니다.
-변화가 없으면 0.0%p · 0.0초(화살표 없는 회색 글자).
+반올림해 0이면 변화 없음(화살표 없는 회색 글자).
 표본 부족 칸(점선) = 두 기간 중 한쪽이라도 교전 30회 미만 · – = 값 없음.`}
               </MethodSection>
               <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
