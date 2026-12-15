@@ -90,7 +90,8 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
                 compareDays={data.comparePeriod?.days}
               />
             ) : (
-              <EmptyState height={428} />
+              // The sankey's height: legend 20 + gap 12 + chart 408 (FLOW_GEOMETRY).
+              <EmptyState height={440} />
             )}
           </ChartBlock>
           <div className="flex gap-ak-24">
