@@ -124,14 +124,17 @@ export const Default: Story = {
     if (cell) await userEvent.hover(cell);
     const title = await within(canvasElement).findByText('남남서 · 128–256블록');
     await expect(title).toBeInTheDocument();
-    // The tooltip box hugs its content and stays inside its foreignObject.
-    const box = canvasElement.querySelector('foreignObject');
-    const tooltip = title.parentElement;
-    if (box && tooltip) {
-      await expect(tooltip.getBoundingClientRect().width).toBeLessThanOrEqual(
-        box.getBoundingClientRect().width,
-      );
-    }
+    // The tooltip renders in the chart's tooltip layer (not inside the svg), hugs its content
+    // and stays inside the chart.
+    const layer = canvasElement.querySelector('[data-slot="chart-tooltip-layer"]');
+    const box = layer?.querySelector('[data-slot="chart-pointer-tooltip"]');
+    if (!layer || !box) throw new Error('tooltip not in the tooltip layer');
+    await expect(box.contains(title)).toBe(true);
+    await expect(moveMap.contains(box)).toBe(false);
+    const chartBox = layer.getBoundingClientRect();
+    const tipBox = box.getBoundingClientRect();
+    await expect(tipBox.left).toBeGreaterThanOrEqual(chartBox.left);
+    await expect(tipBox.right).toBeLessThanOrEqual(chartBox.right);
     // Figma rings: viz/axis/grid 0.5 inside radii 20 · 44 · 68 · 92.
     const rings = [...moveMap.querySelectorAll('circle[data-part="ring"]')];
     await expect(rings.map((ring) => Number(ring.getAttribute('r')))).toEqual([
