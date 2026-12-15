@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 
-import { PeriodGroupedHistogram, type HistogramRow } from './grouped-histogram';
+import { GroupedHistogram, type HistogramRow } from './grouped-histogram';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -37,7 +37,7 @@ const ROWS: HistogramRow[] = [
 
 const meta = {
   title: 'Charts/기간 비교/히스토그램 두 줄',
-  component: PeriodGroupedHistogram,
+  component: GroupedHistogram,
   args: { label: '처치 여부별 교전 지속 시간', bins: BINS, rows: ROWS, max: 100 },
   parameters: {
     design: { type: 'figma', url: `${FIGMA}1451-11623` },
@@ -50,7 +50,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof PeriodGroupedHistogram>;
+} satisfies Meta<typeof GroupedHistogram>;
 
 export default meta;
 

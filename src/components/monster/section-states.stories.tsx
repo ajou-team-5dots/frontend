@@ -36,9 +36,9 @@ export const NetworkError: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText(/백엔드에 연결하지 못했습니다/)).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    // The section keeps its Figma height (309:268 without the toggle row: 965).
+    // The section keeps its Figma height (309:268 with A and B: 1051).
     const section = canvasElement.querySelector('section');
-    await expect(section?.getBoundingClientRect().height).toBe(965);
+    await expect(section?.getBoundingClientRect().height).toBe(1051);
   },
 };
 
@@ -64,6 +64,6 @@ export const PageLoading: Story = {
     const boxes = [...canvasElement.querySelectorAll('[data-slot="skeleton-chart"]')].map((box) =>
       Math.round(box.getBoundingClientRect().height),
     );
-    await expect(boxes).toEqual([162, 120, 120, 120, 965]);
+    await expect(boxes).toEqual([162, 120, 120, 120, 1051]);
   },
 };

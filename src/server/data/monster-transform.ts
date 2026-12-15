@@ -2,7 +2,6 @@ import 'server-only';
 
 import type { AnnotatedBarRow } from '@/components/charts/distribution/annotated-bar';
 import type {
-  HistogramBin,
   HistogramRow,
   HistogramSeries,
 } from '@/components/charts/distribution/grouped-histogram';
@@ -257,14 +256,6 @@ export const UNKILLED_END = [
   ['none', '위치 기록 없음', '10초 뒤 위치 기록 없음'],
 ] as const;
 
-export interface DurationGroupData {
-  count: number;
-  /** null without encounters ("–", not 0.0%). */
-  share: number | null;
-  /** null when the group has no encounters ("–", not 0.0초; monster.js fmt(null)). */
-  median: number | null;
-}
-
 export interface MonsterOutcomesData {
   period: Period;
   /** The compare period B; null when B is empty. */
@@ -286,9 +277,6 @@ export interface MonsterOutcomesData {
   patchStatus: string;
   /** No encounter on any day of the axis. */
   dailyEmpty: boolean;
-  durationBins: HistogramBin[];
-  killed: DurationGroupData;
-  unkilled: DurationGroupData;
   /** No encounter in the card's days. */
   durationEmpty: boolean;
   /** 처치 · 미처치 rows of the two-row histogram (Figma 1451:11623), each with B when there is one. */
@@ -378,8 +366,6 @@ export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcom
   const inView = daily.events.filter(
     (event) => event.date >= daily.viewFrom && event.date <= period.to,
   );
-  const killedPct = duration.killed.pct ?? [];
-  const unkilledPct = duration.unkilled.pct ?? [];
   const compareEnd = compare?.unkilledEnd ?? null;
   return {
     period,
@@ -399,21 +385,6 @@ export function toOutcomesCard(outcomes: MonsterOutcomesResponse): MonsterOutcom
     ].join(' · '),
     dailyEmpty:
       daily.day.every((day) => day.enc === 0) && !compare?.daily.day.some((d) => d.enc > 0),
-    durationBins: DURATION_BINS.map((bin, i) => ({
-      bin,
-      killed: killedPct[i] ?? 0,
-      unkilled: unkilledPct[i] ?? 0,
-    })),
-    killed: {
-      count: duration.killed.n,
-      share: duration.killed.share,
-      median: duration.killed.median,
-    },
-    unkilled: {
-      count: duration.unkilled.n,
-      share: duration.unkilled.share,
-      median: duration.unkilled.median,
-    },
     durationEmpty:
       duration.killed.n + duration.unkilled.n === 0 &&
       (compare == null || compare.duration.killed.n + compare.duration.unkilled.n === 0),

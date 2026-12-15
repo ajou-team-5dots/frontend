@@ -167,9 +167,14 @@ describe('toOutcomesCard', () => {
   });
 
   it('splits durations by kill (m910) and unkilled ends in the API order (m11)', () => {
-    expect(data.killed).toEqual({ count: 1210, share: 95.8796, median: 1.4 });
-    expect(data.unkilled).toEqual({ count: 52, share: 4.1204, median: 0.3 });
-    expect(data.durationBins[0]).toEqual({ bin: '1초 미만', killed: 19.9174, unkilled: 80.7692 });
+    expect(
+      data.durationRows.map((row) => [row.label, row.current.count, row.current.median]),
+    ).toEqual([
+      ['처치', 1210, 1.4],
+      ['미처치', 52, 0.3],
+    ]);
+    expect(data.durationRows.map((row) => row.current.pct[0])).toEqual([19.9174, 80.7692]);
+    expect(data.durationBinLabels.at(-1)).toBe('60초 초과');
     expect(data.unkilledCount).toBe(52);
     expect(data.unkilledEnd.map((row) => [row.label, row.count])).toEqual([
       ['사망', 0],
@@ -199,8 +204,11 @@ describe('toOutcomesCard', () => {
       },
       unkilledEnd: { n: [0, 0, 0, 0, 0, 0], pct: null },
     });
-    expect(allKilled.unkilled).toEqual({ count: 0, share: 0, median: null });
-    expect(allKilled.durationBins[0].unkilled).toBe(0);
+    expect(allKilled.durationRows[1].current).toEqual({
+      count: 0,
+      median: null,
+      pct: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    });
   });
 
   it('names the view period only (the 전체 날짜 toggle is gone)', () => {

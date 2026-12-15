@@ -1,18 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
-import { STORY_READINESS } from './monster-story-data';
+import { STORY_READINESS, STORY_READINESS_COMPARE } from './monster-story-data';
 import { ReadinessSection } from './readiness-section';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma Section · 플레이어의 준비 상태와 전투 결과 (309:294): one story for the frame, plus a
-// boundary.
+// Figma Section · 플레이어의 준비 상태와 전투 결과 (309:294): the frame (A and B), A only when B
+// has no record (비교 기록 없음 1073:18033), plus a boundary.
 const meta = {
   title: 'Monster/Section · 플레이어의 준비 상태와 전투 결과',
   component: ReadinessSection,
-  args: { data: STORY_READINESS, placeLabel: '모든 장소 · 전체 단계' },
+  args: { data: STORY_READINESS_COMPARE, placeLabel: '모든 장소 · 전체 단계' },
   parameters: {
     nextjs: { appDirectory: true },
     design: { type: 'figma', url: `${FIGMA}309-294` },
@@ -31,15 +31,39 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    // Figma 980:13054 (no "조회 기간 7일": the periods are in the page header).
+    await expect(
+      canvas.getByText(
+        '무기별 전투 결과 · 모든 장소 · 전체 단계 · 무기 = 교전 때 든 무기 등급(11/16 아이템 정의)',
+      ),
+    ).toBeInTheDocument();
+    // Figma 315:573 legend; "A 전체" lines in the A color.
+    await expect(canvas.getByText('조회 A 전체')).toBeInTheDocument();
+    await expect(await canvas.findByText('A 전체 95.9%')).toBeInTheDocument();
+    await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
+    await expect(await canvas.findByText('93.4%')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
+    await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
+  },
+};
+
+// B has no record: the notice right under the header (before 플레이어 조건), A only with the
+// dashed overall line; no B bars, values or players.
+export const WithoutCompare: Story = {
+  args: { data: STORY_READINESS },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1073-18033` } },
+  play: async ({ canvas, canvasElement }) => {
+    const notice = canvasElement.querySelector('[data-slot="no-record-notice"]');
+    await expect(notice?.parentElement?.firstElementChild).toBe(notice);
     await expect(
       canvas.getByText(
         '무기별 전투 결과 · 모든 장소 · 전체 단계 · 조회 기간 7일 · 무기 = 교전 때 든 무기 등급(11/16 아이템 정의)',
       ),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText('63.6회/일')).toBeInTheDocument();
     await expect(await canvas.findByText('전체 95.9%')).toBeInTheDocument();
-    await expect(canvas.getByText(/5명 미만은 숫자 대신/)).toBeInTheDocument();
+    await expect(canvas.queryByText('조회 A 전체')).toBeNull();
+    await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
   },
 };
 

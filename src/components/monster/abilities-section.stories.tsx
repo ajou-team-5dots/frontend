@@ -2,16 +2,17 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 
 import { AbilitiesSection } from './abilities-section';
-import { STORY_ABILITIES } from './monster-story-data';
+import { STORY_ABILITIES, STORY_ABILITIES_COMPARE } from './monster-story-data';
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
 
-// Figma Section · 공격 패턴별 부담 (309:313): one story for the frame, plus a boundary.
+// Figma Section · 공격 패턴별 부담 (309:313): the frame (A and B), A only when B has no record
+// (비교 기록 없음 1073:18033), plus a boundary.
 const meta = {
   title: 'Monster/Section · 공격 패턴별 부담',
   component: AbilitiesSection,
-  args: { data: STORY_ABILITIES },
+  args: { data: STORY_ABILITIES_COMPARE },
   parameters: {
     nextjs: { appDirectory: true },
     design: { type: 'figma', url: `${FIGMA}309-313` },
@@ -30,16 +31,35 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('근접 공격')).toBeInTheDocument();
+    await expect(canvas.getByText(/^동등급 중앙값 = 같은 기간/)).toBeInTheDocument();
+    // A and B lines with their chips and values (Figma 1451:12595).
+    await expect(canvas.getAllByText('B')).toHaveLength(2);
+    await expect(canvas.getByText('49.3%')).toBeInTheDocument();
+    await expect(canvas.getByText('46.8%')).toBeInTheDocument();
+    await expect(canvas.getByText('시전 1,204회')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
+  },
+};
+
+// B has no record: the notice, then the single-period table (no chips, no B lines).
+export const WithoutCompare: Story = {
+  args: { data: STORY_ABILITIES },
+  parameters: { design: { type: 'figma', url: `${FIGMA}1073-18033` } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getByText('비교 기간(B)의 기록이 없어 조회 기간(A)만 보여 줍니다.'),
+    ).toBeInTheDocument();
     await expect(canvas.getByText('피해 91.3%')).toBeInTheDocument();
-    await expect(canvas.getByText('28.7%')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-slot="period-chip"]')).toBeNull();
+    await expect(canvasElement.querySelector('[data-period="B"]')).toBeNull();
   },
 };
 
 // Boundary: no attack in the period.
 export const NoAttacks: Story = {
-  args: { data: { ...STORY_ABILITIES, rows: [] } },
+  args: { data: { ...STORY_ABILITIES_COMPARE, rows: [], compareRows: [] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('이 기간에 공격 기록이 없습니다')).toBeInTheDocument();
   },

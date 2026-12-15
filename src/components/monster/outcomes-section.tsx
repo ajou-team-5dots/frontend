@@ -6,12 +6,13 @@ import { GroupedHistogram } from '@/components/charts/distribution/grouped-histo
 import { BarLineChart } from '@/components/charts/trend/bar-line-chart';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
 import type { MonsterOutcomesData } from '@/server/data/monster-transform';
 import { DATAVIZ } from '@/styles/tokens';
 
-import { MONSTER_SECTIONS } from './monster-layout';
+import { MONSTER_SECTIONS, NO_COMPARE_MESSAGE } from './monster-layout';
 
 const { id, title, subtitle } = MONSTER_SECTIONS.outcomes;
 
@@ -20,8 +21,13 @@ const { id, title, subtitle } = MONSTER_SECTIONS.outcomes;
  * its legend and plot, so the plot gives back 4 and the block keeps Figma's 394.
  */
 const DAILY_PLOT_HEIGHT = 274;
-/** Figma 314:628: legend, 12, Plot 260; the chart's legend gap is 16, so 256 keeps 350. */
-const DURATION_PLOT_HEIGHT = 256;
+/**
+ * Figma 1451:11475 Plot 322: axis units 18 + 8 + the chart 296 (top grid 6 under its top, the
+ * baseline at 250, two date lines 8 under it).
+ */
+const COMPARE_DAILY_PLOT_HEIGHT = 296;
+/** Figma 1451:11623 Plot: two rows of 18 + 18 + 114, 20 apart, bin names 8 + 18 (346). */
+const DURATION_PLOT_HEIGHT = 346;
 
 /** Hint of the judging order (monster.js footnote; the API order is not the judging order). */
 const ORDER_HINT =
@@ -33,20 +39,27 @@ interface OutcomesSectionProps {
 
 /**
  * Figma Section · 전투 결과와 최근 변화 (309:268): daily encounters and deaths per 100 (the view,
- * padded to 7 days), then the duration by outcome and how unkilled encounters ended, over the
- * view period.
+ * padded to 7 days) with the compare period B by Day N, then the duration by outcome and how
+ * unkilled encounters ended, A beside B. Without B (no record) each chart draws A only, under the
+ * No-record notice.
  */
 export function OutcomesSection({ data }: OutcomesSectionProps) {
+  const hasCompare = data.comparePeriod != null;
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
+      notice={hasCompare ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
       footnote="교전이 없는 날은 점 없음 · 교전 수(막대)와 100교전당 사망(선)은 축이 다름"
     >
       <ChartBlock
         title="교전 수와 100교전당 사망"
-        subtitle={`${data.dailyDays}일 추이 · 100교전당 사망 = 그날 플레이어 사망 ÷ 그날 교전 × 100`}
+        subtitle={
+          hasCompare
+            ? '날짜별(가로축 위 조회 A · 아래 비교 B) · 100교전당 사망 = 그날 플레이어 사망 ÷ 그날 교전 × 100'
+            : `${data.dailyDays}일 추이 · 100교전당 사망 = 그날 플레이어 사망 ÷ 그날 교전 × 100`
+        }
         action={
           <p className="pt-ak-2 text-ak-body-s whitespace-nowrap text-ak-text-secondary">
             {data.patchStatus}
@@ -54,19 +67,21 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
         }
       >
         {data.dailyEmpty ? (
-          <EmptyState height={DAILY_PLOT_HEIGHT} />
+          <EmptyState height={hasCompare ? COMPARE_DAILY_PLOT_HEIGHT : DAILY_PLOT_HEIGHT} />
         ) : (
           <BarLineChart
             label="교전 수와 100교전당 사망"
             data={data.daily}
             countLabel="교전 수"
             rateLabel="100교전당 사망"
-            countUnit="(회)"
-            rateUnit="(100교전당)"
+            // Figma 1451:11475 names the axes with their units; 326:1049 (A only) the units alone.
+            countUnit={hasCompare ? '교전 수(회)' : '(회)'}
+            rateUnit={hasCompare ? '100교전당 사망(회)' : '(100교전당)'}
             lowSampleLabel="표본 부족(그날 교전 30회 미만)"
             patches={data.patches}
+            comparePatches={data.comparePatches}
             highlight={data.highlight ?? undefined}
-            plotHeight={DAILY_PLOT_HEIGHT}
+            plotHeight={hasCompare ? COMPARE_DAILY_PLOT_HEIGHT : DAILY_PLOT_HEIGHT}
           />
         )}
       </ChartBlock>
@@ -74,28 +89,21 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
         <ChartBlock
           className="flex-1"
           title="처치 여부별 교전 지속 시간"
-          subtitle={`각 집단에서 해당 시간 구간이 차지하는 비율 · ${data.scopeNote} · 3% 미만 구간은 마우스를 올려 확인`}
+          subtitle={
+            hasCompare
+              ? '기간 · 처치 여부마다 그 집단의 교전 = 100% · 3% 미만 구간은 마우스를 올려 확인'
+              : `처치 여부마다 그 집단의 교전 = 100% · ${data.scopeNote} · 3% 미만 구간은 마우스를 올려 확인`
+          }
         >
           {data.durationEmpty ? (
             <EmptyState height={DURATION_PLOT_HEIGHT} />
           ) : (
             <GroupedHistogram
               label="처치 여부별 교전 지속 시간"
-              bins={data.durationBins}
-              groups={[
-                { key: 'killed', label: '처치', color: DATAVIZ.period.current, ...data.killed },
-                // Unkilled stays outcome/unresolved so the two groups read apart; F4 turns this
-                // into A/B rows per group (12-15 colors).
-                {
-                  key: 'unkilled',
-                  label: '미처치',
-                  color: DATAVIZ.outcome.unresolved,
-                  ...data.unkilled,
-                },
-              ]}
+              bins={data.durationBinLabels}
+              rows={data.durationRows}
               medianUnit="초"
               labelMin={3}
-              height={DURATION_PLOT_HEIGHT}
             />
           )}
         </ChartBlock>
@@ -103,12 +111,20 @@ export function OutcomesSection({ data }: OutcomesSectionProps) {
           className="flex-1"
           title="처치하지 못한 교전은 어떻게 끝났나?"
           titleAside={<InfoTriggerHint label="판정 순서" hint={ORDER_HINT} iconOnly />}
-          subtitle={`미처치 교전 ${formatCount(data.unkilledCount)}회 = 100% · ${data.scopeNote}`}
+          subtitle={
+            data.compareUnkilledCount == null
+              ? `미처치 교전 ${formatCount(data.unkilledCount)}회 = 100% · ${data.scopeNote}`
+              : `미처치 교전 = 100% · 조회 A ${formatCount(data.unkilledCount)}회 · 비교 B ${formatCount(data.compareUnkilledCount)}회`
+          }
         >
           {data.unkilledEnd.length === 0 ? (
             <EmptyState
               title="처치하지 못한 교전이 없습니다"
-              description="이 기간의 교전은 모두 처치로 끝났습니다."
+              description={
+                hasCompare
+                  ? '두 기간의 교전은 모두 처치로 끝났습니다.'
+                  : '이 기간의 교전은 모두 처치로 끝났습니다.'
+              }
               height={320}
             />
           ) : (

@@ -23,8 +23,9 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'outcomes',
     title: '전투 결과와 최근 변화',
     subtitle: '이 몬스터와의 전투는 어떻게 끝나며, 언제 달라졌나?',
-    // 1038 less the removed toggle row (1px line + 16 + 36, and the 20 gap above it).
-    height: 965,
+    // Figma 309:268 with A and B (12-15, 1451:* charts). The section with the example data
+    // measures 1053 (the 59 annotated rows are 60 here).
+    height: 1051,
     skeleton: 'bar-line',
   },
   comparison: {
@@ -45,7 +46,8 @@ export const MONSTER_SECTIONS: Record<MonsterSectionKey, MonsterSectionLayout> =
     id: 'abilities',
     title: '공격 패턴별 부담',
     subtitle: '어떤 기술을 많이 쓰고, 어떤 기술에 많이 다치나?',
-    height: 463,
+    // Figma 309:313 with A and B lines per ability (1451:12595).
+    height: 494,
     skeleton: 'inline-table-bar',
   },
 };
@@ -58,3 +60,9 @@ export const MONSTER_KPI_HEIGHT = 120;
 
 /** 집계 범위 Select value of every place (a place is "forest:5"). */
 export const ALL_PLACES = 'all';
+
+/**
+ * The No-record notice under a section header when the compare period B has no record (Figma
+ * 비교 기록 없음 1073:18033); the section then draws the view A only.
+ */
+export const NO_COMPARE_MESSAGE = '비교 기간(B)의 기록이 없어 조회 기간(A)만 보여 줍니다.';

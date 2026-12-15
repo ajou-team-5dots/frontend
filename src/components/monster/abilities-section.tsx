@@ -3,10 +3,11 @@
 import { InlineTableBar } from '@/components/charts/distribution/inline-table-bar';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import type { MonsterAbilitiesData } from '@/server/data/monster-transform';
 
-import { MONSTER_SECTIONS } from './monster-layout';
+import { MONSTER_SECTIONS, NO_COMPARE_MESSAGE } from './monster-layout';
 
 const { id, title, subtitle } = MONSTER_SECTIONS.abilities;
 
@@ -15,7 +16,8 @@ const PLOT_HEIGHT = 200;
 
 /**
  * Figma Section · 공격 패턴별 부담 (309:313): per ability, its share of casts and damage, its hit
- * rate and the damage of one hit against the same-grade median, over the view period.
+ * rate and the damage of one hit against the same-grade median, an A line and a B line (each
+ * with that period's median). Without B (no record) A only, under the No-record notice.
  */
 export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
   return (
@@ -23,11 +25,16 @@ export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
       id={id}
       title={title}
       subtitle={subtitle}
+      notice={data.compareRows ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
       footnote="명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균 · 같은 종류 기술이 3개 미만이면 모든 기술의 중앙값과 비교('모든 기술')"
     >
       <ChartBlock
         title="공격 종류별 사용 · 피해 · 명중"
-        subtitle={`비교 중앙값 = 동등급 다른 몬스터의 같은 종류 기술 중앙값(위 비교 집단 선택과 별개) · ${data.scopeNote}`}
+        subtitle={
+          data.compareRows
+            ? '동등급 중앙값 = 같은 기간, 동등급 다른 몬스터의 같은 종류 기술 중앙값(다른 몬스터와의 차이의 비교 집단 선택과 별개)'
+            : `비교 중앙값 = 동등급 다른 몬스터의 같은 종류 기술 중앙값(위 비교 집단 선택과 별개) · ${data.scopeNote}`
+        }
       >
         {data.rows.length === 0 ? (
           <EmptyState
@@ -36,7 +43,12 @@ export function AbilitiesSection({ data }: { data: MonsterAbilitiesData }) {
             height={PLOT_HEIGHT}
           />
         ) : (
-          <InlineTableBar label="공격 종류별 사용 · 피해 · 명중" rows={data.rows} layout="wide" />
+          <InlineTableBar
+            label="공격 종류별 사용 · 피해 · 명중"
+            rows={data.rows}
+            compareRows={data.compareRows}
+            layout="wide"
+          />
         )}
       </ChartBlock>
     </DetailSection>

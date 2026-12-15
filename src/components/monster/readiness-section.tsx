@@ -8,11 +8,12 @@ import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
 import { LegendItem } from '@/components/display/legend-item';
 import { StatusUpdating } from '@/components/display/status-updating';
+import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
 import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 import type { MonsterReadinessData, ReadinessMetric } from '@/server/data/monster-transform';
 
-import { MONSTER_SECTIONS } from './monster-layout';
+import { MONSTER_SECTIONS, NO_COMPARE_MESSAGE } from './monster-layout';
 
 const { id, title, subtitle } = MONSTER_SECTIONS.readiness;
 
@@ -87,16 +88,20 @@ interface ReadinessSectionProps {
 
 /**
  * Figma Section · 플레이어의 준비 상태와 전투 결과 (309:294): per weapon tier, level band or armor
- * tier (URL `readinessBy`), encounters, deaths per 100, kill rate and duration, each with the
- * monster's overall value as a dashed line. One legend for the four charts.
+ * tier (URL `readinessBy`), encounters, deaths per 100, kill rate and duration, A beside B per
+ * group, with the view's overall value as the A color's solid line ("A 전체"). One legend for the
+ * four charts. Without B (no record) A only, the overall as a dashed line, under the No-record
+ * notice.
  */
 export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
   const [pending, update] = useSearchParamUpdate();
+  const compare = data.compareCharts;
   return (
     <DetailSection
       id={id}
       title={title}
       subtitle={subtitle}
+      notice={compare ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
       status={pending ? <StatusUpdating /> : undefined}
       busy={pending}
       field={{
@@ -112,17 +117,39 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
       }}
       footnote="가로축 아래 숫자 = 그 기준으로 교전한 서로 다른 플레이어 수(기간 전체) · 5명 미만은 숫자 대신 '5명 미만'(백엔드가 적은 인원 수를 내보내지 않음)"
     >
+      {/* Figma 980:13054: with B the periods are in the page header, so no "조회 기간 7일". */}
       <p className="text-ak-caption text-ak-text-secondary">
-        {`${data.axisLabel}별 전투 결과 · ${placeLabel} · ${data.scopeNote} · ${data.definition}`}
+        {compare
+          ? `${data.axisLabel}별 전투 결과 · ${placeLabel} · ${data.definition}`
+          : `${data.axisLabel}별 전투 결과 · ${placeLabel} · ${data.scopeNote} · ${data.definition}`}
       </p>
-      <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
-        <LegendItem label={`${data.axisLabel}별 값`} markerClassName="text-ak-viz-period-current" />
-        <LegendItem label="이 몬스터 전체" shape="dash" />
-        <LegendItem
-          label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
-          markerClassName="text-ak-viz-low-sample"
-        />
-      </div>
+      {compare ? (
+        // Figma 315:573: the A overall line and the hatched low-sample swatch.
+        <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
+          <LegendItem
+            label="조회 A 전체"
+            shape="line"
+            markerClassName="text-ak-viz-period-current"
+          />
+          <LegendItem
+            label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
+            fill="hatch"
+            markerClassName="text-ak-viz-period-current"
+          />
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
+          <LegendItem
+            label={`${data.axisLabel}별 값`}
+            markerClassName="text-ak-viz-period-current"
+          />
+          <LegendItem label="이 몬스터 전체" shape="dash" />
+          <LegendItem
+            label={`표본 부족(교전 ${LOW_SAMPLE_MIN}회 미만)`}
+            markerClassName="text-ak-viz-low-sample"
+          />
+        </div>
+      )}
       {data.empty ? (
         <EmptyState
           title="이 기간에 교전 기록이 없습니다"
@@ -144,11 +171,12 @@ export function ReadinessSection({ data, placeLabel }: ReadinessSectionProps) {
                     label={`${data.axisLabel}별 ${chart.title}`}
                     seriesLabel={chart.title}
                     data={data.charts[chart.metric]}
+                    compare={compare?.[chart.metric]}
                     reference={
                       chart.reference && overall != null
                         ? {
                             value: overall,
-                            label: `전체 ${formatFixed(overall, chart.decimals)}${chart.valueSuffix}`,
+                            label: `${compare ? 'A 전체' : '전체'} ${formatFixed(overall, chart.decimals)}${chart.valueSuffix}`,
                           }
                         : undefined
                     }
