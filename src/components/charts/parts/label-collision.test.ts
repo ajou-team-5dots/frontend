@@ -11,6 +11,7 @@ import {
   spreadLabels,
   stackLabels,
   thinLabels,
+  thinLabelsSymmetric,
 } from './label-collision';
 
 describe('labelBox', () => {
@@ -90,8 +91,29 @@ describe('thinLabels', () => {
     expect(thinLabels(line([0, 60, 120, 180]), 4)).toEqual([0, 1, 2, 3]);
   });
 
-  it('drops inner labels that would touch, keeping both ends (a 1536 scale: −44 … +44)', () => {
-    expect(thinLabels(line([0, 29, 58, 87, 116]), 4)).toEqual([0, 2, 4]);
+  it('drops inner labels that would touch, keeping both ends (a count scale: 0 … 300)', () => {
     expect(thinLabels(line([0, 29, 58, 87]), 4)).toEqual([0, 3]);
+    expect(thinLabels(line([0, 25, 50, 75, 100, 125]), 4)).toEqual([0, 2, 5]);
+  });
+});
+
+describe('thinLabelsSymmetric (A − B 증감 눈금)', () => {
+  const line = (xs: readonly number[], width = 26) => xs.map((x) => ({ x, width }));
+
+  it('keeps the ends and 0, and the rest in mirrored pairs (a 1536 scale: −44 … +44)', () => {
+    expect(thinLabelsSymmetric(line([0, 29, 58, 87, 116]), 4)).toEqual([0, 2, 4]);
+    // Seven labels 25 apart: ±1 and ±2 do not fit beside 0 and the ends; only those three stay.
+    expect(thinLabelsSymmetric(line([0, 25, 50, 75, 100, 125, 150]), 4)).toEqual([0, 3, 6]);
+    // 30 apart every label fits.
+    expect(thinLabelsSymmetric(line([0, 30, 60, 90, 120, 150, 180]), 4)).toEqual([
+      0, 1, 2, 3, 4, 5, 6,
+    ]);
+  });
+
+  it('never keeps one side of a pair (greedy thinLabels would: 0 2 4 6 of seven)', () => {
+    const labels = line([0, 22, 44, 66, 88, 110, 132], 20);
+    expect(thinLabels(labels, 4)).toEqual([0, 2, 4, 6]);
+    const kept = thinLabelsSymmetric(labels, 4);
+    expect(kept.every((i) => kept.includes(6 - i))).toBe(true);
   });
 });

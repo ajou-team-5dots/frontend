@@ -143,3 +143,30 @@ export function thinLabels(labels: readonly LineLabel[], gap = 0): number[] {
   }
   return kept;
 }
+
+/**
+ * thinLabels for a scale centered on 0 (the A − B scales: "−44 −22 0 +22 +44"): the two ends and
+ * the middle label always stay, and the others go in mirrored pairs, so the scale reads the same
+ * both ways; a pair stays when its labels clear the labels kept beside them. Not an odd,
+ * mirrored line: thinLabels.
+ */
+export function thinLabelsSymmetric(labels: readonly LineLabel[], gap = 0): number[] {
+  const n = labels.length;
+  if (n < 3 || n % 2 === 0) return thinLabels(labels, gap);
+  const middle = (n - 1) / 2;
+  const kept = new Set([0, middle, n - 1]);
+  const clears = (a: LineLabel, b: LineLabel) => a.x + a.width / 2 + gap <= b.x - b.width / 2;
+  const fits = (i: number) => {
+    const left = Math.max(...[...kept].filter((k) => k < i));
+    const right = Math.min(...[...kept].filter((k) => k > i));
+    return clears(labels[left], labels[i]) && clears(labels[i], labels[right]);
+  };
+  for (let i = 1; i < middle; i += 1) {
+    const mirror = n - 1 - i;
+    if (fits(i) && fits(mirror)) {
+      kept.add(i);
+      kept.add(mirror);
+    }
+  }
+  return [...kept].sort((a, b) => a - b);
+}

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
-import { thinLabels } from '@/components/charts/parts/label-collision';
+import { thinLabels, thinLabelsSymmetric } from '@/components/charts/parts/label-collision';
 import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
 import { ChartPointerTooltip, ChartTooltipContent } from '@/components/charts/parts/tooltip';
 import {
@@ -413,15 +413,17 @@ function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
   const half = BORDER_WIDTH.thin / 2;
   const xOf = (index: number, edge: boolean) =>
     edge ? index * pitch - half : index * pitch + swatchWidth / 2;
-  // On narrower swatches the inner labels give way so none touches the next (the ends stay).
+  // On narrower swatches the inner labels give way so none touches the next (the ends stay); an
+  // A − B scale keeps its 0 and gives way in mirrored pairs (#97).
+  const line = spec.labels.map((item) => ({
+    x: xOf(item.index, item.edge),
+    width: labelWidth(item.value),
+  }));
+  const mirrored = spec.labels.every(
+    (item, i) => item.value === -(spec.labels[spec.labels.length - 1 - i]?.value ?? Number.NaN),
+  );
   const shown = new Set(
-    thinLabels(
-      spec.labels.map((item) => ({
-        x: xOf(item.index, item.edge),
-        width: labelWidth(item.value),
-      })),
-      SCALE_LABEL_CLEAR,
-    ),
+    mirrored ? thinLabelsSymmetric(line, SCALE_LABEL_CLEAR) : thinLabels(line, SCALE_LABEL_CLEAR),
   );
   return (
     <div ref={roomRef} className="flex w-full justify-center">
