@@ -4,6 +4,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { PeriodLegend } from '@/components/display/period-legend';
 import { PageHeader } from '@/components/layout/page-header';
 
+import { probeFrames, WIDTHS_A11Y } from '@/components/charts/parts/layout-probes';
+
 import { DetailAnchorBar } from './detail-anchor-bar';
 import { DetailTopBar } from './detail-top-bar';
 
@@ -151,5 +153,42 @@ export const WithHiddenEarlierPage: Story = {
       { timeout: 3000 },
     );
     window.scrollTo({ top: 0 });
+  },
+};
+
+// The bar with the dungeon page's controls (about 413 wide: 조건 초기화, 던전 단계, Calendar
+// Button) across the content width of the 1280, 1366 and 1920 screens (988 · 1074 · 1628): the
+// tabs wrap under 1366 instead of pushing the page sideways; at 1920 one 52 row as Figma.
+export const Widths: Story = {
+  name: '폭별(1280 · 1366 · 1920)',
+  parameters: { a11y: WIDTHS_A11Y },
+  decorators: [(Story) => <Story />],
+  render: (args) => (
+    <div className="flex flex-col gap-ak-24">
+      {[
+        { screen: '1280', className: 'w-247' },
+        { screen: '1366', className: 'w-268.5' },
+        { screen: '1920', className: 'w-407' },
+      ].map(({ screen, className }) => (
+        <div key={screen} data-screen={screen} className={className}>
+          <DetailAnchorBar
+            {...args}
+            controls={
+              <span aria-hidden className="block h-ak-40 w-103.25 bg-ak-bg-surface-subtle" />
+            }
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const frames = probeFrames(canvasElement);
+    await expect(frames).toEqual(frames.map(({ screen }) => ({ screen, issues: [] })));
+    const bars = [...canvasElement.querySelectorAll('[data-slot="detail-anchor-bar"]')];
+    bars.forEach((bar) => {
+      const frame = bar.parentElement?.getBoundingClientRect();
+      expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual((frame?.right ?? 0) + 0.5);
+    });
+    await expect(bars[2].getBoundingClientRect().height).toBe(52);
   },
 };
