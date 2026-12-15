@@ -48,6 +48,39 @@ const MAPS: RadialHeatmapMap[] = [
 ];
 
 // Single Figma component (no variants): one story for it, plus boundary stories.
+/**
+ * The open cell tooltip is painted over the maps (issue #95 review): where it overlaps a map, the
+ * topmost element is the tooltip. Its pointer events are switched on only while hit-testing.
+ */
+async function expectTooltipOverMaps(canvasElement: HTMLElement, hoveredCell: Element) {
+  const box = canvasElement.querySelector<HTMLElement>('[data-slot="chart-pointer-tooltip"]');
+  const hoveredMap = hoveredCell.closest('svg');
+  if (!box || !hoveredMap) throw new Error('tooltip not open');
+  const rect = box.getBoundingClientRect();
+  // The hovered map first: it is the one that used to be raised over the tooltip.
+  const overlaps = [hoveredMap, ...canvasElement.querySelectorAll('svg[viewBox]')]
+    .map((map) => map.getBoundingClientRect())
+    .map((map) => ({
+      left: Math.max(rect.left, map.left),
+      right: Math.min(rect.right, map.right),
+      top: Math.max(rect.top, map.top),
+      bottom: Math.min(rect.bottom, map.bottom),
+    }))
+    .filter((area) => area.right - area.left > 4 && area.bottom - area.top > 4);
+  await expect(overlaps.length).toBeGreaterThan(0);
+  const [area] = overlaps;
+  box.style.pointerEvents = 'auto';
+  try {
+    const hit = document.elementFromPoint(
+      (area.left + area.right) / 2,
+      (area.top + area.bottom) / 2,
+    );
+    await expect(hit != null && box.contains(hit)).toBe(true);
+  } finally {
+    box.style.pointerEvents = '';
+  }
+}
+
 const meta = {
   title: 'Charts/공간과 매트릭스/방사형 히트맵',
   component: RadialHeatmap,
@@ -133,11 +166,9 @@ export const TooltipInsideChart: Story = {
       fy: 0.5,
       rows: ['횟수', '비율'],
     });
-    await expectPointerTooltip(canvasElement, maps[2].querySelectorAll('path')[3 * 12 + 3], {
-      fx: 0.5,
-      fy: 0.5,
-      side: 'left',
-    });
+    const lastEast = maps[2].querySelectorAll('path')[3 * 12 + 3];
+    await expectPointerTooltip(canvasElement, lastEast, { fx: 0.5, fy: 0.5, side: 'left' });
+    await expectTooltipOverMaps(canvasElement, lastEast);
   },
 };
 
@@ -352,5 +383,6 @@ export const TwoPeriods: Story = {
     const bCell = rowB.querySelector('[data-part="cell"]');
     if (!bCell) throw new Error('cell not found');
     await expectPointerTooltip(canvasElement, bCell, { rows: ['조회 A', '비교 B', 'A − B'] });
+    await expectTooltipOverMaps(canvasElement, bCell);
   },
 };

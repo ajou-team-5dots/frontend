@@ -223,7 +223,6 @@ function HeatmapMap({
       className={cn(
         'relative flex min-w-0 flex-1 flex-col items-center',
         detail ? 'gap-ak-6' : 'gap-ak-8',
-        hovered && 'z-10',
       )}
     >
       <p className="text-ak-label-s-strong text-ak-text-primary">{title}</p>
@@ -480,7 +479,7 @@ function CompareMapPlot({
       height={COMPARE_SIZE}
       viewBox={`${-half} ${-half} ${COMPARE_SIZE} ${COMPARE_SIZE}`}
       aria-hidden
-      className={cn('block shrink-0 overflow-visible', hovered && 'relative z-10')}
+      className="block shrink-0 overflow-visible"
       onMouseLeave={() => setHovered(null)}
       data-part="map"
     >
