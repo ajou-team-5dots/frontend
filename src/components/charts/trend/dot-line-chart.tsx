@@ -359,7 +359,10 @@ export function DotLineChart({
     max === undefined && scale.capped
       ? { ...CHART_GEOMETRY.margin, top: CAPPED_MARGIN_TOP }
       : CHART_GEOMETRY.margin;
-  const margin = twoPeriods ? { ...CHART_GEOMETRY.margin, top: SPACE['24'], bottom: 0 } : oneMargin;
+  // Two periods: the grid 4 short of the right edge (Figma 44–516 of 520).
+  const margin = twoPeriods
+    ? { ...CHART_GEOMETRY.margin, top: SPACE['24'], right: SPACE['4'], bottom: 0 }
+    : oneMargin;
   // Segments touching a low-sample stage: one two-point overlay line each.
   const lowSegments = rows.flatMap((row, i) =>
     i > 0 &&
@@ -417,6 +420,9 @@ export function DotLineChart({
           <ChartYAxis
             ticks={ticks}
             formatValue={(value) => `${formatFixed(value, tickDigits)}%`}
+            // Two periods: labels end at 38, the plot 6 after them (Figma 44).
+            minWidth={twoPeriods ? SPACE['40'] + SPACE['4'] : undefined}
+            labelGap={twoPeriods ? SPACE['6'] : undefined}
             // Two periods: the y labels in AK/Body/S (Figma 14/20).
             tick={twoPeriods ? <ChartAxisTick axis="y" labelText="body-s" /> : undefined}
           />

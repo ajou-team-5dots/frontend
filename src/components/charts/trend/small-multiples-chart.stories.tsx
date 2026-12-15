@@ -294,6 +294,19 @@ export const TwoPeriods: Story = {
     });
     // Plot 224 (Figma 1451:10996).
     await expect(svg.getBoundingClientRect().height).toBe(224);
+    // y label column 44 (labels end at 38), the grid to 4 short of the 518 edge, so Day 1's
+    // points at 77.6 and Day 7's at 480.5 (Figma Marker 11/23 · 11/29).
+    const baseline = svg.querySelector('[data-chart-line="baseline"]');
+    await expect([baseline?.getAttribute('x1'), baseline?.getAttribute('x2')].map(Number)).toEqual([
+      44, 514,
+    ]);
+    const { left } = svg.getBoundingClientRect();
+    const xs = [...svg.querySelectorAll('[data-period="A"][data-part="dot"]')].map((dot) => {
+      const r = dot.getBoundingClientRect();
+      return r.left + r.width / 2 - left;
+    });
+    await expect(xs[0]).toBeCloseTo(77.6, 0);
+    await expect(xs[6]).toBeCloseTo(480.5, 0);
     // Shared axis 0–2,000 in 5 ticks (both periods under 2,000).
     ['0', '500', '1,000', '1,500', '2,000'].forEach((tick) =>
       expect(canvas.getByText(tick)).toBeInTheDocument(),

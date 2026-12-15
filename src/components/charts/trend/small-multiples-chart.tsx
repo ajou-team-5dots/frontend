@@ -103,6 +103,10 @@ const COMPARE = {
   /** Patch lines start 14 over the top grid (Figma 18), their label 6 right of the line at 8. */
   patchOverTop: SPACE['12'] + SPACE['2'],
   patchLabelX: SPACE['6'],
+  /** y labels end at 38, the plot starts 6 after them (Figma 44); the grid stops 4 short. */
+  yLabelColumn: SPACE['40'] + SPACE['4'],
+  yLabelGap: SPACE['6'],
+  plotRight: SPACE['4'],
 } as const;
 
 interface TwoLineTickProps {
@@ -225,9 +229,15 @@ function ComparePanel({ panel, dates, compare, patches, onAnnounce }: ComparePan
         width="100%"
         height={COMPARE.plotHeight}
         data={rows}
-        margin={{ ...CHART_GEOMETRY.margin, top: COMPARE.top, bottom: 0 }}
+        margin={{ ...CHART_GEOMETRY.margin, top: COMPARE.top, right: COMPARE.plotRight, bottom: 0 }}
       >
-        <ChartYAxis tickCount={valueTicks.length} ticks={valueTicks} formatValue={format} />
+        <ChartYAxis
+          tickCount={valueTicks.length}
+          ticks={valueTicks}
+          formatValue={format}
+          minWidth={COMPARE.yLabelColumn}
+          labelGap={COMPARE.yLabelGap}
+        />
         <XAxis
           dataKey="date"
           height={COMPARE.xAxisHeight}

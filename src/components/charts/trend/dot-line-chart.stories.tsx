@@ -218,6 +218,12 @@ export const TwoPeriods: Story = {
     // The band from the top grid to 4 under B: 72 × 524 from 24.
     const bandBox = svg.querySelector('[data-part="stage-band"]');
     await expect(Number(bandBox?.getAttribute('y'))).toBe(24);
+    // y label column 44, the grid 4 short of the 520 edge: the 3단계 band at x 185 (Figma).
+    await expect(Number(bandBox?.getAttribute('x'))).toBe(185);
+    const base = svg.querySelector('[data-chart-line="baseline"]');
+    await expect([base?.getAttribute('x1'), base?.getAttribute('x2')].map(Number)).toEqual([
+      44, 516,
+    ]);
     await expect(Number(bandBox?.getAttribute('height'))).toBe(524);
     // 0.0% on the axis: 19 over its point (Figma 451 for the point at 470), 18 right of it.
     const zero = canvas.getAllByText('0.0%')[0];
