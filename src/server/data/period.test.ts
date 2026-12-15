@@ -25,6 +25,22 @@ describe('resolveOverviewPeriod', () => {
     expect(resolveOverviewPeriod({ to: '', days: [] }, dates).view.days).toBe(12);
   });
 
+  it('opens on the demo pair when the URL holds only other values (e.g. a stage)', () => {
+    expect(resolveOverviewPeriod({ stage: '3' }, dates)).toEqual(resolveOverviewPeriod({}, dates));
+    expect(resolveOverviewPeriod({ stage: '3' }, dates).compare).toEqual({
+      from: '2026-11-05',
+      to: '2026-11-16',
+      days: 12,
+    });
+  });
+
+  it('uses the usual rules when the URL holds a compare value alone', () => {
+    // compareTo without compareDays: not the demo pair, A the last 7 days, no picked B.
+    const state = resolveOverviewPeriod({ compareTo: '2026-11-16' }, dates);
+    expect(state.view).toEqual({ from: '2026-11-23', to: '2026-11-29', days: 7 });
+    expect(state.compare).toBeNull();
+  });
+
   it('keeps the days right before A when the URL has A but no B', () => {
     expect(resolveOverviewPeriod({ to: '2026-11-29', days: '12' }, dates)).toEqual({
       view: { from: '2026-11-18', to: '2026-11-29', days: 12 },
