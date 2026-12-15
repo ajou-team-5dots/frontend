@@ -136,9 +136,4 @@
 | `--ak-viz-flow-a-node` | `#03797a` | 생키: 조회 A 기둥 (Figma 값 그대로) |
 | `--ak-viz-flow-a-link-start` | `#dcf3f1` | 생키: 조회 A 띠 출발 쪽 (Figma 값 그대로) |
 | `--ak-viz-flow-a-link-end` | `#58bcb8` | 생키: 조회 A 띠 도착 쪽 (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-gather` | `#91c867` | 생키 임시 예전 색: 채굴 있음 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-sankey-legacy-combat` | `#de866b` | 생키 임시 예전 색: 다음 전투 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로, 대비 hold) |
-| `--ak-viz-sankey-legacy-muted` | `#becad5` | 생키 임시 예전 색: 채굴 없이 교전 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-unresolved` | `#475c77` | 생키 임시 예전 색: 퇴장 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
-| `--ak-viz-sankey-legacy-death` | `#be4028` | 생키 임시 예전 색: 사망 (12-15 이전 값, 생키 디자인 수정 전까지) (Figma 값 그대로) |
 

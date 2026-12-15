@@ -3,7 +3,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { EmptyState } from '@/components/feedback/state-panel';
-import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { DATAVIZ, SPACE, TYPOGRAPHY } from '@/styles/tokens';
 
 import { formatCount } from '../parts/chart-config';
@@ -25,13 +24,6 @@ import {
 export interface FlowNode {
   key: string;
   label: string;
-  /**
-   * @deprecated The flow is one teal (Figma 1451:11350); kept until the dungeon card is
-   * connected to the compare period, then removed.
-   */
-  color?: string;
-  /** @deprecated As `color`. */
-  strong?: boolean;
 }
 
 export interface FlowLink {
@@ -66,7 +58,6 @@ const HUB_LABEL_Y = SPACE['6'];
 const END_LABEL_GAP = SPACE['8'] + SPACE['2'];
 /** %p column: 20 after the widest last-column label (Figma 1481 = 1373 + 87 + 21). */
 const POINTS_GAP = SPACE['20'];
-const NOTICE = '비교할 이전 기간의 기록이 없습니다.';
 /** Tooltip marker of the %p row by its sign. */
 const CHANGE_COLOR: Record<number, string> = {
   1: DATAVIZ.change.increase3,
@@ -419,20 +410,14 @@ interface SankeyChartProps {
 }
 
 /**
- * Props the dungeon card still passes (legend, summaryLabel, layout); the chart draws its own
- * legend and one layout now, so they are ignored and go when the card is connected to B.
- */
-type LegacySankeyProps = Partial<Record<'legend' | 'summaryLabel' | 'layout', unknown>>;
-
-/**
  * Figma Chart / 기간 비교 / 생키(흐름) 증감 (1451:11350): the flow around the first fight, the
  * entry runs = 100% in each period. A is one teal: nodes viz/flow/a-node (12 wide, as tall as
  * their bands), bands viz/flow/a-link-start → a-link-end, 2 apart on a node. Against B each band
  * is as thick as the larger of A's and B's share; teal = the overlap, under it a rise (A > B,
  * light red with solid red edges) or a fall (A < B, light blue with dashed blue edges), carried
  * on into the next band. %p = A share − B share. Without B (no compare value anywhere) only A
- * is drawn and the No-record notice (1073:18045) says so. Hover a flow: both periods' runs and
- * daily averages. A screen-reader list repeats every flow.
+ * is drawn; the section above says so (its No-record notice). Hover a flow: both periods' shares,
+ * runs and daily averages and the %p. A screen-reader list repeats every flow.
  */
 export function SankeyChart({
   label,
@@ -442,7 +427,7 @@ export function SankeyChart({
   unit = '런',
   days,
   compareDays,
-}: SankeyChartProps & LegacySankeyProps) {
+}: SankeyChartProps) {
   const [boxRef, width] = useWidth();
   const [hovered, setHovered] = useState<string | null>(null);
   const layout = layoutFlow(nodes, links, width);
@@ -489,7 +474,6 @@ export function SankeyChart({
   const shown = layout.links.find((link) => `${link.source}-${link.target}` === hovered);
   return (
     <ChartContainer config={{}} label={label} className="flex flex-col gap-ak-12">
-      {!compare && layout.links.length > 0 && <NoRecordNotice message={NOTICE} />}
       <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
         <FlowLegendItem label="조회 A 흐름" swatch="a" />
         {compare && <FlowLegendItem label="증가 A > B" swatch="rise" />}

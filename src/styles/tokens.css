@@ -308,16 +308,6 @@
   --ak-viz-flow-a-link-start: var(--ak-jade-25);
   /* 기간 비교 생키 띠(조회 A 흐름)의 도착 쪽 색. */
   --ak-viz-flow-a-link-end: var(--ak-jade-300);
-  /* 채굴 있음 · 채굴 기둥 (이전 activity/gather, green/300) */
-  --ak-viz-sankey-legacy-gather: #91c867;
-  /* 다음 전투 기둥 (이전 activity/combat, red/300) */
-  --ak-viz-sankey-legacy-combat: #de866b;
-  /* 채굴 없이 교전 기둥 (이전 emphasis/muted, neutral/200) */
-  --ak-viz-sankey-legacy-muted: #becad5;
-  /* 퇴장 · 무교전 퇴장 기둥 (이전 outcome/unresolved, slate/600) */
-  --ak-viz-sankey-legacy-unresolved: #475c77;
-  /* 사망 기둥 (이전 outcome/death, red/600) */
-  --ak-viz-sankey-legacy-death: #be4028;
   --ak-space-0: 0px;
   --ak-space-2: 2px;
   --ak-space-4: 4px;

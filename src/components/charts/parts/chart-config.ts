@@ -224,11 +224,6 @@ const VIZ_TEXT_CLASS: Record<DataVizColor, string> = {
   'var(--ak-viz-flow-a-node)': 'text-ak-viz-flow-a-node',
   'var(--ak-viz-flow-a-link-start)': 'text-ak-viz-flow-a-link-start',
   'var(--ak-viz-flow-a-link-end)': 'text-ak-viz-flow-a-link-end',
-  'var(--ak-viz-sankey-legacy-gather)': 'text-ak-viz-sankey-legacy-gather',
-  'var(--ak-viz-sankey-legacy-combat)': 'text-ak-viz-sankey-legacy-combat',
-  'var(--ak-viz-sankey-legacy-muted)': 'text-ak-viz-sankey-legacy-muted',
-  'var(--ak-viz-sankey-legacy-unresolved)': 'text-ak-viz-sankey-legacy-unresolved',
-  'var(--ak-viz-sankey-legacy-death)': 'text-ak-viz-sankey-legacy-death',
 };
 
 function isDataVizColor(color: string): color is DataVizColor {

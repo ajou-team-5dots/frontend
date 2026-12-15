@@ -175,13 +175,6 @@ export const DATAVIZ = {
     aLinkStart: 'var(--ak-viz-flow-a-link-start)',
     aLinkEnd: 'var(--ak-viz-flow-a-link-end)',
   },
-  sankeyLegacy: {
-    gather: 'var(--ak-viz-sankey-legacy-gather)',
-    combat: 'var(--ak-viz-sankey-legacy-combat)',
-    muted: 'var(--ak-viz-sankey-legacy-muted)',
-    unresolved: 'var(--ak-viz-sankey-legacy-unresolved)',
-    death: 'var(--ak-viz-sankey-legacy-death)',
-  },
 } as const;
 
 /** Spacing, px (Figma AK · 04 Dimension). */
@@ -530,11 +523,6 @@ export const TAILWIND_THEME = {
     'ak-viz-flow-a-node',
     'ak-viz-flow-a-link-start',
     'ak-viz-flow-a-link-end',
-    'ak-viz-sankey-legacy-gather',
-    'ak-viz-sankey-legacy-combat',
-    'ak-viz-sankey-legacy-muted',
-    'ak-viz-sankey-legacy-unresolved',
-    'ak-viz-sankey-legacy-death',
   ],
   text: [
     'ak-headline-page',
@@ -2352,46 +2340,6 @@ export const TOKEN_LIST: TokenEntry[] = [
     css: 'var(--ak-jade-300)',
     value: '#58bcb8',
     description: '기간 비교 생키 띠(조회 A 흐름)의 도착 쪽 색.',
-  },
-  {
-    path: 'dataviz.sankey-legacy.gather',
-    type: 'color',
-    cssVar: '--ak-viz-sankey-legacy-gather',
-    css: '#91c867',
-    value: '#91c867',
-    description: '채굴 있음 · 채굴 기둥 (이전 activity/gather, green/300)',
-  },
-  {
-    path: 'dataviz.sankey-legacy.combat',
-    type: 'color',
-    cssVar: '--ak-viz-sankey-legacy-combat',
-    css: '#de866b',
-    value: '#de866b',
-    description: '다음 전투 기둥 (이전 activity/combat, red/300)',
-  },
-  {
-    path: 'dataviz.sankey-legacy.muted',
-    type: 'color',
-    cssVar: '--ak-viz-sankey-legacy-muted',
-    css: '#becad5',
-    value: '#becad5',
-    description: '채굴 없이 교전 기둥 (이전 emphasis/muted, neutral/200)',
-  },
-  {
-    path: 'dataviz.sankey-legacy.unresolved',
-    type: 'color',
-    cssVar: '--ak-viz-sankey-legacy-unresolved',
-    css: '#475c77',
-    value: '#475c77',
-    description: '퇴장 · 무교전 퇴장 기둥 (이전 outcome/unresolved, slate/600)',
-  },
-  {
-    path: 'dataviz.sankey-legacy.death',
-    type: 'color',
-    cssVar: '--ak-viz-sankey-legacy-death',
-    css: '#be4028',
-    value: '#be4028',
-    description: '사망 기둥 (이전 outcome/death, red/600)',
   },
   {
     path: 'space.0',

@@ -213,15 +213,15 @@ export const Default: Story = {
   },
 };
 
-// No compare period record (compare: null): only A, with the No-record notice (Figma 1073:18045).
+// No compare period record (compare: null): only A (the section shows the No-record notice).
 export const WithoutCompare: Story = {
   name: 'B 없음',
   args: { links: A_ONLY, compareDays: undefined },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText('비교할 이전 기간의 기록이 없습니다.'),
-    ).toBeInTheDocument();
+    // The notice that only A is shown is the section's (DetailSection notice), not the chart's.
+    await expect(await canvas.findByText('200런')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
     await expect(
       [...canvasElement.querySelectorAll('[data-flow-legend]')].map((item) => item.textContent),
     ).toEqual(['조회 A 흐름']);
@@ -229,7 +229,6 @@ export const WithoutCompare: Story = {
       canvasElement.querySelector('[data-flow-part="rise"], [data-flow-part="fall"]'),
     ).toBeNull();
     await expect(canvasElement.querySelector('[data-flow-points]')).toBeNull();
-    await expect(await canvas.findByText('200런')).toBeInTheDocument();
     await expect(find(canvasElement, '[data-flow-summary]').textContent).toBe('조회 188 / 200런');
     // Without B each band is A's share: 65% → 162.5.
     await expect(
