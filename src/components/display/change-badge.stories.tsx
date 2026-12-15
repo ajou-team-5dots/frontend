@@ -218,3 +218,18 @@ export const LongValue: Story = {
   name: 'Up / Default / 99.99%p',
   args: { direction: 'up', value: '99.99%p' },
 };
+
+// Not a Figma variant: the cell-detail dialog's instance (1043:13976) has 12 on the left only, so
+// its value ends on the row's right edge.
+export const End: Story = {
+  name: 'Down / Default / end',
+  args: { direction: 'down', value: '2.3%p', density: 'end' },
+  parameters: figma('1043-13976'),
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(badgeOf(canvasElement));
+    await expect({ left: style.paddingLeft, right: style.paddingRight }).toEqual({
+      left: '12px',
+      right: '0px',
+    });
+  },
+};

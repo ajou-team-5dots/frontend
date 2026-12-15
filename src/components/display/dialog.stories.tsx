@@ -95,6 +95,15 @@ export const Criteria: Story = {
       </DialogContent>
     </Dialog>
   ),
+  play: async () => {
+    // Without an overline the title sits on the close button's middle (Figma 1061:7652: the
+    // 30 title at y 3 beside the 36 button).
+    const title = await screen.findByRole('heading', { name: '난이도 판정 기준' });
+    const close = await screen.findByRole('button', { name: '닫기' });
+    const t = title.getBoundingClientRect();
+    const c = close.getBoundingClientRect();
+    await expect(t.top - c.top).toBe(3);
+  },
 };
 
 // Not Figma variants: how the dialog opens decides whether the close button shows its ring.

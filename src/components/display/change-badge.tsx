@@ -14,9 +14,10 @@ export type ChangeSample = 'default' | 'low';
  * (user decision 12/10). 88 holds the widest value the overview writes, "↑ 99.9%p" (4 sides),
  * and the overview change table gives each cell 91–97px between 1536 and 1920. Figma has no
  * compact variant (its badges fill the cell less 6 each side); the height, gap, type and colors
- * stay the same.
+ * stay the same. End = the Figma cell-detail dialog's instance (1043:13976): 12 left, none on the
+ * right, so the value ends on the row's right edge like the values above it.
  */
-export type ChangeDensity = 'default' | 'compact';
+export type ChangeDensity = 'default' | 'compact' | 'end';
 
 interface ChangeBadgeValueProps {
   direction: 'up' | 'down' | 'zero';
@@ -74,7 +75,9 @@ export function ChangeBadge(props: ChangeBadgeProps) {
       data-density={density}
       className={cn(
         'group/change-badge relative isolate inline-flex h-(--ak-size-control-sm) items-center justify-center gap-ak-4 rounded-md text-ak-label-m-strong whitespace-nowrap transition-colors duration-150 ease-out hover:bg-ak-bg-surface-subtle motion-reduce:transition-none',
-        density === 'compact' ? 'w-22 px-ak-4' : 'px-ak-12',
+        density === 'compact' && 'w-22 px-ak-4',
+        density === 'default' && 'px-ak-12',
+        density === 'end' && 'pl-ak-12',
         DIRECTION_INK[direction],
         !low &&
           'outline-(length:--ak-border-width-thin) -outline-offset-1 outline-transparent outline-solid hover:outline-ak-border-control',
