@@ -164,3 +164,20 @@ describe('roundPoints', () => {
     expect(formatPoints(roundPoints(10, 10.4) ?? 1)).toBe('0%p');
   });
 });
+
+describe('band order', () => {
+  it('stacks bands in the order of the nodes at their other end, whatever the link order', () => {
+    const ordered = layoutFlow(NODES, LINKS, 1602);
+    const shuffled = layoutFlow(NODES, [...LINKS].reverse(), 1602);
+    const ends = (layout: typeof ordered) =>
+      Object.fromEntries(
+        layout.links.map((l) => [`${l.source}-${l.target}`, [l.y0, l.y1]] as const),
+      );
+    expect(ends(shuffled)).toEqual(ends(ordered));
+    // Out of 첫 교전: 채굴 over 다음 전투 over 사망 over 퇴장.
+    const y0 = ['mining', 'next', 'death', 'left'].map(
+      (target) => ordered.links.find((l) => l.source === 'first' && l.target === target)?.y0 ?? 0,
+    );
+    expect([...y0].sort((p, q) => p - q)).toEqual(y0);
+  });
+});

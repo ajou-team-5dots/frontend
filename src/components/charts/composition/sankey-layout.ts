@@ -164,8 +164,18 @@ export function layoutFlow(
     drawn.some(({ link }) => link.source === node.key || link.target === node.key),
   );
   const maxDepth = Math.max(0, ...shown.map((node) => depth.get(node.key) ?? 0));
-  const outOf = (key: string) => drawn.filter(({ link }) => link.source === key);
-  const into = (key: string) => drawn.filter(({ link }) => link.target === key);
+  // Bands on a node's side in the order of the nodes at their other end (top to bottom), so
+  // bands do not cross whatever order the links come in.
+  const order = new Map(shown.map((node, i) => [node.key, i]));
+  const rank = (key: string) => order.get(key) ?? 0;
+  const outOf = (key: string) =>
+    drawn
+      .filter(({ link }) => link.source === key)
+      .sort((p, q) => rank(p.link.target) - rank(q.link.target));
+  const into = (key: string) =>
+    drawn
+      .filter(({ link }) => link.target === key)
+      .sort((p, q) => rank(p.link.source) - rank(q.link.source));
   // Per node: share (%) and band count on its busier side.
   const sidePct = (key: string) => {
     const pIn = sum(into(key).map((d) => d.pct));
@@ -197,7 +207,7 @@ export function layoutFlow(
     return Math.max(bands(into(key)), bands(outOf(key)));
   };
   const heightOf = new Map(shown.map((node) => [node.key, nodeHeight(node.key)]));
-  // Band offsets inside their nodes: stacked from the top, 2 apart, in node order.
+  // Band offsets inside their nodes: stacked from the top, 2 apart, in the other end's order.
   const outOffset = new Map<FlowLayoutLink, number>();
   const inOffset = new Map<FlowLayoutLink, number>();
   shown.forEach((node) => {
