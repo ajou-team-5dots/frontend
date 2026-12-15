@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
@@ -14,7 +14,6 @@ import { ChangeBadge } from '@/components/display/change-badge';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogRow,
   DialogTrigger,
@@ -101,6 +100,22 @@ function ChangeValue({ cell }: { cell: ChangeCell }) {
   );
 }
 
+/**
+ * One section of the 계산 방법 dialog (Figma Section · 칸 값 …): a head (AK/Label/S-Strong
+ * text/secondary), 6, then the lines as Figma breaks them (AK/Body/M text/primary).
+ */
+function MethodSection({ title, children }: { title: string; children: string }) {
+  const headId = useId();
+  return (
+    <section aria-labelledby={headId} className="flex flex-col gap-ak-6">
+      <h3 id={headId} className="text-ak-label-s-strong text-ak-text-secondary">
+        {title}
+      </h3>
+      <p className="text-ak-body-m whitespace-pre-line text-ak-text-primary">{children}</p>
+    </section>
+  );
+}
+
 interface SelectedCell {
   row: string;
   metric: DifficultyMetric;
@@ -161,22 +176,31 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
       action={
         <Dialog>
           <DialogTrigger render={<InfoTrigger label="계산 방법" />} />
-          <DialogContent title="난이도 계산 방법">
-            <DialogDescription>
-              조회 기간과 비교 기간의 사망률 · 처치율 · 처치 시간 · HP 소모를 같은 던전끼리
-              비교합니다.
-            </DialogDescription>
-            <p className="text-ak-body-m text-ak-text-primary">
-              두 기간 모두 날마다 계산해 둔 값을 기간만큼 더한 뒤 비율을 냅니다(예: 사망률 = 기간
-              사망 합 ÷ 기간 교전 합 × 100). 처치 시간은 기간 전체 값의 중앙값입니다. 비교 기간은
-              조회 기간과 같은 일수입니다.
-            </p>
-            <p className="text-ak-body-m text-ak-text-primary">
-              칸 = 조회 기간 값 − 비교 기간 값. 사망률 · 처치율 · HP 소모는 %p, 처치 시간은 초로
-              적습니다. 화살표는 값이 움직인 방향만 나타냅니다. 두 기간은 화면 위의 달력 버튼으로
-              고릅니다(처음에는 조회 기간 바로 앞 같은 일수). 교전(처치 시간은 혼자 처치한 교전)이
-              30회 미만인 기간이 있으면 칸에 점선 테두리를 그립니다.
-            </p>
+          {/* Figma 계산 방법 (1061:7652): 580 wide (w-145), three sections 16 apart. */}
+          <DialogContent title="계산 방법" className="w-145">
+            <div className="flex flex-col gap-ak-16 pt-ak-4">
+              <MethodSection title="칸 값">
+                {`칸 값 = 조회 기간 값 − 비교 기간 값.
+비율 지표(사망률·처치율·HP 소모)는 두 비율의 차(%p),
+처치 시간은 두 기간 중앙값의 차(초, 0.1초 단위)로 표시합니다.
+예: 바위산 처치율 69.5% → 67.2% = ↓ 2.3%p`}
+              </MethodSection>
+              <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
+              <MethodSection title="색과 표시">
+                {`↑ 빨강 = 커짐, ↓ 파랑 = 작아짐.
+색은 방향만 뜻하고 좋고 나쁨을 뜻하지 않습니다.
+반올림해 0이면 변화 없음(화살표 없는 회색 글자).
+표본 부족 칸(점선) = 두 기간 중 한쪽이라도 교전(처치 시간은 혼자 처치한 교전) 30회 미만 · – = 값 없음.`}
+              </MethodSection>
+              <hr className="border-t-(length:--ak-border-width-thin) border-ak-border-subtle" />
+              <MethodSection title="두 기간">
+                {`비교 기간은 메인 · 던전 · 몬스터 화면에 함께 적용됩니다.
+기본은 조회 기간 바로 앞 같은 길이(예: 직전 7일)이고,
+조회 기간을 바꾸면 함께 옮겨져 두 기간은 겹치지 않습니다.
+오른쪽 위 달력 버튼에서 비교 기간만 따로 고를 수도 있습니다.
+칸을 누르면 두 기간의 값과 표본 수를 볼 수 있습니다.`}
+              </MethodSection>
+            </div>
           </DialogContent>
         </Dialog>
       }

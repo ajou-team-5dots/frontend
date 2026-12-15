@@ -258,3 +258,41 @@ export const NoCompare: Story = {
     await expect(badges.every((badge) => badge.dataset.sample === 'default')).toBe(true);
   },
 };
+
+/** 계산 방법 (Figma 35:24 · 1061:7652): 580 wide, three sections 16 apart over two lines. */
+export const Method: Story = {
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '계산 방법' }));
+    const dialog = await openedDialog('계산 방법');
+    await expect(dialog.getBoundingClientRect().width).toBe(580);
+    const sections = within(dialog).getAllByRole('region');
+    // Each section is named by its head (aria-labelledby), not a repeated aria-label.
+    await expect(sections.map((section) => section.getAttribute('aria-label'))).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    await expect(
+      sections.map(
+        (section) =>
+          document.getElementById(section.getAttribute('aria-labelledby') ?? '')?.textContent,
+      ),
+    ).toEqual(['칸 값', '색과 표시', '두 기간']);
+    // Head 13 bold, 6 above the body; sections 16 from the 1px line between them.
+    const head = within(sections[0]).getByRole('heading');
+    await expect(getComputedStyle(head).fontSize).toBe('13px');
+    await expect(getComputedStyle(sections[0]).rowGap).toBe('6px');
+    const line = sections[0].nextElementSibling;
+    await expect(line?.tagName).toBe('HR');
+    await expect(
+      Math.round(
+        (line?.getBoundingClientRect().top ?? 0) - sections[0].getBoundingClientRect().bottom,
+      ),
+    ).toBe(16);
+    await expect(
+      within(sections[0]).getByText(/예: 바위산 처치율 69.5% → 67.2% = ↓ 2.3%p/),
+    ).toBeVisible();
+    await closeDialog();
+  },
+};
