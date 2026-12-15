@@ -102,6 +102,18 @@ export const Blocked: Story = {
   },
 };
 
+/** Today inside the other period: drawn as Blocked, without the Today ring (Figma 964:7648). */
+export const BlockedToday: Story = {
+  name: 'Blocked (today)',
+  args: { blocked: true, today: true, disabled: true },
+  parameters: figma('964-7648'),
+  play: async ({ canvasElement }) => {
+    const dot = within(canvasElement).getByRole('button').children[1];
+    await expect(getComputedStyle(dot).borderTopWidth).toBe('0px');
+    await expect(dot).not.toHaveClass('border-ak-border-selected');
+  },
+};
+
 /** Band and dot boxes relative to the cell (x, y, width, height). */
 function boxesOf(canvasElement: HTMLElement) {
   const cell = within(canvasElement).getByRole('button');

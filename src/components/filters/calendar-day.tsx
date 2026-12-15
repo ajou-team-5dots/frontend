@@ -121,8 +121,10 @@ export function CalendarDay({
           filled && 'bg-ak-action-primary',
           ringed &&
             'border-(length:--ak-stroke-icon) border-ak-viz-period-compare-ink bg-ak-bg-surface',
+          // Figma Blocked (964:7648) has no Today ring: a blocked today is drawn as Blocked.
           !filled &&
             !ringed &&
+            !blocked &&
             today &&
             'border-(length:--ak-stroke-icon) border-ak-border-selected',
           !filled &&
