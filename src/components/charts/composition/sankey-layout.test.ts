@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { changePoints, formatPoints, layoutFlow, type FlowLayoutLink } from './sankey-layout';
+import {
+  changePoints,
+  formatPoints,
+  layoutFlow,
+  spreadLabels,
+  type FlowLayoutLink,
+} from './sankey-layout';
 
 // Figma 1451:11350's example as runs: A 200 and B 100 entries, so every share is the Figma
 // percent (A 65 · 29 · 6, B 51 · 43 · 6; after the first fight A 52 · 35 · 4 · 3, B 47 · 40 · 3 · 4).
@@ -93,5 +99,42 @@ describe('layoutFlow (Figma 1451:11350 at 1602)', () => {
     expect(only.compare).toBe(false);
     expect(only.links.every((l) => l.extra === undefined && l.b === undefined)).toBe(true);
     expect(only.links.find((l) => l.target === 'noMining')?.base).toBe(162.5);
+  });
+});
+
+describe('last column labels', () => {
+  // Review case: A 채굴 60 · 다음 전투 30 · 사망 1 · 퇴장 1, B 40 · 50 · 0.5 · 0.5 (of 100 each).
+  // 사망 and 퇴장 are 2.5 tall and sat 14.4 apart, so their labels overlapped.
+  const TIGHT: FlowLayoutLink[] = [
+    { source: 'entry', target: 'noMining', value: 50, compareValue: 45 },
+    { source: 'entry', target: 'mined', value: 42, compareValue: 46 },
+    { source: 'entry', target: 'leftEarly', value: 8, compareValue: 9 },
+    { source: 'noMining', target: 'first', value: 50, compareValue: 45 },
+    { source: 'mined', target: 'first', value: 42, compareValue: 46 },
+    { source: 'first', target: 'mining', value: 60, compareValue: 40 },
+    { source: 'first', target: 'next', value: 30, compareValue: 50 },
+    { source: 'first', target: 'death', value: 1, compareValue: 0.5 },
+    { source: 'first', target: 'left', value: 1, compareValue: 0.5 },
+  ];
+
+  it('keeps 20 between the label centers of small nodes side by side', () => {
+    const layout = layoutFlow(NODES, TIGHT, 1602);
+    const last = ['mining', 'next', 'death', 'left'].map((key) =>
+      layout.nodes.find((n) => n.key === key),
+    );
+    const middles = last.map((n) => (n?.y ?? 0) + (n?.height ?? 0) / 2);
+    // The nodes themselves stay where they were: 사망 and 퇴장 about 14.4 apart (under a line).
+    expect(middles[3] - middles[2]).toBeCloseTo(14.5, 0);
+    expect(middles[3] - middles[2]).toBeLessThan(20);
+    const labels = last.map((n) => n?.labelY ?? 0);
+    labels.slice(1).forEach((y, i) => expect(y - labels[i]).toBeGreaterThanOrEqual(20 - 1e-9));
+    // Labels stay on the plot (352, half a line from its foot).
+    expect(labels[3]).toBeLessThanOrEqual(342);
+  });
+
+  it('pushes labels down from the top and back up from the foot', () => {
+    expect(spreadLabels([10, 15, 50], 20, 342)).toEqual([10, 30, 50]);
+    expect(spreadLabels([300, 330, 335], 20, 342)).toEqual([300, 322, 342]);
+    expect(spreadLabels([320, 330, 335], 20, 342)).toEqual([302, 322, 342]);
   });
 });

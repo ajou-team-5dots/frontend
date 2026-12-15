@@ -284,7 +284,7 @@ function NodeLabel({ node, maxDepth, compare, unit, entryB, pointsX, out }: Node
       <text
         data-flow-label={node.key}
         x={right + END_LABEL_GAP}
-        y={cy}
+        y={node.labelY}
         dominantBaseline="central"
         className="fill-ak-text-primary text-ak-label-s"
       >

@@ -30,6 +30,8 @@ export const FLOW_GEOMETRY = {
   bandGap: 2,
   /** Least space between two nodes of a column when the span is tight. */
   nodeGap: 12,
+  /** Least distance between the last column's label centers: one AK/Label/S line (20). */
+  labelGap: 20,
 } as const;
 
 /** A band's two parts: the overlap of A and B (teal) and what one period has over the other. */
@@ -71,6 +73,11 @@ export interface LaidNode extends FlowLayoutNode {
   bShare?: number;
   /** Has flows out (labels of the first-fight-before column go inside them). */
   hasOut: boolean;
+  /**
+   * Center y of a last-column label: the node's middle, pushed down (or up at the plot's foot)
+   * to keep labelGap between neighbours when small nodes sit close.
+   */
+  labelY: number;
 }
 
 export interface FlowLayout {
@@ -92,6 +99,21 @@ function columnX(depth: number, maxDepth: number, width: number): number {
   const first = columns[0] * ratio;
   const last = columns[columns.length - 1] * ratio;
   return maxDepth === 0 ? first : first + ((last - first) * depth) / maxDepth;
+}
+
+/**
+ * Label centers (top to bottom) at least `gap` apart: each pushed down from the one above; if
+ * the last passes `max`, they are pushed back up from the foot.
+ */
+export function spreadLabels(centers: readonly number[], gap: number, max: number): number[] {
+  const out = [...centers];
+  for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + gap);
+  const last = out.length - 1;
+  if (last >= 0 && out[last] > max) {
+    out[last] = max;
+    for (let i = last - 1; i >= 0; i -= 1) out[i] = Math.min(out[i], out[i + 1] - gap);
+  }
+  return out;
 }
 
 /**
@@ -242,7 +264,17 @@ export function layoutFlow(
       aShare: share(a, entryA),
       bShare: compare ? share(b ?? 0, entryB) : undefined,
       hasOut: outOf(node.key).length > 0,
+      labelY: (top.get(node.key) ?? g.plotTop) + (heightOf.get(node.key) ?? 0) / 2,
     };
+  });
+  const lastColumn = laidNodes.filter((node) => node.depth === maxDepth && maxDepth > 0);
+  const spread = spreadLabels(
+    lastColumn.map((node) => node.labelY),
+    g.labelGap,
+    g.plotHeight - g.labelGap / 2,
+  );
+  lastColumn.forEach((node, i) => {
+    Object.assign(node, { labelY: spread[i] });
   });
   const byKey = new Map(laidNodes.map((node) => [node.key, node]));
   const laidLinks: LaidLink[] = drawn.map(({ link, aShare, bShare }) => {
