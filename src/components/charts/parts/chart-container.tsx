@@ -32,6 +32,33 @@ export function useChartTooltipLayer(): HTMLElement | null {
   return use(ChartTooltipLayerContext);
 }
 
+/**
+ * A tooltip layer shared by several ChartContainers (ChartTooltipBounds): their tooltips render
+ * there and stay inside its box instead of their own. null: each container uses its own layer.
+ */
+const SharedTooltipLayerContext = createContext<HTMLElement | null>(null);
+
+/**
+ * Widens the tooltip bounds of the charts inside it to this box (e.g. the small multiples of one
+ * card): a panel's tooltip may run over the next panel and flips only at this box's edges. The
+ * shared layer is above the panels (z-10), so the next panel's svg never covers the tooltip.
+ */
+export function ChartTooltipBounds({ className, children, ...props }: ComponentProps<'div'>) {
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
+  return (
+    <SharedTooltipLayerContext value={layer}>
+      <div className={cn('relative', className)} {...props}>
+        {children}
+        <div
+          ref={setLayer}
+          data-slot="chart-tooltip-layer"
+          className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
+        />
+      </div>
+    </SharedTooltipLayerContext>
+  );
+}
+
 const ChartPointerContext = createContext<RefObject<TooltipPoint | null> | null>(null);
 
 /**
@@ -94,7 +121,10 @@ export function ChartContainer({
   children,
   ...props
 }: ChartContainerProps) {
-  const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const [ownLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  // Inside ChartTooltipBounds the tooltips use the shared layer (and its box) instead.
+  const sharedLayer = use(SharedTooltipLayerContext);
+  const tooltipLayer = sharedLayer ?? ownLayer;
   const pointer = useChartPointer(tooltipLayer?.parentElement ?? null);
   const [yLabelWidth, setYLabelWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
   const yLabelColumn = useMemo(
@@ -103,8 +133,8 @@ export function ChartContainer({
   );
   // The layer's parent is the root div (no ref on the root, so a caller's ref still works).
   useLayoutEffect(() => {
-    tooltipLayer?.parentElement?.style.setProperty('--ak-chart-y-label-width', `${yLabelWidth}px`);
-  }, [tooltipLayer, yLabelWidth]);
+    ownLayer?.parentElement?.style.setProperty('--ak-chart-y-label-width', `${yLabelWidth}px`);
+  }, [ownLayer, yLabelWidth]);
   return (
     <ChartConfigContext value={config}>
       <ChartYLabelColumnContext value={yLabelColumn}>
