@@ -229,7 +229,12 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
         {selectedRow && selectedCell && selectedMetric ? (
           // Figma 셀 상세 (1061:7649): overline = the card, title = place · metric; the compare
           // period, then the view (each value over its sample), the change, the dungeon link.
-          <DialogContent overline={TITLE} title={`${selectedRow.label} · ${selectedMetric.label}`}>
+          // 516 wide (w-129), as the Figma frame.
+          <DialogContent
+            overline={TITLE}
+            title={`${selectedRow.label} · ${selectedMetric.label}`}
+            className="w-129"
+          >
             <DialogRow
               label={`비교 기간 (${compare ? span(compare) : '없음'})`}
               value={selectedCell.cmp == null ? '–' : selectedMetric.format(selectedCell.cmp)}

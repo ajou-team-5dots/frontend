@@ -273,10 +273,15 @@ export function ChangeHeatmapTable({
                 <td key={column.key} className={cn('p-ak-0', ROW_HEIGHT[density])}>
                   <div className="flex items-center justify-center">
                     {onCellClick ? (
+                      // The whole cell opens the detail (Figma Cell: the badge's row, full width),
+                      // so a click beside the badge or on it does the same.
                       <button
                         type="button"
                         onClick={() => onCellClick(row.key, column.key)}
-                        className="cursor-pointer rounded-md outline-hidden focus-visible:shadow-ak-focus-ring"
+                        className={cn(
+                          'flex w-full cursor-pointer items-center justify-center rounded-md outline-hidden focus-visible:shadow-ak-focus-ring',
+                          ROW_HEIGHT[density],
+                        )}
                       >
                         <span className="sr-only">{`${row.label} ${column.label}: `}</span>
                         {badge}
