@@ -1,10 +1,19 @@
 'use client';
 
-import { createContext, use, useLayoutEffect, useMemo, useState, type ComponentProps } from 'react';
+import {
+  createContext,
+  use,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
 
 import { cn } from '@/lib/utils';
 
 import { CHART_GEOMETRY, type ChartConfig } from './chart-config';
+import { useChartPointer, type TooltipPoint } from './tooltip-position';
 
 const ChartConfigContext = createContext<ChartConfig>({});
 
@@ -21,6 +30,17 @@ const ChartTooltipLayerContext = createContext<HTMLElement | null>(null);
  */
 export function useChartTooltipLayer(): HTMLElement | null {
   return use(ChartTooltipLayerContext);
+}
+
+const ChartPointerContext = createContext<RefObject<TooltipPoint | null> | null>(null);
+
+/**
+ * The pointer over the nearest ChartContainer (its pixels, null when it is not over it or the
+ * last input was the keyboard), tracked from the container's mount, so a tooltip that opens on
+ * hover knows where the pointer already is.
+ */
+export function useChartContainerPointer(): RefObject<TooltipPoint | null> | null {
+  return use(ChartPointerContext);
 }
 
 /** The left y label column of the chart: its width and how ChartYAxis reports a new one. */
@@ -75,6 +95,7 @@ export function ChartContainer({
   ...props
 }: ChartContainerProps) {
   const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const pointer = useChartPointer(tooltipLayer?.parentElement ?? null);
   const [yLabelWidth, setYLabelWidth] = useState<number>(CHART_GEOMETRY.yAxisWidth);
   const yLabelColumn = useMemo(
     () => ({ width: yLabelWidth, setWidth: setYLabelWidth }),
@@ -88,25 +109,27 @@ export function ChartContainer({
     <ChartConfigContext value={config}>
       <ChartYLabelColumnContext value={yLabelColumn}>
         <ChartTooltipLayerContext value={tooltipLayer}>
-          <div
-            data-slot="chart"
-            role="figure"
-            aria-label={label}
-            className={cn(
-              'relative w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:outline-hidden has-focus-visible:shadow-ak-focus-ring [&_svg]:overflow-visible',
-              className,
-            )}
-            {...props}
-          >
-            {children}
-            {/* recharts' tooltip wrapper (the layer's child) sits at its top left; the tooltip
-                content moves itself from there with translate classes. */}
+          <ChartPointerContext value={pointer}>
             <div
-              ref={setTooltipLayer}
-              data-slot="chart-tooltip-layer"
-              className="pointer-events-none absolute inset-0 *:absolute *:top-0 *:left-0"
-            />
-          </div>
+              data-slot="chart"
+              role="figure"
+              aria-label={label}
+              className={cn(
+                'relative w-full rounded-md font-sans text-ak-caption text-ak-text-primary **:outline-hidden has-focus-visible:shadow-ak-focus-ring [&_svg]:overflow-visible',
+                className,
+              )}
+              {...props}
+            >
+              {children}
+              {/* recharts' tooltip wrapper (the layer's child) sits at its top left; the tooltip
+                content moves itself from there with translate classes. */}
+              <div
+                ref={setTooltipLayer}
+                data-slot="chart-tooltip-layer"
+                className="pointer-events-none absolute inset-0 *:absolute *:top-0 *:left-0"
+              />
+            </div>
+          </ChartPointerContext>
         </ChartTooltipLayerContext>
       </ChartYLabelColumnContext>
     </ChartConfigContext>

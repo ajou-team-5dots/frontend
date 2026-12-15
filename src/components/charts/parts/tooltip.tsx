@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, DATAVIZ } from '@/styles/tokens';
 
 import { formatCount, vizTextClass } from './chart-config';
-import { useChartConfig, useChartTooltipLayer } from './chart-container';
+import { useChartConfig, useChartContainerPointer, useChartTooltipLayer } from './chart-container';
 import { placeTooltipBox, useChartPointer, type TooltipPoint } from './tooltip-position';
 
 /** One series row: marker, name, value (value may carry the raw count, e.g. "3.2% · 12/340"). */
@@ -157,14 +157,20 @@ function ChartTooltipAdapter({
   // each pointer move places the box again (through placeRef, set after render).
   const placeRef = useRef<() => void>(undefined);
   const onPointerMove = useCallback(() => placeRef.current?.(), []);
-  const pointer = useChartPointer(placement?.layer.parentElement ?? null, onPointerMove);
+  const moved = useChartPointer(placement?.layer.parentElement ?? null, onPointerMove);
+  const tracked = useChartContainerPointer();
   // After every render (rows and size change with the hovered x), and when the plot scrolls.
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !placement || x == null) return undefined;
     // The offset goes into CSS variables that the content's translate classes read.
     const place = () => {
-      const offset = placeTooltip(content, placement, { x }, pointer.current);
+      const offset = placeTooltip(
+        content,
+        placement,
+        { x },
+        moved.current ?? tracked?.current ?? null,
+      );
       if (!offset) return;
       content.style.setProperty('--ak-tooltip-x', `${offset.x}px`);
       content.style.setProperty('--ak-tooltip-y', `${offset.y}px`);
@@ -381,6 +387,11 @@ interface ChartPointerTooltipProps {
   layer: HTMLElement;
   /** Before the first pointer move (or with the keyboard): the top center of this element. */
   target?: Element | null;
+  /**
+   * The pointer tracked over the chart before this tooltip opened (layer parent pixels). Default
+   * the ChartContainer's; a chart with its own layer passes its own (useChartPointer).
+   */
+  pointer?: RefObject<TooltipPoint | null> | null;
   /** The tooltip box, e.g. <ChartTooltipContent /> or <ChartValueTooltipContent />. */
   children: ReactNode;
 }
@@ -390,13 +401,20 @@ interface ChartPointerTooltipProps {
  * the same rule as ChartTooltip (placeTooltipBox): 12 right of and above the pointer, flipped at
  * the edges of the layer's parent. Rendered into the layer, so a plot's svg does not clip it.
  */
-export function ChartPointerTooltip({ layer, target, children }: ChartPointerTooltipProps) {
+export function ChartPointerTooltip({
+  layer,
+  target,
+  pointer: trackedPointer,
+  children,
+}: ChartPointerTooltipProps) {
+  const containerPointer = useChartContainerPointer();
+  const tracked = trackedPointer ?? containerPointer;
   const ref = useRef<HTMLDivElement>(null);
   const root = layer.parentElement;
   // Each pointer move places the box again (through placeRef, set after render).
   const placeRef = useRef<() => void>(undefined);
   const onPointerMove = useCallback(() => placeRef.current?.(), []);
-  const pointer = useChartPointer(root, onPointerMove);
+  const moved = useChartPointer(root, onPointerMove);
   useLayoutEffect(() => {
     const place = () => {
       const content = ref.current;
@@ -404,7 +422,8 @@ export function ChartPointerTooltip({ layer, target, children }: ChartPointerToo
       const box = root.getBoundingClientRect();
       const rect = target?.getBoundingClientRect();
       const anchor =
-        pointer.current ??
+        moved.current ??
+        tracked?.current ??
         (rect ? { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top } : null);
       if (!anchor) return;
       const { x, y } = placeTooltipBox(

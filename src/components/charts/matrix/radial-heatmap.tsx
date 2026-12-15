@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 
 import { CHART_GEOMETRY, formatCount } from '@/components/charts/parts/chart-config';
 import { ChartPointerTooltip, ChartTooltipContent } from '@/components/charts/parts/tooltip';
+import { useChartPointer, type TooltipPoint } from '@/components/charts/parts/tooltip-position';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
@@ -153,6 +154,8 @@ interface HeatmapMapProps {
   map: RadialHeatmapMap;
   /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
   tooltipLayer: HTMLElement | null;
+  /** The pointer over the chart, tracked before a cell's tooltip opens. */
+  tooltipPointer: RefObject<TooltipPoint | null>;
   bins: readonly number[];
   hovered: HoveredCell | null;
   onHover: (cell: HoveredCell | null) => void;
@@ -163,6 +166,7 @@ interface HeatmapMapProps {
 function HeatmapMap({
   map,
   tooltipLayer,
+  tooltipPointer,
   bins,
   hovered,
   onHover,
@@ -191,7 +195,7 @@ function HeatmapMap({
     const color = LEVEL_COLORS[countLevel(count, max)];
     const share = map.total > 0 ? (count / map.total) * 100 : 0;
     return (
-      <ChartPointerTooltip layer={tooltipLayer}>
+      <ChartPointerTooltip layer={tooltipLayer} pointer={tooltipPointer}>
         <ChartTooltipContent
           title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
           rows={[
@@ -438,6 +442,8 @@ interface CompareMapPlotProps {
   bins: readonly number[];
   /** The chart's tooltip layer: the tooltip follows the pointer there (ChartPointerTooltip). */
   tooltipLayer: HTMLElement | null;
+  /** The pointer over the chart, tracked before a cell's tooltip opens. */
+  tooltipPointer: RefObject<TooltipPoint | null>;
 }
 
 interface ChartTooltipRowLike {
@@ -448,13 +454,20 @@ interface ChartTooltipRowLike {
 }
 
 /** One 168 map: cells, rings, the entrance; hovering a cell shows its rows. */
-function CompareMapPlot({ map, colorOf, rowsOf, bins, tooltipLayer }: CompareMapPlotProps) {
+function CompareMapPlot({
+  map,
+  colorOf,
+  rowsOf,
+  bins,
+  tooltipLayer,
+  tooltipPointer,
+}: CompareMapPlotProps) {
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   const sectors = map.cells[0]?.length ?? 0;
   const half = COMPARE_SIZE / 2;
   const tooltip =
     hovered && tooltipLayer ? (
-      <ChartPointerTooltip layer={tooltipLayer}>
+      <ChartPointerTooltip layer={tooltipLayer} pointer={tooltipPointer}>
         <ChartTooltipContent
           title={`${sectorName(hovered.sector, sectors)} · ${binName(hovered.ring, bins)}`}
           rows={rowsOf(hovered.ring, hovered.sector).map((row) => ({ ...row, marker: 'bar' }))}
@@ -572,6 +585,7 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
   const cellOf = (map: RadialHeatmapMap | undefined, ring: number, sector: number) =>
     map?.cells[ring]?.[sector] ?? 0;
   const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const tooltipPointer = useChartPointer(tooltipLayer?.parentElement ?? null);
   return (
     <div
       role="figure"
@@ -651,6 +665,7 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                           map={map}
                           bins={bins}
                           tooltipLayer={tooltipLayer}
+                          tooltipPointer={tooltipPointer}
                           colorOf={(ring, sector) =>
                             LEVEL_COLORS[countLevel(cellOf(map, ring, sector), max)]
                           }
@@ -715,6 +730,7 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                           map={map}
                           bins={bins}
                           tooltipLayer={tooltipLayer}
+                          tooltipPointer={tooltipPointer}
                           colorOf={(ring, sector) =>
                             diffColor(diffLevel(diffOf(ring, sector), max))
                           }
@@ -808,6 +824,7 @@ export function RadialHeatmap({
   const geometry = detail ? DETAIL : COMPACT;
   const [hovered, setHovered] = useState<{ map: string; cell: HoveredCell } | null>(null);
   const [tooltipLayer, setTooltipLayer] = useState<HTMLElement | null>(null);
+  const tooltipPointer = useChartPointer(tooltipLayer?.parentElement ?? null);
   if (maps.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -850,6 +867,7 @@ export function RadialHeatmap({
             key={map.key}
             map={map}
             tooltipLayer={tooltipLayer}
+            tooltipPointer={tooltipPointer}
             bins={bins}
             hovered={hovered?.map === map.key ? hovered.cell : null}
             onHover={(cell) => setHovered(cell ? { map: map.key, cell } : null)}
