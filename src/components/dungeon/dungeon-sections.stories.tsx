@@ -535,6 +535,9 @@ export const DeathsTwoPeriods: Story = {
       ?.closest('[role="figure"]');
     const wide = window.matchMedia('(min-width: 96rem)').matches;
     await expect(maps?.getBoundingClientRect().width).toBe(wide ? 1058 : 1602);
+    // The section itself: Figma 829 from 2xl, 1503 with the rate chart above the maps under it.
+    const section = canvasElement.querySelector('section');
+    await expect(section?.getBoundingClientRect().height).toBe(wide ? 829 : 1503);
     await expect(canvas.getByText('A 1/3런')).toBeVisible();
     await expect(canvas.getByText('B 2/8런')).toBeVisible();
     await expect(canvas.getByText('전체 −1,270건', { exact: false })).toBeVisible();
@@ -719,12 +722,24 @@ export const DeathsTwoPeriodsAt1536: Story = {
 /** A stage chosen in the header: the other map chips are disabled and the note goes away. */
 /** A stage chosen in the pinned 던전 단계: the maps are that stage's; still no control of their own. */
 export const DeathsStageChosen: Story = {
-  render: () => <DungeonDeathsCard data={DEATHS} stage={3} />,
+  render: () => <DungeonDeathsCard data={{ ...DEATHS, mapStage: 4 }} stage={4} />,
   parameters: { design: { type: 'figma', url: `${FIGMA}309-188` } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('button', { name: /단계$/ })).toBeNull();
-    await expect(canvas.queryByText(/부터 보여 줍니다/)).not.toBeInTheDocument();
+    // The maps say their stage (the backend answered 4단계 for stage=4).
+    await expect(canvas.getByText(/4단계 · 조회 기간/)).toBeInTheDocument();
+    await expect(canvas.getByRole('figure', { name: /4단계$/ })).toBeInTheDocument();
+    // The rate chart's band sits on 4단계.
+    const band = await waitFor(() => {
+      const found = canvasElement.querySelector('[data-part="stage-band"]');
+      if (!found) throw new Error('no band yet');
+      return found.getBoundingClientRect();
+    });
+    const stage4 = canvas.getByText('4단계', { selector: 'text' }).getBoundingClientRect();
+    await expect(
+      Math.abs(band.left + band.width / 2 - (stage4.left + stage4.width / 2)),
+    ).toBeLessThan(1);
   },
 };
 
