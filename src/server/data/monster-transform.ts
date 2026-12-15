@@ -542,7 +542,7 @@ export interface MonsterReadinessData {
   compareCharts: Record<ReadinessMetric, ReferenceColumnDatum[]> | null;
   comparePeriod: Period | null;
   overall: MonsterReadinessResponse['overall'];
-  /** No encounter in any band. */
+  /** No encounter in any band of A, nor of B when there is one. */
   empty: boolean;
 }
 
@@ -575,7 +575,10 @@ export function toReadinessCard(readiness: MonsterReadinessResponse): MonsterRea
     compareCharts: compare ? chartsOf(compare.bands) : null,
     comparePeriod: readiness.comparePeriod ?? null,
     overall: readiness.overall,
-    empty: readiness.bands.every((band) => band.enc === 0),
+    // Empty only when neither period has an encounter (as outcomes): B alone still draws.
+    empty:
+      readiness.bands.every((band) => band.enc === 0) &&
+      (compare == null || compare.bands.every((band) => band.enc === 0)),
   };
 }
 

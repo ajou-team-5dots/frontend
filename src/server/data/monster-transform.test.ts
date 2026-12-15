@@ -26,6 +26,7 @@ import infoFixture from './__fixtures__/monster-info-rift_stalker_strong.json';
 import outcomesCompareFixture from './__fixtures__/monster-outcomes-compare-small_zombie.json';
 import outcomesFixture from './__fixtures__/monster-outcomes-2026-11-29-7d.json';
 import readinessFixture from './__fixtures__/monster-readiness-2026-11-29-7d.json';
+import readinessAEmptyFixture from './__fixtures__/monster-readiness-compare-a-empty.json';
 import { toCatalogData } from './catalog';
 import {
   placeLabel,
@@ -417,6 +418,27 @@ describe('toReadinessCard with the compare period B', () => {
     expect(data.compareCharts).toEqual(data.charts);
     expect(data.comparePeriod).toEqual({ from: '2026-11-16', to: '2026-11-22', days: 7 });
     expect(data.overall).toEqual(readiness.overall);
+  });
+
+  // A with no encounter in any band, B with the real bands (the A fixture's): the card draws B
+  // instead of the empty state.
+  it('is not empty when only B has encounters', () => {
+    const aEmpty = toReadinessCard(readinessAEmptyFixture as unknown as MonsterReadinessResponse);
+    expect(aEmpty.empty).toBe(false);
+    expect(aEmpty.charts.encPerDay.every((datum) => datum.encounters === 0)).toBe(true);
+    expect(aEmpty.compareCharts?.encPerDay[3]).toEqual({
+      group: '철',
+      value: 63.5714,
+      players: null,
+      encounters: 445,
+    });
+    // Neither period has encounters: empty.
+    expect(
+      toReadinessCard({
+        ...readinessAEmptyFixture,
+        compare: { bands: readinessAEmptyFixture.bands },
+      } as unknown as MonsterReadinessResponse).empty,
+    ).toBe(true);
   });
 
   it('has no B charts without B', () => {
