@@ -3,11 +3,7 @@
 import { useOptimistic } from 'react';
 
 import { PeriodCalendarButton } from '@/components/filters/calendar-button';
-import {
-  defaultCompareOf,
-  type PeriodPair,
-  sameRange,
-} from '@/components/filters/period-pair-picker';
+import { defaultCompareOf, type PeriodPair, sameRange } from '@/components/filters/period-pair';
 import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 
 import { fromIsoDate, setPeriod, toDateRange } from './period-url';

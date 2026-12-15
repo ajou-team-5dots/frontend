@@ -85,6 +85,39 @@ export const ViewMovesCompare: Story = {
   },
 };
 
+/**
+ * A picked compare period stays when the view moves and it still follows the rules (same days,
+ * before the view); it goes back to the days right before the view only when it breaks them.
+ */
+export const KeepCompare: Story = {
+  play: async ({ canvasElement, args }) => {
+    const compare = within(canvasElement).getByRole('group', { name: '비교 기간' });
+    await userEvent.click(dayButton(canvasElement, '비교 기간', 2));
+    await expect(within(compare).getByText('11.02 – 11.08 · 7일')).toBeVisible();
+    // A one day back (11.22 – 11.28): B still ends before it, so it stays.
+    await userEvent.click(dayButton(canvasElement, '조회 기간', 22));
+    await userEvent.click(dayButton(canvasElement, '조회 기간', 28));
+    await expect(within(compare).getByText('11.02 – 11.08 · 7일')).toBeVisible();
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '적용' }));
+    await expect(args.onApply).toHaveBeenCalledWith({
+      view: { start: day(11, 22), end: day(11, 28) },
+      compare: { start: day(11, 2), end: day(11, 8) },
+    });
+  },
+};
+
+/** A new view that B would overlap (or a new length) moves B to the days right before the view. */
+export const ResetBrokenCompare: Story = {
+  play: async ({ canvasElement }) => {
+    const compare = within(canvasElement).getByRole('group', { name: '비교 기간' });
+    await userEvent.click(dayButton(canvasElement, '비교 기간', 2));
+    // A 11.05 – 11.11 overlaps B 11.02 – 11.08: B becomes 10.29 – 11.04.
+    await userEvent.click(dayButton(canvasElement, '조회 기간', 5));
+    await userEvent.click(dayButton(canvasElement, '조회 기간', 11));
+    await expect(within(compare).getByText('10.29 – 11.04 · 7일')).toBeVisible();
+  },
+};
+
 /** A compare click keeps the view's number of days; days after the view are Blocked. */
 export const PickCompare: Story = {
   play: async ({ canvasElement, args }) => {

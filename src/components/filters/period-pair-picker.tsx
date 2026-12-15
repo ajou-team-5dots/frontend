@@ -17,12 +17,9 @@ import {
   isSameDay,
   startOfMonth,
 } from './date-range';
+import { compareAfterView, compareFits, type PeriodPair } from './period-pair';
 
-/** The view period (A) and the compare period (B, null = nothing before A to compare with). */
-export interface PeriodPair {
-  view: DateRange;
-  compare: DateRange | null;
-}
+export type { PeriodPair } from './period-pair';
 
 /** The view being picked: end is null after the first click. */
 interface ViewDraft {
@@ -32,20 +29,6 @@ interface ViewDraft {
 
 const inRange = (day: Date, range: DateRange) =>
   compareDay(day, range.start) >= 0 && compareDay(day, range.end) <= 0;
-
-/**
- * The compare period the picker (and the page, period.ts) falls back to: the same number of days
- * right before the view. null when they do not all have data (never cut shorter than the view).
- */
-export function defaultCompareOf(view: DateRange, minDate?: Date): DateRange | null {
-  const end = addDays(view.start, -1);
-  const start = addDays(end, -(countDays(view) - 1));
-  return minDate && compareDay(start, minDate) < 0 ? null : { start, end };
-}
-
-/** Same first and last day (or both null). */
-export const sameRange = (a: DateRange | null, b: DateRange | null) =>
-  a === b || (!!a && !!b && isSameDay(a.start, b.start) && isSameDay(a.end, b.end));
 
 const viewSelection = (day: Date, draft: ViewDraft): CalendarDaySelection => {
   const end = draft.end ?? draft.start;
@@ -109,8 +92,9 @@ function PeriodColumn({
 /**
  * Figma Period Pair Picker (1432:9134): the view period (조회 기간) and the compare period (비교
  * 기간) side by side, opened from the Calendar Button Scope=조회·비교 기간. The view is picked as a
- * range (first click = start, second = end); once it is whole, the compare period moves to the
- * same number of days right before it. A click in the compare calendar moves the compare period
+ * range (first click = start, second = end); once it is whole, the compare period stays if it
+ * still follows the rules for the new view, else it moves to the same number of days right before
+ * it. A click in the compare calendar moves the compare period
  * there, keeping the view's number of days (from that day, or ending on it when that would cross
  * the view). Days no such range can hold are Blocked (struck through): the view's days, the days
  * after it and the first days of the data, so B never overlaps A, comes before it and is never cut
@@ -144,17 +128,15 @@ export function PeriodPairPicker({
     }
     const [start, end] = compareDay(day, view.start) < 0 ? [day, view.start] : [view.start, day];
     const next = { start, end };
-    const nextCompare = defaultCompareOf(next, minDate);
+    // B stays while it still follows the rules for the new A; else the days right before it.
+    const nextCompare = compareAfterView(compare, next, minDate, maxDate);
     setView(next);
     setCompare(nextCompare);
-    if (nextCompare) setCompareMonth(startOfMonth(nextCompare.end));
+    if (nextCompare && nextCompare !== compare) setCompareMonth(startOfMonth(nextCompare.end));
   };
 
-  // A compare period fits when it is inside the data and ends before the view starts.
-  const fits = (range: DateRange) =>
-    !!whole &&
-    (!minDate || compareDay(range.start, minDate) >= 0) &&
-    compareDay(range.end, whole.start) < 0;
+  // A compare period fits when it follows the rules for the whole view (period-pair.ts).
+  const fits = (range: DateRange) => !!whole && compareFits(range, whole, minDate, maxDate);
 
   const pickCompare = (day: Date) => {
     if (!days) return;
