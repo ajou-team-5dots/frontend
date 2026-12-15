@@ -27,7 +27,8 @@ interface DungeonTrendCardProps {
  * 던전의 최근 변화 (Figma 309:140): encounters, runs and deaths per 100 encounters per day, the
  * stage's own when a stage is chosen. With a compare period the view and B share each panel Day
  * by Day (A solid, B dashed; 03.8 날짜별 선 그래프), the patch note of both periods at the right
- * of the legend row. Without B: the view alone (7 days at least, the view banded when shorter),
+ * of the legend row. Only the death rate fades a day under 30 encounters (analysis dungeon.js:
+ * low only on the rate); the count panels keep their points. Without B: the view alone (7 days at least, the view banded when shorter),
  * the note in the header.
  */
 export function DungeonTrendCard({ data }: DungeonTrendCardProps) {
@@ -62,18 +63,14 @@ export function DungeonTrendCard({ data }: DungeonTrendCardProps) {
               title: '교전 수 · 회',
               subtitle: `던전 교전 · ${BY_DAY}`,
               values: data.enc,
-              samples: data.encounters,
               compareValues: compare.enc,
-              compareSamples: compare.encounters,
             },
             {
               key: 'runs',
               title: '입장 수 · 런',
               subtitle: `던전 입장 · ${BY_DAY}`,
               values: data.runs,
-              samples: data.encounters,
               compareValues: compare.runs,
-              compareSamples: compare.encounters,
             },
             {
               key: 'death',

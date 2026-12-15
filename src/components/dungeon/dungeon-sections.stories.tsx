@@ -423,6 +423,11 @@ export const TrendTwoPeriods: Story = {
       return found;
     });
     await expect(panels[0].getBoundingClientRect().height).toBe(224);
+    // Only the death rate fades a low day (dungeon.js): 11/29 has no encounter, yet its 교전 수
+    // and 입장 수 points stay solid.
+    await expect(panels[0].querySelectorAll('[data-fill="faded"]')).toHaveLength(0);
+    await expect(panels[1].querySelectorAll('[data-fill="faded"]')).toHaveLength(0);
+    await expect(panels[0].querySelectorAll('[data-fill="solid"]')).toHaveLength(7);
     await expect(canvas.getByText('100교전당 사망 · 회')).toBeVisible();
     // The patch note of both periods on the legend row, not in the header.
     await expect(
