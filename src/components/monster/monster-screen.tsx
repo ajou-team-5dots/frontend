@@ -49,7 +49,12 @@ import { ComparisonSection } from './comparison-section';
 import { MonsterAnchorBar } from './monster-anchor-bar';
 import { MonsterInfoCard } from './monster-info-card';
 import { MonsterKpiRow } from './monster-kpi-row';
-import { MONSTER_INFO_HEIGHT, MONSTER_KPI_HEIGHT, MONSTER_SECTION_KEYS } from './monster-layout';
+import {
+  MONSTER_INFO_HEIGHT,
+  MONSTER_KPI_HEIGHT,
+  MONSTER_SECTION_KEYS,
+  type MonsterSectionKey,
+} from './monster-layout';
 import { MonsterPlaceSelect } from './monster-place-select';
 import { OutcomesSection } from './outcomes-section';
 import { ReadinessSection } from './readiness-section';
@@ -328,6 +333,22 @@ async function MonsterBody({
     ? { role: entry.role, grade: entry.grade }
     : { role: firstInfo?.role ?? null, grade: firstInfo?.grade ?? null };
 
+  // Each section's slot by key; the page draws them in MONSTER_SECTION_KEYS order.
+  const sectionSlots: Record<MonsterSectionKey, ReactNode> = {
+    outcomes: <OutcomesSlot args={args} />,
+    readiness: <ReadinessSlot args={args} controls={controls} label={label} />,
+    abilities: <AbilitiesSlot args={args} />,
+    comparison: (
+      <ComparisonSlot
+        args={args}
+        controls={controls}
+        grade={roleGrade}
+        catalog={catalog}
+        defaultPeers={defaultPeers}
+      />
+    ),
+  };
+
   return (
     <>
       <DetailTopBar
@@ -379,25 +400,12 @@ async function MonsterBody({
             <Suspense fallback={<KpiSkeleton />}>
               <KpiSlot args={args} />
             </Suspense>
-            <Suspense fallback={<SectionSkeleton section="outcomes" />}>
-              <OutcomesSlot args={args} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton section="readiness" />}>
-              <ReadinessSlot args={args} controls={controls} label={label} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton section="abilities" />}>
-              <AbilitiesSlot args={args} />
-            </Suspense>
-            {/* Page order of MONSTER_SECTION_KEYS (Figma 309:209). */}
-            <Suspense fallback={<SectionSkeleton section="comparison" />}>
-              <ComparisonSlot
-                args={args}
-                controls={controls}
-                grade={roleGrade}
-                catalog={catalog}
-                defaultPeers={defaultPeers}
-              />
-            </Suspense>
+            {/* In MONSTER_SECTION_KEYS order (Figma 309:209): the one list the tabs read too. */}
+            {MONSTER_SECTION_KEYS.map((key) => (
+              <Suspense key={key} fallback={<SectionSkeleton section={key} />}>
+                {sectionSlots[key]}
+              </Suspense>
+            ))}
           </>
         )}
       </Blocks>

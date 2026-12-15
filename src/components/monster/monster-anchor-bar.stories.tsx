@@ -19,7 +19,8 @@ const FIGMA_ORDER = [
 ];
 
 // The monster page's anchor bar in the pinned top area, over the four sections in the page's
-// order (MONSTER_SECTION_KEYS, as MonsterScreen draws them), tall so the page scrolls.
+// order: MONSTER_SECTION_KEYS, the one list MonsterScreen also draws its sections from (#107
+// review), so checking it here checks the page. Tall sections so the page scrolls.
 const meta = {
   title: 'Monster/Anchor Bar',
   component: MonsterAnchorBar,
