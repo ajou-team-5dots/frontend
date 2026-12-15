@@ -486,11 +486,35 @@ export const FlowTwoPeriods: Story = {
       canvasElement.querySelector('[data-flow-band="mined-first"] [data-flow-part="rise"]'),
     ).not.toBeNull();
     await expect(canvasElement.querySelector('[data-slot="no-record-notice"]')).toBeNull();
+    await expect(canvas.getByText(/변화 = 조회 − 비교\(%p\)/)).toBeVisible();
     await waitFor(() =>
       expect(
         canvasElement.querySelector('rect[fill="var(--ak-viz-activity-compare-mixed)"]'),
       ).not.toBeNull(),
     );
+  },
+};
+
+// B exists but had no run in the stage: the four share charts compare, the sankey is A's alone
+// and its block says so (the section has no notice: B exists).
+export const FlowTwoPeriodsNoStageB: Story = {
+  render: () => <DungeonFlowCard data={{ ...FLOW_B, sankey: FLOW.sankey }} />,
+  parameters: { design: { type: 'figma', url: `${FIGMA}309-167` } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('첫 교전 100%')).toBeVisible();
+    await expect(canvasElement.querySelectorAll('table[data-layout="compare"]')).toHaveLength(4);
+    const notices = canvasElement.querySelectorAll('[data-slot="no-record-notice"]');
+    await expect(notices).toHaveLength(1);
+    await expect(notices[0].textContent).toBe(
+      '비교 기간(B)에 이 단계 기록이 없어 조회 기간(A)만 보여 줍니다.',
+    );
+    await expect(
+      canvas.getByText('입장 런 = 100% · 띠에 마우스를 올리면 런 수와 일평균'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/변화 = 조회 − 비교/)).toBeNull();
+    await expect(canvasElement.querySelector('[data-flow-part="rise"]')).toBeNull();
+    await expect(canvas.getByText('50런')).toBeVisible();
   },
 };
 

@@ -22,6 +22,12 @@ const { id, title, subtitle, height } = DUNGEON_SECTIONS.flow;
 
 const SANKEY_COLUMNS = ['입장', '첫 교전 전 행동', '첫 교전', '첫 교전 후 첫 행동'];
 
+/**
+ * A compare period whose sankey has no entered run (B had no run in the chosen stage): the
+ * sankey draws A alone and says so in its block (the section's own notice is for no B at all).
+ */
+const NO_STAGE_COMPARE_MESSAGE = '비교 기간(B)에 이 단계 기록이 없어 조회 기간(A)만 보여 줍니다.';
+
 interface DungeonFlowCardProps {
   data: DungeonFlowCardData;
   stage?: number;
@@ -36,6 +42,8 @@ interface DungeonFlowCardProps {
  */
 export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
   const scopeDays = `조회 기간 ${data.period.days}일`;
+  // The sankey compares only when B's flows came (B's sankey had entered runs).
+  const sankeyCompare = data.sankey?.links.some((link) => link.compareValue != null) ?? false;
   return (
     <DetailSection
       id={id}
@@ -75,11 +83,14 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
           <ChartBlock
             title="첫 교전 전후의 플레이 흐름"
             subtitle={
-              data.comparePeriod
+              sankeyCompare
                 ? '입장 런 = 100% · 변화 = 조회 − 비교(%p) · 띠에 마우스를 올리면 런 수와 일평균'
                 : '입장 런 = 100% · 띠에 마우스를 올리면 런 수와 일평균'
             }
           >
+            {data.comparePeriod && data.sankey && !sankeyCompare && (
+              <NoRecordNotice message={NO_STAGE_COMPARE_MESSAGE} />
+            )}
             {data.sankey ? (
               <SankeyChart
                 label="첫 교전 전후의 플레이 흐름"
@@ -87,7 +98,7 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
                 links={data.sankey.links}
                 columns={SANKEY_COLUMNS}
                 days={data.period.days}
-                compareDays={data.comparePeriod?.days}
+                compareDays={sankeyCompare ? data.comparePeriod?.days : undefined}
               />
             ) : (
               // The sankey's height: legend 20 + gap 12 + chart 408 (FLOW_GEOMETRY).
