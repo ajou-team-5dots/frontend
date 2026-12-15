@@ -39,7 +39,8 @@ export interface InlineTableBarRow {
   damagePerHitNormal: number | null;
   /**
    * The medians come from every attack kind, since fewer than 3 of the same kind were left to
-   * compare: the median line adds "· 모든 기술" (Figma 326:1832; monster.js m6 writes "(전체)").
+   * compare. The cells write "중앙값 n%" only (Figma 309:313) and the section's footnote says it;
+   * in a table that mixes same-kind and every-kind medians these cells add "*" (#106).
    */
   normalFromAllKinds?: boolean;
 }
@@ -160,13 +161,88 @@ function PairBar({
   );
 }
 
+/** "중앙값 n%" (Figma 309:313), or "비교 대상 없음". */
+const medianText = (median: number | null) =>
+  median == null ? '비교 대상 없음' : `중앙값 ${formatFixed(median, 1)}%`;
+
+/**
+ * Where the medians a table shows come from: none shown, the same kind only, every kind only, or
+ * both mixed (A and B lines together). Only a mixed table marks its every-kind cells (#106).
+ */
+export type MedianSources = 'none' | 'same' | 'all' | 'mixed';
+
+export function medianSources(rows: readonly InlineTableBarRow[]): MedianSources {
+  const shown = rows.filter((row) => row.hitRateNormal != null || row.damagePerHitNormal != null);
+  const all = shown.filter((row) => row.normalFromAllKinds === true).length;
+  if (shown.length === 0) return 'none';
+  if (all === 0) return 'same';
+  return all === shown.length ? 'all' : 'mixed';
+}
+
+/** The B row drawn beside A's i-th row: B's i-th when its ability (key) matches, else none. */
+function matchedCompare(
+  rows: readonly InlineTableBarRow[],
+  compareRows: readonly InlineTableBarRow[],
+  i: number,
+): InlineTableBarRow | undefined {
+  return compareRows[i]?.key === rows[i]?.key ? compareRows[i] : undefined;
+}
+
+/**
+ * The lines a table draws: none without A rows (an empty state instead), every A row, and with B
+ * (the period table) each B row matched to its A row. An unmatched B row is not drawn.
+ */
+function drawnLines(
+  rows: readonly InlineTableBarRow[],
+  compareRows?: readonly InlineTableBarRow[] | null,
+): InlineTableBarRow[] {
+  if (!compareRows || rows.length === 0) return [...rows];
+  return rows.flatMap((row, i) => {
+    const compare = matchedCompare(rows, compareRows, i);
+    return compare ? [row, compare] : [row];
+  });
+}
+
+/**
+ * Where the medians of the lines a table draws come from (drawnLines). The table's "*" and the
+ * section's footnote both read this, so they never judge different rows (#107 review).
+ */
+export function drawnMedianSources(
+  rows: readonly InlineTableBarRow[],
+  compareRows?: readonly InlineTableBarRow[] | null,
+): MedianSources {
+  return medianSources(drawnLines(rows, compareRows));
+}
+
+/** The mark of an every-kind median in a mixed table; the footnote explains it. */
+const ALL_KINDS_MARK = '*';
+
+/**
+ * "중앙값 n%", with "*" when it is an every-kind median in a mixed table (`starred`). The star is
+ * hidden from screen readers, which read "(모든 기술 중앙값)" instead.
+ */
+function MedianText({ median, starred }: { median: number | null; starred: boolean }) {
+  return (
+    <>
+      {medianText(median)}
+      {median != null && starred && (
+        <>
+          <span aria-hidden>{ALL_KINDS_MARK}</span>
+          <span className="sr-only"> (모든 기술 중앙값)</span>
+        </>
+      )}
+    </>
+  );
+}
+
 interface TrackValueProps {
   /** Which column, for tests and Design Mode. */
   column: 'hit-rate' | 'damage-per-hit';
   /** null: no value ("–", no bar). */
   value: number | null;
   normal: number | null;
-  allKinds: boolean;
+  /** An every-kind median in a mixed table: "*" (see MedianText). */
+  starred: boolean;
   max: number;
   /** Text read instead of the value (no bar), e.g. "명중 적음(12번)"; null shows the value. */
   note: string | null;
@@ -188,12 +264,12 @@ function damageNote(row: InlineTableBarRow): string | null {
   return isLowSample(row.hits) ? `명중 적음(${formatCount(row.hits)}번)` : null;
 }
 
-/** Track + value bar + median tick, the value 8 right, "비교 중앙값 n%" 8 under it. */
+/** Track + value bar + median tick, the value 8 right, "중앙값 n%" 8 under it. */
 function TrackValue({
   column,
   value,
   normal,
-  allKinds,
+  starred,
   max,
   note,
   layout,
@@ -245,22 +321,10 @@ function TrackValue({
           {note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
         </span>
       </div>
-      {/* Figma node: "비교 중앙값 n% ·" / "모든 기술" in two lines when the median comes from
-          every kind (the description's "(전체)" differs; the node wins). */}
-      <span
-        className={cn(
-          'flex text-ak-caption text-ak-text-secondary',
-          wide ? 'flex-row flex-wrap gap-x-ak-4' : 'flex-col',
-        )}
-      >
-        {normal == null ? (
-          '비교 대상 없음'
-        ) : (
-          <>
-            <span>{`비교 중앙값 ${formatFixed(normal, 1)}%${allKinds ? ' ·' : ''}`}</span>
-            {allKinds && <span>모든 기술</span>}
-          </>
-        )}
+      {/* "중앙값 n%" as the period table (Figma 309:313, #106): the footnote says where the
+          medians come from. */}
+      <span className="text-ak-caption text-ak-text-secondary">
+        <MedianText median={normal} starred={starred} />
       </span>
     </div>
   );
@@ -342,12 +406,6 @@ const P_TRACK_WIDTH = 170;
 const P_BAR_HEIGHT = 14;
 const P_TICK_HEIGHT = 22;
 const P_TICK_EDGE = 1;
-
-/** "중앙값 n%" (with " · 모든 기술" when the median is of every kind), or "비교 대상 없음". */
-const medianText = (median: number | null, allKinds: boolean) =>
-  median == null
-    ? '비교 대상 없음'
-    : `중앙값 ${formatFixed(median, 1)}%${allKinds ? ' · 모든 기술' : ''}`;
 
 /** A 170 track with the period's bar (and the median tick). */
 function PeriodTrack({
@@ -471,7 +529,7 @@ function PeriodRate({
   value,
   note,
   median,
-  allKinds,
+  starred,
   max,
   trackWidth,
 }: {
@@ -480,14 +538,15 @@ function PeriodRate({
   value: number | null;
   note: string | null;
   median: number | null;
-  allKinds: boolean;
+  /** An every-kind median in a mixed table: "*" (see MedianText). */
+  starred: boolean;
   max: number;
   trackWidth: number;
 }) {
   const shown = note == null ? value : null;
   return (
-    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%". The median wraps (" · 모든 기술"
-    // first, then at its space) rather than run past a narrow column.
+    // Figma: track, 8, the value in a 48 box, 4, "중앙값 n%". The median wraps at its space
+    // rather than run past a narrow column.
     <div className="flex items-center gap-ak-8">
       <PeriodTrack
         period={period}
@@ -505,15 +564,8 @@ function PeriodRate({
           text={note ?? (shown == null ? '–' : `${formatFixed(shown, 1)}%`)}
           className="min-w-12"
         />
-        <span className="flex min-w-0 flex-wrap gap-x-ak-4 text-ak-caption text-ak-text-secondary">
-          {median == null ? (
-            <span>{medianText(median, allKinds)}</span>
-          ) : (
-            <>
-              <span>{medianText(median, false)}</span>
-              {allKinds && <span>· 모든 기술</span>}
-            </>
-          )}
+        <span className="min-w-0 text-ak-caption text-ak-text-secondary">
+          <MedianText median={median} starred={starred} />
         </span>
       </span>
     </div>
@@ -532,8 +584,7 @@ const P_TRACK_MIN = SPACE['40'];
 /**
  * Room a rate column's text needs beside its track: 8, the widest value (at least the 48 box; a
  * note like "명중 적음(25번)" by its widest word, it wraps at its space), 4 and the widest
- * "중앙값 n%" (estimated, a little over the real width). " · 모든 기술" is not counted: it goes
- * under the median when the line is full, so it never takes the track's room (#97).
+ * "중앙값 n%" (estimated, a little over the real width).
  */
 function rateTextRoom(
   rows: readonly InlineTableBarRow[],
@@ -543,6 +594,8 @@ function rateTextRoom(
     median: number | null;
   },
 ): number {
+  // A mixed table's every-kind medians carry "*" (MedianText).
+  const mixed = medianSources(rows) === 'mixed';
   const widths = rows.map((row) => {
     const { value, note, median } = read(row);
     const valueText = note ?? (value == null ? '–' : `${formatFixed(value, 1)}%`);
@@ -552,9 +605,10 @@ function rateTextRoom(
         : Math.max(
             ...note.split(' ').map((word) => estimateLabelWidth(word, TYPOGRAPHY.caption.fontSize)),
           );
+    const mark = mixed && row.normalFromAllKinds === true ? ALL_KINDS_MARK : '';
     return {
       value: valueWidth,
-      median: estimateLabelWidth(medianText(median, false), TYPOGRAPHY.caption.fontSize),
+      median: estimateLabelWidth(`${medianText(median)}${mark}`, TYPOGRAPHY.caption.fontSize),
     };
   });
   const value = Math.max(SPACE['48'], ...widths.map((w) => w.value));
@@ -574,9 +628,8 @@ interface PeriodColumns {
  * Column widths and track widths for the table's width. At Figma's 1602 the columns are 547 /
  * 353 / rest and every track 170; narrower, the data columns keep their ratio of what the name
  * and casts leave and each track takes what its column leaves beside its text (rateTextRoom;
- * 170 at most, so Figma's 170 at 1602 also with " · 모든 기술", which wraps; 40 at least: under
- * that the median wraps too). One width per column (A and B and every ability), so the bars stay
- * comparable.
+ * 170 at most; 40 at least: under that the median wraps). One width per column (A and B and
+ * every ability), so the bars stay comparable.
  */
 export function periodTracks(
   tableWidth: number,
@@ -624,6 +677,7 @@ function PeriodLine({
   last,
   withChip,
   tracks,
+  mixed,
 }: {
   period: 'A' | 'B';
   row: InlineTableBarRow;
@@ -635,6 +689,8 @@ function PeriodLine({
   /** The last line of the ability: the row line goes under it. */
   last: boolean;
   withChip: boolean;
+  /** The table mixes same-kind and every-kind medians: every-kind cells get "*". */
+  mixed: boolean;
 }) {
   // A's 20 line box 19 under the row line (bars centered 29 under it), B's 12 under A's, the next
   // row line 20 under the last (Figma 92 between row lines). 19 has no token: Tailwind 4.75.
@@ -687,7 +743,7 @@ function PeriodLine({
           value={row.hitRate}
           note={hitRateNote(row)}
           median={row.hitRateNormal}
-          allKinds={row.normalFromAllKinds ?? false}
+          starred={mixed && row.normalFromAllKinds === true}
           max={hitTop}
           trackWidth={tracks.hitTrack}
         />
@@ -699,7 +755,7 @@ function PeriodLine({
           value={row.damagePerHit}
           note={damageNote(row)}
           median={row.damagePerHitNormal}
-          allKinds={row.normalFromAllKinds ?? false}
+          starred={mixed && row.normalFromAllKinds === true}
           max={damageTop}
           trackWidth={tracks.damageTrack}
         />
@@ -732,7 +788,9 @@ function PeriodInlineTableBar({
   const damageTop =
     damagePerHitMax ?? niceTop(Math.max(DAMAGE_TOP_MIN, ...damages) * DAMAGE_HEADROOM, 2);
   const [figureRef, figureWidth] = useElementWidth<HTMLDivElement>();
-  const tracks = periodTracks(figureWidth, [...rows, ...compareRows]);
+  // Widths and the "*" from the lines drawn (an unmatched B row is not).
+  const tracks = periodTracks(figureWidth, drawnLines(rows, compareRows));
+  const mixed = drawnMedianSources(rows, compareRows) === 'mixed';
   const [shareColumn, hitColumn, damageColumn] = tracks.columns ?? [];
   return (
     <div
@@ -777,7 +835,7 @@ function PeriodInlineTableBar({
         <TableBody>
           {rows.flatMap((row, i) => {
             // B pairs with A by ability: a B row of another ability is dropped (A line only).
-            const compare = compareRows[i]?.key === row.key ? compareRows[i] : undefined;
+            const compare = matchedCompare(rows, compareRows, i);
             return [
               <PeriodLine
                 key={`${row.key}-A`}
@@ -789,6 +847,7 @@ function PeriodInlineTableBar({
                 last={!compare}
                 withChip={compare != null}
                 tracks={tracks}
+                mixed={mixed}
               />,
               ...(compare
                 ? [
@@ -801,6 +860,7 @@ function PeriodInlineTableBar({
                       last
                       withChip
                       tracks={tracks}
+                      mixed={mixed}
                     />,
                   ]
                 : []),
@@ -844,6 +904,7 @@ export function InlineTableBar({
     );
   }
   const wide = layout === 'wide';
+  const mixed = drawnMedianSources(rows) === 'mixed';
   const geometry = GEOMETRY[layout];
   const cell = wide ? WIDE_CELL : CELL;
   const tracks = wide ? wideTracks(figureWidth, rows) : undefined;
@@ -868,11 +929,11 @@ export function InlineTableBar({
       aria-label={label}
       className={cn('flex flex-col', wide ? 'gap-ak-12' : 'gap-ak-16', className)}
     >
-      {/* "비교 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
+      {/* "동등급 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="사용 비중" markerClassName="text-ak-viz-attack-usage" />
         <LegendItem label="피해 비중" markerClassName="text-ak-viz-attack-damage" />
-        <LegendItem label="비교 중앙값" shape="tick" />
+        <LegendItem label="동등급 중앙값" shape="tick" />
         <span className="text-ak-body-s whitespace-nowrap text-ak-text-secondary">
           적음 = 시전·명중 30회 미만
         </span>
@@ -951,7 +1012,7 @@ export function InlineTableBar({
                   column="hit-rate"
                   value={row.hitRate}
                   normal={row.hitRateNormal}
-                  allKinds={row.normalFromAllKinds ?? false}
+                  starred={mixed && row.normalFromAllKinds === true}
                   max={hitTop}
                   note={hitRateNote(row)}
                   layout={layout}
@@ -963,7 +1024,7 @@ export function InlineTableBar({
                   column="damage-per-hit"
                   value={row.damagePerHit}
                   normal={row.damagePerHitNormal}
-                  allKinds={row.normalFromAllKinds ?? false}
+                  starred={mixed && row.normalFromAllKinds === true}
                   max={damageTop}
                   note={damageNote(row)}
                   layout={layout}
