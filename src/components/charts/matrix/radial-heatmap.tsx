@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, RADIUS, SPACE, STROKE, TYPOGRAPHY } from '@/styles/tokens';
 import { EmptyState } from '@/components/feedback/state-panel';
 
+import { countLevel, countScale, diffLevel, diffScale, type ScaleSpec } from './radial-scale';
+
 /** One map: counts by distance ring (inside out) × direction sector (north first, clockwise). */
 export interface RadialHeatmapMap {
   key: string;
@@ -114,17 +116,8 @@ const COMPASS_12 = [
   '서북서',
   '북북서',
 ] as const;
-const LEVELS = 6;
 
-/**
- * 0 = no records (viz/track), 1–6 = share of the map's own maximum in sixths (seq-teal 1–6),
- * ceil(v / max × 6), as dungeon.js polar (line 132).
- */
-function levelOf(count: number, max: number): number {
-  if (count <= 0 || max <= 0) return 0;
-  return Math.min(LEVELS, Math.max(1, Math.ceil((count / max) * LEVELS)));
-}
-
+/** Color of each countLevel: 0 = viz/track, 1–6 = seq-teal 1–6 (radial-scale.ts). */
 const LEVEL_COLORS = [DATAVIZ.track, ...DATAVIZ.seqTeal] as const;
 
 function sectorName(sector: number, sectors: number): string {
@@ -217,7 +210,7 @@ function HeatmapMap({
     const step = (2 * Math.PI) / sectors;
     const [cx, cy] = polar((inner + radii[hovered.ring]) / 2, hovered.sector * step);
     const onLeft = tooltipSide === 'auto' ? cx > 0 : tooltipSide === 'left';
-    const color = LEVEL_COLORS[levelOf(count, max)];
+    const color = LEVEL_COLORS[countLevel(count, max)];
     const share = map.total > 0 ? (count / map.total) * 100 : 0;
     return (
       <foreignObject
@@ -272,7 +265,7 @@ function HeatmapMap({
           <path
             key={cell.id}
             d={cellPath(cell.ring, cell.sector, sectors, radii)}
-            fill={LEVEL_COLORS[levelOf(cell.count, max)]}
+            fill={LEVEL_COLORS[countLevel(cell.count, max)]}
             stroke={COLOR.bg.surface}
             strokeWidth={STROKE.icon}
             onMouseEnter={() => onHover({ ring: cell.ring, sector: cell.sector })}
@@ -371,21 +364,13 @@ const SWATCH_PITCH = SWATCH_WIDTH + BORDER_WIDTH.thin;
 const SCALE_LABEL_TOP = SWATCH_HEIGHT + 3;
 const SCALE_HEIGHT = SCALE_LABEL_TOP + TYPOGRAPHY.caption.lineHeight;
 
-const DIFF_LEVELS = 3;
 const DECREASE = [DATAVIZ.change.decrease1, DATAVIZ.change.decrease2, DATAVIZ.change.decrease3];
 const INCREASE = [DATAVIZ.change.increase1, DATAVIZ.change.increase2, DATAVIZ.change.increase3];
 
 /** −1,270 with a real minus, +40 with a plus, 0 bare. */
 export function formatSigned(value: number): string {
   if (value === 0) return '0';
-  return `${value > 0 ? '+' : '−'}${formatCount(Math.abs(value))}`;
-}
-
-/** Level of A − B: 0 = no change, ±1–3 = thirds of the largest change in the map (ceil). */
-function diffLevel(diff: number, max: number): number {
-  if (diff === 0 || max <= 0) return 0;
-  const level = Math.min(DIFF_LEVELS, Math.max(1, Math.ceil((Math.abs(diff) / max) * DIFF_LEVELS)));
-  return diff > 0 ? level : -level;
+  return `${value > 0 ? '+' : '\u2212'}${formatCount(Math.abs(value))}`;
 }
 
 const diffColor = (level: number) => {
@@ -393,145 +378,60 @@ const diffColor = (level: number) => {
   return level > 0 ? INCREASE[level - 1] : DECREASE[-level - 1];
 };
 
-interface ScaleStep {
-  key: string;
-  color: string;
-  /** The empty step (track / no change) gets a 1px border/subtle outline. */
-  outlined: boolean;
-}
-
-interface ScaleLabel {
-  /** x in the scale's svg. */
-  x: number;
-  text: string;
-}
-
-interface ScaleSpec {
-  steps: ScaleStep[];
-  labels: ScaleLabel[];
-}
-
-/** Only the levels a map can reach; 1 when its counts are whole numbers under the step count. */
-function reachable(max: number, levels: number, levelAt: (value: number) => number): number[] {
-  if (max <= 0) return [];
-  if (max > levels) return Array.from({ length: levels }, (_, i) => i + 1);
-  return [...new Set(Array.from({ length: max }, (_, i) => levelAt(i + 1)))];
+/** A scale's swatches and labels drawn: colors, and the labels' text and x. */
+interface ScaleDrawing {
+  label: string;
+  spec: ScaleSpec;
+  colorOf: (level: number) => string;
+  format: (value: number) => string;
 }
 
 /**
- * The view's scale (Figma scale 1–7): viz/track for 0, then seq-teal by sixths of the map's
- * maximum (levelOf). "0" under the first swatch, each boundary labeled with its upper bound. A
- * map whose counts are a few whole numbers (사망 0–3) shows only the reachable steps, each
- * labeled with its count under it.
+ * Scale legend (Figma scale 1–7): swatches 35 × 10, 1 apart, the end ones radius/xs, the empty
+ * step outlined in border/subtle; labels 3 under them, centered on a swatch or on the edge before
+ * it. Its name says what each step covers.
  */
-function countScale(max: number): ScaleSpec {
-  const levels = reachable(max, LEVELS, (value) => levelOf(value, max));
-  const steps: ScaleStep[] = [
-    { key: 'track', color: DATAVIZ.track, outlined: true },
-    ...levels.map((level) => ({
-      key: `level${level}`,
-      color: LEVEL_COLORS[level],
-      outlined: false,
-    })),
-  ];
-  const center = (i: number) => i * SWATCH_PITCH + SWATCH_WIDTH / 2;
-  if (max <= LEVELS) {
-    return {
-      steps,
-      labels: steps.map((_, i) => ({ x: center(i), text: formatCount(i) })),
-    };
-  }
-  return {
-    steps,
-    labels: [
-      { x: center(0), text: '0' },
-      ...levels.slice(0, -1).map((level, i) => ({
-        x: (i + 2) * SWATCH_PITCH - BORDER_WIDTH.thin / 2,
-        text: formatCount(Math.round((max * level) / LEVELS)),
-      })),
-    ],
-  };
-}
-
-/**
- * The A − B scale (Figma scale 1–7 under the maps): decrease-3 … 1, change/none, increase-1 … 3
- * by thirds of the largest change. "0" under the middle swatch, the inner boundaries with their
- * signed values; a few whole numbers (사망 ±1) show only the reachable steps, labeled under them.
- */
-function diffScale(max: number): ScaleSpec {
-  const levels = reachable(max, DIFF_LEVELS, (value) => diffLevel(value, max));
-  const steps: ScaleStep[] = [
-    ...[...levels].reverse().map((level) => ({
-      key: `down${level}`,
-      color: diffColor(-level),
-      outlined: false,
-    })),
-    { key: 'none', color: DATAVIZ.change.none, outlined: true },
-    ...levels.map((level) => ({ key: `up${level}`, color: diffColor(level), outlined: false })),
-  ];
-  const center = (i: number) => i * SWATCH_PITCH + SWATCH_WIDTH / 2;
-  const middle = levels.length;
-  if (max <= DIFF_LEVELS) {
-    return {
-      steps,
-      labels: steps.map((_, i) => ({ x: center(i), text: formatSigned(i - middle) })),
-    };
-  }
-  const bound = (level: number) => Math.round((max * level) / DIFF_LEVELS);
-  const edge = (i: number) => i * SWATCH_PITCH - BORDER_WIDTH.thin / 2;
-  return {
-    steps,
-    labels: [
-      // Boundaries between the decrease steps, 0 in the middle, between the increase steps.
-      ...levels.slice(0, -1).map((level) => ({
-        x: edge(middle - level),
-        text: formatSigned(-bound(level)),
-      })),
-      { x: center(middle), text: '0' },
-      ...levels.slice(0, -1).map((level) => ({
-        x: edge(middle + 1 + level),
-        text: formatSigned(bound(level)),
-      })),
-    ],
-  };
-}
-
-function ScaleBar({ spec, label }: { spec: ScaleSpec; label: string }) {
-  const width = spec.steps.length * SWATCH_PITCH - BORDER_WIDTH.thin;
+function ScaleBar({ label, spec, colorOf, format }: ScaleDrawing) {
+  const width = spec.levels.length * SWATCH_PITCH - BORDER_WIDTH.thin;
   const half = BORDER_WIDTH.thin / 2;
+  const xOf = (index: number, edge: boolean) =>
+    edge ? index * SWATCH_PITCH - half : index * SWATCH_PITCH + SWATCH_WIDTH / 2;
   return (
     <svg
       width={width}
       height={SCALE_HEIGHT}
       className="overflow-visible"
       role="img"
-      aria-label={label}
+      aria-label={`${label}: ${spec.labels.map((item) => format(item.value)).join(' · ')}`}
       data-part="scale"
     >
-      {spec.steps.map((step, i) => (
-        <rect
-          key={step.key}
-          x={i * SWATCH_PITCH + (step.outlined ? half : 0)}
-          y={step.outlined ? half : 0}
-          width={SWATCH_WIDTH - (step.outlined ? BORDER_WIDTH.thin : 0)}
-          height={SWATCH_HEIGHT - (step.outlined ? BORDER_WIDTH.thin : 0)}
-          rx={i === 0 || i === spec.steps.length - 1 ? RADIUS.xs : 0}
-          fill={step.color}
-          stroke={step.outlined ? COLOR.border.subtle : undefined}
-          strokeWidth={step.outlined ? BORDER_WIDTH.thin : undefined}
-          data-part="swatch"
-        />
-      ))}
+      {spec.levels.map((level, i) => {
+        const outlined = level === 0;
+        return (
+          <rect
+            key={level}
+            x={i * SWATCH_PITCH + (outlined ? half : 0)}
+            y={outlined ? half : 0}
+            width={SWATCH_WIDTH - (outlined ? BORDER_WIDTH.thin : 0)}
+            height={SWATCH_HEIGHT - (outlined ? BORDER_WIDTH.thin : 0)}
+            rx={i === 0 || i === spec.levels.length - 1 ? RADIUS.xs : 0}
+            fill={colorOf(level)}
+            stroke={outlined ? COLOR.border.subtle : undefined}
+            strokeWidth={outlined ? BORDER_WIDTH.thin : undefined}
+            data-part="swatch"
+          />
+        );
+      })}
       {spec.labels.map((item) => (
         <text
-          key={`${item.text}-${String(item.x)}`}
-          x={item.x}
+          key={`${String(item.index)}-${String(item.edge)}`}
+          x={xOf(item.index, item.edge)}
           y={SCALE_LABEL_TOP + CHART_GEOMETRY.captionHalfLine}
           textAnchor="middle"
           dominantBaseline="central"
           className="fill-ak-text-secondary text-ak-caption"
         >
-          {item.text}
+          {format(item.value)}
         </text>
       ))}
     </svg>
@@ -733,19 +633,24 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                           bins={bins}
                           tooltipSide={tooltipSideOf(i, pairs.length)}
                           colorOf={(ring, sector) =>
-                            LEVEL_COLORS[levelOf(cellOf(map, ring, sector), max)]
+                            LEVEL_COLORS[countLevel(cellOf(map, ring, sector), max)]
                           }
                           rowsOf={(ring, sector) => [
                             {
                               key: 'a',
                               label: '조회 A',
                               value: `${formatCount(cellOf(map, ring, sector))}건`,
-                              color: LEVEL_COLORS[levelOf(cellOf(map, ring, sector), max)],
+                              color: LEVEL_COLORS[countLevel(cellOf(map, ring, sector), max)],
                             },
                           ]}
                         />
                       </div>
-                      <ScaleBar spec={countScale(max)} label={`${map.label} 색 눈금`} />
+                      <ScaleBar
+                        spec={countScale(max)}
+                        label={`${map.label} 색 눈금`}
+                        colorOf={(level) => LEVEL_COLORS[level]}
+                        format={formatCount}
+                      />
                     </div>
                   </td>
                 );
@@ -816,7 +721,12 @@ function CompareMaps({ label, maps, compareMaps, bins, periodHeads, className }:
                           ]}
                         />
                       </div>
-                      <ScaleBar spec={diffScale(max)} label={`${map.label} 증감 색 눈금`} />
+                      <ScaleBar
+                        spec={diffScale(max)}
+                        label={`${map.label} 증감 색 눈금`}
+                        colorOf={diffColor}
+                        format={formatSigned}
+                      />
                     </div>
                   </td>
                 );
