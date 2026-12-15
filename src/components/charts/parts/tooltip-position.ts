@@ -26,7 +26,9 @@ export interface TooltipSize {
  * Top left of a tooltip box of `size` near `anchor`, inside `bounds` (all in the same box, e.g.
  * the ChartContainer's pixels with 0,0 at its top left). Right of and above the anchor by
  * TOOLTIP_CURSOR_GAP; left of it when it would run past the right edge, below it when it would
- * run past the top. A box wider (taller) than the bounds keeps its left (top) edge at 0.
+ * run past the top. When it fits on neither side it takes the roomier side and is clamped there
+ * (it covers the pointer least). A box wider (taller) than the bounds keeps its left (top) edge
+ * at 0.
  */
 export function placeTooltipBox(
   anchor: TooltipPoint,
@@ -34,10 +36,19 @@ export function placeTooltipBox(
   bounds: TooltipSize,
 ): TooltipPoint {
   const gap = TOOLTIP_CURSOR_GAP;
-  let x = anchor.x + gap;
-  if (x + size.width > bounds.width) x = anchor.x - gap - size.width;
-  let y = anchor.y - gap - size.height;
-  if (y < 0) y = anchor.y + gap;
+  const roomRight = bounds.width - (anchor.x + gap);
+  const roomLeft = anchor.x - gap;
+  const right = anchor.x + gap;
+  const left = anchor.x - gap - size.width;
+  let x = right;
+  if (roomRight < size.width) x = roomLeft >= size.width || roomLeft > roomRight ? left : right;
+  const roomAbove = anchor.y - gap;
+  const roomBelow = bounds.height - (anchor.y + gap);
+  const above = anchor.y - gap - size.height;
+  const below = anchor.y + gap;
+  let y = above;
+  if (roomAbove < size.height)
+    y = roomBelow >= size.height || roomBelow > roomAbove ? below : above;
   const clamp = (value: number, room: number) => Math.max(0, Math.min(value, room));
   return {
     x: clamp(x, bounds.width - size.width),
