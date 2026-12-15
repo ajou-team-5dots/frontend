@@ -37,7 +37,7 @@ describe('periodTracks (기간 비교 표 속 미니 막대)', () => {
 
   it('gives way on the 1280 table (962): the columns share what is left, the tracks shrink', () => {
     const tracks = periodTracks(962, [row(), row({ key: 'blink', hits: 25 })]);
-    const [share, hit, damage] = tracks.columns ?? [];
+    const [share, hit, damage] = tracks.columns ?? [0, 0, 0];
     expect(share + hit + damage).toBeCloseTo(962 - 353, 6);
     [tracks.shareTrack, tracks.hitTrack, tracks.damageTrack].forEach((track) => {
       expect(track).toBeLessThan(170);
