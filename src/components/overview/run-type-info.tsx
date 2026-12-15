@@ -1,5 +1,6 @@
 'use client';
 
+import { ACTIVITY_SERIES, inkFor, vizTextClass } from '@/components/charts/parts/chart-config';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/display/dialog';
 import { InfoTrigger } from '@/components/display/info-trigger';
 import { cn } from '@/lib/utils';
@@ -8,26 +9,17 @@ import { cn } from '@/lib/utils';
 // rtype lo=1/3, hi=2/3, mn=60; user decision 12/15): r = 전투 ÷ (전투 + 채굴), 수집 위주 r < 1/3,
 // 섞임 1/3 ≤ r ≤ 2/3, 전투 위주 r > 2/3, and a run with under 60 seconds of both is a short run.
 // Figma 1061:7655 draws 40 / 60% and 「혼합」; the values and the name follow the analysis.
+/** The run types, their labels and colors from ACTIVITY_SERIES (the charts' own), and rules. */
 const TYPES = [
-  {
-    name: '수집 위주',
-    rule: '수집 위주 · 전투 비중 1/3 미만(채굴 비중 2/3 초과)',
-    fill: 'bg-ak-viz-activity-gather',
-    ink: 'text-ak-text-primary',
-  },
-  {
-    name: '섞임',
-    rule: '섞임 · 전투 비중 1/3 이상 2/3 이하',
-    fill: 'bg-ak-viz-activity-mixed',
-    ink: 'text-ak-text-primary',
-  },
-  {
-    name: '전투 위주',
-    rule: '전투 위주 · 전투 비중 2/3 초과',
-    fill: 'bg-ak-viz-activity-combat',
-    ink: 'text-ak-text-on-action',
-  },
-] as const;
+  { ...ACTIVITY_SERIES.gather, rule: '수집 위주 · 전투 비중 1/3 미만(채굴 비중 2/3 초과)' },
+  { ...ACTIVITY_SERIES.mixed, rule: '섞임 · 전투 비중 1/3 이상 2/3 이하' },
+  { ...ACTIVITY_SERIES.combat, rule: '전투 위주 · 전투 비중 2/3 초과' },
+].map((type) => ({
+  ...type,
+  // The series color as text, drawn as the fill with bg-current; the label ink on top of it.
+  fill: cn(vizTextClass(type.color), 'bg-current'),
+  ink: inkFor(type.color) === 'light' ? 'text-ak-text-on-action' : 'text-ak-text-primary',
+}));
 
 /** Scale ticks: 0, 1/3, 2/3 and the end, labels centered on the inner ones. */
 const TICKS = [
@@ -61,14 +53,10 @@ export function RunTypeInfo() {
             <div aria-hidden className="flex h-8">
               {TYPES.map((type) => (
                 <span
-                  key={type.name}
-                  className={cn(
-                    'flex flex-1 items-center justify-center text-ak-label-m-strong',
-                    type.fill,
-                    type.ink,
-                  )}
+                  key={type.label}
+                  className={cn('flex flex-1 items-center justify-center', type.fill)}
                 >
-                  {type.name}
+                  <span className={cn('text-ak-label-m-strong', type.ink)}>{type.label}</span>
                 </span>
               ))}
             </div>
@@ -96,7 +84,7 @@ export function RunTypeInfo() {
           </figure>
           <ul className="flex flex-col gap-ak-8">
             {TYPES.map((type) => (
-              <li key={type.name} className="flex items-center gap-ak-8">
+              <li key={type.label} className="flex items-center gap-ak-8">
                 <span aria-hidden className={cn('size-2 shrink-0 rounded-xs', type.fill)} />
                 <span className="text-ak-label-l text-ak-text-primary">{type.rule}</span>
               </li>

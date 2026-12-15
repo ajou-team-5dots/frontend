@@ -35,6 +35,11 @@ export const Open: Story = {
     await expect(widths).toEqual([174.7, 174.7, 174.7]);
     await expect(parts[0].getBoundingClientRect().height).toBe(32);
     await expect(parts.map((part) => part.textContent)).toEqual(['수집 위주', '섞임', '전투 위주']);
+    // Colors from ACTIVITY_SERIES: each part filled with its series color, the same as its swatch.
+    const swatches = Array.from(dialog.querySelectorAll<HTMLElement>('li > span[aria-hidden]'));
+    await expect(parts.map((part) => getComputedStyle(part).backgroundColor)).toEqual(
+      swatches.map((swatch) => getComputedStyle(swatch).backgroundColor),
+    );
     // Ticks 0 · 33 · 67 · 100%, the inner ones on the 1/3 and 2/3 boundaries.
     await expect(
       ['0%', '33%', '67%', '100%'].map((label) => d.getByText(label).textContent),
