@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 
+import { DEFAULT_COMPARE, DEFAULT_VIEW } from '@/lib/default-period';
 import type { CatalogDates } from '@/types/screen-api';
 
 // The view (A) and compare (B) periods live in the page URL (to, days, compareTo, compareDays) so a
@@ -16,15 +17,11 @@ const MAX_DAYS = 400;
 /** Days in a view when the URL gives `to` but no valid `days` (the analysis dashboard's default). */
 export const DEFAULT_DAYS = 7;
 
-/**
- * The two periods when the URL has no period value at all (none of to, days, compareTo,
- * compareDays): 발표용 결정(12/15), 11/17 패치 전후. A = 11/18 – 11/29 and B = 11/05 – 11/16, 12
- * days each, with the patch day 11/17 between them (Notion 「데이터 분석 파트」 11/17 패치 전후).
- * Both follow the usual rules: A is moved to the data's edge, and a B that breaks a rule for it
- * goes back to the days right before A (or none).
- */
-export const DEFAULT_VIEW = { to: '2026-11-29', days: 12 } as const;
-export const DEFAULT_COMPARE = { to: '2026-11-16', days: 12 } as const;
+// The two periods when the URL has no period value at all (none of to, days, compareTo,
+// compareDays): 발표용 결정(12/15), 11/17 패치 전후, kept in one place (lib/default-period.ts).
+// Both follow the usual rules: A is moved to the data's edge, and a B that breaks a rule for it
+// goes back to the days right before A (or none).
+export { DEFAULT_COMPARE, DEFAULT_VIEW };
 
 const PERIOD_KEYS = ['to', 'days', 'compareTo', 'compareDays'] as const;
 
