@@ -1,18 +1,13 @@
 'use client';
 
-import { useOptimistic } from 'react';
-
 import { RadialHeatmap } from '@/components/charts/matrix/radial-heatmap';
 import { DotLineChart } from '@/components/charts/trend/dot-line-chart';
-import { FilterChip } from '@/components/controls/filter-chip';
 import { ChartBlock } from '@/components/detail/chart-block';
 import { DetailSection } from '@/components/detail/detail-section';
 import { LegendItem } from '@/components/display/legend-item';
-import { StatusUpdating } from '@/components/display/status-updating';
 import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
 import { NoRecordNotice } from '@/components/feedback/no-record-notice';
 import { EmptyState } from '@/components/feedback/state-panel';
-import { useSearchParamUpdate } from '@/hooks/use-search-param-update';
 import { dotSpan } from '@/lib/period-dates';
 import { cn } from '@/lib/utils';
 import type { DungeonDeathsCardData } from '@/server/data/dungeon-transform';
@@ -22,8 +17,11 @@ import { DUNGEON_SECTIONS, NO_COMPARE_MESSAGE, SECTION_CHROME } from './dungeon-
 
 const { id, title, subtitle, height } = DUNGEON_SECTIONS.deaths;
 
-/** Map stage chips (Figma Field · 지도 단계 1043:15827): stage 1 has no dungeon, always disabled. */
-const MAP_CHIPS = [1, 2, 3, 4, 5] as const;
+/**
+ * A line over the maps saying which stage they show, or null for none. Figma 309:101 has none
+ * (the rate chart's band marks the stage); returning a text here puts it back above the maps.
+ */
+const mapStageNote = (_mapStage: number, _stage: number | undefined): string | null => null;
 
 /** Info hint 위치 기준 (dungeon.js footnote: where an event is placed). */
 const POSITION_HINT =
@@ -48,24 +46,21 @@ function deathsFootnote(data: DungeonDeathsCardData): string {
 
 interface DungeonDeathsCardProps {
   data: DungeonDeathsCardData;
-  /** The page's stage (2~5): the map shows it and the other chips are disabled. */
+  /** The page's stage (2~5, the 던전 단계 in the pinned Detail Controls); undefined = every stage. */
   stage?: number;
-  /** The map stage picked in the URL (every stage only). */
-  mapStage?: number;
 }
 
 /**
  * 사망이 집중된 조건과 공간 (Figma 309:188): the share of runs with a death by stage (2~5단계, the
  * map's stage banded) and three maps around the dungeon entrance (movement · encounter start ·
  * death) for one stage, over the view period. With a compare period: B's rates as a dashed line
- * (03.8 단계별 점 선 그래프) and the maps 3×2, A's counts over A − B (03.8 방사형 히트맵 3×2). 지도 단계 (mapStage) calls only this section again. Without a stage or a picked map stage the backend shows the stage with the most
- * movement.
+ * (03.8 단계별 점 선 그래프) and the maps 3×2, A's counts over A − B (03.8 방사형 히트맵 3×2).
+ * The maps' stage is the page's 던전 단계 (Figma 309:101 has no 지도 단계 of its own); with every
+ * stage the backend shows the one with the most movement, and the rate chart bands it.
  */
-export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardProps) {
-  const [pending, update] = useSearchParamUpdate();
-  // The picked chip shows at once; the maps follow when the section answers.
-  const [shownChip, setShownChip] = useOptimistic(data.mapStage);
+export function DungeonDeathsCard({ data, stage }: DungeonDeathsCardProps) {
   const shown = data.mapStage;
+  const note = mapStageNote(shown, stage);
   const { compareStages, compareMaps } = data;
   return (
     <DetailSection
@@ -73,8 +68,6 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
       title={title}
       subtitle={subtitle}
       notice={data.comparePeriod ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
-      status={pending ? <StatusUpdating /> : null}
-      busy={pending}
       footnote={deathsFootnote(data)}
     >
       {data.empty ? (
@@ -123,41 +116,14 @@ export function DungeonDeathsCard({ data, stage, mapStage }: DungeonDeathsCardPr
             }
             // With B the 3×2 maps take the rest (their own minimum keeps them on the page). Without
             // B the maps' column keeps room for its content so a narrow screen shrinks the chart
-            // on the left instead; from 2xl room for the chips and the note on one line (628).
-            className={compareStages ? 'min-w-0 flex-1' : 'min-w-auto flex-1 2xl:min-w-157'}
+            // on the left instead.
+            className={compareStages ? 'min-w-0 flex-1' : 'min-w-auto flex-1'}
           >
-            <div className="flex flex-col items-start gap-ak-6">
-              <span className="text-ak-label-xs-strong text-ak-text-secondary">지도 단계</span>
-              {/* Under 2xl the note goes under the chips instead of pushing the page wider, and its
-                  line stays (empty) when a stage is chosen, so the height does not depend on it. */}
-              <div className="flex flex-col items-start gap-ak-8 2xl:flex-row 2xl:items-center 2xl:gap-ak-12">
-                <div role="group" aria-label="지도 단계" className="flex items-center gap-ak-8">
-                  {MAP_CHIPS.map((chip) => (
-                    <FilterChip
-                      key={chip}
-                      pressed={chip === shownChip}
-                      disabled={chip === 1 || (stage !== undefined && chip !== stage)}
-                      onPressedChange={(pressed) => {
-                        if (pressed && chip !== shownChip) {
-                          update({ mapStage: chip }, () => setShownChip(chip));
-                        }
-                      }}
-                    >
-                      {stageLabel(chip)}
-                    </FilterChip>
-                  ))}
-                </div>
-                {stage === undefined && mapStage === undefined ? (
-                  <span className="text-ak-caption text-ak-text-secondary">
-                    {`이동 기록이 가장 많은 ${stageLabel(shown)}부터 보여 줍니다`}
-                  </span>
-                ) : (
-                  <span aria-hidden className="invisible text-ak-caption 2xl:hidden">
-                    {'\u00a0'}
-                  </span>
-                )}
-              </div>
-            </div>
+            {note ? (
+              <p className="text-ak-caption text-ak-text-secondary" data-part="map-stage-note">
+                {note}
+              </p>
+            ) : null}
             <RadialHeatmap
               label="입구 기준 이동·교전·사망 위치"
               maps={data.maps}
