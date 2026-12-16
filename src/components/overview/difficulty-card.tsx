@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
@@ -129,6 +129,11 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
   const searchParams = useSearchParams();
   const linkPeriod = periodParams(searchParams);
   const [selected, setSelected] = useState<SelectedCell | null>(null);
+  // Next keeps a page the user left in React <Activity> (cacheComponents) with its state, so a
+  // dialog open on leaving (by its link, the breadcrumb or the browser's back) came back open
+  // (#130). The cleanup runs when the page is hidden, before it shows again (Next guide
+  // "Preserving UI state").
+  useLayoutEffect(() => () => setSelected(null), []);
 
   const rows: ChangeHeatmapRow[] = data.rows.map((row) => ({
     key: row.key,

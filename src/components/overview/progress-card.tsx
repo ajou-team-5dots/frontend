@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 
 import { GroupedStackedColumnChart } from '@/components/charts/composition/grouped-stacked-column-chart';
 import {
@@ -77,6 +77,11 @@ interface ProgressCardProps {
 export function ProgressCard({ data, className }: ProgressCardProps) {
   const stretch = useRowStretch(ROW);
   const [selected, setSelected] = useState<string | null>(null);
+  // Next keeps a page the user left in React <Activity> (cacheComponents) with its state, so a
+  // dialog open on leaving (by its link, the breadcrumb or the browser's back) came back open
+  // (#130). The cleanup runs when the page is hidden, before it shows again (Next guide
+  // "Preserving UI state").
+  useLayoutEffect(() => () => setSelected(null), []);
   const day = data.days.find((datum) => datum.date === selected);
   return (
     <OverviewCard
