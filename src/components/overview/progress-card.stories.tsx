@@ -1,5 +1,7 @@
+import { Activity, type ReactNode, useState } from 'react';
+
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { ProgressCardData } from '@/server/data/overview-transform';
 
@@ -26,6 +28,36 @@ const DATA: ProgressCardData = {
     },
   ],
 };
+
+/**
+ * Leaves the page and comes back as Next does with cacheComponents: the page stays mounted in
+ * React <Activity>, hidden, and shows again with its state (#130).
+ */
+function PageSwitch({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setShown((value) => !value)}>
+        화면 전환
+      </button>
+      <Activity mode={shown ? 'visible' : 'hidden'}>{children}</Activity>
+    </>
+  );
+}
+
+/** Hides the page and shows it again. fireEvent: the open modal makes the page inert. */
+async function leaveAndReturn(canvasElement: HTMLElement) {
+  // By text: the open modal hides the rest from the accessibility tree.
+  const toggle = within(canvasElement).getByText('화면 전환');
+  fireEvent.click(toggle);
+  await waitFor(() => expect(canvasElement.querySelector('section')).not.toBeVisible());
+  fireEvent.click(toggle);
+  await waitFor(() => expect(canvasElement.querySelector('section')).toBeVisible());
+  // Past the dialog's 200ms fade-in, had it come back.
+  await new Promise((resolve) => {
+    setTimeout(resolve, 400);
+  });
+}
 
 // The overview card 「처치 · 채집 진행 현황」 (Figma 1043:14617) and its day dialog.
 const meta = {
@@ -71,5 +103,22 @@ export const DayCounts: Story = {
     await expect(rows[2]).toHaveTextContent('2단계1,232');
     await expect(within(gather).getAllByRole('listitem')[0]).toHaveTextContent('일반2,000');
     await expect(d.queryByText('합계')).toBeNull();
+  },
+};
+
+/** Not a variant (#130): a day's dialog open on leaving the page is closed on coming back. */
+export const LeaveAndReturn: Story = {
+  name: '다른 화면에 갔다가 돌아오기',
+  render: (args) => (
+    <PageSwitch>
+      <ProgressCard {...args} />
+    </PageSwitch>
+  ),
+  play: async ({ canvasElement }) => {
+    const day = within(canvasElement).getByRole('button', { name: '11/23 처치 · 채집 횟수' });
+    await userEvent.click(day);
+    await screen.findByRole('dialog', { name: '11/23 처치 · 채집 횟수' });
+    await leaveAndReturn(canvasElement);
+    await expect(screen.queryByRole('dialog')).toBeNull();
   },
 };
