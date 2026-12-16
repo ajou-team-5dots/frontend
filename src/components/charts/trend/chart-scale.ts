@@ -29,6 +29,20 @@ export function axisTicks(max: number | undefined, dataMax: number, segments: nu
 }
 
 /**
+ * Every how many days a two-period x label (A's date over B's) is written (issue #136): every day
+ * up to 7 days, every 2nd up to 14, every 3rd past that, Day 1 always. Wider still when the labels
+ * would touch: a label needs `pitch` px (its width and a gap) and each day has `slot` px of plot.
+ * Before the plot is measured (no slot) the day rule alone.
+ */
+export function compareLabelStep(days: number, pitch = 0, slot = 0): number {
+  let rule = 3;
+  if (days <= 7) rule = 1;
+  else if (days <= 14) rule = 2;
+  if (!(slot > 0) || !(pitch > 0)) return rule;
+  return Math.max(rule, Math.ceil(pitch / slot));
+}
+
+/**
  * Which dates get an x label: every step-th date and always the last one, about `count` labels
  * (a label too close before the last is dropped). With `count` or fewer dates, all of them.
  */

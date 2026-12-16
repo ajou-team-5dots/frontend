@@ -407,3 +407,102 @@ export const TwoPeriodsTooltip: Story = {
     await expectPointerTooltip(canvasElement, last, { fx: 0.95, fy: 0.6, side: 'left' });
   },
 };
+
+/** `days` consecutive MM/DD dates ending on `last` (November). */
+const novemberDays = (days: number, last: number) =>
+  Array.from({ length: days }, (_, i) => {
+    const day = last - days + 1 + i;
+    const month = day > 0 ? 11 : 10;
+    const date = day > 0 ? day : day + 31;
+    return `${month}/${String(date).padStart(2, '0')}`;
+  });
+
+/** The dungeon card's three panels over A (to 11/29) and B (the days right before). */
+function twoPeriodArgs(days: number): Story['args'] {
+  const series = (offset: number) =>
+    Array.from({ length: days }, (_, i) => 400 + ((i * 37 + offset) % 300));
+  return {
+    ...TwoPeriods.args,
+    dates: novemberDays(days, 29),
+    compare: { dates: novemberDays(days, 29 - days), patches: [] },
+    legendAside: undefined,
+    panels: ['enc', 'runs', 'death'].map((key, k) => ({
+      key,
+      title: key,
+      values: series(k * 11),
+      compareValues: series(k * 11 + 90),
+    })),
+  };
+}
+
+/**
+ * Two-line x labels per panel (A's date, B's date), checked: every `step`-th date from Day 1,
+ * both lines together, and no label touching the next one.
+ */
+async function expectLabelStep(canvasElement: HTMLElement, days: number, step: number) {
+  const dates = novemberDays(days, 29);
+  const compareDates = novemberDays(days, 29 - days);
+  const want = dates.filter((_, i) => i % step === 0);
+  await waitFor(() => {
+    const panels = [...canvasElement.querySelectorAll('[data-slot="chart"]')];
+    expect(panels).toHaveLength(3);
+    panels.forEach((panel) => {
+      const labels = [...panel.querySelectorAll('[data-part="x-label"]')];
+      const lines = labels.map((label) => [...label.querySelectorAll('text')]);
+      expect(lines.map(([a]) => a.textContent)).toEqual(want);
+      expect(lines.map(([, b]) => b.textContent)).toEqual(
+        compareDates.filter((_, i) => i % step === 0),
+      );
+      const boxes = lines.flatMap((pair) => pair.map((text) => text.getBoundingClientRect()));
+      const rows = [0, 1].map((row) => boxes.filter((_, i) => i % 2 === row));
+      rows.forEach((row) =>
+        row.slice(1).forEach((box, i) => expect(box.left).toBeGreaterThan(row[i].right)),
+      );
+    });
+  });
+}
+
+/** The dungeon card's chart at 1440 and 1920 screens (sidebar and paddings take the rest). */
+const chartAt = (screen: 1440 | 1920): Story['decorators'] => [
+  (Story) => (
+    // 1100 and 1600 wide.
+    <div className={screen === 1440 ? 'w-275' : 'w-400'}>
+      <Story />
+    </div>
+  ),
+];
+
+// Issue #136: up to 7 days every date is labeled.
+export const TwoPeriodLabels7Days: Story = {
+  args: twoPeriodArgs(7),
+  decorators: chartAt(1440),
+  play: async ({ canvasElement }) => expectLabelStep(canvasElement, 7, 1),
+};
+
+// 8–14 days: every 2nd date from Day 1, A's and B's lines together; the points stay daily.
+export const TwoPeriodLabels14Days: Story = {
+  args: twoPeriodArgs(14),
+  decorators: chartAt(1440),
+  play: async ({ canvasElement }) => {
+    await expectLabelStep(canvasElement, 14, 2);
+    // Every day keeps its point: one dot per date and period in each panel.
+    const dots = canvasElement
+      .querySelectorAll('[data-slot="chart"]')[0]
+      ?.querySelectorAll('.recharts-line-dots > *');
+    await expect(dots?.length).toBe(28);
+  },
+};
+
+// Past 14 days: every 3rd date (28 days: 10 labels a panel) where the plot has room (1920).
+export const TwoPeriodLabels28Days: Story = {
+  args: twoPeriodArgs(28),
+  decorators: chartAt(1920),
+  play: async ({ canvasElement }) => expectLabelStep(canvasElement, 28, 3),
+};
+
+// At 1440 a panel is about 300 wide: every 3rd date would touch, so every 4th.
+export const TwoPeriodLabels28DaysAt1440: Story = {
+  args: twoPeriodArgs(28),
+  decorators: chartAt(1440),
+  play: async ({ canvasElement }) => expectLabelStep(canvasElement, 28, 4),
+};
