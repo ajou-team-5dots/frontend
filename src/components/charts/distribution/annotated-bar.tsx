@@ -2,7 +2,9 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import { useMarkTooltip } from '@/components/charts/parts/mark-tooltip';
 import { PeriodBarRect } from '@/components/charts/parts/period-bar';
+import { ChartTooltipContent } from '@/components/charts/parts/tooltip';
 import {
   CHART_GEOMETRY,
   LOW_SAMPLE_MIN,
@@ -207,6 +209,53 @@ function BackedValue({
 const valueText = (share: number | null, count: number, unit: string) =>
   `${share == null ? '–' : `${formatFixed(share, 1)}%`} · ${formatCount(count)}${unit}`;
 
+/** Chart root with one tab stop for its rows' tooltips (useMarkTooltip). */
+const FOCUSABLE_ROOT = 'relative rounded-md outline-hidden focus-visible:shadow-ak-focus-ring';
+
+interface RowTooltipProps {
+  row: AnnotatedBarRow;
+  countUnit: string;
+  /** Each period's bars hatched (under LOW_SAMPLE_MIN encounters in all). */
+  lowA: boolean;
+  lowB?: boolean;
+  /** The bar color the row is drawn in without B. */
+  color?: string;
+  periods: boolean;
+}
+
+/**
+ * A row's tooltip (Figma Tooltip Type=Data): the category, then the value as the bar writes it,
+ * A then B with B, and "표본 부족" when that period's bars are hatched.
+ */
+function RowTooltip({ row, countUnit, lowA, lowB = false, color, periods }: RowTooltipProps) {
+  const low = (isLow: boolean) => (isLow ? ' · 표본 부족' : '');
+  return (
+    <ChartTooltipContent
+      title={row.label}
+      rows={[
+        {
+          key: 'A',
+          label: periods ? '조회 A' : '조회 기간',
+          value: `${valueText(row.share, row.count, countUnit)}${low(lowA)}`,
+          color: color ?? row.color ?? DATAVIZ.period.current,
+          marker: 'bar',
+        },
+        ...(row.compare
+          ? [
+              {
+                key: 'B',
+                label: '비교 B',
+                value: `${valueText(row.compare.share, row.compare.count, countUnit)}${low(lowB)}`,
+                color: DATAVIZ.period.compareInk,
+                marker: 'bar' as const,
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
+}
+
 /**
  * Figma Chart / 기간 비교 / 묶은 가로 막대(설명 포함) (1451:11737): per category A's bar (on the
  * name line) over B's (on the definition line) on one % scale, "67.3% · 35회" 8 right of each
@@ -230,11 +279,15 @@ function PeriodAnnotatedBar({
   const lowB = rows.reduce((sum, row) => sum + (row.compare?.count ?? 0), 0) < LOW_SAMPLE_MIN;
   const x = (share: number | null) => (Math.min(Math.max(share ?? 0, 0), top) / top) * plotWidth;
   const height = rows.length * PERIOD_ROW_HEIGHT;
+  const tip = useMarkTooltip(rows.length, (i) => (
+    <RowTooltip row={rows[i]} countUnit={countUnit} lowA={lowA} lowB={lowB} periods />
+  ));
   return (
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col pb-ak-8 font-sans', className)}
+      className={cn('flex w-full flex-col pb-ak-8 font-sans', FOCUSABLE_ROOT, className)}
+      {...tip.rootProps}
     >
       <div className="flex" aria-hidden>
         {/* Figma: the scale from 209 (label column 200 + 9) to 80% at 680, 109 right of it for
@@ -288,7 +341,15 @@ function PeriodAnnotatedBar({
               const rowTop = i * PERIOD_ROW_HEIGHT;
               const aEnd = x(row.share);
               return (
-                <g key={row.key} data-row={row.key}>
+                <g key={row.key} data-row={row.key} {...tip.markProps(i)}>
+                  {/* Hover target: the whole row of the plot, bars and values. */}
+                  <rect
+                    data-part="hover-target"
+                    y={rowTop}
+                    width={plotWidth}
+                    height={PERIOD_ROW_HEIGHT}
+                    fill="transparent"
+                  />
                   <PeriodBarRect
                     period="A"
                     y={rowTop + PERIOD_A_TOP}
@@ -326,6 +387,7 @@ function PeriodAnnotatedBar({
         </svg>
         <div className="w-27.25 shrink-0" />
       </div>
+      {tip.tooltip}
     </div>
   );
 }
@@ -338,6 +400,18 @@ function PeriodAnnotatedBar({
  * in all, the bars are drawn in viz/low-sample (monster.js m11 fades them).
  */
 export function AnnotatedBar({ label, rows, max, countUnit = '회', className }: AnnotatedBarProps) {
+  const lowSample = rows.reduce((sum, row) => sum + row.count, 0) < LOW_SAMPLE_MIN;
+  const barColor = (row: AnnotatedBarRow) =>
+    lowSample ? DATAVIZ.lowSample : (row.color ?? DATAVIZ.period.current);
+  const tip = useMarkTooltip(rows.length, (i) => (
+    <RowTooltip
+      row={rows[i]}
+      countUnit={countUnit}
+      lowA={lowSample}
+      color={barColor(rows[i])}
+      periods={false}
+    />
+  ));
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -360,12 +434,12 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
   const scale = scaleOf(Math.max(0, ...rows.map((row) => row.share ?? 0)));
   const top = max != null && max > 0 ? max : scale.top;
   const ticks = max != null && max > 0 ? [0, top / 4, top / 2, (top * 3) / 4, top] : scale.ticks;
-  const lowSample = rows.reduce((sum, row) => sum + row.count, 0) < LOW_SAMPLE_MIN;
   return (
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col font-sans', className)}
+      className={cn('flex w-full flex-col font-sans', FOCUSABLE_ROOT, className)}
+      {...tip.rootProps}
     >
       <div className="flex" aria-hidden>
         {/* Figma label column 200 and value column 140: no space token that large. */}
@@ -394,10 +468,14 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
               <span className="text-ak-label-s-strong text-ak-text-primary">{row.label}</span>
               <span className="text-ak-caption text-ak-text-secondary">{row.description}</span>
             </div>
+            {/* Hover target: the row's plot (the bar and the space after it). */}
             <svg
               height={i === rows.length - 1 ? LAST_ROW_HEIGHT : ROW_HEIGHT}
               className="min-w-0 flex-1 overflow-visible"
               aria-hidden
+              data-row={row.key}
+              data-part="hover-target"
+              {...tip.markProps(i)}
             >
               <GridLines
                 ticks={ticks}
@@ -405,11 +483,7 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
                 from={0}
                 to={i === rows.length - 1 ? LAST_ROW_HEIGHT : ROW_HEIGHT}
               />
-              <RowBar
-                share={row.share}
-                max={top}
-                color={lowSample ? DATAVIZ.lowSample : (row.color ?? DATAVIZ.period.current)}
-              />
+              <RowBar share={row.share} max={top} color={barColor(row)} />
             </svg>
             <span className="w-35 shrink-0 pt-ak-6 text-right text-ak-label-s-strong text-ak-text-primary">
               {row.share == null ? '–' : `${formatFixed(row.share, 1)}%`} · {formatCount(row.count)}
@@ -418,6 +492,7 @@ export function AnnotatedBar({ label, rows, max, countUnit = '회', className }:
           </li>
         ))}
       </ul>
+      {tip.tooltip}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   ChartReferenceLine,
   type ChartLineViewBox,
 } from '@/components/charts/parts/reference-line';
+import { ChartTooltip } from '@/components/charts/parts/tooltip';
 import { ChartYAxis } from '@/components/charts/parts/y-axis';
 import { labelBox, stackLabels } from '@/components/charts/parts/label-collision';
 import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
@@ -232,6 +233,23 @@ const PERIOD_REFERENCE_MARGIN = CHART_GEOMETRY.referenceLabelGap + SPACE['64'] +
 /** Two counts share a group here, so a hidden count reads "<5명" (not "5명 미만", which overlaps). */
 const playersText = (players: number | null) =>
   players === null ? `<${PLAYERS_HIDDEN_BELOW}명` : `${formatCount(players)}명`;
+
+/**
+ * A bar's tooltip value: the value as its label writes it, then the encounters and players
+ * behind it, and "표본 부족" under LOW_SAMPLE_MIN encounters, e.g. "93.4% · 교전 120회 · 12명".
+ * A group without encounters reads "–" only.
+ */
+function sampleTooltip(value: string, encounters: number, players: string): string {
+  if (encounters === 0) return value;
+  const low = encounters < LOW_SAMPLE_MIN ? ' · 표본 부족' : '';
+  return `${value} · 교전 ${formatCount(encounters)}회 · ${players}${low}`;
+}
+
+/** The datum recharts hands a tooltip row (the chart's own data rows). */
+const fieldOf = (datum: unknown, key: string): unknown =>
+  typeof datum === 'object' && datum !== null ? (datum as Record<string, unknown>)[key] : undefined;
+const numberOr = (value: unknown, fallback: number | null) =>
+  typeof value === 'number' ? value : fallback;
 
 interface PeriodGroupTickProps {
   /** A's players and B's datum (undefined: no B for the group, so no B count). */
@@ -495,9 +513,19 @@ export function ReferenceColumn({
   };
   const playersByGroup = new Map(data.map((datum) => [datum.group, datum.players]));
   // A null group still gets a 0 bar slot so its "–" label sits over the baseline.
-  const bars = data.map((datum) => ({ ...datum, value: datum.value ?? 0 }));
+  const bars = data.map((datum) => ({ ...datum, value: datum.value ?? 0, rawValue: datum.value }));
   const formatValue = (value: number | null) =>
     value == null ? '–' : `${formatFixed(value, decimals)}${valueSuffix}`;
+  // One player count per group here, so a hidden count reads as under the name: "5명 미만".
+  const singleTooltip = (datum: unknown) => {
+    const raw = numberOr(fieldOf(datum, 'rawValue'), null);
+    const people = numberOr(fieldOf(datum, 'players'), null);
+    return sampleTooltip(
+      formatValue(raw),
+      raw == null ? 0 : (numberOr(fieldOf(datum, 'encounters'), 0) ?? 0),
+      people === null ? `${PLAYERS_HIDDEN_BELOW}명 미만` : `${formatCount(people)}명`,
+    );
+  };
   if (compare) {
     // B pairs with A by group: a B datum in a different slot is dropped (no B bar or count there).
     const paired = data.map((datum, i) =>
@@ -512,7 +540,19 @@ export function ReferenceColumn({
       encounters: datum.encounters,
       compareValue: paired[i]?.value ?? 0,
       compareEncounters: paired[i]?.encounters ?? 0,
+      // The tooltip's: a missing value reads "–", not the 0 slot the bar takes.
+      rawValue: datum.value,
+      rawCompare: paired[i]?.value ?? null,
+      players: datum.players,
+      comparePlayers: paired[i]?.players ?? null,
     }));
+    const pairTooltip = (key: string, datum: unknown) => {
+      const b = key === 'compareValue';
+      const raw = numberOr(fieldOf(datum, b ? 'rawCompare' : 'rawValue'), null);
+      const n = numberOr(fieldOf(datum, b ? 'compareEncounters' : 'encounters'), 0) ?? 0;
+      const people = numberOr(fieldOf(datum, b ? 'comparePlayers' : 'players'), null);
+      return sampleTooltip(formatValue(raw), raw == null ? 0 : n, playersText(people));
+    };
     const players = new Map(
       data.map((datum, i) => [datum.group, [datum.players, paired[i]] as const] as const),
     );
@@ -682,6 +722,8 @@ export function ReferenceColumn({
               }
             />
           </Bar>
+          {/* Bar chart: no guide (Figma Hover Target Show guide off); A then B per group. */}
+          <ChartTooltip cursor={false} formatValue={(_, key, datum) => pairTooltip(key, datum)} />
         </BarChart>
       </ChartContainer>
     );
@@ -738,6 +780,7 @@ export function ReferenceColumn({
           />
         </ChartBar>
         {reference && <ChartReferenceLine y={reference.value} label={reference.label} />}
+        <ChartTooltip cursor={false} formatValue={(_, __, datum) => singleTooltip(datum)} />
       </BarChart>
     </ChartContainer>
   );

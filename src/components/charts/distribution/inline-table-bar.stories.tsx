@@ -2,9 +2,20 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import { probeTooltipText, tooltipOpen } from '../parts/chart-probes';
 import { probeLayout } from '../parts/layout-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 
 import { InlineTableBar, type InlineTableBarRow } from './inline-table-bar';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
+
+/** The n-th value cell of a column (hover target), counting every line drawn. */
+function cellOf(root: Element, column: string, n = 0) {
+  const cell = root.querySelectorAll(`[data-tooltip-column="${column}"]`)[n];
+  if (!cell) throw new Error(`${column} cell ${n} not found`);
+  return cell;
+}
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -384,6 +395,88 @@ export const MixedMedians: Story = {
     stars(lines[0]).forEach((star) => {
       expect(star).toHaveAttribute('aria-hidden', 'true');
       expect(star.parentElement?.textContent).toMatch(/^중앙값 \d+\.\d%\* \(모든 기술 중앙값\)$/);
+    });
+  },
+};
+
+// Hover (Figma Tooltip Type=Data by the pointer): a cell's values as the table writes them, with
+// the casts or hits behind them and the same-grade median (every kind here).
+export const TooltipHover: Story = {
+  play: async ({ canvasElement }) => {
+    await expectPointerTooltip(canvasElement, cellOf(canvasElement, 'share'), {
+      fx: 0.3,
+      rows: ['사용 비중', '피해 비중'],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '근접 공격 · 사용 · 피해 비중',
+      rows: [
+        ['사용 비중', '49.3% · 시전 1,539회'],
+        ['피해 비중', '91.3%'],
+      ],
+    });
+    await expectPointerTooltip(canvasElement, cellOf(canvasElement, 'hit-rate'), { fx: 0.3 });
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement)).toEqual({
+        title: '근접 공격 · 명중률',
+        rows: [
+          ['명중률', '28.7% · 시전 1,539회'],
+          ['동등급 중앙값', '28.9% (모든 기술)'],
+        ],
+      }),
+    );
+    // Under 30 hits: the table's note in place of the value.
+    await expectPointerTooltip(canvasElement, cellOf(canvasElement, 'damage-per-hit', 1), {
+      fx: 0.3,
+      side: 'left',
+    });
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).rows[0]).toEqual([
+        '맞은 한 번의 피해',
+        '명중 적음(25번)',
+      ]),
+    );
+  },
+};
+
+// Keyboard: the table is one tab stop; focus opens the first cell, → steps through the cells row
+// by row, Escape closes.
+export const TooltipKeyboard: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).title).toBe('근접 공격 · 사용 · 피해 비중'),
+    );
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).title).toBe('순간이동 공격 · 사용 · 피해 비중'),
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(tooltipOpen(canvasElement)).toBe(false));
+  },
+};
+
+// Hover with B: A's then B's value and median, whichever line the pointer is on.
+export const CompareTooltipHover: Story = {
+  ...Compare,
+  play: async ({ canvasElement }) => {
+    // B's line of 근접 공격 (the second hit-rate cell).
+    await expectPointerTooltip(canvasElement, cellOf(canvasElement, 'hit-rate', 1), {
+      fx: 0.3,
+      rows: [
+        '명중률 · 조회 A',
+        '명중률 · 비교 B',
+        '동등급 중앙값 · 조회 A',
+        '동등급 중앙값 · 비교 B',
+      ],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '근접 공격 · 명중률',
+      rows: [
+        ['명중률 · 조회 A', '28.7% · 시전 1,539회'],
+        ['명중률 · 비교 B', '31.2% · 시전 1,204회'],
+        ['동등급 중앙값 · 조회 A', '28.9%'],
+        ['동등급 중앙값 · 비교 B', '30.4%'],
+      ],
     });
   },
 };

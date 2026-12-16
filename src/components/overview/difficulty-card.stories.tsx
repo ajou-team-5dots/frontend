@@ -3,6 +3,8 @@ import { Activity, type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { probeTooltipText, tooltipOpen } from '@/components/charts/parts/chart-probes';
+import { pointerTooltipCheck } from '@/components/charts/parts/tooltip-play';
 import type { DifficultyCardData, DifficultyRowData } from '@/server/data/overview-transform';
 import type { DifficultyCell, DifficultyMetric } from '@/types/screen-api';
 
@@ -73,6 +75,8 @@ const PERIOD_QUERY = {
   compareTo: '2026-11-22',
   compareDays: '7',
 };
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 const cellButton = (canvasElement: HTMLElement, name: RegExp) =>
   within(canvasElement).getByRole('button', { name });
@@ -382,5 +386,63 @@ export const LeaveAndReturn: Story = {
     await userEvent.click(cellButton(canvasElement, /바위산 HP 소모/));
     await openedDialog('바위산 · HP 소모');
     await closeDialog();
+  },
+};
+
+/**
+ * Hover (Figma Tooltip Type=Data by the pointer): A's and B's values over their samples, as the
+ * detail writes them; 네더's view (12 encounters) says 표본 부족. A press opens the detail instead.
+ */
+export const CellTooltip: Story = {
+  play: async ({ canvasElement }) => {
+    const cellBox = (name: RegExp) => {
+      const td = cellButton(canvasElement, name).closest('td');
+      if (!td) throw new Error('cell not found');
+      return td;
+    };
+    await expectPointerTooltip(canvasElement, cellBox(/바위산 처치율/), {
+      fx: 0.2,
+      rows: ['조회 A', '비교 B'],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '바위산 · 처치율',
+      rows: [
+        ['조회 A', '67.2% · 교전 1,540회'],
+        ['비교 B', '69.5% · 교전 1,433회'],
+      ],
+    });
+    await expectPointerTooltip(canvasElement, cellBox(/네더 처치율/), { fx: 0.2 });
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).rows).toEqual([
+        ['조회 A', '60.0% · 교전 12회 · 표본 부족'],
+        ['비교 B', '56.9% · 교전 40회'],
+      ]),
+    );
+    // A press: the tooltip closes and the detail opens.
+    await userEvent.click(cellButton(canvasElement, /네더 처치율/));
+    await openedDialog('네더 · 처치율');
+    await expect(tooltipOpen(canvasElement)).toBe(false);
+    await closeDialog();
+  },
+};
+
+/** Keyboard focus on a cell opens its tooltip too; Escape closes it (the detail stays shut). */
+export const CellTooltipKeyboard: Story = {
+  play: async ({ canvasElement }) => {
+    // A key first, so the focus below is keyboard focus (focus-visible).
+    await userEvent.keyboard('{Shift}');
+    cellButton(canvasElement, /광산 처치 시간/).focus();
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement)).toEqual({
+        title: '광산 · 처치 시간',
+        rows: [
+          ['조회 A', '– · 혼자 처치한 교전 1,303회'],
+          ['비교 B', '6.1초 · 혼자 처치한 교전 1,360회'],
+        ],
+      }),
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(tooltipOpen(canvasElement)).toBe(false));
+    await expect(screen.queryByRole('dialog')).toBeNull();
   },
 };
