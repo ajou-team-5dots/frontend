@@ -13,7 +13,7 @@ export type ScreenApiErrorKind =
   | 'bad-request' // 400: a query value the backend rejected
   | 'not-found' // 404
   | 'network' // no answer (backend down, timeout)
-  | 'config' // API_BASE_URL or API_KEY is not set
+  | 'config' // API_BASE_URL or API_KEY is not set, or API_BASE_URL is not https
   | 'server'; // any other status
 
 export interface ScreenApiError {
@@ -70,6 +70,16 @@ export function parseRetryAfter(header: string | null): number | null {
   return Number(header.trim());
 }
 
+/**
+ * The backend is called over https only: the key (x-api-key) must not travel in clear text. Plain
+ * http is allowed under `next dev` alone (NODE_ENV=development), for a backend or a mock on this
+ * machine during local development; builds (production, Vercel Preview) never take it.
+ */
+export function isAllowedBaseUrl(baseUrl: string): boolean {
+  if (baseUrl.startsWith('https://')) return true;
+  return process.env.NODE_ENV === 'development' && baseUrl.startsWith('http://');
+}
+
 /** One uncached call. Exported for unit tests; screens use getScreenApi / getCatalogApi. */
 export async function requestScreenApi<T>(
   path: string,
@@ -77,7 +87,7 @@ export async function requestScreenApi<T>(
 ): Promise<ScreenApiResult<T>> {
   const baseUrl = process.env.API_BASE_URL;
   const apiKey = process.env.API_KEY;
-  if (!baseUrl || !apiKey) return failure('config');
+  if (!baseUrl || !apiKey || !isAllowedBaseUrl(baseUrl)) return failure('config');
 
   const url = new URL(path, baseUrl);
   Object.entries(query).forEach(([name, value]) => {
@@ -89,6 +99,8 @@ export async function requestScreenApi<T>(
     response = await fetch(url, {
       headers: { accept: 'application/json', 'x-api-key': apiKey },
       signal: AbortSignal.timeout(TIMEOUT_MS),
+      // A redirect is an error, not followed: following it would send x-api-key to another host.
+      redirect: 'error',
     });
   } catch {
     // The error text can carry the URL; it is not passed on.

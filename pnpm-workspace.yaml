@@ -2,3 +2,16 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+
+# Dev-tool advisories that remain after shadcn moved to devDependencies (#56). Each override only
+# lifts the vulnerable range to its fixed release; none of these packages is in the runtime
+# (`pnpm audit --prod`) tree. Drop an entry once its parents pull the fixed version themselves.
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: via eslint, execa.
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
+  # GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr, GHSA-xhq7-xmqj-769h, GHSA-333x-w4r6-6crp: via ajv
+  # (commitlint, conf).
+  'fast-uri@>=3.0.0 <3.1.9': ^3.1.9
+# Not overridden: minimatch 10.2.6 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, moderate, via
+# @typescript-eslint/typescript-estree). The fix is only in 11.x, which drops the makeRe export that
+# typescript-estree imports, so eslint stops loading. Lint only reads this repo's own files.
