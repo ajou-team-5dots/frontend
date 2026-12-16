@@ -58,7 +58,8 @@ const STEPS: Record<string, (index: number, count: number) => number> = {
 export function useMarkTooltip(count: number, content: (index: number) => ReactNode): MarkTooltip {
   // The open mark and its element (the keyboard's anchor), set together in event handlers.
   const [open, setOpen] = useState<{ index: number; target: Element | null } | null>(null);
-  const active = open?.index ?? null;
+  // A mark past the end (the rows got fewer while it was open) is closed, not rendered.
+  const active = open && open.index < count ? open.index : null;
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   const pointer = useChartPointerTracker(layer?.parentElement ?? null);
   const marks = useRef(new Map<number, Element>());
@@ -75,7 +76,11 @@ export function useMarkTooltip(count: number, content: (index: number) => ReactN
     tabIndex: 0,
     onFocus: (event) => {
       // Keyboard focus only: a click focuses the root too, and the pointer already opened a mark.
-      if (event.target === event.currentTarget && event.currentTarget.matches(':focus-visible')) {
+      if (
+        count > 0 &&
+        event.target === event.currentTarget &&
+        event.currentTarget.matches(':focus-visible')
+      ) {
         show(Math.min(last.current, count - 1));
       }
     },
@@ -92,7 +97,7 @@ export function useMarkTooltip(count: number, content: (index: number) => ReactN
       const step = STEPS[event.key];
       if (!step || count === 0) return;
       event.preventDefault();
-      show(step(active ?? last.current, count));
+      show(step(active ?? Math.min(last.current, count - 1), count));
     },
   };
   const markProps = (index: number): MarkTooltipMarkProps => ({
@@ -111,7 +116,7 @@ export function useMarkTooltip(count: number, content: (index: number) => ReactN
         data-slot="chart-tooltip-layer"
         className="pointer-events-none absolute inset-0 z-10 *:absolute *:top-0 *:left-0"
       />
-      {open && layer && (
+      {open && layer && open.index < count && (
         <ChartPointerTooltip layer={layer} target={open.target} pointer={pointer}>
           {content(open.index)}
         </ChartPointerTooltip>

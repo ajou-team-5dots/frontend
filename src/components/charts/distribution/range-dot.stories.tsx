@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fireEvent, userEvent, waitFor } from 'storybook/test';
 
 import { probeTooltipText, tooltipOpen } from '../parts/chart-probes';
 import { pointerTooltipCheck } from '../parts/tooltip-play';
@@ -219,5 +220,30 @@ export const TooltipKeyboard: Story = {
     );
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(tooltipOpen(canvasElement)).toBe(false));
+  },
+};
+
+/** Rows that drop to two at a press (data changing under an open tooltip). */
+function ShrinkingRangeDot({ rows: initial, ...props }: Parameters<typeof RangeDot>[0]) {
+  const [rows, setRows] = useState(initial);
+  return (
+    <>
+      <button type="button" onClick={() => setRows(initial.slice(0, 2))}>
+        행 줄이기
+      </button>
+      <RangeDot {...props} rows={rows} />
+    </>
+  );
+}
+
+// The open row goes away (fewer rows): the tooltip closes instead of reading a missing row.
+export const TooltipRowsShrink: Story = {
+  render: (args) => <ShrinkingRangeDot {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expectPointerTooltip(canvasElement, row(canvasElement, 'level'), { fx: 0.4 });
+    // fireEvent: a click would move the pointer off the row first.
+    fireEvent.click(canvas.getByRole('button', { name: '행 줄이기' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('li[data-row]')).toHaveLength(2));
+    await expect(tooltipOpen(canvasElement)).toBe(false);
   },
 };
