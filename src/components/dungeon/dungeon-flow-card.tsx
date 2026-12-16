@@ -52,7 +52,7 @@ export function DungeonFlowCard({ data, stage }: DungeonFlowCardProps) {
       notice={data.comparePeriod ? undefined : <NoRecordNotice message={NO_COMPARE_MESSAGE} />}
       footnote={
         data.comparePeriod
-          ? `막대 = 차트마다 집계한 런을 100%로 표시 · 분류 런 = 1분 미만 짧은 런 제외 · 교전 횟수와 전투 간격은 교전이 있었던 런만 · A와 B 사이 선 = 같은 구간의 경계 · 런 수 = 각 기간 ${data.period.days}일 일평균 · 반올림해 합이 100%와 다를 수 있음`
+          ? `막대 = 차트마다 집계한 런을 100%로 표시 · 분류 런 = 1분 미만 짧은 런 제외 · 교전 횟수와 전투 간격은 교전이 있었던 런만 · 범례 견본은 왼쪽이 A, 오른쪽이 B · 런 수 = 각 기간 ${data.period.days}일 일평균 · 반올림해 합이 100%와 다를 수 있음`
           : `런 수 = ${scopeDays} 일평균`
       }
     >

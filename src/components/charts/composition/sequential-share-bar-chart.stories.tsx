@@ -311,16 +311,31 @@ export const TwoPeriods: Story = {
     const bFirst = svgs[0].querySelector('[data-period="B"] [data-part="segment"]');
     await expect(bFirst?.getAttribute('fill')).toBe('var(--ak-viz-seq-gray-2)');
     await expect(Number(bFirst?.getAttribute('width'))).toBeCloseTo(37.16, 2);
-    // 전체: four boundaries from A 4% (25.44) to B 6 · 11 · 13 · 24% (Figma 1451:11122–11125).
-    const lines = [...svgs[0].querySelectorAll('[data-part="boundary"]')];
-    await expect(lines.map((line) => Number(line.getAttribute('x2')).toFixed(2))).toEqual([
-      '38.16',
-      '69.96',
-      '82.68',
-      '152.64',
+    // No line between A and B (Figma 1451:11206 and the six charts of 309:101 have none).
+    svgs.forEach((svg) => expect(svg.querySelectorAll('line')).toHaveLength(0));
+    // Legend Item / A · B (1817:18001): A swatch, B swatch 2 after it, the label 6 after them.
+    const item = canvas.getByText('1–49').closest('[data-slot="legend-item-ab"]');
+    if (!item) throw new Error('no A · B legend item');
+    const [aMarker, bMarker] = [...item.firstElementChild!.children];
+    const aBox = aMarker.getBoundingClientRect();
+    const bBox = bMarker.getBoundingClientRect();
+    await expect([aBox.width, aBox.height, bBox.width, bBox.height]).toEqual([12, 12, 12, 12]);
+    await expect(bBox.left - aBox.right).toBe(2);
+    await expect(getComputedStyle(item).columnGap).toBe('6px');
+    // A in seq-teal-2 #8ad2cd; B 10 square in seq-gray-2 (the B bar's fill, the token #e5e1db),
+    // 1px compare-ink #97918b.
+    await expect(getComputedStyle(aMarker).color).toBe('rgb(138, 210, 205)');
+    const bShape = bMarker.firstElementChild!;
+    const b = getComputedStyle(bShape);
+    await expect([b.width, b.height, b.borderTopWidth, b.borderTopLeftRadius]).toEqual([
+      '10px',
+      '10px',
+      '1px',
+      '2px',
     ]);
-    lines.forEach((line) => expect(Number(line.getAttribute('x1')).toFixed(2)).toBe('25.44'));
-    await expect(lines[0].getAttribute('stroke')).toBe('var(--ak-viz-period-compare-ink)');
+    await expect(b.backgroundColor).toBe('rgb(229, 225, 219)');
+    await expect(b.borderTopColor).toBe('rgb(151, 145, 139)');
+    await expect(canvasElement.querySelectorAll('[data-slot="legend-item-ab"]')).toHaveLength(5);
     // Chips: five A and five B, 16 square.
     const chips = canvasElement.querySelectorAll('[data-slot="period-chip"]');
     await expect(chips).toHaveLength(10);
@@ -365,8 +380,57 @@ export const TwoPeriodsWithoutB: Story = {
   },
 };
 
-// A stage without runs in one period (B's 2단계 all 0, A's 4단계 all 0): an empty bar and no
-// boundary lines for that stage (they would all start at 0 and fan out).
+// "다음 없음" in two periods (Figma 312:656): both swatches bg/surface, A outlined seq-teal-4
+// #26a3a0, B compare-ink #97918b. The 표본 부족 item keeps its one hatch swatch (1043:13611).
+export const TwoPeriodsNoneBin: Story = {
+  ...TwoPeriods,
+  args: { ...TwoPeriods.args, extraBins: [{ key: 'none', label: '다음 없음' }] },
+  parameters: { design: { type: 'figma', url: `${FIGMA}312-635` } },
+  play: async ({ canvas }) => {
+    const item = canvas.getByText('다음 없음').closest('[data-slot="legend-item-ab"]');
+    if (!item) throw new Error('no A · B legend item');
+    const shapes = [...item.firstElementChild!.children].map((marker) =>
+      getComputedStyle(marker.firstElementChild!),
+    );
+    await expect(shapes.map((shape) => shape.backgroundColor)).toEqual([
+      'rgb(255, 255, 255)',
+      'rgb(255, 255, 255)',
+    ]);
+    await expect(shapes.map((shape) => shape.borderTopColor)).toEqual([
+      'rgb(38, 163, 160)',
+      'rgb(151, 145, 139)',
+    ]);
+    const lowSample = canvas.getByText('표본 부족(30런 미만)');
+    await expect(lowSample.closest('[data-slot="legend-item-ab"]')).toBeNull();
+    await expect(lowSample.querySelectorAll('svg')).toHaveLength(1);
+  },
+};
+
+// Activity bins in two periods (Figma 312:379): B 수집 위주 in activity-compare-gather #bda36b.
+export const TwoPeriodsCategoryLegend: Story = {
+  ...TwoPeriods,
+  args: {
+    ...TwoPeriods.args,
+    bins: [
+      { key: 'b1', label: '수집 위주', color: 'var(--ak-viz-activity-gather)' },
+      { key: 'b2', label: '섞임', color: 'var(--ak-viz-activity-mixed)' },
+      { key: 'b3', label: '전투 위주', color: 'var(--ak-viz-activity-combat)' },
+    ],
+  },
+  parameters: { design: { type: 'figma', url: `${FIGMA}312-374` } },
+  play: async ({ canvas }) => {
+    const item = canvas.getByText('수집 위주').closest('[data-slot="legend-item-ab"]');
+    if (!item) throw new Error('no A · B legend item');
+    const [aMarker, bMarker] = [...item.firstElementChild!.children];
+    await expect(getComputedStyle(aMarker).color).toBe('rgb(223, 173, 64)');
+    await expect(getComputedStyle(bMarker.firstElementChild!).backgroundColor).toBe(
+      'rgb(189, 163, 107)',
+    );
+  },
+};
+
+// A stage without runs in one period (B's 2단계 all 0, A's 4단계 all 0): an empty bar, the other
+// period's bar as usual.
 export const TwoPeriodsEmptyBar: Story = {
   ...TwoPeriods,
   args: {
@@ -388,10 +452,18 @@ export const TwoPeriodsEmptyBar: Story = {
       if (found.length !== 5) throw new Error('bars not drawn yet');
       return found;
     });
-    await expect(svgs[1].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
-    await expect(svgs[3].querySelectorAll('[data-part="boundary"]')).toHaveLength(0);
-    // The other stages keep theirs (전체: four).
-    await expect(svgs[0].querySelectorAll('[data-part="boundary"]')).toHaveLength(4);
+    await expect(svgs[1].querySelectorAll('[data-period="B"] [data-part="segment"]')).toHaveLength(
+      0,
+    );
+    await expect(svgs[1].querySelectorAll('[data-period="A"] [data-part="segment"]')).toHaveLength(
+      2,
+    );
+    await expect(svgs[3].querySelectorAll('[data-period="A"] [data-part="segment"]')).toHaveLength(
+      0,
+    );
+    await expect(svgs[3].querySelectorAll('[data-period="B"] [data-part="segment"]')).toHaveLength(
+      2,
+    );
   },
 };
 
@@ -428,8 +500,7 @@ const drawnFor = (svg: Element, width: number) => {
 };
 
 // The chart narrowing and widening in place (a window resize, #115): the bars follow the cell,
-// 64 in from the left with the 89 runs-per-day column on the right, and the lines between A and B
-// are drawn again for the new width. Before, the bars kept the px width they were first drawn
+// 64 in from the left with the 89 runs-per-day column on the right, drawn again for the new width. Before, the bars kept the px width they were first drawn
 // at, so the table could not narrow: it ran past the card and the page scrolled sideways.
 export const TwoPeriodsResize: Story = {
   ...TwoPeriods,
@@ -457,18 +528,11 @@ export const TwoPeriodsResize: Story = {
           expect(r.left - (box?.left ?? 0)).toBe(64);
           expect(r.width).toBe(width - 64 - 89);
           drawnFor(svg, r.width);
-          // Every line between A and B ends inside the bars.
-          svg.querySelectorAll('[data-part="boundary"]').forEach((line) => {
-            [line.getAttribute('x1'), line.getAttribute('x2')].forEach((x) => {
-              expect(Number(x)).toBeGreaterThanOrEqual(0);
-              expect(Number(x)).toBeLessThanOrEqual(width - 64 - 89);
-            });
-          });
         });
         // Nothing runs past the frame.
         expect(table?.scrollWidth).toBeLessThanOrEqual(width);
-        // The bars and B's outline are clipped to the svg's box; the value labels, chips and the
-        // lines between A and B are outside the clipped layer, so nothing of them is cut.
+        // The bars and B's outline are clipped to the svg's box; the value labels and chips are
+        // outside the clipped layer, so nothing of them is cut.
         bars().forEach((svg) => {
           const clipped = [...svg.querySelectorAll('[data-part="bar-shapes"]')];
           clipped.forEach((layer) => expect(layer.getAttribute('clip-path')).toMatch(/^url\(#/));
@@ -479,7 +543,7 @@ export const TwoPeriodsResize: Story = {
             ),
           );
           svg
-            .querySelectorAll('text, [data-slot="value-chip"], [data-part="boundary"]')
+            .querySelectorAll('text, [data-slot="value-chip"]')
             .forEach((el) => expect(el.closest('[data-part="bar-shapes"]')).toBeNull());
         });
       });
