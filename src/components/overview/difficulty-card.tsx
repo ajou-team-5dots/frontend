@@ -3,19 +3,13 @@
 import { useId, useLayoutEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import {
-  DUNGEON_SERIES,
-  LOW_SAMPLE_MIN,
-  formatCount,
-} from '@/components/charts/parts/chart-config';
+import { DUNGEON_SERIES, formatCount } from '@/components/charts/parts/chart-config';
 import {
   ChangeHeatmapTable,
   type ChangeCell,
   type ChangeHeatmapColumn,
   type ChangeHeatmapRow,
 } from '@/components/charts/matrix/change-heatmap-table';
-import { ChartCellTooltips } from '@/components/charts/parts/cell-tooltips';
-import { ChartTooltipContent, type ChartTooltipRow } from '@/components/charts/parts/tooltip';
 import { ChangeBadge } from '@/components/display/change-badge';
 import {
   Dialog,
@@ -33,7 +27,6 @@ import { Marker } from '@/components/foundation/marker';
 import { TextLink } from '@/components/layout/text-link';
 import { DEFAULT_COMPARE, DEFAULT_SPLIT_DAY, DEFAULT_VIEW } from '@/lib/default-period';
 import { dungeonHref, periodParams } from '@/lib/screen-links';
-import { DATAVIZ } from '@/styles/tokens';
 import type { DifficultyCardData } from '@/server/data/overview-transform';
 import type { DifficultyMetric, Period } from '@/types/screen-api';
 
@@ -166,38 +159,6 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
   const question = compare
     ? `비교 기간(${span(compare)}) 대비 어떤 지표가 달라졌나?`
     : `직전 ${period.days}일 대비 어떤 지표가 달라졌나?`;
-  // A cell's tooltip (Figma Tooltip Type=Data): A's and B's values over their samples, as the
-  // detail writes them, "표본 부족" under 30; without B, A's alone (the cells read "–").
-  const cellTooltip = (key: string) => {
-    const [rowKey, metric] = key.split(':');
-    const row = data.rows.find((item) => item.key === rowKey);
-    if (!row || !isMetric(metric)) return null;
-    const cell = row.cells[metric];
-    const { format, label, sample } = METRICS[metric];
-    const line = (value: number | null, n: number) =>
-      `${value == null ? '–' : format(value)} · ${sample} ${formatCount(n)}회${
-        value != null && n < LOW_SAMPLE_MIN ? ' · 표본 부족' : ''
-      }`;
-    const lines: ChartTooltipRow[] = [
-      {
-        key: 'view',
-        label: '조회 A',
-        value: line(cell.view, cell.nView),
-        color: DATAVIZ.period.current,
-        marker: 'bar',
-      },
-    ];
-    if (compare) {
-      lines.push({
-        key: 'compare',
-        label: '비교 B',
-        value: line(cell.cmp, cell.nCmp),
-        color: DATAVIZ.period.compareInk,
-        marker: 'bar',
-      });
-    }
-    return <ChartTooltipContent title={`${row.label} · ${label}`} rows={lines} />;
-  };
   const selectedRow = selected && data.rows.find((row) => row.key === selected.row);
   const selectedCell = selectedRow && selected ? selectedRow.cells[selected.metric] : null;
   const selectedMetric = selected ? METRICS[selected.metric] : null;
@@ -272,22 +233,20 @@ export function DifficultyCard({ data, className }: DifficultyCardProps) {
               표본 부족(교전 30회 미만)
             </span>
           </div>
-          <ChartCellTooltips tooltipOf={cellTooltip}>
-            <ChangeHeatmapTable
-              label={TITLE}
-              columns={COLUMNS}
-              rows={rows}
-              density="fit"
-              // Without a compare period there are no two values to show (Figma 1073:18033).
-              onCellClick={
-                compare
-                  ? (row, column) => {
-                      if (isMetric(column)) setSelected({ row, metric: column });
-                    }
-                  : undefined
-              }
-            />
-          </ChartCellTooltips>
+          <ChangeHeatmapTable
+            label={TITLE}
+            columns={COLUMNS}
+            rows={rows}
+            density="fit"
+            // Without a compare period there are no two values to show (Figma 1073:18033).
+            onCellClick={
+              compare
+                ? (row, column) => {
+                    if (isMetric(column)) setSelected({ row, metric: column });
+                  }
+                : undefined
+            }
+          />
         </>
       )}
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>

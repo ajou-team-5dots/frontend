@@ -196,8 +196,7 @@ function RowName({ row, density }: { row: ChangeHeatmapRow; density: ChangeHeatm
  * colored by direction. Its own frame in Figma: a head row (6
  * top, 8 bottom) with the metric name over its unit, 64 rows, viz/axis/grid lines, a 112
  * row-name column and metric columns sharing the rest. Cells under 30 encounters get the dashed
- * border; with onCellClick each cell is a button that opens the detail. Each cell carries
- * `data-tooltip-cell="<row>:<column>"`: wrap the table in ChartCellTooltips for its tooltips.
+ * border; with onCellClick each cell is a button that opens the detail.
  *
  * Not a client module (no hooks), so it renders in a Server Component and its exports (such as
  * CHANGE_HEATMAP_COLUMNS) stay plain values. onCellClick is a function, so pass it from a Client
@@ -271,13 +270,7 @@ export function ChangeHeatmapTable({
               const cell: ChangeCell = row.cells[column.key] ?? { direction: 'empty' };
               const badge = <CellBadge cell={cell} />;
               return (
-                <td
-                  key={column.key}
-                  // The cell's tooltip key for ChartCellTooltips (parts/cell-tooltips.tsx, a client
-                  // module this one does not import, so it stays usable in a Server Component).
-                  data-tooltip-cell={`${row.key}:${column.key}`}
-                  className={cn('p-ak-0', ROW_HEIGHT[density])}
-                >
+                <td key={column.key} className={cn('p-ak-0', ROW_HEIGHT[density])}>
                   <div className="flex items-center justify-center">
                     {onCellClick ? (
                       // The whole cell opens the detail (Figma Cell: the badge's row, full width),
