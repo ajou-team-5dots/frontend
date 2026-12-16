@@ -8,6 +8,12 @@ import {
   formatCount,
 } from '@/components/charts/parts/chart-config';
 import { labelBox, shiftLeft, shiftRight } from '@/components/charts/parts/label-collision';
+import { useMarkTooltip } from '@/components/charts/parts/mark-tooltip';
+import {
+  ChartTooltipContent,
+  MISSING,
+  type ChartTooltipRow,
+} from '@/components/charts/parts/tooltip';
 import { estimateLabelWidth } from '@/components/charts/parts/stack-segment';
 import { LegendItem } from '@/components/display/legend-item';
 import { InfoTriggerHint } from '@/components/feedback/info-trigger-hint';
@@ -139,6 +145,45 @@ function differenceText(value: number, mean: number): string {
   return `평균보다 ${diff === 0 ? '' : arrow}${formatCount(Math.abs(diff))}%`;
 }
 
+/**
+ * A row's tooltip (Figma Tooltip Type=Data): the metric, then this monster's value (with
+ * "표본 부족" under 30 encounters) and the comparison group's mean and range, each with the
+ * chart's own mark, as the row writes them.
+ */
+function RowTooltip({ row, selfLabel }: { row: RangeDotRow; selfLabel: string }) {
+  const format = row.formatValue ?? formatCount;
+  const formatScale = row.formatScale ?? formatCount;
+  const { range, value } = row;
+  const rows: ChartTooltipRow[] = [
+    {
+      key: 'self',
+      label: selfLabel,
+      value: `${value == null ? MISSING : format(value)}${row.lowSample ? ' · 표본 부족' : ''}`,
+      color: DATAVIZ.emphasis.value,
+      marker: 'circle',
+    },
+  ];
+  if (range) {
+    rows.push(
+      {
+        key: 'mean',
+        label: '비교 대상 평균',
+        value: formatScale(range.mean),
+        color: DATAVIZ.emphasis.reference,
+        marker: 'tick',
+      },
+      {
+        key: 'range',
+        label: '비교 대상 최소–최대',
+        value: `${formatScale(range.min)} – ${formatScale(range.max)}`,
+        color: DATAVIZ.emphasis.band,
+        marker: 'bar',
+      },
+    );
+  }
+  return <ChartTooltipContent title={row.label} rows={rows} />;
+}
+
 function RowPlot({ row, height }: { row: RangeDotRow; height: number }) {
   const clipId = `range-band-${useId().replace(/[^\w-]/g, '')}`;
   const [plotRef, plotWidth] = useElementWidth<SVGSVGElement>();
@@ -261,6 +306,9 @@ export function RangeDot({
   valueHeading,
   className,
 }: RangeDotProps) {
+  const tip = useMarkTooltip(rows.length, (i) => (
+    <RowTooltip row={rows[i]} selfLabel={selfLabel} />
+  ));
   if (rows.length === 0) {
     return (
       <div role="figure" aria-label={label} className={cn('w-full', className)}>
@@ -272,7 +320,11 @@ export function RangeDot({
     <div
       role="figure"
       aria-label={label}
-      className={cn('flex w-full flex-col gap-ak-16 font-sans', className)}
+      className={cn(
+        'relative flex w-full flex-col gap-ak-16 rounded-md font-sans outline-hidden focus-visible:shadow-ak-focus-ring',
+        className,
+      )}
+      {...tip.rootProps}
     >
       {/* Figma 오타 판단: the legend shows a dashed mean (Dash) but the mark is a solid tick; the
           Marker's Tick (the reference swatch for range charts) matches the mark. */}
@@ -304,7 +356,8 @@ export function RangeDot({
             row.range && row.value != null ? differenceText(row.value, row.range.mean) : null;
           const height = i === rows.length - 1 ? ROW_HEIGHT : ROW_PITCH;
           return (
-            <li key={row.key} className="flex items-start">
+            // Hover target: the whole row (name, plot and value).
+            <li key={row.key} data-row={row.key} className="flex items-start" {...tip.markProps(i)}>
               {/* Name centered on the band (y 32 of the 64 row). Columns 170: no token. */}
               <span className="flex h-ak-64 w-42.5 shrink-0 items-center pr-ak-8 text-ak-label-s-strong text-ak-text-primary">
                 {row.label}
@@ -323,6 +376,7 @@ export function RangeDot({
           );
         })}
       </ul>
+      {tip.tooltip}
     </div>
   );
 }

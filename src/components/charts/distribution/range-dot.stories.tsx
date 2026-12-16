@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fireEvent, userEvent, waitFor } from 'storybook/test';
+
+import { probeTooltipText, tooltipOpen } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 
 import { RangeDot, type RangeDotRow } from './range-dot';
 import { formatFixed } from './scale';
@@ -55,6 +59,8 @@ const ROWS: RangeDotRow[] = [
     range: { min: 134, mean: 197, max: 252 },
   },
 ];
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
 
 // Single Figma component (no variants): one story for it, plus boundary stories.
 const meta = {
@@ -165,5 +171,79 @@ export const NoValueForMetric: Story = {
     await expect(await canvas.findByText('비교할 값 없음')).toBeInTheDocument();
     await expect(canvas.getByText('–')).toBeInTheDocument();
     await expect(canvas.getAllByRole('listitem')).toHaveLength(2);
+  },
+};
+
+/** A row's hover target (the whole row). */
+function row(root: Element, key: string) {
+  const target = root.querySelector(`li[data-row="${key}"]`);
+  if (!target) throw new Error(`${key} row not found`);
+  return target;
+}
+
+// Hover (Figma Tooltip Type=Data by the pointer): this monster's value, the group's mean and
+// range as the row writes them; the faded kill-time dot says 표본 부족.
+export const TooltipHover: Story = {
+  play: async ({ canvasElement }) => {
+    await expectPointerTooltip(canvasElement, row(canvasElement, 'encounters'), {
+      fx: 0.4,
+      rows: ['이 몬스터', '비교 대상 평균', '비교 대상 최소–최대'],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '교전 수(일평균)',
+      rows: [
+        ['이 몬스터', '95.7회/일'],
+        ['비교 대상 평균', '23.7회/일'],
+        ['비교 대상 최소–최대', '4.7회/일 – 57.0회/일'],
+      ],
+    });
+    await expectPointerTooltip(canvasElement, row(canvasElement, 'kill-time'), { fx: 0.4 });
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).rows[0]).toEqual(['이 몬스터', '1.4초 · 표본 부족']),
+    );
+  },
+};
+
+// Keyboard: the chart is one tab stop (before the legend hint); focus opens the first row, ↓ the
+// next, End the last, Escape closes. The legend names the place (screen legend).
+export const TooltipKeyboard: Story = {
+  args: OnMonsterScreen.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await waitFor(() => expect(probeTooltipText(canvasElement).title).toBe('교전 수(일평균)'));
+    await expect(probeTooltipText(canvasElement).rows[0][0]).toBe('이 몬스터 · 숲 5단계');
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(probeTooltipText(canvasElement).title).toBe('100교전당 사망'));
+    await userEvent.keyboard('{End}');
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).title).toBe('교전 플레이어 레벨(중앙값)'),
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(tooltipOpen(canvasElement)).toBe(false));
+  },
+};
+
+/** Rows that drop to two at a press (data changing under an open tooltip). */
+function ShrinkingRangeDot({ rows: initial, ...props }: Parameters<typeof RangeDot>[0]) {
+  const [rows, setRows] = useState(initial);
+  return (
+    <>
+      <button type="button" onClick={() => setRows(initial.slice(0, 2))}>
+        행 줄이기
+      </button>
+      <RangeDot {...props} rows={rows} />
+    </>
+  );
+}
+
+// The open row goes away (fewer rows): the tooltip closes instead of reading a missing row.
+export const TooltipRowsShrink: Story = {
+  render: (args) => <ShrinkingRangeDot {...args} />,
+  play: async ({ canvas, canvasElement }) => {
+    await expectPointerTooltip(canvasElement, row(canvasElement, 'level'), { fx: 0.4 });
+    // fireEvent: a click would move the pointer off the row first.
+    fireEvent.click(canvas.getByRole('button', { name: '행 줄이기' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('li[data-row]')).toHaveLength(2));
+    await expect(tooltipOpen(canvasElement)).toBe(false);
   },
 };
