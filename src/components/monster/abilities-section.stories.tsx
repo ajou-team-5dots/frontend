@@ -13,12 +13,12 @@ import { MONSTER_SECTIONS } from './monster-layout';
 /** Figma 309:313 Card Footnote, and with its last clause (some median of every kind). */
 const FOOTNOTE =
   '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
-const FOOTNOTE_ALL_KINDS = `${FOOTNOTE} · 같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀`;
+const FOOTNOTE_ALL_KINDS = `${FOOTNOTE} · 비교할 같은 종류 기술이 적어 모든 기술 중앙값 사용`;
 /**
  * A table mixing same-kind and every-kind medians: the clause explains the cells' "*" (#106). On
  * screen "* = …"; screen readers skip the star and read "(모든 기술 중앙값) 표시 = …" (#107).
  */
-const MIXED_CLAUSE = '같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀';
+const MIXED_CLAUSE = '비교할 같은 종류 기술이 적어 모든 기술 중앙값 사용';
 const FOOTNOTE_MIXED_SEEN = `${FOOTNOTE} · * = ${MIXED_CLAUSE}`;
 const FOOTNOTE_MIXED_READ = `${FOOTNOTE} · (모든 기술 중앙값) 표시 = ${MIXED_CLAUSE}`;
 

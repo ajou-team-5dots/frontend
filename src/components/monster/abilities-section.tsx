@@ -26,11 +26,10 @@ const PLOT_HEIGHT = 200;
 const FOOTNOTE =
   '명중률 = 플레이어를 맞힌 시전 ÷ 시전 · 맞은 한 번의 피해 = 맞힌 시전 한 번에 받은 피해 ÷ 플레이어 최대 HP의 평균';
 /** Figma 309:313 chart subtitle: what the "동등급 중앙값" tick is. */
-const BENCH_NOTE =
-  '동등급 중앙값 = 같은 기간, 동등급 다른 몬스터의 같은 종류 기술 중앙값(다른 몬스터와의 차이의 비교 집단 선택과 별개)';
+const BENCH_NOTE = '동등급 중앙값 = 같은 기간, 동등급 다른 몬스터의 같은 종류 기술 중앙값';
 
 /** Figma's last clause: some median shown comes from every kind. */
-const ALL_KINDS_NOTE = '같은 종류 기술이 3개 미만이라 모든 기술의 중앙값을 씀';
+const ALL_KINDS_NOTE = '비교할 같은 종류 기술이 적어 모든 기술 중앙값 사용';
 
 /**
  * The footnote for where the drawn lines' medians come from (#106): every kind only, Figma's

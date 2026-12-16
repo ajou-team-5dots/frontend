@@ -75,7 +75,7 @@ export function ComparisonSection({ data, defaultPeers }: ComparisonSectionProps
       <p className="text-ak-caption text-ak-text-secondary">{data.caption}</p>
       <ChartBlock
         title="지표별 비교 대상 범위 · 평균 · 이 몬스터"
-        subtitle="지표마다 축이 다름 · 상단 핵심 수치(집계 범위 전체 합)와 값이 다를 수 있음"
+        subtitle="지표마다 축이 다름 · 위 핵심 수치와 값이 다를 수 있음"
       >
         {data.empty ? (
           <EmptyState
