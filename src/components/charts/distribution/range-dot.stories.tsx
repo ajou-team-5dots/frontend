@@ -146,7 +146,7 @@ export const Empty: Story = {
 export const OnMonsterScreen: Story = {
   args: {
     selfLabel: '이 몬스터 · 숲 5단계',
-    selfHint: '이 몬스터 값 = 숲 5단계 기준(비교 대상과 같은 몬스터×장소 단위)',
+    selfHint: '이 몬스터 값 = 숲 · 5단계 기준(모든 장소면 교전이 가장 많은 장소)',
     valueHeading: '이 몬스터 · 평균 대비',
   },
   parameters: { design: { type: 'figma', url: `${FIGMA}314-719` } },

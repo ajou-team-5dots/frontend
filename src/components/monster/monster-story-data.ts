@@ -328,8 +328,7 @@ export const STORY_COMPARISON: MonsterComparisonData = {
     stage: 5,
   },
   selfLabel: '이 몬스터 · 숲 5단계',
-  selfHint:
-    '이 몬스터 값 = 숲 · 5단계 기준(비교 대상과 같은 몬스터×장소 단위, 모든 장소면 교전이 가장 많은 장소)\n위 핵심 숫자는 집계 범위 전체 합입니다',
+  selfHint: '이 몬스터 값 = 숲 · 5단계 기준(모든 장소면 교전이 가장 많은 장소)',
   areaPeersLabel: '같은 장소(숲 · 5단계)의 모든 몬스터',
   caption:
     '일반 · 강함(고대의) 몬스터의 장소별 기록 15건과 비교 · 교전 30회 미만 제외 · 조회 기간 7일',
