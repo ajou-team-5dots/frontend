@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  isAllowedBaseUrl,
   parseRetryAfter,
   requestScreenApi,
   type ScreenApiErrorKind,
@@ -8,7 +9,7 @@ import {
   TIMEOUT_MS,
 } from './screen-api';
 
-const BASE = 'http://127.0.0.1:3011';
+const BASE = 'https://screen-api.test';
 const KEY = 'test-key-not-a-secret';
 
 describe('parseRetryAfter', () => {
@@ -44,6 +45,8 @@ describe('requestScreenApi', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe(`${BASE}/overview?to=2026-11-29&days=7`);
     expect(new Headers(init?.headers).get('x-api-key')).toBe(KEY);
+    // A redirect fails the call instead of carrying the key to another host.
+    expect(init?.redirect).toBe('error');
   });
 
   it.each([
@@ -77,6 +80,33 @@ describe('requestScreenApi', () => {
     });
   });
 
+  it('turns a refused redirect into a network error', async () => {
+    // fetch rejects with a TypeError when redirect is 'error' and the backend answers 3xx.
+    fetchMock.mockRejectedValue(new TypeError('unexpected redirect'));
+    expect(await requestScreenApi('/catalog', {})).toEqual({
+      ok: false,
+      error: { kind: 'network', status: null, retryAfter: null },
+    });
+  });
+
+  it('does not call an http backend outside next dev', async () => {
+    vi.stubEnv('API_BASE_URL', 'http://screen-api.test');
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(await requestScreenApi('/catalog', {})).toEqual({
+      ok: false,
+      error: { kind: 'config', status: null, retryAfter: null },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('calls an http backend under next dev', async () => {
+    vi.stubEnv('API_BASE_URL', 'http://localhost:3011');
+    vi.stubEnv('NODE_ENV', 'development');
+    fetchMock.mockResolvedValue(Response.json({ ok: 1 }));
+    expect(await requestScreenApi('/catalog', {})).toEqual({ ok: true, data: { ok: 1 } });
+    expect(String(fetchMock.mock.calls[0][0])).toBe('http://localhost:3011/catalog');
+  });
+
   it('does not call the backend without a key', async () => {
     vi.stubEnv('API_KEY', '');
     expect(await requestScreenApi('/catalog', {})).toEqual({
@@ -84,6 +114,24 @@ describe('requestScreenApi', () => {
       error: { kind: 'config', status: null, retryAfter: null },
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('isAllowedBaseUrl', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('takes https always and http only under next dev', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(isAllowedBaseUrl('https://screen-api.test')).toBe(true);
+    expect(isAllowedBaseUrl('http://screen-api.test')).toBe(false);
+    expect(isAllowedBaseUrl('ftp://screen-api.test')).toBe(false);
+    vi.stubEnv('NODE_ENV', 'test');
+    expect(isAllowedBaseUrl('http://localhost:3011')).toBe(false);
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(isAllowedBaseUrl('http://localhost:3011')).toBe(true);
+    expect(isAllowedBaseUrl('ftp://screen-api.test')).toBe(false);
   });
 });
 

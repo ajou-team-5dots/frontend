@@ -5,11 +5,17 @@ on:
   push:
     branches: [main, dev]
 
+# Checks only read the code; the token gets nothing more (#54).
+permissions:
+  contents: read
+
 # A new push to the same PR (or branch) cancels the run that is still going.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Actions are pinned by commit SHA (version in the comment), as in the backend repo: a moved tag
+# cannot change what runs here. Update the SHA and the comment together.
 jobs:
   # Required status check name: keep it "check".
   check:
@@ -22,9 +28,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -35,3 +43,31 @@ jobs:
       # Story tests run in a real Chromium (Vitest browser mode), taken from the container image.
       - run: pnpm build-storybook
       - run: pnpm test:stories
+
+  # Secret and infrastructure-string scan (#55), rules in .gitleaks.toml. Its own job so it runs
+  # beside "check" and adds no time to it. gitleaks-action needs a license key on organization
+  # repos, so the release binary is downloaded at a pinned version and its SHA-256 is checked
+  # before it runs. The whole history is scanned (about a second): a finding in any commit fails.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # gitleaks_8.30.1_linux_x64.tar.gz in the release's checksums.txt.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      # --redact keeps any found value out of the log (this repo and its Actions logs are public).
+      - name: Scan
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
