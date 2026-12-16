@@ -34,7 +34,7 @@ Figma 파일 `Akkadia-Dashboard-v3-new`의 컬렉션과 1:1로 대응한다(단�
 
 | 그룹                                                                     | 내용                                                                                 |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `primitive`                                                              | `AK · 01 Primitive` 95색 (별칭 원본 전용, 컴포넌트에서 직접 쓰지 않음)               |
+| `primitive`                                                              | `AK · 01 Primitive` 97색 (별칭 원본 전용, 컴포넌트에서 직접 쓰지 않음)               |
 | `color`                                                                  | `AK · 02 Color` 39개 의미 색 (모두 `primitive` 별칭)                                 |
 | `dataviz`                                                                | `AK · 03 Data Viz` 84개 차트 색 (`primitive` 별칭, 생키 전용 `viz/flow/*` 23개 포함) |
 | `space`, `radius`, `border-width`, `size`, `stroke`, `layout`, `opacity` | `AK · 04 Dimension` 45개 (`opacity`는 0–1 숫자)                                      |
