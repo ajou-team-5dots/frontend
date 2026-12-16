@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Line, LineChart, ReferenceArea, ReferenceLine, XAxis } from 'recharts';
+import { Line, LineChart, ReferenceArea, ReferenceLine, XAxis, usePlotArea } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,7 @@ import { ChartTooltip, MISSING } from '../parts/tooltip';
 import { ChartYAxis } from '../parts/y-axis';
 import { ChartAnnouncer, ChartLiveRegion } from './chart-announcer';
 import type { ChartDateRange, ChartPatch } from './chart-patch';
-import { axisTicks, labelDates } from './chart-scale';
+import { axisTicks, compareLabelStep, labelDates } from './chart-scale';
 
 /** One small multiple: a metric over the shared dates. */
 export interface SmallMultiplePanel {
@@ -113,15 +113,29 @@ const COMPARE = {
 interface TwoLineTickProps {
   compareDates: readonly string[];
   dates: readonly string[];
+
   // Filled in by recharts when it clones the tick element.
   x?: number | string;
   y?: number | string;
   index?: number;
 }
 
-/** x label: the view's date over B's date (AK/Caption, axis label · compare-text). */
+/**
+ * Room a date label takes on the axis: "11/16" in AK/Caption is about 33 wide (measured; the bold
+ * estimate of estimateLabelWidth runs 39), and a gap to the next one.
+ */
+const DATE_LABEL_PITCH = SPACE['40'];
+
+/**
+ * x label: the view's date over B's date (AK/Caption, axis label · compare-text). Every date is a
+ * point, but only every step-th one from Day 1 is labeled (compareLabelStep: by the days, wider
+ * when the plot is too narrow for them); both lines go together.
+ */
 function TwoLineTick({ compareDates, dates, x, y, index = 0 }: TwoLineTickProps) {
-  if (x == null || y == null) return null;
+  const plot = usePlotArea();
+  const slot = dates.length > 0 ? (plot?.width ?? 0) / dates.length : 0;
+  const step = compareLabelStep(dates.length, DATE_LABEL_PITCH, slot);
+  if (x == null || y == null || index % step !== 0) return null;
   const top = Number(y) + CHART_GEOMETRY.captionHalfLine;
   return (
     <g data-part="x-label">
