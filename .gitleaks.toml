@@ -1,0 +1,68 @@
+# Secret and infrastructure-string scan (issue #55). CI runs gitleaks on every PR and push to
+# main/dev and fails on a finding. This repo is public: hosts, IPs, keys and accounts must never be
+# committed, so the team rules below add those patterns to gitleaks' default rules.
+#
+# The rules hold patterns only, never a real host, IP or key. Keep allowlists minimal: each entry
+# says what it lets through and why.
+
+title = "5dots frontend"
+
+[extend]
+useDefault = true
+
+# A public IPv4 address (an EC2 or other server). Private, loopback, link-local and documentation
+# ranges are allowed below; anything else is treated as a leaked server address.
+[[rules]]
+id = "public-ipv4"
+description = "Public IPv4 address"
+regex = '''\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b'''
+tags = ["infra", "team"]
+
+[[rules.allowlists]]
+description = "Not a server: unspecified, private, loopback, link-local, CGNAT, documentation"
+regexTarget = "match"
+regexes = [
+  '''^0\.0\.0\.0$''',
+  '''^10\.''',
+  '''^127\.''',
+  '''^169\.254\.''',
+  '''^172\.(?:1[6-9]|2\d|3[01])\.''',
+  '''^192\.168\.''',
+  '''^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.''',
+  '''^192\.0\.2\.''',
+  '''^198\.51\.100\.''',
+  '''^203\.0\.113\.''',
+  '''^255\.255\.255\.''',
+]
+
+# A path to a PEM file (an SSH or TLS key such as an EC2 key pair).
+[[rules]]
+id = "pem-path"
+description = "Path to a .pem key file"
+regex = '''[\w~./-]+\.pem\b'''
+tags = ["infra", "team"]
+
+# ClickHouse connection URLs: the clickhouse:// scheme, or an http(s) host on ClickHouse's ports
+# (8123 HTTP, 8443 HTTPS, 9000 native).
+[[rules]]
+id = "clickhouse-url"
+description = "ClickHouse connection URL"
+regex = '''(?i)(?:clickhouse(?:\+\w+)?://[^\s'"`<>]+|https?://[^\s/'"`<>:]+:(?:8123|8443|9000)\b)'''
+tags = ["infra", "team"]
+
+[[rules.allowlists]]
+description = "A ClickHouse on this machine (local development examples)"
+regexTarget = "match"
+regexes = ['''(?i)://(?:localhost|127\.0\.0\.1)(?::|/|$)''']
+
+# A 64-character hex string: the backend API key format (and other 256-bit secrets).
+[[rules]]
+id = "hex-64-key"
+description = "64-character hex key"
+regex = '''\b[0-9a-fA-F]{64}\b'''
+tags = ["key", "team"]
+
+[[rules.allowlists]]
+description = "A SHA-256 checksum named on its line (the pinned gitleaks download in ci.yml)"
+regexTarget = "line"
+regexes = ['''(?i)sha256''']

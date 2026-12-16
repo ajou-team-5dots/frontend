@@ -43,3 +43,31 @@ jobs:
       # Story tests run in a real Chromium (Vitest browser mode), taken from the container image.
       - run: pnpm build-storybook
       - run: pnpm test:stories
+
+  # Secret and infrastructure-string scan (#55), rules in .gitleaks.toml. Its own job so it runs
+  # beside "check" and adds no time to it. gitleaks-action needs a license key on organization
+  # repos, so the release binary is downloaded at a pinned version and its SHA-256 is checked
+  # before it runs. The whole history is scanned (about a second): a finding in any commit fails.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # gitleaks_8.30.1_linux_x64.tar.gz in the release's checksums.txt.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      # --redact keeps any found value out of the log (this repo and its Actions logs are public).
+      - name: Scan
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
