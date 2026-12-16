@@ -311,6 +311,12 @@ export const TwoPeriods: Story = {
     const bFirst = svgs[0].querySelector('[data-period="B"] [data-part="segment"]');
     await expect(bFirst?.getAttribute('fill')).toBe('var(--ak-viz-seq-gray-2)');
     await expect(Number(bFirst?.getAttribute('width'))).toBeCloseTo(37.16, 2);
+    // B labels on seq-gray-5 (11%) and seq-gray-6 (76%) in text/on-action, as Figma 1451:11206.
+    const bGroup = svgs[0].querySelector('[data-period="B"]');
+    const bLabel = (text: string) =>
+      [...(bGroup?.querySelectorAll('text') ?? [])].find((el) => el.textContent === text);
+    await expect(bLabel('11%')).toHaveClass('fill-ak-text-on-action');
+    await expect(bLabel('76%')).toHaveClass('fill-ak-text-on-action');
     // No line between A and B (Figma 1451:11206 and the six charts of 309:101 have none).
     svgs.forEach((svg) => expect(svg.querySelectorAll('line')).toHaveLength(0));
     // Legend Item / A · B (1817:18001): A swatch, B swatch 2 after it, the label 6 after them.
@@ -322,7 +328,7 @@ export const TwoPeriods: Story = {
     await expect([aBox.width, aBox.height, bBox.width, bBox.height]).toEqual([12, 12, 12, 12]);
     await expect(bBox.left - aBox.right).toBe(2);
     await expect(getComputedStyle(item).columnGap).toBe('6px');
-    // A in seq-teal-2 #8ad2cd; B 10 square in seq-gray-2 (the B bar's fill, the token #e5e1db),
+    // A in seq-teal-2 #8ad2cd; B 10 square in seq-gray-2 (the B bar's fill, #ebe7e1),
     // 1px compare-ink #97918b.
     await expect(getComputedStyle(aMarker).color).toBe('rgb(138, 210, 205)');
     const bShape = bMarker.firstElementChild!;
@@ -333,7 +339,7 @@ export const TwoPeriods: Story = {
       '1px',
       '2px',
     ]);
-    await expect(b.backgroundColor).toBe('rgb(229, 225, 219)');
+    await expect(b.backgroundColor).toBe('rgb(235, 231, 225)');
     await expect(b.borderTopColor).toBe('rgb(151, 145, 139)');
     await expect(canvasElement.querySelectorAll('[data-slot="legend-item-ab"]')).toHaveLength(5);
     // Chips: five A and five B, 16 square.

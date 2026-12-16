@@ -155,8 +155,15 @@ const B_CHIP_HEIGHT = SPACE['12'] + SPACE['2'];
 const COMPARE_ROW_HEIGHT =
   COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap + COMPARE_GEOMETRY.bHeight;
 
-/** Fills on which a value label is text/on-action (contrast with text/primary under 4.5). */
-const LIGHT_B_FILLS: readonly string[] = [DATAVIZ.seqGray[5], DATAVIZ.activityCompare.combat];
+/**
+ * B fills on which a value label is text/on-action, as in Figma (309:101, 1451:11206): seq-gray 5
+ * and 6 and activity-compare/combat (text/primary on them is under 4.5).
+ */
+const LIGHT_B_FILLS: readonly string[] = [
+  DATAVIZ.seqGray[4],
+  DATAVIZ.seqGray[5],
+  DATAVIZ.activityCompare.combat,
+];
 
 /** B's color for each A color: the same seq step in gray, the activity's compare color. */
 function compareColorOf(color: string): string {

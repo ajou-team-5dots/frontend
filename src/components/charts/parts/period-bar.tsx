@@ -22,7 +22,7 @@ interface PeriodBarRectProps {
   height: number;
   /** A color for the A bar other than viz/period/current (e.g. viz/attack/usage). */
   color?: string;
-  /** Under 30 encounters: the Hatch (Subtle) over the bar; B fills with viz/seq-gray-4. */
+  /** Under 30 encounters: the Hatch (Subtle) over the bar; B fills with viz/seq-gray-3. */
   lowSample?: boolean;
 }
 
@@ -30,7 +30,7 @@ interface PeriodBarRectProps {
  * Figma 03.8 기간 비교 bar (1451:11475, 1451:11856): A = viz/period/current; B =
  * viz/period/compare-fill with a 1px viz/period/compare-ink border inside the bar box. Square
  * corners, as Figma. A low-sample bar gets the Hatch (Subtle) like Chart Part / Hatch; a low-sample
- * B bar fills with viz/seq-gray-4 under it (Figma "B 돌"). Works along either axis.
+ * B bar fills with viz/seq-gray-3 under it (Figma "B 돌"). Works along either axis.
  */
 export function PeriodBarRect({
   period,
@@ -79,7 +79,7 @@ export function PeriodBarRect({
         y={y + inset}
         width={width - BORDER_WIDTH.thin}
         height={height - BORDER_WIDTH.thin}
-        fill={lowSample ? DATAVIZ.seqGray[3] : DATAVIZ.period.compareFill}
+        fill={lowSample ? DATAVIZ.seqGray[2] : DATAVIZ.period.compareFill}
         stroke={DATAVIZ.period.compareInk}
         strokeWidth={BORDER_WIDTH.thin}
         data-part="bar"
