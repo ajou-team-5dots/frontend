@@ -470,7 +470,7 @@ export const PlayersTwoPeriods: Story = {
     });
     await expect(bars.getBoundingClientRect().width).toBe(636);
     await expect(canvas.getAllByText('8.9')).toHaveLength(2);
-    await expect(canvas.getByText(/A와 B 사이 선 = 같은 구간의 경계/)).toBeVisible();
+    await expect(canvas.getByText(/범례 견본은 왼쪽이 A, 오른쪽이 B/)).toBeVisible();
   },
 };
 

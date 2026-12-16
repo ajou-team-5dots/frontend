@@ -85,6 +85,7 @@
   --ak-ash-150: #ebe7e1;
   --ak-ash-200: #e5e1db;
   --ak-ash-300: #d2cdc7;
+  --ak-ash-375: #c2bdb6;
   --ak-ash-400: #bcb6af;
   --ak-ash-500: #99948d;
   --ak-ash-550: #97918b;
@@ -92,6 +93,7 @@
   --ak-ash-600: #726e69;
   --ak-ash-625: #6f6c69;
   --ak-ash-650: #6d6964;
+  --ak-ash-700: #4c4843;
   --ak-ash-800: #39363a;
   --ak-plum-100: #ecd0e8;
   --ak-plum-150: #e0d4e2;
@@ -214,11 +216,11 @@
   --ak-viz-seq-teal-5: var(--ak-jade-500);
   --ak-viz-seq-teal-6: var(--ak-jade-600);
   --ak-viz-seq-gray-1: var(--ak-ash-50);
-  --ak-viz-seq-gray-2: var(--ak-ash-200);
-  --ak-viz-seq-gray-3: var(--ak-ash-300);
-  --ak-viz-seq-gray-4: var(--ak-ash-400);
-  --ak-viz-seq-gray-5: var(--ak-ash-500);
-  --ak-viz-seq-gray-6: var(--ak-ash-600);
+  --ak-viz-seq-gray-2: var(--ak-ash-150);
+  --ak-viz-seq-gray-3: var(--ak-ash-375);
+  --ak-viz-seq-gray-4: var(--ak-ash-500);
+  --ak-viz-seq-gray-5: var(--ak-ash-600);
+  --ak-viz-seq-gray-6: var(--ak-ash-700);
   --ak-viz-seq-gold-1: var(--ak-amber-50);
   --ak-viz-seq-gold-2: var(--ak-amber-200);
   --ak-viz-seq-gold-3: var(--ak-amber-400);

@@ -69,14 +69,14 @@ export const BThin: Story = {
   },
 };
 
-// Figma "B 돌" (1451:11856): viz/seq-gray-4 #bcb6af under the Hatch (Subtle), compare-ink border.
+// Figma "B 돌" (1451:11856): viz/seq-gray-3 #c2bdb6 under the Hatch (Subtle), compare-ink border.
 export const BLowSample: Story = {
   name: 'B Low Sample',
   args: { period: 'B', y: 115.35, height: 4.65, lowSample: true },
   parameters: { design: { type: 'figma', url: `${FIGMA}1451-11856` } },
   play: async ({ canvasElement }) => {
     const bar = barOf(canvasElement);
-    await expect(getComputedStyle(bar).fill).toBe('rgb(188, 182, 175)');
+    await expect(getComputedStyle(bar).fill).toBe('rgb(194, 189, 182)');
     await expect(getComputedStyle(bar).stroke).toBe('rgb(151, 145, 139)');
     await expect(canvasElement.querySelector('[data-slot="chart-hatch"]')).not.toBeNull();
   },

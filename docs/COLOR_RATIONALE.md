@@ -79,11 +79,11 @@
 | `--ak-viz-seq-teal-5` | `#03797a` | 순차 청록 5단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
 | `--ak-viz-seq-teal-6` | `#00524f` | 순차 청록 6단계(조회 A의 순서 구간·건수) (Figma 값 그대로) |
 | `--ak-viz-seq-gray-1` | `#f5f3ef` | 순차 회색 1단계(비교 B의 순서 구간) (Figma 값 그대로) |
-| `--ak-viz-seq-gray-2` | `#e5e1db` | 순차 회색 2단계(비교 B의 순서 구간) (Figma 값 그대로) |
-| `--ak-viz-seq-gray-3` | `#d2cdc7` | 순차 회색 3단계(비교 B의 순서 구간) (Figma 값 그대로) |
-| `--ak-viz-seq-gray-4` | `#bcb6af` | 순차 회색 4단계(비교 B의 순서 구간) (Figma 값 그대로) |
-| `--ak-viz-seq-gray-5` | `#99948d` | 순차 회색 5단계(비교 B의 순서 구간) (Figma 값 그대로) |
-| `--ak-viz-seq-gray-6` | `#726e69` | 순차 회색 6단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-2` | `#ebe7e1` | 순차 회색 2단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-3` | `#c2bdb6` | 순차 회색 3단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-4` | `#99948d` | 순차 회색 4단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-5` | `#726e69` | 순차 회색 5단계(비교 B의 순서 구간) (Figma 값 그대로) |
+| `--ak-viz-seq-gray-6` | `#4c4843` | 순차 회색 6단계(비교 B의 순서 구간) (Figma 값 그대로) |
 | `--ak-viz-seq-gold-1` | `#f6e5b9` | 순차 금색 1단계 (Figma 값 그대로) |
 | `--ak-viz-seq-gold-2` | `#e8c673` | 순차 금색 2단계 (Figma 값 그대로) |
 | `--ak-viz-seq-gold-3` | `#be8a2e` | 순차 금색 3단계 (Figma 값 그대로) |

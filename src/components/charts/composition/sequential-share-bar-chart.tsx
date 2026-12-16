@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { BarChart, XAxis, YAxis } from 'recharts';
 
 import { LegendItem } from '@/components/display/legend-item';
+import { Marker } from '@/components/foundation/marker';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { cn } from '@/lib/utils';
 import { BORDER_WIDTH, COLOR, DATAVIZ, SIZE, SPACE, TYPOGRAPHY } from '@/styles/tokens';
@@ -154,8 +155,15 @@ const B_CHIP_HEIGHT = SPACE['12'] + SPACE['2'];
 const COMPARE_ROW_HEIGHT =
   COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap + COMPARE_GEOMETRY.bHeight;
 
-/** Fills on which a value label is text/on-action (contrast with text/primary under 4.5). */
-const LIGHT_B_FILLS: readonly string[] = [DATAVIZ.seqGray[5], DATAVIZ.activityCompare.combat];
+/**
+ * B fills on which a value label is text/on-action, as in Figma (309:101, 1451:11206): seq-gray 5
+ * and 6 and activity-compare/combat (text/primary on them is under 4.5).
+ */
+const LIGHT_B_FILLS: readonly string[] = [
+  DATAVIZ.seqGray[4],
+  DATAVIZ.seqGray[5],
+  DATAVIZ.activityCompare.combat,
+];
 
 /** B's color for each A color: the same seq step in gray, the activity's compare color. */
 function compareColorOf(color: string): string {
@@ -208,23 +216,6 @@ function segmentsOf(
       fill: period === 'A' ? bin.color : bin.compareColor,
       outline: bin.extra ? EXTRA_OUTLINE[period] : undefined,
     };
-  });
-}
-
-/**
- * x of each inner boundary (after bin 1 … n−1) of a bar, in px. The cumulative share of the bins
- * so far, whether or not a bin has a segment, so boundary k is the same edge in A and B.
- */
-function boundariesOf(
-  values: Readonly<Record<string, number>>,
-  bins: readonly CompareBin[],
-  width: number,
-): number[] {
-  const total = bins.reduce((sum, bin) => sum + (values[bin.key] ?? 0), 0);
-  let sum = 0;
-  return bins.slice(0, -1).map((bin) => {
-    sum += values[bin.key] ?? 0;
-    return total > 0 ? (sum / total) * width : 0;
   });
 }
 
@@ -340,39 +331,15 @@ interface CompareRowBarsProps {
   labelOf: (key: string) => string;
 }
 
-/**
- * The A bar, the B bar 8 under it and, between them, a 1px compare-ink line from each inner
- * boundary of A to the same boundary of B (Figma "boundary"), so a shift reads as a slope. A line
- * whose two ends meet at the bar's start or end is left out, and so is a repeat; a period without
- * runs in the stage (an empty bar) gets no lines.
- */
+/** The A bar and the B bar 8 under it (Figma 1451:11206 draws no line between them). */
 function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps) {
-  // The bars are drawn in px (labels, the hatch, the lines between A and B), from the cell's width.
+  // The bars are drawn in px (labels, the hatch), from the cell's width.
   const [ref, width] = useElementWidth<HTMLDivElement>();
   // useId may hold characters url(#…) does not take.
   const clipId = `ak-share-bars-${useId().replace(/[^\w-]/g, '')}`;
   const { compare } = row;
   const aY = 0;
   const bY = COMPARE_GEOMETRY.aHeight + COMPARE_GEOMETRY.gap;
-  const total = (values: Readonly<Record<string, number>>) =>
-    bins.reduce((sum, bin) => sum + (values[bin.key] ?? 0), 0);
-  // A bar without runs (all 0) has no boundaries: every one would sit at 0 and fan out.
-  const lines =
-    compare && width > 0 && total(row.values) > 0 && total(compare.values) > 0
-      ? (() => {
-          const a = boundariesOf(row.values, bins, width);
-          const b = boundariesOf(compare.values, bins, width);
-          const seen = new Set<string>();
-          return a.flatMap((ax, i) => {
-            const bx = b[i];
-            const edge = (ax <= 0 && bx <= 0) || (ax >= width && bx >= width);
-            const id = `${ax.toFixed(1)}-${bx.toFixed(1)}`;
-            if (edge || seen.has(id)) return [];
-            seen.add(id);
-            return [{ id, ax, bx }];
-          });
-        })()
-      : [];
   return (
     <div ref={ref} className="w-full min-w-0">
       {width > 0 ? (
@@ -388,7 +355,7 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
           {/* While the window is dragged narrower the svg shrinks at once but the shapes are
               drawn again only after the next measure: the bars and B's outline are clipped to
               the svg's box (100% wide), so for that moment they do not run over the runs-per-day
-              column. Labels, the lines between A and B and the chips are not clipped. */}
+              column. Labels and the chips are not clipped. */}
           <defs>
             <clipPath id={clipId}>
               <rect x={0} y={0} width="100%" height="100%" />
@@ -405,18 +372,6 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
             width={width}
             clipId={clipId}
           />
-          {lines.map((line) => (
-            <line
-              key={line.id}
-              x1={line.ax}
-              y1={COMPARE_GEOMETRY.aHeight}
-              x2={line.bx}
-              y2={bY}
-              stroke={DATAVIZ.period.compareInk}
-              strokeWidth={BORDER_WIDTH.thin}
-              data-part="boundary"
-            />
-          ))}
           {compare ? (
             <CompareBar
               segments={segmentsOf(compare.values, bins, width, 'B')}
@@ -433,6 +388,45 @@ function CompareRowBars({ row, bins, formatShare, labelOf }: CompareRowBarsProps
         </svg>
       ) : null}
     </div>
+  );
+}
+
+/** One Figma Legend Item / A · B swatch: 10 square (radius 2) in the 12 Marker frame. */
+function CompareSwatch({ className }: { className: string }) {
+  return (
+    <span aria-hidden className="flex size-ak-12 items-center justify-center">
+      <span
+        className={cn('size-2.5 rounded-xs border-(length:--ak-border-width-thin)', className)}
+      />
+    </span>
+  );
+}
+
+/**
+ * Figma Legend Item / A · B (1817:18001): the A swatch and the B swatch 2 apart, the label 6 after
+ * them (AK/Body/S, text/secondary). B is its bar's color with the 1px compare-ink outline, as on the
+ * B bar. "다음 없음" is bg/surface in both, outlined seq-teal-4 in A and compare-ink in B.
+ */
+function CompareLegendItem({ bin }: { bin: CompareBin }) {
+  const b = cn(
+    'border-ak-viz-period-compare-ink',
+    bin.extra ? 'bg-ak-bg-surface' : cn('bg-current', vizTextClass(bin.compareColor)),
+  );
+  return (
+    <span
+      data-slot="legend-item-ab"
+      className="inline-flex items-center gap-ak-6 text-ak-body-s whitespace-nowrap text-ak-text-secondary"
+    >
+      <span className="flex items-center gap-ak-2">
+        {bin.extra ? (
+          <CompareSwatch className="border-ak-viz-seq-teal-4 bg-ak-bg-surface" />
+        ) : (
+          <Marker shape="bar" className={vizTextClass(bin.color)} />
+        )}
+        <CompareSwatch className={b} />
+      </span>
+      {bin.label}
+    </span>
   );
 }
 
@@ -653,7 +647,6 @@ export function SequentialShareBarChart({
       extra: true,
     })),
   ];
-  const extraKeys = new Set(extraBins.map((bin) => bin.key));
   return (
     <ChartContainer
       config={config}
@@ -662,28 +655,16 @@ export function SequentialShareBarChart({
     >
       <div className="flex items-end justify-between gap-ak-16">
         <div className="flex flex-wrap gap-x-ak-16 gap-y-ak-8">
-          {Object.entries(config).map(([key, item]) =>
-            twoPeriods && extraKeys.has(key) ? (
-              // Figma 312:635 다음 없음: bg/surface with a 1px seq-teal-4 outline (no Marker fill
-              // for it), 10 square in the 12 marker frame like Marker Shape=Bar.
-              <span
-                key={key}
-                className="inline-flex items-center gap-ak-6 text-ak-body-s whitespace-nowrap text-ak-text-secondary"
-              >
-                <span aria-hidden className="flex size-ak-12 items-center justify-center">
-                  <span className="size-2.5 rounded-xs border-(length:--ak-border-width-thin) border-ak-viz-seq-teal-4 bg-ak-bg-surface" />
-                </span>
-                {item.label}
-              </span>
-            ) : (
-              <LegendItem
-                key={key}
-                label={item.label}
-                shape="bar"
-                markerClassName={vizTextClass(item.color)}
-              />
-            ),
-          )}
+          {twoPeriods
+            ? compareBins.map((bin) => <CompareLegendItem key={bin.key} bin={bin} />)
+            : Object.entries(config).map(([key, item]) => (
+                <LegendItem
+                  key={key}
+                  label={item.label}
+                  shape="bar"
+                  markerClassName={vizTextClass(item.color)}
+                />
+              ))}
           {lowSampleLabel ? (
             <LegendItem
               label={lowSampleLabel}

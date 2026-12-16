@@ -307,12 +307,12 @@ export const Compare: Story = {
     await expect(aPlayers.textContent).toBe('2명');
     await expect(Number(bPlayers.getAttribute('x'))).toBe(middle + 3);
     await expect(bPlayers.textContent).toBe('3명');
-    // B 돌 (14 encounters): seq-gray-4 under the hatch.
+    // B 돌 (14 encounters): seq-gray-3 #c2bdb6 under the hatch.
     const low = canvasElement.querySelector(
       '[data-period="B"][data-sample="low"] [data-part="bar"]',
     );
     if (!low) throw new Error('low-sample B bar not found');
-    await expect(getComputedStyle(low).fill).toBe('rgb(188, 182, 175)');
+    await expect(getComputedStyle(low).fill).toBe('rgb(194, 189, 182)');
   },
 };
 
