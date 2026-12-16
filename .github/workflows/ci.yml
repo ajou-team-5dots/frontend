@@ -5,11 +5,17 @@ on:
   push:
     branches: [main, dev]
 
+# Checks only read the code; the token gets nothing more (#54).
+permissions:
+  contents: read
+
 # A new push to the same PR (or branch) cancels the run that is still going.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Actions are pinned by commit SHA (version in the comment), as in the backend repo: a moved tag
+# cannot change what runs here. Update the SHA and the comment together.
 jobs:
   # Required status check name: keep it "check".
   check:
@@ -22,9 +28,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
