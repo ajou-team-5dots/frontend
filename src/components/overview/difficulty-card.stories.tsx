@@ -1,5 +1,7 @@
+import { Activity, type ReactNode, useState } from 'react';
+
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { DifficultyCardData, DifficultyRowData } from '@/server/data/overview-transform';
 import type { DifficultyCell, DifficultyMetric } from '@/types/screen-api';
@@ -85,6 +87,36 @@ async function openedDialog(name = '바위산 · 처치율') {
 async function closeDialog() {
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+
+/**
+ * Leaves the page and comes back as Next does with cacheComponents: the page stays mounted in
+ * React <Activity>, hidden, and shows again with its state (#130).
+ */
+function PageSwitch({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setShown((value) => !value)}>
+        화면 전환
+      </button>
+      <Activity mode={shown ? 'visible' : 'hidden'}>{children}</Activity>
+    </>
+  );
+}
+
+/** Hides the page and shows it again. fireEvent: the open modal makes the page inert. */
+async function leaveAndReturn(canvasElement: HTMLElement) {
+  // By text: the open modal hides the rest from the accessibility tree.
+  const toggle = within(canvasElement).getByText('화면 전환');
+  fireEvent.click(toggle);
+  await waitFor(() => expect(canvasElement.querySelector('section')).not.toBeVisible());
+  fireEvent.click(toggle);
+  await waitFor(() => expect(canvasElement.querySelector('section')).toBeVisible());
+  // Past the dialog's 200ms fade-in, had it come back.
+  await new Promise((resolve) => {
+    setTimeout(resolve, 400);
+  });
 }
 
 // The overview card 「특정 기간과 달라진 난이도」 (Figma 968:10520) with its cell detail (35:2).
@@ -325,6 +357,30 @@ export const Method: Story = {
       ),
     ).toBeVisible();
     await expect(within(sections[2]).queryByText(/직전 7일/)).toBeNull();
+    await closeDialog();
+  },
+};
+
+/**
+ * Not a variant (#130): open a cell, take its 「상세 보기」 link, come back to the page. The
+ * dialog is closed. The story's router does not leave, so PageSwitch stands for the page change.
+ */
+export const LeaveAndReturn: Story = {
+  name: '다른 화면에 갔다가 돌아오기',
+  render: (args) => (
+    <PageSwitch>
+      <DifficultyCard {...args} />
+    </PageSwitch>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(cellButton(canvasElement, /바위산 HP 소모/));
+    const dialog = await openedDialog('바위산 · HP 소모');
+    await userEvent.click(within(dialog).getByRole('link', { name: '바위산 상세 보기' }));
+    await leaveAndReturn(canvasElement);
+    await expect(screen.queryByRole('dialog')).toBeNull();
+    // It still opens again.
+    await userEvent.click(cellButton(canvasElement, /바위산 HP 소모/));
+    await openedDialog('바위산 · HP 소모');
     await closeDialog();
   },
 };
