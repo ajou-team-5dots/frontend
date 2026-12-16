@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
 import { InfoTriggerHint } from './info-trigger-hint';
 
@@ -112,6 +112,39 @@ export const HintOn: Story = {
       bg: 'rgb(255, 255, 255)',
       color: 'rgb(19, 47, 47)',
     });
+  },
+};
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+// Not a variant: issue #125. Hover opens well before Base UI's default 600ms, and a click opens
+// the hint and keeps it open; Escape and a click outside close it.
+export const HoverAndClick: Story = {
+  name: '호버와 클릭',
+  parameters: { design: { type: 'figma', url: `${FIGMA}1043-15092` } },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: '위치 기준' });
+    // Hover: open within 300ms (the default 600 would fail this).
+    await userEvent.hover(trigger);
+    await waitFor(() => expect(findHint()).not.toBeNull(), { timeout: 300 });
+    // Click while open: still open well after any close would have run.
+    await userEvent.click(trigger);
+    await wait(800);
+    await expect(findHint()).not.toBeNull();
+    // Click outside closes it.
+    await userEvent.click(canvasElement.ownerDocument.body);
+    await waitFor(() => expect(findHint()).toBeNull());
+    // A click alone (a tap, no hover first) opens it; Escape closes it.
+    await userEvent.unhover(trigger);
+    fireEvent.click(trigger);
+    await waitFor(() => expect(findHint()).not.toBeNull(), { timeout: 300 });
+    await wait(800);
+    await expect(findHint()).not.toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(findHint()).toBeNull());
   },
 };
 

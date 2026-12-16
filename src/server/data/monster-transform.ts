@@ -490,7 +490,7 @@ export function toComparisonCard(
     mePlace,
     selfLabel: mePlace ? `이 몬스터 · ${placeShortLabel(mePlace, names)}` : '이 몬스터',
     selfHint: mePlace
-      ? `이 몬스터 값 = ${placeLabel(mePlace, names)} 기준(비교 대상과 같은 몬스터×장소 단위, 모든 장소면 교전이 가장 많은 장소)\n위 핵심 숫자는 집계 범위 전체 합입니다`
+      ? `이 몬스터 값 = ${placeLabel(mePlace, names)} 기준(모든 장소면 교전이 가장 많은 장소)`
       : null,
     areaPeersLabel: mePlace
       ? `같은 장소(${placeLabel(mePlace, names)})의 모든 몬스터`
