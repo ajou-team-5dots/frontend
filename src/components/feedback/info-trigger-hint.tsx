@@ -4,6 +4,13 @@ import { HintTooltip } from '@/components/display/tooltip';
 import { Icon } from '@/components/foundation/icon';
 import { cn } from '@/lib/utils';
 
+/**
+ * Hover delay in ms. Figma opens the hint at once (prototype "While hovering", no delay); 100
+ * keeps that feel while a pointer just crossing the icon does not flash the hint. Base UI's
+ * default 600 read as "the hint does not open" (#125).
+ */
+const HINT_DELAY_MS = 100;
+
 interface InfoTriggerHintProps {
   /** Figma Trigger Label, e.g. "위치 기준". With iconOnly it is the accessible name only. */
   label: string;
@@ -23,9 +30,11 @@ interface InfoTriggerHintProps {
 
 /**
  * Figma Info Trigger · Hint (1043:15092): an Info Trigger whose definition shows in a Tooltip
- * Type=Hint 8 below it, left edges aligned, on hover or keyboard focus (Hint=Off → On). Nothing
- * happens on click. Used for definitions next to a chart, e.g. 던전 S4 '위치 기준'. The hint is
- * also tied to the trigger with aria-describedby, so screen readers read it without opening.
+ * Type=Hint 8 below it, left edges aligned, on hover or keyboard focus (Hint=Off → On). A click
+ * or tap also opens it and never closes it: people click an info icon, and closing on click made
+ * the hint look broken (#125). Escape and a click outside close it. Used for definitions next to
+ * a chart, e.g. 던전 S4 '위치 기준'. The hint is also tied to the trigger with aria-describedby,
+ * so screen readers read it without opening.
  *
  * The hint is Display HintTooltip (Tooltip Type=Hint, start-aligned): bg/surface, 1px
  * border/subtle, radius/md 8, Elevation/1, padding 8/12, AK/Body/S text/primary, wraps at 360.
@@ -58,7 +67,13 @@ export function InfoTriggerHint({
     </button>
   );
   return (
-    <HintTooltip text={hint} align="start" defaultOpen={defaultOpen}>
+    <HintTooltip
+      text={hint}
+      align="start"
+      defaultOpen={defaultOpen}
+      delay={HINT_DELAY_MS}
+      openOnClick
+    >
       {trigger}
     </HintTooltip>
   );
