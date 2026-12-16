@@ -202,3 +202,22 @@ export function tooltipGap(probe: PointerTooltipProbe, pointer: ProbePoint) {
       box.bottom <= card.bottom + 0.5,
   };
 }
+
+/** The open tooltip's title and rows ([name, value]) in a chart's tooltip layer. */
+export function probeTooltipText(root: Element) {
+  const box = [
+    ...root.querySelectorAll('[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]'),
+  ][0];
+  if (!box) throw new Error('tooltip not open');
+  return {
+    title: box.querySelector('p')?.textContent ?? null,
+    rows: [...box.querySelectorAll('[data-slot="chart-tooltip-row"]')].map((row) => [
+      row.querySelector('[data-slot="chart-tooltip-label"]')?.textContent ?? '',
+      row.lastElementChild?.textContent ?? '',
+    ]),
+  };
+}
+
+/** Whether any chart tooltip is open under `root`. */
+export const tooltipOpen = (root: Element) =>
+  root.querySelector('[data-slot="chart-tooltip-layer"] [data-slot="chart-tooltip"]') !== null;

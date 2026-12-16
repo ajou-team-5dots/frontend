@@ -1,9 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 
 import { DATAVIZ } from '@/styles/tokens';
 
+import { probeTooltipText, tooltipOpen } from '../parts/chart-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
+
 import { AnnotatedBar, type AnnotatedBarRow } from './annotated-bar';
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
+
+/** A row's hover target: its plot row (single) or its transparent row box (with B). */
+function rowTarget(root: Element, key: string) {
+  const target = root.querySelector(
+    `[data-row="${key}"][data-part="hover-target"], [data-row="${key}"] [data-part="hover-target"]`,
+  );
+  if (!target) throw new Error(`${key} row not found`);
+  return target;
+}
 
 const FIGMA =
   'https://www.figma.com/design/weiDVRGU0eJfFiEmsXTxDv/Akkadia-Dashboard-v3-new?node-id=';
@@ -208,5 +222,56 @@ export const CompareEmptyPeriod: Story = {
     await expect(await canvas.findAllByText('– · 0회')).toHaveLength(6);
     await expect(canvasElement.querySelector('[data-period="A"] > [data-part="bar"]')).toBeNull();
     await expect(await canvas.findByText('55.4% · 36회')).toBeInTheDocument();
+  },
+};
+
+// Hover (Figma Tooltip Type=Data by the pointer): the row's value as the chart writes it.
+export const TooltipHover: Story = {
+  play: async ({ canvasElement }) => {
+    await expectPointerTooltip(canvasElement, rowTarget(canvasElement, 'escaped'), {
+      fx: 0.3,
+      rows: ['조회 기간'],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '거리 이탈',
+      rows: [['조회 기간', '67.3% · 35회']],
+    });
+  },
+};
+
+// Keyboard: the chart is one tab stop; focus opens the first row, ↓ the next, Escape closes.
+// Under 30 encounters in all, the values say 표본 부족.
+export const TooltipKeyboard: Story = {
+  args: LowSample.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement)).toEqual({
+        title: '사망',
+        rows: [['조회 기간', '0.0% · 0회 · 표본 부족']],
+      }),
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(probeTooltipText(canvasElement).title).toBe('던전을 나감'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(tooltipOpen(canvasElement)).toBe(false));
+  },
+};
+
+// Hover with B: A then B, each as its bar's value.
+export const CompareTooltipHover: Story = {
+  ...Compare,
+  play: async ({ canvasElement }) => {
+    await expectPointerTooltip(canvasElement, rowTarget(canvasElement, 'left'), {
+      fx: 0.3,
+      rows: ['조회 A', '비교 B'],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '던전을 나감',
+      rows: [
+        ['조회 A', '1.9% · 1회'],
+        ['비교 B', '6.2% · 4회'],
+      ],
+    });
   },
 };

@@ -1,7 +1,9 @@
 'use client';
 
 import { CHART_GEOMETRY, formatCount, isLowSample } from '@/components/charts/parts/chart-config';
+import { useMarkTooltip, type MarkTooltipMarkProps } from '@/components/charts/parts/mark-tooltip';
 import { PeriodBarRect } from '@/components/charts/parts/period-bar';
+import { ChartTooltipContent, type ChartTooltipRow } from '@/components/charts/parts/tooltip';
 import { PeriodChip } from '@/components/charts/parts/period-chip';
 import { LegendItem } from '@/components/display/legend-item';
 import { Table, TableBody } from '@/components/display/table';
@@ -263,6 +265,102 @@ function damageNote(row: InlineTableBarRow): string | null {
   if (row.hits === 0) return '–';
   return isLowSample(row.hits) ? `명중 적음(${formatCount(row.hits)}번)` : null;
 }
+
+/** The three value columns of an ability, each a tooltip mark. */
+const TOOLTIP_COLUMNS = ['share', 'hit-rate', 'damage-per-hit'] as const;
+type TooltipColumn = (typeof TOOLTIP_COLUMNS)[number];
+
+const percentText = (value: number | null) => (value == null ? '–' : `${formatFixed(value, 1)}%`);
+
+/** A rate as its cell writes it (the note under 30 casts or hits), with the count behind it. */
+function rateTooltipValue(row: InlineTableBarRow, column: 'hit-rate' | 'damage-per-hit') {
+  const hit = column === 'hit-rate';
+  const note = hit ? hitRateNote(row) : damageNote(row);
+  if (note != null) return note;
+  const value = hit ? row.hitRate : row.damagePerHit;
+  return `${percentText(value)} · ${hit ? '시전' : '명중'} ${formatCount(hit ? row.casts : row.hits)}회`;
+}
+
+/** The same-grade median, "(모든 기술)" when it comes from every attack kind (#106). */
+function medianTooltipValue(row: InlineTableBarRow, column: 'hit-rate' | 'damage-per-hit') {
+  const median = column === 'hit-rate' ? row.hitRateNormal : row.damagePerHitNormal;
+  if (median == null) return '비교 대상 없음';
+  return `${percentText(median)}${row.normalFromAllKinds ? ' (모든 기술)' : ''}`;
+}
+
+/**
+ * A cell's tooltip (Figma Tooltip Type=Data): the ability and column, then its values as the
+ * cells write them, with the casts or hits behind them; with B, A's then B's.
+ */
+function CellTooltip({
+  row,
+  compare,
+  column,
+}: {
+  row: InlineTableBarRow;
+  /** B's line of the ability (period table); undefined without one. */
+  compare?: InlineTableBarRow;
+  column: TooltipColumn;
+}) {
+  const lines = compare
+    ? ([
+        ['조회 A', row],
+        ['비교 B', compare],
+      ] as const)
+    : ([['', row]] as const);
+  const name = (base: string, period: string) => (period ? `${base} · ${period}` : base);
+  const rows: ChartTooltipRow[] = [];
+  if (column === 'share') {
+    (['use', 'damage'] as const).forEach((kind) => {
+      lines.forEach(([period, line], i) => {
+        const use = kind === 'use';
+        const share = use ? line.useShare : line.damageShare;
+        rows.push({
+          key: `${kind}-${i}`,
+          label: name(use ? '사용 비중' : '피해 비중', period),
+          value: use
+            ? `${percentText(share)} · 시전 ${formatCount(line.casts)}회`
+            : percentText(share),
+          color: i > 0 ? DATAVIZ.period.compareInk : DATAVIZ.attack[use ? 'usage' : 'damage'],
+          marker: 'bar',
+        });
+      });
+    });
+  } else {
+    lines.forEach(([period, line], i) => {
+      rows.push({
+        key: `value-${i}`,
+        label: name(column === 'hit-rate' ? '명중률' : '맞은 한 번의 피해', period),
+        value: rateTooltipValue(line, column),
+        color: i > 0 ? DATAVIZ.period.compareInk : DATAVIZ.period.current,
+        marker: 'bar',
+      });
+    });
+    lines.forEach(([period, line], i) => {
+      rows.push({
+        key: `median-${i}`,
+        label: name('동등급 중앙값', period),
+        value: medianTooltipValue(line, column),
+        color: DATAVIZ.emphasis.reference,
+        marker: 'tick',
+      });
+    });
+  }
+  const heads: Record<TooltipColumn, string> = {
+    share: '사용 · 피해 비중',
+    'hit-rate': '명중률',
+    'damage-per-hit': '맞은 한 번의 피해',
+  };
+  return <ChartTooltipContent title={`${row.label} · ${heads[column]}`} rows={rows} />;
+}
+
+/** Chart root with one tab stop for its cells' tooltips (useMarkTooltip). */
+const FOCUSABLE_ROOT = 'relative rounded-md outline-hidden focus-visible:shadow-ak-focus-ring';
+
+/** Props for a value cell's hover target. */
+type CellMarkProps = (
+  column: TooltipColumn,
+) => MarkTooltipMarkProps & { 'data-tooltip-column': TooltipColumn };
 
 /** Track + value bar + median tick, the value 8 right, "중앙값 n%" 8 under it. */
 function TrackValue({
@@ -678,9 +776,12 @@ function PeriodLine({
   withChip,
   tracks,
   mixed,
+  cellMark,
 }: {
   period: 'A' | 'B';
   row: InlineTableBarRow;
+  /** Hover targets of the three value cells (their tooltips). */
+  cellMark: CellMarkProps;
   damageTop: number;
   hitTop: number;
   tracks: PeriodColumns;
@@ -720,7 +821,7 @@ function PeriodLine({
           </span>
         </span>
       </td>
-      <td className={cell}>
+      <td className={cell} {...cellMark('share')}>
         <div className="flex items-center">
           <PeriodShare
             period={period}
@@ -736,7 +837,7 @@ function PeriodLine({
           />
         </div>
       </td>
-      <td className={cell}>
+      <td className={cell} {...cellMark('hit-rate')}>
         <PeriodRate
           period={period}
           column="hit-rate"
@@ -748,7 +849,7 @@ function PeriodLine({
           trackWidth={tracks.hitTrack}
         />
       </td>
-      <td className={cell}>
+      <td className={cell} {...cellMark('damage-per-hit')}>
         <PeriodRate
           period={period}
           column="damage-per-hit"
@@ -792,12 +893,41 @@ function PeriodInlineTableBar({
   const tracks = periodTracks(figureWidth, drawnLines(rows, compareRows));
   const mixed = drawnMedianSources(rows, compareRows) === 'mixed';
   const [shareColumn, hitColumn, damageColumn] = tracks.columns ?? [];
+  // Every line drawn (A, then B when matched), each with its ability's A and B rows.
+  const lines = rows.flatMap(
+    (row, i): { row: InlineTableBarRow; compare?: InlineTableBarRow }[] => {
+      const compare = matchedCompare(rows, compareRows, i);
+      return compare
+        ? [
+            { row, compare },
+            { row, compare },
+          ]
+        : [{ row, compare }];
+    },
+  );
+  const tip = useMarkTooltip(lines.length * TOOLTIP_COLUMNS.length, (i) => {
+    const line = lines[Math.floor(i / TOOLTIP_COLUMNS.length)];
+    return (
+      <CellTooltip
+        row={line.row}
+        compare={line.compare}
+        column={TOOLTIP_COLUMNS[i % TOOLTIP_COLUMNS.length]}
+      />
+    );
+  });
+  const cellMark =
+    (line: number): CellMarkProps =>
+    (column) => ({
+      ...tip.markProps(line * TOOLTIP_COLUMNS.length + TOOLTIP_COLUMNS.indexOf(column)),
+      'data-tooltip-column': column,
+    });
   return (
     <div
       ref={figureRef}
       role="figure"
       aria-label={label}
-      className={cn('flex flex-col gap-ak-12', className)}
+      className={cn('flex flex-col gap-ak-12', FOCUSABLE_ROOT, className)}
+      {...tip.rootProps}
     >
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
         <LegendItem label="사용 비중" markerClassName="text-ak-viz-attack-usage" />
@@ -836,6 +966,7 @@ function PeriodInlineTableBar({
           {rows.flatMap((row, i) => {
             // B pairs with A by ability: a B row of another ability is dropped (A line only).
             const compare = matchedCompare(rows, compareRows, i);
+            const line = lines.findIndex((item) => item.row === row);
             return [
               <PeriodLine
                 key={`${row.key}-A`}
@@ -848,6 +979,7 @@ function PeriodInlineTableBar({
                 withChip={compare != null}
                 tracks={tracks}
                 mixed={mixed}
+                cellMark={cellMark(line)}
               />,
               ...(compare
                 ? [
@@ -861,6 +993,7 @@ function PeriodInlineTableBar({
                       withChip
                       tracks={tracks}
                       mixed={mixed}
+                      cellMark={cellMark(line + 1)}
                     />,
                   ]
                 : []),
@@ -868,6 +1001,7 @@ function PeriodInlineTableBar({
           })}
         </TableBody>
       </Table>
+      {tip.tooltip}
     </div>
   );
 }
@@ -891,6 +1025,18 @@ export function InlineTableBar({
   className,
 }: InlineTableBarProps) {
   const [figureRef, figureWidth] = useElementWidth<HTMLDivElement>();
+  const tip = useMarkTooltip(rows.length * TOOLTIP_COLUMNS.length, (i) => (
+    <CellTooltip
+      row={rows[Math.floor(i / TOOLTIP_COLUMNS.length)]}
+      column={TOOLTIP_COLUMNS[i % TOOLTIP_COLUMNS.length]}
+    />
+  ));
+  const cellMark =
+    (rowIndex: number): CellMarkProps =>
+    (column) => ({
+      ...tip.markProps(rowIndex * TOOLTIP_COLUMNS.length + TOOLTIP_COLUMNS.indexOf(column)),
+      'data-tooltip-column': column,
+    });
   if (compareRows && rows.length > 0) {
     return (
       <PeriodInlineTableBar
@@ -927,7 +1073,8 @@ export function InlineTableBar({
       ref={figureRef}
       role="figure"
       aria-label={label}
-      className={cn('flex flex-col', wide ? 'gap-ak-12' : 'gap-ak-16', className)}
+      className={cn('flex flex-col', wide ? 'gap-ak-12' : 'gap-ak-16', FOCUSABLE_ROOT, className)}
+      {...tip.rootProps}
     >
       {/* "동등급 중앙값" is the Tick marker (viz/emphasis/reference); "적음" has no marker. */}
       <div className="flex flex-wrap items-center gap-x-ak-16 gap-y-ak-8">
@@ -965,7 +1112,7 @@ export function InlineTableBar({
           </tr>
         </thead>
         <TableBody>
-          {rows.map((row) => (
+          {rows.map((row, rowIndex) => (
             <tr key={row.key} className={LINE}>
               {/* Figma 오타 판단: the caption sits 11 under the name; 12. */}
               <th
@@ -980,7 +1127,7 @@ export function InlineTableBar({
                   </span>
                 </span>
               </th>
-              <td className={cell}>
+              <td className={cell} {...cellMark(rowIndex)('share')}>
                 {/* Figma 오타 판단: the two bars are 10 apart; 8. Wide: 8, text 12 right. */}
                 <div className="flex flex-col gap-ak-8">
                   <div className={cn('flex items-center', wide ? 'gap-ak-12' : 'gap-ak-8')}>
@@ -1007,7 +1154,7 @@ export function InlineTableBar({
                   </div>
                 </div>
               </td>
-              <td className={cell}>
+              <td className={cell} {...cellMark(rowIndex)('hit-rate')}>
                 <TrackValue
                   column="hit-rate"
                   value={row.hitRate}
@@ -1019,7 +1166,7 @@ export function InlineTableBar({
                   trackWidth={tracks?.rate}
                 />
               </td>
-              <td className={cell}>
+              <td className={cell} {...cellMark(rowIndex)('damage-per-hit')}>
                 <TrackValue
                   column="damage-per-hit"
                   value={row.damagePerHit}
@@ -1035,6 +1182,7 @@ export function InlineTableBar({
           ))}
         </TableBody>
       </Table>
+      {tip.tooltip}
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
+import { probeTooltipText } from '../parts/chart-probes';
 import { probeLayout } from '../parts/layout-probes';
+import { pointerTooltipCheck } from '../parts/tooltip-play';
 
 import { ReferenceColumn, type ReferenceColumnDatum } from './reference-column';
 
@@ -43,6 +45,24 @@ function axisEdges(root: Element) {
     gridLeft: grid.getBoundingClientRect().left - left,
     labelRight: label.getBoundingClientRect().right - left,
   };
+}
+
+const expectPointerTooltip = pointerTooltipCheck({ expect, waitFor });
+
+/** The chart svg and where a group's column sits in it (shares of its box), from its name. */
+async function groupPoint(root: Element, group: string) {
+  const name = await waitFor(() => {
+    const text = [...root.querySelectorAll('svg.recharts-surface text')].find(
+      (item) => item.textContent === group,
+    );
+    if (!text) throw new Error(`${group} not found`);
+    return text;
+  });
+  const svg = name.closest('svg.recharts-surface');
+  if (!svg) throw new Error('chart not rendered');
+  const box = svg.getBoundingClientRect();
+  const at = name.getBoundingClientRect();
+  return { svg, fx: (at.left + at.width / 2 - box.left) / box.width };
 }
 
 const meta = {
@@ -421,5 +441,74 @@ export const PeriodSwitchAt1280: Story = {
     // Measured again: the bars are narrower than Figma's 32 in this narrow cell.
     const bar = frame.querySelector('.recharts-bar-rectangle path, .recharts-bar-rectangle rect');
     await expect(bar?.getBoundingClientRect().width ?? 32).toBeLessThan(32);
+  },
+};
+
+// Hover (Figma Tooltip Type=Data by the pointer): the group's value with the encounters and
+// players behind it; 맨손 (19 encounters) is low-sample.
+export const TooltipHover: Story = {
+  play: async ({ canvasElement }) => {
+    const { svg, fx } = await groupPoint(canvasElement, '맨손');
+    await expectPointerTooltip(canvasElement, svg, { fx, fy: 0.5, rows: ['처치율'] });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '맨손',
+      rows: [['처치율', '100.0% · 교전 19회 · 5명 · 표본 부족']],
+    });
+    const iron = await groupPoint(canvasElement, '철');
+    await expectPointerTooltip(canvasElement, svg, { fx: iron.fx, fy: 0.5 });
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).rows).toEqual([
+        ['처치율', '95.3% · 교전 6,124회 · 23명'],
+      ]),
+    );
+  },
+};
+
+// Keyboard (guide: tooltip values open on keyboard focus too): focusing the chart opens the
+// first group, → steps to the next.
+export const TooltipKeyboard: Story = {
+  play: async ({ canvasElement }) => {
+    const { svg } = await groupPoint(canvasElement, '맨손');
+    (svg as SVGSVGElement).focus();
+    await waitFor(() => expect(probeTooltipText(canvasElement).title).toBe('맨손'));
+    fireEvent.keyDown(svg, { key: 'ArrowRight' });
+    await waitFor(() => expect(probeTooltipText(canvasElement).title).toBe('나무'));
+    await expect(probeTooltipText(canvasElement).rows).toEqual([
+      ['처치율', '55.7% · 교전 271회 · 19명'],
+    ]);
+  },
+};
+
+// Hover with B: A then B per group, a missing value "–" without a sample, B's hidden count "<5명".
+export const CompareTooltipHover: Story = {
+  ...Compare,
+  args: {
+    ...Compare.args,
+    compare: COMPARE_ENC_B.map((datum) =>
+      datum.group === '금' ? { ...datum, players: null } : datum,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const stone = await groupPoint(canvasElement, '돌');
+    await expectPointerTooltip(canvasElement, stone.svg, {
+      fx: stone.fx,
+      fy: 0.5,
+      rows: ['교전 수 · 조회 A', '교전 수 · 비교 B'],
+    });
+    await expect(probeTooltipText(canvasElement)).toEqual({
+      title: '돌',
+      rows: [
+        ['교전 수 · 조회 A', '0.0'],
+        ['교전 수 · 비교 B', '2.0 · 교전 14회 · 1명 · 표본 부족'],
+      ],
+    });
+    const gold = await groupPoint(canvasElement, '금');
+    await expectPointerTooltip(canvasElement, gold.svg, { fx: gold.fx, fy: 0.5 });
+    await waitFor(() =>
+      expect(probeTooltipText(canvasElement).rows).toEqual([
+        ['교전 수 · 조회 A', '27.4 · 교전 192회 · 4명'],
+        ['교전 수 · 비교 B', '18.0 · 교전 126회 · <5명'],
+      ]),
+    );
   },
 };
