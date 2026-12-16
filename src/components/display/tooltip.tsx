@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactElement, type RefObject, useId } from 'react';
+import { type ReactElement, type RefObject, useId, useState } from 'react';
 
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 
@@ -106,6 +106,13 @@ interface HintTooltipProps {
    * on), so keyboard focus stays on the control when its state changes.
    */
   disabled?: boolean;
+  /** Hover delay before opening, in ms. Base UI's default is 600. */
+  delay?: number;
+  /**
+   * A click (or a tap on a touch screen) opens the hint and never closes it; Escape, a click
+   * outside and the pointer leaving still do. For triggers people click, such as an info icon.
+   */
+  openOnClick?: boolean;
 }
 
 /**
@@ -121,13 +128,25 @@ export function HintTooltip({
   anchor,
   defaultOpen,
   disabled = false,
+  delay,
+  openOnClick = false,
 }: HintTooltipProps) {
   const descriptionId = useId();
+  // Controlled only with openOnClick, so the click can open it; other hints stay uncontrolled.
+  const [open, setOpen] = useState(defaultOpen ?? false);
   return (
-    <TooltipPrimitive.Root defaultOpen={defaultOpen} disabled={disabled}>
+    <TooltipPrimitive.Root
+      defaultOpen={openOnClick ? undefined : defaultOpen}
+      open={openOnClick ? open : undefined}
+      onOpenChange={openOnClick ? setOpen : undefined}
+      disabled={disabled}
+    >
       <TooltipPrimitive.Trigger
         render={children}
         aria-describedby={disabled ? undefined : descriptionId}
+        delay={delay}
+        closeOnClick={!openOnClick}
+        onClick={openOnClick && !disabled ? () => setOpen(true) : undefined}
       />
       <span id={descriptionId} hidden>
         {text}
