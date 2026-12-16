@@ -48,3 +48,6 @@ next-env.d.ts
 # vitest browser mode
 /.vitest
 __screenshots__/
+
+# private keys
+*.key
